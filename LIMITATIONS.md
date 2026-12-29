@@ -2032,7 +2032,8 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
 - **Freerouting is told the own clearance of a round unplated hole only** (#491), as a clearance
   class on its keep-out. A slot, and a hole with any pad nearer than it asks (nothing could then
-  reach that pad), keep the board's minimum. Read `hole_clearance` in the DRC delta.
+  reach that pad), keep the board's minimum; `hole_clearance_not_told` counts them. Read
+  `hole_clearance` in the DRC delta.
 - **Trouting reads a slot as a round hole of its longer side on a board whose `.kicad_dru` has
   routing rules** and a plated pad with a thin ring (#491): there it is told the board's hole
   rule as a custom rule, and it then keeps it from every plated pad. A narrow channel beside a
@@ -7753,8 +7754,8 @@ holes and cutouts (`pcb/edge_seats.py`). What that leaves:
   the hole by hand in KiCad leaves it behind. There is no per-side form.
 - **The router's edge wall follows the outline and its cutouts, for Freerouting only** (#491).
   The bands that tell it the board's copper-to-edge rule open beside a pad that sits in them,
-  so copper there can still be under the rule. An outline or a cutout that crosses itself gets
-  no wall, and `edge_keepout.reason` says so. The repair afterwards moves a track end or via at
+  so copper there can still be under the rule. An outline that crosses itself gets no wall, and
+  `edge_keepout.reason` says so; `unwalled_loops` counts the cutouts that got none. The repair afterwards moves a track end or via at
   most 1 mm. The other routers keep the edge rule themselves; `copper_edge_clearance` in the
   DRC delta says whether they did.
 - **A panel cuts each copy as its bounding box** and says so in `warnings`; cutouts are copied.

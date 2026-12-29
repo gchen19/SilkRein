@@ -87,7 +87,12 @@ def _bare_hole(pad: str) -> bool:
 def hole_overrides(pcb_text: str) -> list[tuple[float, float, float, float]]:
     """``(x, y, drill, clearance)`` in mm of every round unplated hole whose own or
     footprint clearance is set, where it lies on the board."""
-    out = []
+    return _unplated_overrides(pcb_text)[0]
+
+
+def _unplated_overrides(pcb_text: str) -> tuple[list[tuple[float, float, float, float]], int]:
+    """:func:`hole_overrides`, and how many slots state a clearance."""
+    out, slots = [], 0
     for head, fb, _ in _children(pcb_text, pcb_text.index("(")):
         if head not in ("footprint", "module"):
             continue
@@ -101,10 +106,11 @@ def hole_overrides(pcb_text: str) -> list[tuple[float, float, float, float]]:
                 continue
             clr = stated_clearance(_read_pad(pcb_text, pb)["own"], fp_clr)
             drill = re.search(r"\(drill\s+([\d.]+)", body)
+            slots += bool(clr and re.search(r"\(drill\s+oval\b", body))
             if clr and drill:
                 x, y, _ = _at(body)
                 out.append((fx + x * c + y * s, fy - x * s + y * c, float(drill[1]), clr))
-    return out
+    return out, slots
 
 
 def _at(text: str) -> tuple[float, float, float]:
@@ -146,12 +152,13 @@ def name_holes(dsn: str, holes: list[tuple[float, float, float, float]]
                            key=lambda h: h[2] / 2 + h[3], default=None)
                 if hole is None:
                     continue
-                if any(_nearer(pad, at, hole[2] / 2 + hole[3] - _SAME_MM) for pad in pads):
-                    crowded.add(hole)
-                    continue
                 ring = min(float(m[2]) for m in here) - _mm_to_unit(hole[2], unit)
-                asked.setdefault(ref, []).append(
-                    (f"hole{k}", _mm_to_unit(hole[3], unit) - ring / 2))
+                want = _mm_to_unit(hole[3], unit) - ring / 2
+                if any(_nearer(pad, at, hole[2] / 2 + hole[3] - _SAME_MM) for pad in pads):
+                    if want > 0:                        # else its keep-out covers it
+                        crowded.add(hole)
+                    continue
+                asked.setdefault(ref, []).append((f"hole{k}", want))
                 names |= {m.span(1): f"hole{k}" for m in here}
         if any(place[0] in asked for place in places):
             for n, m in enumerate(_BLANK.finditer(dsn, start.end(), end)):
@@ -305,18 +312,35 @@ def _with_classes(dsn: str, values: dict[str, float], classes: list, default_clr
 
 def apply(dsn_path: Path | str, pcb: Path | str) -> dict:
     """Carry ``pcb``'s pad clearance overrides into the DSN at ``dsn_path``.
-    Rewrites the file only when a pin gets a class or a hole.
+    Rewrites the file only when a pin gets a class or a hole. The report is
+    :func:`augment_text`'s, with ``slots`` that state a clearance, if any.
     ``SILKREIN_PAD_CLEARANCE_DSN=off`` skips it (the A/B switch)."""
     if os.environ.get("SILKREIN_PAD_CLEARANCE_DSN", "").lower() == "off":
         return {"pins": 0, "classes": {}, "skipped_not_wider": 0, "off": True}
     pcb = Path(pcb)
     # a caller with a DSN and no board file has no override to carry
     board = pcb.read_text(errors="replace") if pcb.is_file() else ""
-    overrides, holes = (pad_overrides(board), hole_overrides(board)) if board else ({}, [])
+    overrides = pad_overrides(board) if board else {}
+    holes, slots = _unplated_overrides(board) if board else ([], 0)
+    untold = {"slots": slots} if slots else {}
     if not overrides and not holes:
-        return {"pins": 0, "classes": {}, "skipped_not_wider": 0}
+        return {"pins": 0, "classes": {}, "skipped_not_wider": 0, **untold}
     dsn_path = Path(dsn_path)
     text, info = augment_text(dsn_path.read_text(), overrides, holes)
     if info["pins"] or info.get("holes"):
         dsn_path.write_text(text)
-    return info
+    return info | untold
+
+
+def stamp_untold_holes(result: dict, info: dict | None) -> None:
+    """Say on a route ``result`` which unplated holes state a clearance that Freerouting was
+    not given (``info`` is :func:`apply`'s): ``hole_clearance_not_told`` and a warning."""
+    crowded, slots = ((info or {}).get(k, 0) for k in ("holes_crowded", "slots"))
+    if not crowded and not slots:
+        return
+    result["hole_clearance_not_told"] = {"pad_too_near": crowded, "slots": slots}
+    said = [f"{n} {what}" for n, what in ((crowded, "round, with a pad nearer than it asks"),
+                                          (slots, "slotted")) if n]
+    result.setdefault("warnings", []).append(
+        "Freerouting was given only the board's hole clearance for unplated holes that state "
+        f"one of their own: {', '.join(said)}. Read hole_clearance in the DRC delta.")

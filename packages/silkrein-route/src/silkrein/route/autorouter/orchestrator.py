@@ -108,7 +108,7 @@ class _AutoroutePass:
         self.fanout_summary = None
         self.cli = None
         self.hole_guards = None
-        self.edge_keepout_info = None
+        self.edge_keepout_info = self.pad_clearance = None
         self.workdir = None
         self.dsn_path = None
         self.si_aug = None
@@ -198,7 +198,7 @@ class _AutoroutePass:
         from .plane_layers import board_layer_names, restrict_dsn_plane_layers
         names = board_layer_names(pcb)  # #616: the DSN calls a renamed layer by its user name
         _intent_dsn.apply_active_intent_dsn(dsn_path, names)  # #142; no-op outside
-        _pad_clearance_dsn.apply(dsn_path, pcb)  # #489: pad clearance overrides
+        self.pad_clearance = _pad_clearance_dsn.apply(dsn_path, pcb)  # #489: pad overrides
         # 1a'. Safety margin on the routing-side clearances: Freerouting's
         # internal rounding can land copper a couple of µm inside KiCad's
         # netclass clearance (TPS25810: 0.1476 mm vs 0.15 mm rule → 4
@@ -571,6 +571,7 @@ class _AutoroutePass:
             result["neck_repair"] = self.neck_repair_info            # SR-2332
         if edge_keepout_info:
             result["edge_keepout"] = dict(edge_keepout_info)
+        _pad_clearance_dsn.stamp_untold_holes(result, self.pad_clearance)       # #491
         if si_aug is not None:
             result["dsn_si"] = si_aug
         if fanout_summary is not None:
@@ -1201,7 +1202,7 @@ def _walled_reroute(first: _AutoroutePass, second: _AutoroutePass, info: dict, s
         info["walled_score"] = edge_route_score(second.result)
         info["walled"] = {k: wall.get(k) for k in (
             "applied", "reason", "band_mm", "router_clearance_mm",
-            "spared_pads", "n_areas", "outline_mm")}
+            "spared_pads", "n_areas", "outline_mm", "unwalled_loops")}
         better, why = walled_route_is_better(first.result, second.result)
         info["reason"] = f"{said}; re-routed with the {rule_mm:g} mm rule walled off: {why}"
         if not better:

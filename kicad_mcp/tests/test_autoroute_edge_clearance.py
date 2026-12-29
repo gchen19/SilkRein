@@ -389,7 +389,18 @@ def test_default_route_with_edge_errors_reroutes_walled_and_keeps_the_better(fak
     ek = out["edge_keepout"]
     assert ek["path"] == "walled" and ek["applied"] and ek["band_mm"] == pytest.approx(0.35)
     assert ek["unwalled_score"]["total"] == 5 and ek["walled_score"]["total"] == 1
-    assert out["unconnected_after"] == 1
+    assert out["unconnected_after"] == 1 and ek["unwalled_loops"] == 0
+
+
+def test_a_cut_out_without_a_wall_is_still_said_when_the_walled_board_ships(
+        fake_route, monkeypatch):
+    bow_tie = ('    (keepout "" (polygon signal 0  10000 -10000  20000 -12000  20000 -10000'
+               "  10000 -12000  10000 -10000))\n    (rule\n")
+    monkeypatch.setitem(globals(), "_ruled", lambda w, was=_ruled: was(w).replace(
+        "    (rule\n", bow_tie, 1))
+    out = fake_route(_graded(0, {"copper_edge_clearance": 5}), _graded(1, {}))
+    ek = out["edge_keepout"]
+    assert ek["path"] == "walled" and ek["applied"] and ek["unwalled_loops"] == 1
 
 
 @pytest.mark.parametrize("walled", [

@@ -50,6 +50,7 @@
 {"code": "affe3940", "engine": "freerouting", "board": "0174_sensorboard_DiffIR", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 5, "track_mm": 242.97, "route_secs": 21.6, "new_kinds": {}}
 {"code": "affe3940", "engine": "freerouting", "board": "0203_MOD-MPU9150_mod-mpu9150", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 5, "track_mm": 192.96, "route_secs": 24.3, "new_kinds": {}}
 {"code": "affe3940", "engine": "freerouting", "board": "0232_ATtiny461Breakout_ATTiny461DevBoard", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 3, "track_mm": 293.35, "route_secs": 16.2, "new_kinds": {}}
+{"code": "affe3940", "engine": "freerouting", "board": "0344_mavbridge_mavbridge", "ok": true, "unconnected": 0, "net_new_errors": 9, "vias": 24, "track_mm": 524.5, "route_secs": 36.0, "new_kinds": {"copper_edge_clearance": 9}}
 {"code": "affe3940", "engine": "trouting_then_krt", "board": "0344_mavbridge_mavbridge", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 35, "track_mm": 419.33, "route_secs": 8.9, "new_kinds": {}}
 {"code": "affe3940", "engine": "freerouting", "board": "0376_cat-trainer_teensy_base_pcb", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 947.36, "route_secs": 20.5, "new_kinds": {}}
 {"code": "affe3940", "engine": "freerouting", "board": "0400_laptimer58_Chickadee", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 33, "track_mm": 792.52, "route_secs": 44.6, "new_kinds": {}}
@@ -70,6 +71,7 @@
 {"code": "affe3940", "engine": "freerouting", "board": "0599_RGBMatrixPanelCPLD-PhotonBackpack_RGBMatrixPanel_CPLD", "ok": true, "unconnected": 0, "net_new_errors": 12, "vias": 39, "track_mm": 1785.05, "route_secs": 63.8, "new_kinds": {"copper_edge_clearance": 12}}
 {"code": "affe3940", "engine": "freerouting", "board": "0626_TOBS_HybridChargeController", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 57, "track_mm": 2347.22, "route_secs": 30.3, "new_kinds": {}}
 {"code": "043479f5", "engine": "freerouting", "board": "0001_rufs__autosave-simple_kicad_schema_and_pcb_v1", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 50.44, "route_secs": 7.4, "new_kinds": {}}
+{"code": "0ce5d78b", "engine": "trouting", "board": "0001_rufs__autosave-simple_kicad_schema_and_pcb_v1", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 50.53, "route_secs": 6.0, "new_kinds": {}}
 {"code": "be2c8b44", "engine": "freerouting", "board": "0004_S1G-Mod_JST_Adapter", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 59.94, "route_secs": 7.3, "new_kinds": {}}
 {"code": "be2c8b44", "engine": "freerouting", "board": "0008_CapPCB_CapPcb", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 71.98, "route_secs": 5.9, "new_kinds": {}}
 {"code": "9d80ffca", "engine": "freerouting", "board": "0011_PixyWirelessShield_Shield PIXY", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 152.19, "route_secs": 10.5, "new_kinds": {}}
@@ -80,6 +82,7 @@
 {"code": "043479f5", "engine": "freerouting", "board": "0028_hardware-designs_c-trigger", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 86.35, "route_secs": 6.5, "new_kinds": {}}
 {"code": "043479f5", "engine": "freerouting", "board": "0031_kitspace_Potentiometer_mount_4LED", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 204.6, "route_secs": 9.5, "new_kinds": {}}
 {"code": "043479f5", "engine": "freerouting", "board": "0035_KiCad-Like-a-Pro-Tutorial_rf24-breakout-v1", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 2, "track_mm": 183.5, "route_secs": 9.5, "new_kinds": {}}
+{"code": "0ce5d78b", "engine": "trouting", "board": "0035_KiCad-Like-a-Pro-Tutorial_rf24-breakout-v1", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 3, "track_mm": 171.51, "route_secs": 5.5, "new_kinds": {}}
 {"code": "043479f5", "engine": "freerouting", "board": "0038_PCB_serie_led_strip", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 39.06, "route_secs": 7.9, "new_kinds": {}}
 {"code": "043479f5", "engine": "freerouting", "board": "0042_starsynctrackers_reset_switch", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 80.49, "route_secs": 11.7, "new_kinds": {}}
 {"code": "043479f5", "engine": "freerouting", "board": "0045_retroreflectors_TANGOFLOCK", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 125.4, "route_secs": 9.3, "new_kinds": {}}
@@ -102,6 +105,7 @@
 {"code": "9d80ffca", "engine": "freerouting", "board": "0092_DerKnopf_power-supply", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 182.85, "route_secs": 15.7, "new_kinds": {}}
 {"code": "9d80ffca", "engine": "freerouting", "board": "0097_bristle_bot_light_follow_bristle_bot", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 0, "track_mm": 361.57, "route_secs": 13.4, "new_kinds": {}}
 {"code": "043479f5", "engine": "freerouting", "board": "0100_smt-zvs-driver_IH10-mc", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 1, "track_mm": 189.39, "route_secs": 19.5, "new_kinds": {}}
+{"code": "0ce5d78b", "engine": "trouting", "board": "0100_smt-zvs-driver_IH10-mc", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 7, "track_mm": 168.01, "route_secs": 6.9, "new_kinds": {}}
 {"code": "9d80ffca", "engine": "freerouting", "board": "0113_maytal_Maytal", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 1, "track_mm": 517.05, "route_secs": 18.6, "new_kinds": {}}
 {"code": "9d80ffca", "engine": "freerouting", "board": "0144_ottawa-badges-2016_ottawa-badge-tagger-2016", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 8, "track_mm": 292.92, "route_secs": 33.6, "new_kinds": {}}
 {"code": "9d80ffca", "engine": "freerouting", "board": "0174_sensorboard_DiffIR", "ok": true, "unconnected": 0, "net_new_errors": 0, "vias": 5, "track_mm": 242.97, "route_secs": 17.6, "new_kinds": {}}

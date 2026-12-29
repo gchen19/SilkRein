@@ -11,10 +11,10 @@ the same set with an outline that is no rectangle.
 
 | router | code | boards | clean | open | new errors | vias | track, mm |
 |---|---|---|---|---|---|---|---|
-| Freerouting | `main` | 46 | 39 | 13 | 30 | 451 | 20,810 |
-| Freerouting | fixes | 46 | **44** | 13 | **13** | 452 | 20,759 |
-| Trouting | `main` | 4 | 0 | 0 | 6 | 59 | 1,250 |
-| Trouting | fixes | 4 | **4** | 0 | **0** | 59 | 1,250 |
+| Freerouting | `main` | 47 | 39 | 13 | 39 | 475 | 21,334 |
+| Freerouting | fixes | 47 | **45** | 13 | **13** | 474 | 21,278 |
+| Trouting | `main` | 7 | 3 | 0 | 6 | 69 | 1,640 |
+| Trouting | fixes | 7 | **7** | 0 | **0** | 69 | 1,640 |
 
 **The boards with errors on `main`:**
 
@@ -23,6 +23,7 @@ the same set with an outline that is no rectangle.
 | 0018 | Freerouting | 0/3 edge | 0/0 |
 | 0075 | Freerouting | 0/2 edge | 0/0 |
 | 0079 | Freerouting | 0/3 edge | 0/0 |
+| 0344 | Freerouting | 0/9 edge | 0/0 |
 | 0448 | Freerouting | 0/3 edge | 0/0 |
 | 0100 | Freerouting | 0/3 hole | 0/0 |
 | 0599 | Freerouting | 0/12 edge | 0/9 edge |
@@ -44,7 +45,7 @@ The boards that were clean on `main` stay clean.
 | KRT, `hole_clearance` and `clearance` | none on the 13 boards it was run on (0021, 0035, 0042, 0045, 0048, 0055, 0069, 0085, 0100, 0448, 0473, 0496, 0571). Gone before this change |
 | KRT, vias smaller than their class | none on 0021, 0448, 0571. Gone before this change |
 | Trouting, `hole_clearance` | 6 on four boards; none with the fixes |
-| Freerouting, `copper_edge_clearance` | 27 on six of the 46 boards; 9 with the fixes on 0599, and 4 on 0496 |
+| Freerouting, `copper_edge_clearance` | 36 on seven of the 47 boards; 9 with the fixes on 0599, and 4 on 0496 |
 | Freerouting, `hole_clearance` | 3 on 0100; none with the fixes |
 | Freerouting, `drill_out_of_range` on 0035, 0100 | none. Gone before this change |
 | `trouting_then_krt` on 0045, 0085, 0344, 0400, 0496 | no error; 0496 leaves 5 nets open at the limit |
@@ -67,8 +68,9 @@ Hole clearance on KRT when the board states it only in its design rules is #1018
 
 The `code` field of a row names it. The fixes grew over several reviews, and a board was run again when a later commit
 could reach it: outlines on `be2c8b44`, holes with a clearance of their own on `043479f5`, the thin rings on `9d80ffca`.
-The last commit, `0ce5d78b`, changes cases that none of these boards has: 0100 and 0496,
-the two with such holes, give Freerouting the same DSN byte for byte on both.
+The three boards that Trouting routed clean on `main` were routed on `0ce5d78b`: nothing is told on their copies, and the
+vias and track lengths are the same. That commit changes cases that none of the boards has: 0100 and 0496, the two with
+a hole that states a clearance, give Freerouting the same DSN byte for byte before and after it.
 
 ## Checks
 

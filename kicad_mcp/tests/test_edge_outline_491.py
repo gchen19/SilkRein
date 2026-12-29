@@ -248,6 +248,8 @@ def test_a_cut_out_that_gets_no_wall_is_named(outline):
     assert bow_tie != good and len(board_rings(bow_tie)) == 1
     ek = edge_keepout_areas_from_dsn(bow_tie, 0.5)
     assert ek["applied"] and "no wall along 1 more edge loop(s)" in ek["reason"]
+    assert ek["unwalled_loops"] == 1
+    assert edge_keepout_areas_from_dsn(good, 0.5)["unwalled_loops"] == 0
 
 
 def _run(y) -> str:

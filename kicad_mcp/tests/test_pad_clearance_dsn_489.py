@@ -252,6 +252,28 @@ def test_an_older_board_carries_both_too(tmp_path, ref):
     assert "(keepout hole0 (clearance_class padclr1020))" in dsn.read_text()
 
 
+@pytest.mark.parametrize(("pads", "said"), [
+    (_PEG.format("0 0", " (clearance 1.27)"), None),
+    (_PEG.format("0 0", " (clearance 1.27)").replace("(drill 3)", "(drill oval 3 2)"),
+     {"pad_too_near": 0, "slots": 1}),
+    (_PEG.format("0 0", "").replace("(drill 3)", "(drill oval 3 2)"), None),
+    (_PEG.format("0 0", " (clearance 8)"), {"pad_too_near": 1, "slots": 0}),
+])
+def test_a_hole_freerouting_is_not_told_of_is_named(tmp_path, pads, said):
+    dsn, pcb = tmp_path / "b.dsn", tmp_path / "b.kicad_pcb"
+    dsn.write_text(_with_hole())
+    pcb.write_text(_board(pads, "(at 1 1)"))
+    result = {"warnings": ["first"]}
+    pcd.stamp_untold_holes(result, pcd.apply(dsn, pcb))
+    assert result.get("hole_clearance_not_told") == said
+    assert len(result["warnings"]) == 1 + bool(said)
+
+
+def test_a_near_pad_does_not_matter_to_a_hole_that_asks_no_more():
+    dsn = _with_hole("", 1500)
+    assert pcd.augment_text(dsn, {}, [(1.0, 1.0, 3.0, 0.2)])[1]["holes_crowded"] == 0
+
+
 # --- live: Freerouting keeps the distance ------------------------------------
 
 #: A 12 x 6 mm board. Net A joins two pads 10 mm apart; a through pad of net B
