@@ -203,19 +203,20 @@ def test_unknown_primitive_kind_warns(tmp_path):
 
 
 def test_generated_hotrod_comb_reaches_the_board(tmp_path):
-    """The bundled VQFN-HR-10 generator draws pad 8 as a custom comb."""
-
-    from kicad_mcp.footprints import generators as G
+    """The bundled VQFN-HR-10 generator draws pad 8 as a custom comb: a bar with three
+    fingers, 16 corners. Extent from TI SLVSHC9 page 27: the bar's 0.4 mm left edge at
+    0.945 - 0.2, the finger tips at 1.42 + 0.56 / 2, 2.1 mm tall."""
+    from silkrein.parts.footprints.land_patterns_ti import vqfn_hr10_rpa0010a
 
     mod = tmp_path / "VQFN-HR-10_RPA.kicad_mod"
-    G.vqfn_hr10_rpa().write(mod)
+    vqfn_hr10_rpa0010a().write(mod)
     entry, _ = footprint_to_catalog_entry(parse_kicad_mod(mod))
     (_x, _y, _opts, prims), = entry[KEY]["8"]
     pts = sexpr.first(sexpr.loads(prims)[1], "pts")[1:]
     assert len(pts) == 16
     xs, ys = [p[1] for p in pts], [p[2] for p in pts]
-    assert max(xs) - min(xs) == pytest.approx(2.09997, abs=1e-4)
-    assert max(ys) - min(ys) == pytest.approx(0.970077, abs=1e-4)
+    assert max(xs) - min(xs) == pytest.approx(0.955, abs=1e-6)
+    assert max(ys) - min(ys) == pytest.approx(2.1, abs=1e-6)
 
 
 def test_tps56a37_pad8_is_the_comb(tmp_path):

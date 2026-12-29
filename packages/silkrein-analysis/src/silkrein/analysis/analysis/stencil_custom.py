@@ -1,6 +1,6 @@
 """The paste aperture of a ``custom`` pad, as the stencil review grades it (#311).
 
-A ``custom`` pad's ``(size …)`` is only its anchor (5 µm on the VQFN-HR-10
+A ``custom`` pad's ``(size …)`` is only its anchor (0.4 mm on the VQFN-HR-10
 comb pad 8), and its box would be wrong too: IPC-7525B's area ratio is the
 opening's AREA over its wall, ``perimeter × foil``, and a comb's notches are
 wall. So the aperture is read as the copper itself
