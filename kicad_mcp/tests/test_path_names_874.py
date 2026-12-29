@@ -158,7 +158,8 @@ def test_a_check_run_again_under_the_new_name_supersedes_the_old_record(tmp_path
 def app():
     m = FastMCP("compact-874")
     mcp_app._install_structured_errors(m)
-    value = {"ok": True, "Ω": 1e-05, "big": 2**60, "none": None, "deep": [{"a": 0.1}, "x\ny"]}
+    value = {"ok": True, "Ω": 1e-05, "big": 2**60, "none": None,
+             "deep": [{"a": 0.1}, "x\ny", "two  spaces, \"quoted\" \\"], "e": {}}
 
     @m.tool()
     def one() -> dict:

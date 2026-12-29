@@ -22,10 +22,10 @@ from __future__ import annotations
 import difflib
 import functools
 import json
+import re
 from collections.abc import Iterable
 from typing import Any
 
-import pydantic_core
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent
@@ -79,13 +79,17 @@ def _items(result: Any) -> Iterable[Any]:
         yield result
 
 
+#: A JSON string, kept; or the whitespace between two tokens, dropped.
+_JSON_SPACE = re.compile(r'("(?:[^"\\]|\\.)*")|\s+')
+
+
 def _compact(blocks: Iterable[Any], result: Any) -> list[Any]:
     """FastMCP's content ``blocks`` for ``result``, each JSON text without its whitespace.
     A result that is a text of its own is sent as it is."""
     blocks, items = list(blocks), list(_items(result))
     if len(blocks) != len(items):
         return blocks
-    return [TextContent(type="text", text=pydantic_core.to_json(item, fallback=str).decode())
+    return [TextContent(type="text", text=_JSON_SPACE.sub(r"\1", block.text))
             if isinstance(block, TextContent) and not isinstance(item, str | TextContent) else block
             for block, item in zip(blocks, items, strict=True)]
 
