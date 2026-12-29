@@ -76,6 +76,20 @@ def test_caption_beside_the_line_is_not(tmp_path):
     assert _hits(s, tmp_path, OVER) == []
 
 
+@pytest.mark.parametrize("form", ["property", "effects", "bare"])
+def test_hidden_caption_is_not_drawn(tmp_path, form):
+    """KiCad 10 saves ``(hide yes)`` on the property, which the pool parser does not read:
+    the text would be reported although nobody sees it."""
+    s = _bus().part("T:R", "R1", 140, 110, value="100k", value_at=(118.5, 120.0))
+    head, _sep, tail = s.items[-1].rpartition("(effects (font (size 1.27 1.27)) (justify left))")
+    s.items[-1] = head + {
+        "property": "(hide yes) (effects (font (size 1.27 1.27)) (justify left))",
+        "effects": "(effects (font (size 1.27 1.27)) (justify left) (hide yes))",
+        "bare": "(effects (font (size 1.27 1.27)) (justify left) hide)"}[form] + tail
+    rep = s.report(tmp_path)
+    assert (rep["counts"][OVER], rep["examined"][OVER]) == (0, 1)      # the reference
+
+
 def test_glyph_symbol_over_the_line_is_reported(tmp_path):
     assert [h["field"] for h in _hits(_bus().power("+3V3", 120.5, 125), tmp_path, OVER)] == [
         "power_glyph"]
@@ -120,6 +134,13 @@ def test_label_or_passing_wire_on_the_free_end_is_no_wire(tmp_path):
     assert len(_hits(s, tmp_path, BARE)) == 1
     s = _bus().entry(117.46, 115).wire((117.46, 112), (117.46, 118))
     assert len(_hits(s, tmp_path, BARE)) == 1
+
+
+@pytest.mark.parametrize("start", [(110, 107.54), (117.31, 115)], ids=["diagonal", "short"])
+def test_a_diagonal_or_very_short_wire_is_a_wire(tmp_path, start):
+    """A hand-drawn sheet can have either; KiCad's ERC calls the entry connected."""
+    s = _bus().entry(117.46, 115).wire(start, (117.46, 115))
+    assert _hits(s, tmp_path, BARE) == []
 
 
 def test_entry_drawn_from_the_bus_outward_is_read_the_same(tmp_path):

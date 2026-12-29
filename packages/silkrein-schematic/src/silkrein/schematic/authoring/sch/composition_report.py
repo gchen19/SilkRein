@@ -435,8 +435,8 @@ def composition_of_sheet(sheet: Sheet, spec=None) -> dict:
     pulls, n_pull = _pullup_detached(sheet)
     flow, n_flow = _flow_reversed(sheet, spec)
     labels, n_lab = _label_where_wire_fits(sheet)
-    over_bus, n_over = text_or_glyph_over_bus(sheet.pool, sheet.glyph_names)
-    bare, n_entry = entry_without_wire(sheet.pool)
+    over_bus, n_over = text_or_glyph_over_bus(sheet.pool, sheet.glyph_names, sheet.hidden_fields)
+    bare, n_entry = entry_without_wire(sheet.pool, sheet.wires)
     findings = captions + decouplers + pulls + flow + labels + over_bus + bare
     counts = {k: sum(1 for f in findings if f["kind"] == k) for k in KINDS}
     return {

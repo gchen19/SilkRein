@@ -220,13 +220,14 @@ def _glyph_over(pwr, lines) -> tuple | None:
 
 
 def text_or_glyph_over_bus(pool: ObstaclePool, glyph_names: dict | None = None,
-                           ) -> tuple[list[dict], int]:
+                           hidden: set | frozenset = frozenset()) -> tuple[list[dict], int]:
     """``(findings, items examined)``: each Reference / Value text and each power glyph
     that a bus line or a bus entry runs through. One finding per text or glyph.
 
     Text is read as its drawn glyph band. ``glyph_names`` is ``{power glyph uuid: box of
     its visible name text}``: the name is drawn past the symbol and can lie on the line
-    while the symbol does not. REPORT-ONLY; ``([], 0)`` on a sheet with no bus."""
+    while the symbol does not. ``hidden`` holds the uuids of field texts the pool has but
+    KiCad does not draw. REPORT-ONLY; ``([], 0)`` on a sheet with no bus."""
     lines = [(a, b, "bus line") for a, b in pool.bus_segments]
     lines += [(p, q, "bus entry") for p, q in pool.bus_entries]
     if not lines:
@@ -236,6 +237,8 @@ def text_or_glyph_over_bus(pool: ObstaclePool, glyph_names: dict | None = None,
               for o in fields if o.uuid.endswith("/prop/reference")}
     rows = []                       # (obstacle, ref, field, text, box, line)
     for o in fields:
+        if o.uuid in hidden:
+            continue
         owner, fld = o.uuid.rsplit("/prop/", 1)
         text = o.name.split("] ", 1)[-1]
         box = o.glyph_ink_bbox or o.bbox
@@ -262,18 +265,18 @@ def text_or_glyph_over_bus(pool: ObstaclePool, glyph_names: dict | None = None,
     return out, len(rows)
 
 
-def entry_without_wire(pool: ObstaclePool) -> tuple[list[dict], int]:
+def entry_without_wire(pool: ObstaclePool, wires) -> tuple[list[dict], int]:
     """``(findings, entries examined)``: each bus entry with no wire END on its free
     end. KiCad reads it the same way: its ERC calls the entry unconnected also when a
     label or a pin sits there, or a wire runs past the point (kicad-cli 10.0.9). An
     entry that joins two buses has no free end. An entry on no bus is reported when
     neither end has a wire; with one, the wire is the scorer's dangling end already.
-    REPORT-ONLY."""
+    ``wires`` is ``(start, end, …)`` per drawn segment: the pool's wire boxes do not
+    keep the ends of a diagonal or a very short wire. REPORT-ONLY."""
     entries = pool.bus_entries
     if not entries:
         return [], 0
-    ends = [e for w in pool.iter_kind(Kind.WIRE_SEGMENT)
-            for e in (_wire_endpoints(w) or ())]
+    ends = [e for w in wires for e in w[:2]]
     out = []
     for entry in entries:
         free = [p for p in entry
