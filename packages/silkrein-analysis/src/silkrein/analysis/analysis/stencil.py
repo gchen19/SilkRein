@@ -342,26 +342,10 @@ def _parse_zone(z: list, name_to_id: dict[str, int],
     net_id = _net_id(z, name_to_id)
     if net_id is None:
         return None
-    declared: list[str] = []
-    multi = sexpr.first(z, "layers")
-    single = sexpr.first(z, "layer")
-    if multi is not None:
-        declared = [str(x).strip('"') for x in multi[1:]]
-    elif single is not None and len(single) >= 2:
-        declared = [str(single[1]).strip('"')]
-    expanded: list[str] = []
-    for ly in declared:
-        if ly == "*.Cu":
-            expanded.extend(copper_layers)
-        elif ly in copper_layers:
-            expanded.append(ly)
-    polygon = sexpr.first(z, "polygon")
-    pts = sexpr.first(polygon, "pts") if polygon is not None else None
-    if not expanded or pts is None:
-        return None
-    outline = [(_num(p[1]), _num(p[2])) for p in pts[1:]
-               if isinstance(p, list) and sexpr.tag_of(p) == "xy" and len(p) >= 3]
-    if len(outline) < 3:
+    # holes, arcs and ``F&B.Cu`` as every other reader of pours takes them (#1069)
+    from silkrein.core.analysis.pdn_parse import _zone_layers, _zone_outline
+    expanded, outline = _zone_layers(z, copper_layers), _zone_outline(z)
+    if not expanded or len(outline) < 3:
         return None
     return _Zone(net_id=net_id, layers=tuple(expanded), outline=outline,
                  connect_mode=_connect_mode(z))

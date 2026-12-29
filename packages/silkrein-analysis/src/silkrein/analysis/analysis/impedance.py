@@ -644,7 +644,7 @@ def analyze_impedance(
     not_checked += unknown
 
     routed_ids = {t.net_id for t in tracks if t.width_mm > 0}
-    pours = PourCopper(pcb)
+    pours = PourCopper(pcb, lambda z: z.net_id)     # one on no net carries no return
     nets_report: list[dict] = []
     no_geometry: list[str] = []
     coverage = mask_coverage(pcb_path, tracks, stackup, net_names)

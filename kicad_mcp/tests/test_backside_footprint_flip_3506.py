@@ -467,8 +467,9 @@ def test_copper_graphics_reader_does_not_mirror_a_second_time(tmp_path):
     want = [_world(fp, float(p[1]), float(p[2])) for p in _kids(_kid(poly, "pts"), "xy")]
     got = [g for g in _parse_graphic_polys(sexpr.load(out), [], layers=["B.Fab"])
            if g.source == "fp_poly"]
-    assert len(got) == 1
-    assert all(_close(a, b, 1e-6) for a, b in zip(got[0].outline, want, strict=True))
+    # it is not filled, so it comes as one stroke per side (#1069)
+    assert {len(g.outline) for g in got} == {2}
+    assert all(_close(g.outline[0], b, 1e-6) for g, b in zip(got, want, strict=True))
 
 
 # --- the two entry points ---------------------------------------------------
