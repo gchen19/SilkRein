@@ -44,7 +44,7 @@ from silkrein.core.authoring.antenna_corners import required_by_project, unreada
 from silkrein.core.cli import CliResult, KiCadCli
 from silkrein.core.fab_artifact import FabArtifact
 from silkrein.core.fab_artifact import sha256_file as _sha256
-from silkrein.core.kicad_files import has_footprint
+from silkrein.core.kicad_files import KiCadFileError, has_footprint
 from silkrein.core.legacy_schematic import is_legacy_schematic
 from silkrein.core.schematic import origin_schematic, schematic_not_found
 from silkrein.core.unrun_check import TOOL_FAILURES, check_error_warnings, mark, unrun
@@ -644,7 +644,8 @@ def _export_spacing_evidence(
         pkg.errors.append(
             f"safety_spacing_evidence: could not be produced "
             f"({type(exc).__name__}: {exc})")
-        pkg.errors += mark({}, exc, expected=DRC_COULD_NOT_RUN, what="safety_spacing_evidence")
+        pkg.errors += mark({}, exc, expected=(*DRC_COULD_NOT_RUN, KiCadFileError),
+                           what="safety_spacing_evidence")
         return
     if evidence is None:
         return
@@ -723,8 +724,9 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
 
     Unconnected items / DRC errors / parity errors WARN by default and are
     ERRORS under ``strict``. A DRC that could not run always warns: a missing
-    verdict is not a failed one. But for a rules file KiCad drops (#848): a typo in
-    the design, not a missing tool, so ``strict`` refuses it."""
+    verdict is not a failed one. But for a rules or a project file KiCad drops
+    (#848, #1046): a fault in the design's files, not a missing tool, so ``strict``
+    refuses it."""
     from silkrein.fab.fab_drc import board_drc_record, findings, waiver_notes
 
     report = out / "drc.json"
@@ -735,7 +737,8 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
         _record(pkg, report, "drc")
         pkg.drc["report"] = "drc.json"
     msgs = findings(pkg.drc)
-    if strict and (pkg.drc.get("checked") or pkg.drc.get("error") == "rules_file_not_loaded"):
+    if strict and (pkg.drc.get("checked") or pkg.drc.get("error") in (
+            "rules_file_not_loaded", "unreadable_project")):
         pkg.errors += [f"{m} (strict_drc=True)" for m in msgs]
     else:
         pkg.warnings += msgs
