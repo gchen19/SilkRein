@@ -18,7 +18,6 @@ import re
 
 from silkrein.core.authoring.diff_pair_coupling import (
     MAX_SKEW_MM,
-    _quoted,
     class_pairs,
     pair_skew_rules,
 )
@@ -27,6 +26,7 @@ from silkrein.core.authoring.net_constraints import (
     declared_pairs,
     pair_impedance,
 )
+from silkrein.core.sexpr import dru_literal
 
 #: Class fields a class built from nets of different classes takes the largest of.
 _GEOMETRY = ("clearance", "track_width", "via_diameter", "via_drill", "diff_pair_gap",
@@ -151,10 +151,10 @@ def declared_dru_rules(circuit, skew_written: list[str]) -> list[str]:
     as KiCad pairs only names it knows."""
     nets = getattr(circuit, "nets", ()) or ()
     left = [p for p in declared_pairs(nets)
-            if not any(all(f"'{_quoted(leg)}'" in rule for leg in p) for rule in skew_written)]
+            if not any(all(f"'{dru_literal(leg)}'" in rule for leg in p) for rule in skew_written)]
     skew = pair_skew_rules([{"netclass": f"{a}_{b}", "pairs": [(a, b)]} for a, b in left])
     length = [(f'(rule "max_length_{_token(n.name)}"\n'
-               f"\t(condition \"A.NetName == '{_quoted(n.name)}'\")\n"
+               f"\t(condition \"A.NetName == '{dru_literal(n.name)}'\")\n"
                f"\t(constraint length (max {n.max_length_mm:.6g}mm)))")
               for n in nets if getattr(n, "max_length_mm", None)]
     return skew_written + skew + length

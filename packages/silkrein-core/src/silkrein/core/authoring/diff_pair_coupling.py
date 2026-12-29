@@ -28,6 +28,8 @@ import re
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+from ..sexpr import dru_literal, read_dru_literal
+
 #: The gap may move this far from the solved one: 20 %, which moves Zdiff 3-7 %
 #: on the 4- and 2-layer JLC stackups, inside the usual 10 % tolerance. Never
 #: tighter than 20 um: KRT lays a coupled run up to ~10 um off the gap it is given.
@@ -130,10 +132,6 @@ def _token(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", name)
 
 
-def _quoted(name: str) -> str:
-    return name.replace("\\", "\\\\").replace("'", "\\'")
-
-
 def pair_band_rules(records: list[dict]) -> list[str]:
     """The gap-band and uncoupled-length rules of each solved class
     (``records`` as :func:`~.diff_pair_impedance.solve_diff_pair_classes`
@@ -145,7 +143,7 @@ def pair_band_rules(records: list[dict]) -> list[str]:
     for r in records:
         cls, gap = str(r["netclass"]), float(r["gap_mm"])
         lo, hi = gap_band(gap)
-        cond = f"\t(condition \"A.NetClass == '{_quoted(cls)}'\")\n"
+        cond = f"\t(condition \"A.NetClass == '{dru_literal(cls)}'\")\n"
         blocks += [
             (f'(rule "pair_gap_{_token(cls)}"\n\t(severity warning)\n{cond}'
              f"\t(constraint diff_pair_gap (min {lo:.4g}mm) (opt {gap:.4g}mm) "
@@ -163,7 +161,8 @@ def pair_skew_rules(records: list[dict]) -> list[str]:
     for r in records:
         blocks += [
             (f'(rule "pair_skew_{_token(str(r["netclass"]))}_{i}"\n'
-             f"\t(condition \"A.NetName == '{_quoted(p)}' || A.NetName == '{_quoted(n)}'\")\n"
+             f"\t(condition \"A.NetName == '{dru_literal(p)}' || "
+             f"A.NetName == '{dru_literal(n)}'\")\n"
              f"\t(constraint skew (max {r.get('max_skew_mm', MAX_SKEW_MM):.4g}mm)))")
             for i, (p, n) in enumerate(r.get("pairs") or (), 1)]
     return blocks
@@ -173,7 +172,7 @@ def pair_skew_rules(records: list[dict]) -> list[str]:
 
 _RULE = re.compile(r'\(rule\s+"(?P<name>zdiff|pair_uncoupled_)[^"]*"(?P<body>.*?)(?=\(rule\s|\Z)',
                    re.DOTALL)
-_CLASS = re.compile(r"A\.NetClass\s*==\s*'(?P<cls>[^']+)'")
+_CLASS = re.compile(r"A\.NetClass\s*==\s*'(?P<cls>(?:[^'\\]|\\.)+)'")
 _GAP = re.compile(r"\(constraint\s+diff_pair_gap\s[^\n]*?\(opt\s+([\d.]+)mm\)")
 _UNCOUPLED = re.compile(r"\(constraint\s+diff_pair_uncoupled\s+\(max\s+([\d.]+)mm\)")
 
@@ -191,11 +190,11 @@ def recorded_diff_classes(pcb_path: Path | str) -> dict[str, dict]:
         return {}
     for m in _RULE.finditer(dru.read_text()):
         named = _CLASS.search(m["body"])
-        if named is None or named["cls"] not in out:
+        if named is None or (cls := read_dru_literal(named["cls"])) not in out:
             continue
         for key, pattern in (("gap_mm", _GAP), ("max_uncoupled_mm", _UNCOUPLED)):
             if (got := pattern.search(m["body"])) is not None:
-                out[named["cls"]][key] = float(got[1])
+                out[cls][key] = float(got[1])
     return out
 
 

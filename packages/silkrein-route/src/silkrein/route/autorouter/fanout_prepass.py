@@ -108,8 +108,8 @@ def keepout_disallowed_nets(pcb: Path) -> set[str]:
             continue
         if not re.search(r"disallow[^)]*\b(?:track|via)\b", block):
             continue
-        for m in re.finditer(r"NetName\s*==\s*'([^']+)'", block):
-            nets.add(m.group(1))
+        for m in re.finditer(r"NetName\s*==\s*'((?:[^'\\]|\\.)+)'", block):
+            nets.add(sexpr.read_dru_literal(m.group(1)))
     return nets
 
 

@@ -36,6 +36,7 @@ from pathlib import Path
 
 from silkrein.core.authoring.board_record import write_text
 from silkrein.core.authoring.dru_build_rules import note_rewritten
+from silkrein.core.sexpr import dru_literal
 
 _AUTO_NAME = re.compile(r"^Net-\(.+\)$")
 
@@ -132,6 +133,8 @@ def _quoted_forms(old: str, new: str, ext: str) -> list[tuple[str, str]]:
                   for a in (True, False)]
         # the net constraints are JSON inside a JSON string (#702)
         forms.append(tuple(json.dumps(json.dumps(n))[1:-1] for n in (old, new)))
+    else:                              # the name as a rule's condition escapes it (#106)
+        forms.append((f"'{dru_literal(old)}'", f"'{dru_literal(new)}'"))
     return list(dict.fromkeys(forms))
 
 

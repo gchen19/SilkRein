@@ -31,6 +31,7 @@ import re
 from pathlib import Path
 
 from ..npth_layers import _block_end
+from ..sexpr import dru_literal, read_dru_literal, unescape
 from .dru_owned_rule import _read, _write, rule_spans, without
 
 #: Rule-name prefix; the reference follows, sanitised.
@@ -52,7 +53,7 @@ def own_npth_refs(pcb_text: str) -> list[str]:
         blk = pcb_text[m.start():_block_end(pcb_text, m.start())]
         ref = _REF.search(blk)
         if ref and _NPTH.search(blk) and _COPPER.search(blk):
-            name = ref.group(1)
+            name = unescape(ref.group(1))
             if name and name not in refs:
                 refs.append(name)
     return refs
@@ -62,12 +63,8 @@ def rule_name(ref: str) -> str:
     return RULE_PREFIX + re.sub(r"[^A-Za-z0-9]+", "_", ref)
 
 
-def _literal(ref: str) -> str:
-    """``ref`` as it stands between the quotes of a rule's condition."""
-    return ref.replace("\\", "\\\\").replace("'", "\\'")
-
-
-def _rule(ref: str, lit: str) -> str:
+def _rule(ref: str) -> str:
+    lit = dru_literal(ref)
     cond = (f"A.memberOfFootprint('{lit}') && B.memberOfFootprint('{lit}')"
             f" && B.Pad_Type == 'NPTH, mechanical'")
     return (f'(rule "{rule_name(ref)}"\n'
@@ -77,7 +74,7 @@ def _rule(ref: str, lit: str) -> str:
 
 def own_npth_dru_rules(refs) -> list[str]:
     """One ``(rule …)`` block per reference."""
-    return [_rule(ref, _literal(ref)) for ref in refs]
+    return [_rule(ref) for ref in refs]
 
 
 _IN_FILE = re.compile(
@@ -88,10 +85,9 @@ _IN_FILE = re.compile(
 def own_npth_blocks(text: str, *, but: tuple[str, ...] | list[str] = ()) -> list[str]:
     """The rules in a ``.kicad_dru`` text that are word for word what
     :func:`own_npth_dru_rules` writes, those of the references ``but`` left out."""
-    here = {_literal(ref) for ref in but}
-    # the name of a reference is that of its literal: both drop what an escape adds
-    found = [(m.group(0).replace("\r\n", "\n"), m.group(1)) for m in _IN_FILE.finditer(text)]
-    return [rule for rule, lit in found if lit not in here and rule == _rule(lit, lit)]
+    found = [(m.group(0).replace("\r\n", "\n"), read_dru_literal(m.group(1)))
+             for m in _IN_FILE.finditer(text)]
+    return [rule for rule, ref in found if ref not in but and rule == _rule(ref)]
 
 
 def _drop_stale(dru: Path, refs: list[str]) -> None:
