@@ -4,6 +4,7 @@ hard to follow, and the parts between two pins of a chip right beside it."""
 from __future__ import annotations
 
 import functools
+import itertools
 from collections import Counter
 
 import pytest
@@ -12,6 +13,7 @@ from silkrein.schematic.authoring.rule_layout import digital, draw, layout, sear
 from silkrein.schematic.authoring.rule_layout.arrange import Task
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.copies import as_copies, blocks, chains, stages
+from silkrein.schematic.authoring.rule_layout.cost import ONE_ROW, _apart
 from silkrein.schematic.authoring.rule_layout.counts import metrics
 from silkrein.schematic.authoring.rule_layout.digital import CROSSINGS, SHORT, at_once
 from silkrein.schematic.authoring.rule_layout.model import Model
@@ -245,3 +247,35 @@ def test_a_signal_between_a_chip_and_a_connector_is_digital_and_a_supply_is_not(
     found = signals(_model(_pump()))
     assert {"TX", "RX"} <= set(found)
     assert not {"VCC", "GND", "C1P"} & set(found)
+
+
+# --- the order of the tracks ----------------------------------------------------------
+def test_tracks_move_until_no_two_wires_are_on_one_row():
+    """A chain of seven tracks: each has to be left of the next one, or they share a row."""
+    n = 7
+    price = [[ONE_ROW if b == a - 1 else 0 for b in range(n)] for a in range(n)]
+    assert _apart(price, range(n)[::-1]) == list(range(n))
+
+
+def test_a_ring_of_tracks_keeps_the_one_clash_it_must_have():
+    n = 6
+    price = [[ONE_ROW if b == (a - 1) % n else 0 for b in range(n)] for a in range(n)]
+    order = _apart(price, range(n)[::-1])
+    assert sum(price[a][b] for a, b in itertools.combinations(order, 2)) == ONE_ROW
+    assert sorted(order) == list(range(n))
+
+
+@pytest.mark.parametrize(("step", "kept"), [(1, True), (2, False)])
+def test_a_signal_whose_pins_have_no_room_for_names_stays_a_wire(monkeypatch, step, kept):
+    reading = Reading(_wired(6, 1))
+    m = Model(reading.source, reading)
+    real = m.dev_pins
+
+    def dense(ref, *how):
+        pins, *rest = real(ref, *how)
+        return [(p, n, t, (at[0], at[1] / 2 * step) if ref == "J1" else at, way)
+                for p, n, t, at, way in pins], *rest  # fmt: skip
+
+    assert len(signals(m)) == 6
+    monkeypatch.setattr(m, "dev_pins", dense)
+    assert bool(signals(m)) is not kept

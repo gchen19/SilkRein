@@ -199,6 +199,7 @@ Our reading, not the owner's words:
   have at most 8 and 3. Below that every signal stays the wire it was, so the accepted sheets did not change.
 - Past it, the long signals and those that three others cross get names, and so does the rest of a bundle of which half would.
   The sheet is searched again, and names that do not make it easier are not kept.
+- A signal on a pin that stands closer to its neighbour than one line of text stays a wire: two names would lie on each other.
 - A search of one or two seconds comes first. Where it leaves 40 crossings or more, the names are there from the start. Of 111
   open circuits 12 were so, all 12 were hard to follow after the whole search as well (13 to 66 crossings), and the next one
   had 21. It saves the long search for a sheet of wires that nobody could follow: 121 s became 19 s and 30 s on two of them.

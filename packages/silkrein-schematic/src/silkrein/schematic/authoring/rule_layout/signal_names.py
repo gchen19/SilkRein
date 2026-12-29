@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import itertools
 import re
+from collections import defaultdict
 
 from .guards import wired_whole
 from .net_use import is_auto_name
@@ -11,6 +13,7 @@ from .split_nets import real
 from .values import PLUGS
 
 SENSOR = 4  # a chip of so few pins is a sensor or a driver, and its wire says what it does
+APART = 2  # grid steps from one name to the next
 LOGIC = ("mcu", "ic")
 _ISOLATOR = re.compile(r"Isolator:|Relay|^(EL|PC|TLP|LTV|4N|6N|HCPL|MOC)\d", re.IGNORECASE)
 #: Pin names that say where on a controller a signal is, and not what it is for.
@@ -21,7 +24,8 @@ _PLACE = re.compile(
 def signals(m):
     """``{net: parts}`` of the digital signals. Each runs between chips and connectors, a chip among
     them, or back to its own chip, and touches no other part than two-pin ones. One that a resistor
-    in its way cuts in two goes by the name of the one half; the other half stays a wire."""
+    in its way cuts in two goes by the name of the one half; the other half stays a wire. So does
+    one with a pin that has no room for a name."""
     ends = {n: {r for r, _p in on if r in m.dev} for n, on in m.nodes_of.items()}
     clocked = {n for o in m.osc.values() for n in o.nets + o.pins}
     open_to = {
@@ -35,11 +39,26 @@ def signals(m):
         if m.kind[r] == "R" and a in open_to and b in open_to and not {a, b} & out.keys():
             half = min((a, b), key=lambda n: (is_auto_name(real(n)), not ends[n] & _plugs(m), n))
             out[half] = open_to[a] | open_to[b]
-    held = wired_whole(m, out)
+    held = wired_whole(m, out) | {real(n) for n in close_pins(m)}
     return {
         n: frozenset(on) for n, on in out.items()
         if real(n) not in held and any(m.d.kinds.get(r) in LOGIC for r in on)
     }
+
+
+def close_pins(m):
+    """The signals with a pin so close to that of another one that two names would overlap."""
+    out = set()
+    for r in m.dev:
+        rows = defaultdict(list)
+        for _p, n, _t, at, way in m.dev_pins(r)[0]:
+            if n and m.c(n) == "S":
+                rows[way].append((at[bool(way[0])], n))
+        for row in rows.values():
+            for (x, n), (y, k) in itertools.pairwise(sorted(row)):
+                if n != k and y - x < APART:
+                    out |= {n, k}
+    return out
 
 
 def _comes_back(m, net):

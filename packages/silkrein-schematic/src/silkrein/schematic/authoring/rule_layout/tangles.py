@@ -23,6 +23,7 @@ from .guards import wired_whole
 from .net_use import is_auto_name
 from .paint import draw_solution, tidy
 from .sheet import Drawing
+from .signal_names import close_pins
 from .split_nets import real
 
 CROSS = 16.0  # what one crossing burdens a wire with, as in the search
@@ -30,7 +31,6 @@ LONGER = 0.35  # and one step of the way round
 HEAVY = 160.0  # a wire with less burden than this is never named
 SHEET = 400.0  # nor any wire of a sheet whose wires have less than this together
 SHARE = 0.1  # of the effort of the first search goes into each further one
-APART = 2  # grid steps from one name to the next
 BUNDLE_GAIN = 0.0  # what the names of a bundle whose names are not alike have to spare
 ROUNDS = 8
 MISSES = 3  # bundles that may fail before the search for names ends
@@ -76,7 +76,7 @@ def _bundles(a, load):
     heaviest bundle first. A net has no room for its name where pins stand closer than names, a
     feedback is always wired (O5), so is a clamp to its connector (O16), and a signal that nobody
     named stays a wire (O7)."""
-    by, never = defaultdict(set), _close(a.m) | _feedback(a.m)
+    by, never = defaultdict(set), close_pins(a.m) | _feedback(a.m)
     never |= {n for n in load if is_auto_name(real(n)) or real(n) in wired_whole(a.m, load)}
     for n, w in load.items():
         if w >= HEAVY and a.m.c(n) == "S" and n not in a.m.busof and n not in never:
@@ -91,21 +91,6 @@ def _feedback(m):
     pins = {n for n, on in m.nodes_of.items() if any(m.reading.role(*q) == "feedback" for q in on)}
     taps = {n for _part, n in m.taps}
     return pins | taps | {n for loop in m.fb.values() for n in loop[:2]}
-
-
-def _close(m):
-    """The signals with a pin so close to that of another one that two names would overlap."""
-    out = set()
-    for r in m.dev:
-        rows = defaultdict(list)
-        for _p, n, _t, at, way in m.dev_pins(r)[0]:
-            if n and m.c(n) == "S":
-                rows[way].append((at[bool(way[0])], n))
-        for row in rows.values():
-            for (x, n), (y, k) in itertools.pairwise(sorted(row)):
-                if n != k and y - x < APART:
-                    out |= {n, k}
-    return out
 
 
 def _load(a, detail=False):
