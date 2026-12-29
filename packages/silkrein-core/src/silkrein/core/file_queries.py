@@ -36,6 +36,7 @@ from .copper_geometry import _expand_copper, _layers_of, _pts
 from .drc import DRC_COULD_NOT_RUN, DesignRulesError
 from .footprint_box import footprint_box, shape_points
 from .kicad_files import KiCadFileError, load_board
+from .net_copper import copper_pieces
 from .pad_rect import file_pad_rect, parse_at
 from .query_answers import FILE, FootprintFilter
 from .run_report import no_report_reason, read_report
@@ -126,9 +127,9 @@ def _id(node: list) -> str | None:
 class _BoardFile:
     """A parsed ``.kicad_pcb`` and its items as the entries of the live answers."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, root: list | None = None):
         self.path = path
-        self.root = load_board(path)
+        self.root = load_board(path) if root is None else root
         version = sexpr.value_of(self.root, "version")
         if isinstance(version, int) and version < _OLDEST_FORMAT:
             msg = (f"{path.name} was saved by a KiCad older than 6.0 (format {version}): "
@@ -297,7 +298,13 @@ def describe_net(board: _BoardFile, net_name: str) -> dict:
         zones=[{"id": _id(z), "layers": board.zone_layers(z),
                 "name": str(sexpr.value_of(z, "name", ""))}
                for z in board.items("zone") if board.zone_net(z) == net_name],
-        other=dict(drawings))
+        other=dict(drawings), copper_pieces=copper_pieces(board, net_name))
+
+
+def pieces_in_text(text: str, net_name: str) -> dict:
+    """The ``copper_pieces`` of a net of the board KiCad has open, from the text it gives of
+    it: the same function as for a file, on the same tree."""
+    return copper_pieces(_BoardFile(Path("the open board"), sexpr.loads(text)), net_name)
 
 
 def _region_zone(board: _BoardFile, zone: list, rect: region_geometry.Rect) -> dict | None:

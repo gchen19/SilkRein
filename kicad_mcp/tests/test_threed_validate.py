@@ -13,6 +13,8 @@ from kicad_mcp.threed.validate import (
     validate_aabb,
 )
 
+from ._stock_extraction import STOCK as _STOCK
+
 
 # --- minimal hand-crafted STEP -------------------------------------------
 
@@ -238,11 +240,7 @@ def test_courtyard_reads_every_primitive(tmp_path: Path, graphic: str, box: tupl
 
 # --- KiCad's own footprints ------------------------------------------------
 
-_STOCK = next((p for p in (
-    Path("/usr/share/kicad/footprints"),
-    Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints"),
-) if p.is_dir()), None)
-_needs_stock = pytest.mark.skipif(_STOCK is None, reason="KiCad's footprints are not installed")
+_needs_stock = pytest.mark.skipif(not _STOCK.is_dir(), reason="KiCad is not installed")
 
 
 @_needs_stock

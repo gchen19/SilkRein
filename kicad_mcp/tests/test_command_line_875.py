@@ -446,16 +446,31 @@ def test_the_bundle_and_its_two_checks_agree_that_nothing_was_looked_at(monkeypa
 
 
 def test_the_bundle_counts_what_it_looked_at(monkeypatch):
-    """A pin that an output drives is one enable pin and one dependency: clean."""
+    """A pin that an output drives is one enable pin and one dependency, and D1 has its
+    resistor: clean."""
     from silkrein.server.tools import analysis
 
-    board = _i2c_board(("EN_U2", [("U1", "4", "IO4", "output"), ("U2", "4", "EN", "input")]))
+    board = _i2c_board(("EN_U2", [("U1", "4", "IO4", "output"), ("U2", "4", "EN", "input")]),
+                       ("LED_A", [("R3", "2"), ("D1", "2", "A")]),
+                       ("GND", [("D1", "1", "K"), ("U1", "9", "GND", "power_in")]))
+    board["nets"][0]["nodes"].append(
+        {"ref": "R3", "pin": "1", "pinfunction": "~", "pintype": "passive"})
+    board["components"] += [{"ref": "R3", "value": "330"},
+                            {"ref": "D1", "value": "RED", "lib_id": "Device:LED"}]
     monkeypatch.setattr(analysis, "describe_project", lambda _path: board)
     bundle = analysis.enhanced_erc_report("b.kicad_sch", i2c_bus_speed_hz=1e5,
-                                          i2c_bus_capacitance_pf=50)
+                                          i2c_bus_capacitance_pf=50,
+                                          i2c_addresses={"U1": 0x40, "U2": 0x41})
     assert bundle["enable_tree"]["control_pins"] == 1
     assert bundle["cycles"]["dependencies"] == 1
-    assert verdict.judge("enhanced_erc_report", bundle)[::2] == ("CLEAN", 0)
+    assert bundle["bus_lines"]["compared"] == 4 and bundle["part_wiring"]["checked"] == 1
+    word, why, code = verdict.judge("enhanced_erc_report", bundle)
+    assert (word, code) == ("CLEAN", 0)
+    # #876: no USB-C and no crystal here is said, and is no gap; two unknown addresses are one
+    assert "nothing to judge: usb_c_cc, crystal_load" in why
+    bundle = analysis.enhanced_erc_report("b.kicad_sch", i2c_bus_speed_hz=1e5,
+                                          i2c_bus_capacitance_pf=50)
+    assert verdict.judge("enhanced_erc_report", bundle)[::2] == ("INCOMPLETE", 3)
 
 
 @pytest.mark.parametrize(("pins", "deps", "expected"), [(0, 4, 3), (4, 0, 3), (4, 4, 0)])
@@ -751,3 +766,45 @@ def test_search_puts_the_name_first():
     found = catalogue.search(["impedance"], catalogue.load())
     assert found[0].name.startswith("analyze_impedance")
     assert catalogue.search(["zzzz"], catalogue.load()) == []
+
+
+# --- #1012: ``warnings`` is a list of texts in most results, and a count in some
+@pytest.mark.parametrize("name", ["check_placement", "check_placement_plan", "plan_placement"])
+@pytest.mark.parametrize("warnings", [0, 1, 7])
+def test_a_warning_count_is_judged_1012(name, warnings):
+    result = {"ok": True, "legal": True, "errors": 0, "warnings": warnings, "counts": {}}
+    word, why, code = verdict.judge(name, result)
+    assert (word, code) == ("CLEAN", 0)
+    assert (f"{warnings} warnings" in why) == bool(warnings)
+
+
+def test_a_skipped_check_is_still_read_from_a_list_of_warnings_1012():
+    result = {"ok": True, "deleted": 1, "warnings": ["verify skipped: no kicad-cli"]}
+    word, why, code = verdict.judge("delete_tracks", result)
+    assert (word, code) == ("INCOMPLETE", 3) and "verify skipped" in why
+
+
+@needs_kicad
+def test_check_placement_prints_its_result_with_a_warning_1012(tmp_path):
+    """From the shell: a capacitor far from its pin is a warning, and the result survives it."""
+    part = {"symbol": "Device:C", "footprint": "Capacitor_SMD:C_0603_1608Metric"}
+    spec = {
+        "parts": [
+            {"ref": "U1", "value": "LMC555", "symbol": "Timer:LMC555xM",
+             "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "pcb_at_mm": [10, 10]},
+            {"ref": "C1", "value": "100nF", **part, "decouples": "U1.8", "pcb_at_mm": [30, 10]}],
+        "nets": [{"name": "+5V", "nodes": [["U1", "8"], ["C1", "1"]]},
+                 {"name": "GND", "nodes": [["U1", "1"], ["C1", "2"]]}],
+        "board": {"size_mm": [40, 20]}}
+    path = tmp_path / "spec.json"
+    path.write_text(json.dumps(spec))
+    built = silkrein("build_project", f"@{path}", tmp_path / "out", "--project_name", "t",
+                     "--place_board", "false", "--schematic", "false", cwd=tmp_path)
+    board = tmp_path / "out/t.kicad_pcb"
+    assert board.is_file(), built.stderr
+    run = silkrein("check_placement", board, "--spec", f"@{path}", "--json", cwd=tmp_path)
+    assert "TypeError" not in run.stderr
+    assert json.loads(run.stdout)["warnings"] == 1, run.stderr
+    said = silkrein("check_placement", board, "--spec", f"@{path}", cwd=tmp_path)
+    assert said.returncode == run.returncode != 2
+    assert "1 warnings" in said.stdout, said.stdout + said.stderr

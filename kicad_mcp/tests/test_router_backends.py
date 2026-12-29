@@ -100,6 +100,7 @@ def test_fr_route_pcb_delegates_to_autoroute_and_maps(tmp_path, monkeypatch):
     assert res.stats["locked_nets_arg_ignored"] == ["GND"]
 
 
+@pytest.mark.krt
 def test_krt_route_pcb_live(tmp_path):
     """KRT's native route_pcb routes a real board, writes pcb_out, never touches
     the input. Skips without KRT, FAILS under KICAD_MCP_KRT_REQUIRED=1 (SR-1112)."""

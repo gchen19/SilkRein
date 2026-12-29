@@ -45,7 +45,7 @@ def _room(before: str, rows: list[dict]) -> None:
 @mcp.tool()
 def explain_route(pcb_path: str, before_pcb: str | None = None, probe: bool = True,
                   probe_timeout_s: float = 120.0, max_rows: int = 0) -> dict:
-    """Why a routed board is not clean: a cause for every open net and every new DRC error.
+    """Explain why a routed board is not clean: a cause for every open net and every new DRC error.
     Read-only, whichever router laid the board.
 
     ``pcb_path`` is the routed board. The board it was routed from comes from the record

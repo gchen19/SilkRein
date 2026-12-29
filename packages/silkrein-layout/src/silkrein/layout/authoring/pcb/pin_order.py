@@ -268,7 +268,7 @@ def _flip_cand(part, edge: str, cand, clearance_mm: float):
     """The 180-degree-turned twin of ``cand`` — the same box on the same edge
     with the pin order reversed — or ``None`` for a part with a mating side
     (a horizontal receptacle must keep its mouth outward)."""
-    if abs(ce.pads_outward(part, edge, cand.rot, clearance_mm)) > ce._ASYMMETRY_MM:
+    if ce.one_way_round(part, edge, cand.rot, clearance_mm):
         return None
     rot = (cand.rot + 180.0) % 360.0
     off, half = _part_center_half(part, rot, clearance_mm)

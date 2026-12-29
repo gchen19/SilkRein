@@ -263,4 +263,4 @@ def test_the_two_blocks_stay_compact():
     sch = SOLAR / "solar_charger.kicad_sch"
     blocks = {"bring_up": vs.bring_up(sch, core.describe_project),
               "legibility": vs.legibility(sch)}
-    assert len(json.dumps(blocks)) < 2600               # 2079 on the largest board here
+    assert len(json.dumps(blocks)) < 3700      # twelve checks

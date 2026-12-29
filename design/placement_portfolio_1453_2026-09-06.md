@@ -72,6 +72,32 @@ oracle is router-specific, `design/routing_placement_strategy_2026-09-06.md` §3
 - The tps61235 "zero accepted moves" mechanism (SR-1453 case 3) is still
   unexplained; the portfolio sidesteps it rather than diagnosing it.
 
+## Correction (#1028, 2026-12-28)
+
+The candidates above that turned a part, or swapped two parts of different rotation, were
+written with the pads at their old angle: the pads' positions turned, their outlines did
+not. So those candidates were checked, graded and routed with pads the part does not have,
+and the winner could be one of them. The writer now turns pads and texts as KiCad does.
+The table above is left as it was measured; its input boards are not in the repository, so
+it cannot be corrected.
+
+What the fault was worth, on today's builds: the same proposals (`k=8`, `seed=0`, U1 locked)
+written the old way and the new way, routed by KRT 0.25.2. The boards are
+`build_project(schematic=False, place_board=True, generate_pours=True)`, so their keys are not
+comparable with the ones above. tps25810 needs a vendor symbol that is not in this
+repository and was not run.
+
+| board | candidates checked | with a wrong outline before | legal, old → new | keys that moved (of 7 routed besides the input) | best, old and new |
+|---|---|---|---|---|---|
+| lmr33630 | 20 | 6 | 10 → 10 | L1 turned: (**2u**, 0e, 29v, 29.57 mm) → (**0u**, 0e, 29v, 34.46 mm); R2 and R1 swapped: 39.51 → 39.55 mm | R2 turned |
+| max38641 | 18 | 8 | 9 → 9 | none | C3 turned |
+| tps61235 | 21 | 7 | 8 → 8 | R7 turned: 55.59 → 55.64 mm | R1 and R7 swapped |
+
+No legality verdict, grade or winner moved. Most of the pads concerned are 0.54 x 0.64 mm or
+1.2 x 1.4 mm, so the wrong outline was off by 0.05 to 0.1 mm a side; the inductor's are
+1.25 x 1.8 mm, and there it cost two nets. On lmr33630 and max38641 the winner itself had a
+wrong outline before.
+
 ## Re-run
 
 ```bash

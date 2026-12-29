@@ -148,6 +148,7 @@ def _live_board(tmp_path: Path) -> tuple[KiCadRoutingToolsBackend, Path]:
 _VIA = re.compile(r"\(via\s+\(at [^)]*\)\s*\(size ([\d.]+)\)\s*\(drill ([\d.]+)\)")
 
 
+@pytest.mark.krt
 def test_live_stitch_vias_meet_the_board_floor(tmp_path):
     backend, pcb = _live_board(tmp_path)
     before = len(_VIA.findall(pcb.read_text()))
@@ -165,6 +166,7 @@ def test_live_stitch_vias_meet_the_board_floor(tmp_path):
         assert (float(size) - float(drill)) / 2 >= 0.15 - 1e-9
 
 
+@pytest.mark.krt
 @pytest.mark.slow
 def test_live_stitch_is_drc_clean_on_via_rules_after_refill(tmp_path):
     """The verification signal: KiCad's DRC in place after a refill. Measured

@@ -63,14 +63,15 @@ def export_pin_map(project_path: str, format: str = "json",
                                    placeholders=placeholders)
 
 
+# Decisions behind it: SR-2586, SR-2617, SR-2668
 @mcp.tool()
 def check_pinmux(project_path: str, ref: str | None = None,
                  pin_data: dict[str, str] | None = None,
                  datasheets: dict[str, str] | None = None,
                  cache_dir: str | None = None,
                  allow_datasheet_extraction: bool = True) -> dict:
-    """Check that each MCU pin can carry the function its net needs (SR-2586).
-    Read-only; pins, nets as ``export_pin_map``.
+    """Check that each MCU pin can carry the function its net needs. Read-only; pins, nets as
+    ``export_pin_map``.
 
     ``project_path``: ``.kicad_pro``, root ``.kicad_sch`` or project dir.
     ``ref``: one MCU; omitted = all. No MCU on the sheet is REFUSED.
@@ -86,7 +87,7 @@ def check_pinmux(project_path: str, ref: str | None = None,
     -S3, -C3: GPIO-matrix limits. Nordic: serial on any GPIO; AINn/NFC/XL/reset
     pins, nRF52 instances checked.
     4. ``datasheets={"U1": pdf}``: LLM pass, ON unless
-    ``allow_datasheet_extraction=False`` (SR-2617; SR-2668). Never ``ok``,
+    ``allow_datasheet_extraction=False``. Never ``ok``,
     only undetermined, until its ``cache_dir`` JSON says ``"reviewed": true``.
     An MCU with none is in ``unchecked`` with the reason, never passed.
 
@@ -102,7 +103,8 @@ def check_pinmux(project_path: str, ref: str | None = None,
     signal) | bus_split (a bus's pins share no instance) |
     shared_instance (nRF). ``advisories`` (nRF; ESP32 flash,
     strapping, USB pins) never fail. ``verdict``:
-    violations | incomplete (unchecked or undetermined remain) | clean.
+    violations | incomplete (unchecked or undetermined remain) | clean |
+    not_assessed (every pin not_named).
 
     NOT checked: AF numbers, clocks, electrical limits.
     """

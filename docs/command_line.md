@@ -89,8 +89,6 @@ gave answers that were as often right:
 [`experiments/cli_vs_mcp_875/`](../experiments/cli_vs_mcp_875/). Each command is a new process, so put
 several in one shell call.
 
-Give `render_schematic` and `render_pcb` different `--out_png` names: left out, both write `<name>.png`.
-
 ## What does not work from a shell
 
 - `ipc_begin_batch`, `ipc_end_batch`, `ipc_batch_status`, `ipc_rollback_batch`: a batch lives in the

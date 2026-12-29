@@ -61,6 +61,10 @@ steps run every time, in order**:
    sch_gd's. `"search"` always takes sch_gd, `"rule"` also draws over legacy `at_mm` and
    on larger sheets. Read `result["sheet_layout"]`: who drew it and why, symbols it
    replaced, rules it missed, and `cut_short` when the clock or a stop ended its search.
+   **A design of many parts is drawn as titled blocks on several sheets (#719)**, by the
+   same rules: divide the spec with `clusters`, then `check_sheets(spec_path)` and
+   `compose_sheets(spec_path, out_dir, project_name)`. The skill `hierarchical-schematic`
+   has the steps; `build_project` then makes only the board (`schematic=False`).
    Give a part KiCad's own symbol, not a header strip: the
    spec check names the one that fits (`parts.chip_as_connector`).
    Last, each sheet's visible Reference / Value texts, and nothing else, are moved
@@ -267,6 +271,12 @@ state instead of dumping whole-board listings.
   each). Run them explicitly when you touch the autorouter or before a full
   regression: `pytest -m freerouting` for just those, `pytest -m ""` for the
   whole suite.
+- **A test that needs KRT carries a lane mark (#1008).** Use `@requires_krt`, or
+  `@pytest.mark.krt` + `require_krt()`, from `tests/conftest.py`: no other lane has KRT,
+  so an unmarked one runs nowhere, and the gate fails it. A tool under `@records.routes`
+  needs a test that calls it with the real router
+  (`tests/test_routing_contract_1008.py`). A PR that touches routing runs these in
+  `ci.yml`'s `routing-pr` job; the full set is nightly.
 - **sch_gd work gates on the canonical train:** run
   `kicad_mcp/scripts/sch_gd_gate_train.sh` (from `kicad_mcp/`) before
   committing any schematic-writer change. Three tiers: full (`main` group

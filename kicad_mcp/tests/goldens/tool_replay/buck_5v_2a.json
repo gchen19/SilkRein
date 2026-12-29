@@ -6,6 +6,11 @@
    ".all_within_budget": "bool",
    ".allowed_temp_rise_c": "number",
    ".ampacity_model": "string",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".board_thermal_conductivity_w_mk": "null",
    ".copper_source": "string",
    ".copper_thickness_m": "number",
@@ -77,6 +82,7 @@
   },
   "verdicts": {
    ".all_within_budget": true,
+   ".assessment.verdict": "clean",
    ".board_thermal_conductivity_w_mk": null,
    ".nets[].all_within_budget": {
     "true": 2
@@ -123,6 +129,12 @@
    ".all_within_budget": "bool",
    ".allowed_temp_rise_c": "number",
    ".ampacity_model": "string",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".board_thermal_conductivity_w_mk": "null",
    ".board_thickness_mm": "number",
    ".copper_source": "string",
@@ -198,6 +210,7 @@
   },
   "verdicts": {
    ".all_within_budget": false,
+   ".assessment.verdict": "findings",
    ".board_thermal_conductivity_w_mk": null,
    ".nets[].all_within_budget": {
     "false": 1
@@ -258,6 +271,11 @@
   "fields": {
    ".": "object",
    ".all_within_budget": "bool",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".budget_drop_mv": "number",
    ".budget_drop_v": "number",
    ".copper_source": "string",
@@ -310,6 +328,7 @@
   },
   "verdicts": {
    ".all_within_budget": true,
+   ".assessment.verdict": "clean",
    ".coupled": false,
    ".mesh": null,
    ".not_checked#": 0,
@@ -331,6 +350,12 @@
   "fields": {
    ".": "object",
    ".all_within_budget": "null",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".copper_source": "string",
    ".copper_thickness_um": "object",
    ".copper_thickness_um.*": "number",
@@ -405,6 +430,7 @@
   },
   "verdicts": {
    ".all_within_budget": null,
+   ".assessment.verdict": "not_assessed",
    ".not_checked#": 1,
    ".ok": true,
    ".rails[].all_within_budget": {
@@ -454,6 +480,11 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".by_status": "object",
    ".capacitor_marks": "object",
    ".checked": "list",
@@ -470,6 +501,7 @@
    ".skipped_unpolarized_count": "number"
   },
   "verdicts": {
+   ".assessment.verdict": "clean",
    ".findings#": 0,
    ".ok": true
   }
@@ -479,6 +511,12 @@
   "fields": {
    ".": "object",
    ".assessed": "number",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".error_count": "number",
    ".findings": "list",
    ".findings[]": "object",
@@ -509,6 +547,7 @@
    ".warning_count": "number"
   },
   "verdicts": {
+   ".assessment.verdict": "incomplete",
    ".findings#": 3,
    ".findings[].severity": {
     "ok": 3
@@ -1348,6 +1387,11 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".auto_split": "object",
    ".auto_split.applied": "bool",
    ".auto_split.pages": "list",
@@ -1413,6 +1457,9 @@
    ".nets": "number",
    ".ok": "bool",
    ".parts": "number",
+   ".pins_not_in_spec": "object",
+   ".pins_not_in_spec.*": "list",
+   ".pins_not_in_spec.*[]": "string",
    ".seconds": "number",
    ".sheet_layout": "object",
    ".sheet_layout.drawn_by": "string",
@@ -1426,9 +1473,16 @@
    ".sheets.*.part_count": "number",
    ".sheets.*.refs": "list",
    ".sheets.*.refs[]": "string",
-   ".sheets.*.subsystems": "list"
+   ".sheets.*.subsystems": "list",
+   ".wiring": "object",
+   ".wiring.bus_pins": "number",
+   ".wiring.bus_pins_compared": "number",
+   ".wiring.leds": "number",
+   ".wiring.load_diodes": "number",
+   ".wiring.not_assessed": "list"
   },
   "verdicts": {
+   ".assessment.verdict": "clean",
    ".auto_split.applied": true,
    ".auto_split.skipped_reason": null,
    ".counts.findings#": 2,
@@ -1441,7 +1495,8 @@
    },
    ".hierarchical": false,
    ".ok": true,
-   ".sheet_plan_error": null
+   ".sheet_plan_error": null,
+   ".wiring.not_assessed#": 0
   }
  },
  "analyze_enable_tree": {
@@ -1449,6 +1504,11 @@
   "fields": {
    ".": "object",
    ".active_edges": "list",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".contention": "list",
    ".control_pins": "number",
    ".floating": "list",
@@ -1464,12 +1524,20 @@
    ".undecided": "list",
    ".waits_for_driver": "list"
   },
-  "verdicts": {}
+  "verdicts": {
+   ".assessment.verdict": "clean"
+  }
  },
  "analyze_power_tree": {
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".mermaid": "string",
    ".rail_budget": "object",
    ".rail_budget.findings": "list",
@@ -1567,6 +1635,7 @@
    ".sources[]": "string"
   },
   "verdicts": {
+   ".assessment.verdict": "not_assessed",
    ".rail_budget.findings#": 0,
    ".rail_budget.not_assessed#": 3,
    ".rail_budget.regulators[].dissipation.loss_max_w": {
@@ -1618,6 +1687,11 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".control_pins": "number",
    ".suppressed": "list",
    ".suppressed_count": "number",
@@ -1628,6 +1702,7 @@
    ".waits_for_driver": "list"
   },
   "verdicts": {
+   ".assessment.verdict": "clean",
    ".violations#": 0
   }
  },
@@ -1635,6 +1710,12 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".compared": "number",
    ".not_assessed": "list",
    ".not_assessed[]": "object",
@@ -1679,6 +1760,7 @@
    ".warnings": "list"
   },
   "verdicts": {
+   ".assessment.verdict": "not_assessed",
    ".not_assessed#": 5,
    ".not_assessed[].driving_v": {
     "null": 5
@@ -1697,18 +1779,31 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".critical": "list",
    ".cycle_count": "number",
    ".cycles": "list",
    ".dependencies": "number",
    ".info": "list"
   },
-  "verdicts": {}
+  "verdicts": {
+   ".assessment.verdict": "clean"
+  }
  },
  "check_strap_conflicts": {
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".straps": "list",
    ".suppressed": "list",
    ".suppressed_count": "number",
@@ -1717,6 +1812,7 @@
    ".violations": "list"
   },
   "verdicts": {
+   ".assessment.verdict": "not_assessed",
    ".violations#": 0
   }
  },
@@ -1724,6 +1820,12 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".not_assessed": "list",
    ".parts_compared": "number",
    ".protection_parts_excluded": "list",
@@ -1735,6 +1837,7 @@
    ".warnings": "list"
   },
   "verdicts": {
+   ".assessment.verdict": "not_assessed",
    ".not_assessed#": 0,
    ".violations#": 0,
    ".warnings#": 0
@@ -1744,6 +1847,11 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".blocked_by": "list",
    ".cycles": "list",
    ".dependencies": "number",
@@ -1767,6 +1875,7 @@
    ".waits_for_driver": "list"
   },
   "verdicts": {
+   ".assessment.verdict": "clean",
    ".ok": true
   }
  },
@@ -1870,6 +1979,25 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
+   ".bus_lines": "object",
+   ".bus_lines.bus_pins": "number",
+   ".bus_lines.compared": "number",
+   ".bus_lines.not_assessed": "list",
+   ".bus_lines.violation_count": "number",
+   ".bus_lines.violations": "list",
+   ".crystal_load": "object",
+   ".crystal_load.crystals": "list",
+   ".crystal_load.findings": "list",
+   ".crystal_load.none_found": "bool",
+   ".crystal_load.not_assessed": "list",
+   ".crystal_load.reason": "string",
+   ".crystal_load.status": "string",
    ".cycles": "object",
    ".cycles.critical": "list",
    ".cycles.cycle_count": "number",
@@ -1892,12 +2020,32 @@
    ".enable_tree.rail_tied[].target_pin": "string",
    ".enable_tree.undecided": "list",
    ".enable_tree.waits_for_driver": "list",
+   ".i2c_addresses": "object",
+   ".i2c_addresses.buses": "list",
+   ".i2c_addresses.findings": "list",
+   ".i2c_addresses.none_found": "bool",
+   ".i2c_addresses.not_assessed": "list",
+   ".i2c_addresses.pairs": "list",
+   ".i2c_addresses.reason": "string",
+   ".i2c_addresses.status": "string",
    ".i2c_pullups": "object",
    ".i2c_pullups.findings": "list",
    ".i2c_pullups.lines": "list",
    ".i2c_pullups.not_assessed": "list",
    ".i2c_pullups.reason": "string",
    ".i2c_pullups.status": "string",
+   ".open_supply_pins": "object",
+   ".open_supply_pins.supply_pins": "number",
+   ".open_supply_pins.undecided": "list",
+   ".open_supply_pins.violation_count": "number",
+   ".open_supply_pins.violations": "list",
+   ".part_wiring": "object",
+   ".part_wiring.checked": "number",
+   ".part_wiring.leds": "number",
+   ".part_wiring.load_diodes": "number",
+   ".part_wiring.not_assessed": "list",
+   ".part_wiring.violation_count": "number",
+   ".part_wiring.violations": "list",
    ".power_tree": "object",
    ".power_tree.mermaid": "string",
    ".power_tree.rails": "list",
@@ -1945,25 +2093,56 @@
    ".support_pins.suppressed": "list",
    ".support_pins.suppressed_count": "number",
    ".support_pins.violation_count": "number",
-   ".support_pins.violations": "list"
+   ".support_pins.violations": "list",
+   ".usb_c_cc": "object",
+   ".usb_c_cc.findings": "list",
+   ".usb_c_cc.none_found": "bool",
+   ".usb_c_cc.not_assessed": "list",
+   ".usb_c_cc.pins": "list",
+   ".usb_c_cc.reason": "string",
+   ".usb_c_cc.status": "string"
   },
   "verdicts": {
+   ".assessment.verdict": "incomplete",
+   ".bus_lines.not_assessed#": 0,
+   ".bus_lines.violations#": 0,
+   ".crystal_load.findings#": 0,
+   ".crystal_load.none_found": true,
+   ".crystal_load.not_assessed#": 0,
+   ".crystal_load.status": "not_assessed",
+   ".i2c_addresses.findings#": 0,
+   ".i2c_addresses.none_found": true,
+   ".i2c_addresses.not_assessed#": 0,
+   ".i2c_addresses.status": "not_assessed",
    ".i2c_pullups.findings#": 0,
    ".i2c_pullups.not_assessed#": 0,
    ".i2c_pullups.status": "not_assessed",
+   ".open_supply_pins.violations#": 0,
+   ".part_wiring.not_assessed#": 0,
+   ".part_wiring.violations#": 0,
    ".power_tree.rails[].source_component": {
     "null": 1
    },
    ".power_tree.rails[].voltage_nominal_v": {
     "null": 3
    },
-   ".support_pins.violations#": 0
+   ".support_pins.violations#": 0,
+   ".usb_c_cc.findings#": 0,
+   ".usb_c_cc.none_found": true,
+   ".usb_c_cc.not_assessed#": 0,
+   ".usb_c_cc.status": "not_assessed"
   }
  },
  "score_schematic": {
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".items_scored": "number",
    ".lens": "string",
    ".lex": "list",
    ".lex[]": "number",
@@ -2010,6 +2189,7 @@
    ".violations.soft[].tier": "string"
   },
   "verdicts": {
+   ".assessment.verdict": "clean",
    ".ok": true
   }
  },
@@ -2018,8 +2198,16 @@
   "fields": {
    ".": "object",
    ".all_within_tolerance": "bool",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".default_target_ohm": "number",
    ".diff_pairs": "list",
+   ".graded_nets": "list",
+   ".graded_nets[]": "string",
    ".grading_floor": "object",
    ".grading_floor.rule": "string",
    ".grading_floor.run_mm": "number",
@@ -2090,6 +2278,7 @@
   },
   "verdicts": {
    ".all_within_tolerance": false,
+   ".assessment.verdict": "findings",
    ".has_stackup": true,
    ".mask_openings.checked": true,
    ".nets[].multi_layer": {
@@ -2112,6 +2301,12 @@
   "fields": {
    ".": "object",
    ".all_matched": "null",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".delay_basis": "string",
    ".delay_basis_note": "string",
    ".groups": "list",
@@ -2141,6 +2336,7 @@
   },
   "verdicts": {
    ".all_matched": null,
+   ".assessment.verdict": "not_assessed",
    ".mask_openings.checked": true,
    ".not_checked#": 1,
    ".not_checked[].group": {
@@ -2155,6 +2351,11 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".checked_nets": "number",
    ".crossings": "list",
    ".fix": "string",
@@ -2167,6 +2368,7 @@
    ".warnings": "list"
   },
   "verdicts": {
+   ".assessment.verdict": "clean",
    ".no_crossings": true,
    ".not_checked#": 0,
    ".ok": true,
@@ -2180,6 +2382,12 @@
    ".all_within_budget": "null",
    ".allowed_temp_rise_c": "number",
    ".ampacity_model": "string",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".board_thermal_conductivity_w_mk": "null",
    ".copper_source": "string",
    ".copper_thickness_m": "number",
@@ -2217,6 +2425,7 @@
   },
   "verdicts": {
    ".all_within_budget": null,
+   ".assessment.verdict": "not_assessed",
    ".board_thermal_conductivity_w_mk": null,
    ".not_checked#": 1,
    ".not_checked[].net": {
@@ -2235,6 +2444,11 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".counts": "object",
    ".counts.courtyard_overlaps": "number",
    ".counts.drc_errors": "number",
@@ -2295,6 +2509,7 @@
    ".warnings": "number"
   },
   "verdicts": {
+   ".assessment.verdict": "clean",
    ".drc.errors#": 0,
    ".drc.ran": true,
    ".errors#": 0,
@@ -2315,6 +2530,12 @@
    ".all_within_budget": "null",
    ".allowed_temp_rise_c": "number",
    ".ampacity_model": "string",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".board_thermal_conductivity_w_mk": "null",
    ".board_thickness_mm": "number",
    ".copper_source": "string",
@@ -2338,6 +2559,7 @@
   },
   "verdicts": {
    ".all_within_budget": null,
+   ".assessment.verdict": "not_assessed",
    ".board_thermal_conductivity_w_mk": null,
    ".not_checked#": 1,
    ".not_checked[].net": {
@@ -2720,6 +2942,12 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".board": "object",
    ".board.area_mm2": "number",
    ".board.bbox_mm": "list",
@@ -2834,6 +3062,7 @@
    ".warnings[]": "string"
   },
   "verdicts": {
+   ".assessment.verdict": "incomplete",
    ".cross_check.gerber.checked": false,
    ".cross_check.kicad_stats.checked": true,
    ".cross_check.kicad_stats.layers.B.Cu.within_bound": true,
@@ -2864,6 +3093,11 @@
    ".": "object",
    ".accessible_sides": "list",
    ".accessible_sides[]": "string",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".counts": "object",
    ".counts.covered": "number",
    ".counts.must_cover": "number",
@@ -2922,6 +3156,7 @@
    ".warnings": "list"
   },
   "verdicts": {
+   ".assessment.verdict": "clean",
    ".counts.violations#": 0,
    ".counts.warnings#": 0,
    ".fab_profile": null,
@@ -3042,16 +3277,342 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".declared": "bool",
    ".detail": "string",
    ".pcb": "string"
   },
   "verdicts": {
+   ".assessment.verdict": "not_assessed",
    ".declared": false
   }
  },
+ "component_heights_new_name": {
+  "outcome": "ok",
+  "fields": {
+   ".": "object",
+   ".by_source": "object",
+   ".by_source.heuristic": "number",
+   ".by_source.unknown": "number",
+   ".max_height_bottom_mm": "null",
+   ".max_height_top_mm": "number",
+   ".measured_refs": "list",
+   ".part_count": "number",
+   ".parts": "list",
+   ".parts[]": "object",
+   ".parts[].at_mm": "list",
+   ".parts[].at_mm[]": "number",
+   ".parts[].below_board_mm": "number",
+   ".parts[].footprint": "string",
+   ".parts[].height_mm": "null|number",
+   ".parts[].height_source": "null|string",
+   ".parts[].height_unknown": "bool",
+   ".parts[].model_path": "null",
+   ".parts[].notes": "list",
+   ".parts[].notes[]": "string",
+   ".parts[].ref": "string",
+   ".parts[].side": "string",
+   ".parts[].xy_bbox_mm": "list",
+   ".parts[].xy_bbox_mm[]": "number",
+   ".pcb": "string",
+   ".unknown_refs": "list",
+   ".unknown_refs[]": "string"
+  },
+  "verdicts": {
+   ".max_height_bottom_mm": null,
+   ".parts[].height_mm": {
+    "null": 4
+   },
+   ".parts[].height_source": {
+    "null": 4
+   },
+   ".parts[].height_unknown": {
+    "false": 8,
+    "true": 4
+   },
+   ".parts[].model_path": {
+    "null": 12
+   }
+  }
+ },
+ "dft_coverage_new_name": {
+  "outcome": "ok",
+  "fields": {
+   ".": "object",
+   ".accessible_sides": "list",
+   ".accessible_sides[]": "string",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".counts": "object",
+   ".counts.covered": "number",
+   ".counts.must_cover": "number",
+   ".counts.must_cover_covered": "number",
+   ".counts.must_cover_uncovered": "number",
+   ".counts.nets": "number",
+   ".counts.probe_points": "number",
+   ".counts.skipped": "number",
+   ".counts.uncovered": "number",
+   ".counts.violations": "number",
+   ".counts.warnings": "number",
+   ".covered": "list",
+   ".covered[]": "string",
+   ".fab_profile": "null",
+   ".must_cover_uncovered": "list",
+   ".nets": "list",
+   ".nets[]": "object",
+   ".nets[].access": "list",
+   ".nets[].access[]": "object",
+   ".nets[].access[].at_mm": "list",
+   ".nets[].access[].at_mm[]": "number",
+   ".nets[].access[].diameter_mm": "number",
+   ".nets[].access[].kind": "string",
+   ".nets[].access[].net": "string",
+   ".nets[].access[].pad": "string",
+   ".nets[].access[].ref": "string",
+   ".nets[].access[].sides": "list",
+   ".nets[].access[].sides[]": "string",
+   ".nets[].covered": "bool",
+   ".nets[].must_cover": "bool",
+   ".nets[].net": "string",
+   ".nets[].net_class": "string",
+   ".nets[].reason": "string",
+   ".nets[].rejected": "list",
+   ".ok": "bool",
+   ".pcb": "string",
+   ".skipped": "list",
+   ".skipped[]": "object",
+   ".skipped[].net": "string",
+   ".skipped[].reason": "string",
+   ".test_method": "string",
+   ".test_profile": "object",
+   ".test_profile.can_probe_component_pad": "bool",
+   ".test_profile.can_probe_via": "bool",
+   ".test_profile.display_name": "string",
+   ".test_profile.key": "string",
+   ".test_profile.max_neighbour_height_mm": "number",
+   ".test_profile.min_test_point_diameter_mm": "number",
+   ".test_profile.min_test_point_pitch_mm": "number",
+   ".test_profile.preferred_side": "string",
+   ".test_profile.probe_diameter_mm": "number",
+   ".test_profile.probe_keepout_mm": "number",
+   ".test_profile.single_side_fixture": "bool",
+   ".uncovered": "list",
+   ".violations": "list",
+   ".warnings": "list"
+  },
+  "verdicts": {
+   ".assessment.verdict": "clean",
+   ".counts.violations#": 0,
+   ".counts.warnings#": 0,
+   ".fab_profile": null,
+   ".nets[].covered": {
+    "true": 7
+   },
+   ".nets[].must_cover": {
+    "false": 3,
+    "true": 4
+   },
+   ".ok": true,
+   ".test_profile.can_probe_component_pad": true,
+   ".test_profile.can_probe_via": true,
+   ".test_profile.single_side_fixture": false,
+   ".violations#": 0,
+   ".warnings#": 0
+  }
+ },
+ "safety_spacing_report_new_name": {
+  "outcome": "ok",
+  "fields": {
+   ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
+   ".declared": "bool",
+   ".detail": "string",
+   ".pcb": "string"
+  },
+  "verdicts": {
+   ".assessment.verdict": "not_assessed",
+   ".declared": false
+  }
+ },
+ "dft_coverage_max_rows": {
+  "outcome": "ok",
+  "fields": {
+   ".": "object",
+   ".accessible_sides": "list",
+   ".accessible_sides[]": "string",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".counts": "object",
+   ".counts.covered": "number",
+   ".counts.must_cover": "number",
+   ".counts.must_cover_covered": "number",
+   ".counts.must_cover_uncovered": "number",
+   ".counts.nets": "number",
+   ".counts.probe_points": "number",
+   ".counts.skipped": "number",
+   ".counts.uncovered": "number",
+   ".counts.violations": "number",
+   ".counts.warnings": "number",
+   ".covered": "list",
+   ".covered[]": "string",
+   ".fab_profile": "null",
+   ".full_report": "object",
+   ".must_cover_uncovered": "list",
+   ".nets": "list",
+   ".nets[]": "object",
+   ".nets[].access": "list",
+   ".nets[].access[]": "object",
+   ".nets[].access[].at_mm": "list",
+   ".nets[].access[].at_mm[]": "number",
+   ".nets[].access[].diameter_mm": "number",
+   ".nets[].access[].kind": "string",
+   ".nets[].access[].net": "string",
+   ".nets[].access[].pad": "string",
+   ".nets[].access[].ref": "string",
+   ".nets[].access[].sides": "list",
+   ".nets[].access[].sides[]": "string",
+   ".nets[].covered": "bool",
+   ".nets[].must_cover": "bool",
+   ".nets[].net": "string",
+   ".nets[].net_class": "string",
+   ".nets[].reason": "string",
+   ".nets[].rejected": "list",
+   ".ok": "bool",
+   ".omitted": "list",
+   ".pcb": "string",
+   ".rows_left_out": "object",
+   ".rows_left_out.*": "number",
+   ".rows_left_out.covered": "number",
+   ".rows_left_out.nets": "number",
+   ".skipped": "list",
+   ".skipped[]": "object",
+   ".skipped[].net": "string",
+   ".skipped[].reason": "string",
+   ".test_method": "string",
+   ".test_profile": "object",
+   ".test_profile.can_probe_component_pad": "bool",
+   ".test_profile.can_probe_via": "bool",
+   ".test_profile.display_name": "string",
+   ".test_profile.key": "string",
+   ".test_profile.max_neighbour_height_mm": "number",
+   ".test_profile.min_test_point_diameter_mm": "number",
+   ".test_profile.min_test_point_pitch_mm": "number",
+   ".test_profile.preferred_side": "string",
+   ".test_profile.probe_diameter_mm": "number",
+   ".test_profile.probe_keepout_mm": "number",
+   ".test_profile.single_side_fixture": "bool",
+   ".truncated": "object",
+   ".truncated.*": "number",
+   ".truncated.covered": "number",
+   ".truncated.nets": "number",
+   ".uncovered": "list",
+   ".violations": "list",
+   ".warnings": "list"
+  },
+  "verdicts": {
+   ".assessment.verdict": "clean",
+   ".counts.violations#": 0,
+   ".counts.warnings#": 0,
+   ".fab_profile": null,
+   ".nets[].covered": {
+    "true": 3
+   },
+   ".nets[].must_cover": {
+    "false": 2,
+    "true": 1
+   },
+   ".ok": true,
+   ".test_profile.can_probe_component_pad": true,
+   ".test_profile.can_probe_via": true,
+   ".test_profile.single_side_fixture": false,
+   ".violations#": 0,
+   ".warnings#": 0
+  }
+ },
+ "score_schematic_max_rows": {
+  "outcome": "ok",
+  "fields": {
+   ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".full_report": "object",
+   ".items_scored": "number",
+   ".lens": "string",
+   ".lex": "list",
+   ".lex[]": "number",
+   ".ok": "bool",
+   ".omitted": "list",
+   ".rows_left_out": "object",
+   ".rows_left_out.*": "number",
+   ".sch_path": "string",
+   ".summary": "object",
+   ".summary.cosmetic": "number",
+   ".summary.hard": "number",
+   ".summary.lethal": "number",
+   ".summary.soft": "number",
+   ".summary.total": "number",
+   ".truncated": "object",
+   ".truncated.*": "number",
+   ".violations": "object",
+   ".violations.cosmetic": "list",
+   ".violations.cosmetic[]": "object",
+   ".violations.cosmetic[].description": "string",
+   ".violations.cosmetic[].items": "list",
+   ".violations.cosmetic[].items[]": "string",
+   ".violations.cosmetic[].items_named": "list",
+   ".violations.cosmetic[].items_named[]": "object",
+   ".violations.cosmetic[].items_named[].kind": "string",
+   ".violations.cosmetic[].items_named[].name": "string",
+   ".violations.cosmetic[].items_named[].uuid": "string",
+   ".violations.cosmetic[].kind": "string",
+   ".violations.cosmetic[].location": "list",
+   ".violations.cosmetic[].location[]": "number",
+   ".violations.cosmetic[].overlap_area_mm2": "number",
+   ".violations.cosmetic[].tier": "string",
+   ".violations.hard": "list",
+   ".violations.lethal": "list",
+   ".violations.soft": "list",
+   ".violations.soft[]": "object",
+   ".violations.soft[].description": "string",
+   ".violations.soft[].items": "list",
+   ".violations.soft[].items[]": "string",
+   ".violations.soft[].items_named": "list",
+   ".violations.soft[].items_named[]": "object",
+   ".violations.soft[].items_named[].kind": "string",
+   ".violations.soft[].items_named[].name": "string",
+   ".violations.soft[].items_named[].uuid": "string",
+   ".violations.soft[].kind": "string",
+   ".violations.soft[].location": "list",
+   ".violations.soft[].location[]": "number",
+   ".violations.soft[].overlap_area_mm2": "number",
+   ".violations.soft[].tier": "string"
+  },
+  "verdicts": {
+   ".assessment.verdict": "clean",
+   ".ok": true
+  }
+ },
  "refuses_unknown_argument": {
-  "outcome": "refused",
+  "outcome": "error",
   "fields": {
    ".": "object",
    ".declared": "list",
@@ -3068,7 +3629,7 @@
   }
  },
  "refuses_missing_board": {
-  "outcome": "refused",
+  "outcome": "error",
   "fields": {
    ".": "object",
    ".error": "string",
@@ -3084,6 +3645,11 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
    ".bring_up": "object",
    ".bring_up.assessed": "list",
    ".bring_up.assessed[]": "string",
@@ -3094,12 +3660,33 @@
    ".bring_up.checks.boot_sequence.status": "string",
    ".bring_up.checks.boot_sequence.steps": "number",
    ".bring_up.checks.boot_sequence.tool": "string",
+   ".bring_up.checks.bus_lines": "object",
+   ".bring_up.checks.bus_lines.reason": "string",
+   ".bring_up.checks.bus_lines.status": "string",
+   ".bring_up.checks.bus_lines.tool": "string",
+   ".bring_up.checks.crystal_load": "object",
+   ".bring_up.checks.crystal_load.reason": "string",
+   ".bring_up.checks.crystal_load.status": "string",
+   ".bring_up.checks.crystal_load.tool": "string",
    ".bring_up.checks.floating_control_pins": "object",
    ".bring_up.checks.floating_control_pins.control_pins": "number",
    ".bring_up.checks.floating_control_pins.findings": "number",
    ".bring_up.checks.floating_control_pins.status": "string",
    ".bring_up.checks.floating_control_pins.suppressed": "number",
    ".bring_up.checks.floating_control_pins.tool": "string",
+   ".bring_up.checks.i2c_addresses": "object",
+   ".bring_up.checks.i2c_addresses.reason": "string",
+   ".bring_up.checks.i2c_addresses.status": "string",
+   ".bring_up.checks.i2c_addresses.tool": "string",
+   ".bring_up.checks.open_supply_pins": "object",
+   ".bring_up.checks.open_supply_pins.findings": "number",
+   ".bring_up.checks.open_supply_pins.status": "string",
+   ".bring_up.checks.open_supply_pins.supply_pins": "number",
+   ".bring_up.checks.open_supply_pins.tool": "string",
+   ".bring_up.checks.part_wiring": "object",
+   ".bring_up.checks.part_wiring.reason": "string",
+   ".bring_up.checks.part_wiring.status": "string",
+   ".bring_up.checks.part_wiring.tool": "string",
    ".bring_up.checks.power_cycles": "object",
    ".bring_up.checks.power_cycles.findings": "number",
    ".bring_up.checks.power_cycles.regulators": "number",
@@ -3116,6 +3703,10 @@
    ".bring_up.checks.support_pins.status": "string",
    ".bring_up.checks.support_pins.suppressed": "number",
    ".bring_up.checks.support_pins.tool": "string",
+   ".bring_up.checks.usb_c_cc": "object",
+   ".bring_up.checks.usb_c_cc.reason": "string",
+   ".bring_up.checks.usb_c_cc.status": "string",
+   ".bring_up.checks.usb_c_cc.tool": "string",
    ".bring_up.checks.voltage_mismatches": "object",
    ".bring_up.checks.voltage_mismatches.reason": "string",
    ".bring_up.checks.voltage_mismatches.status": "string",
@@ -3236,18 +3827,26 @@
    ".truncated": "object"
   },
   "verdicts": {
+   ".assessment.verdict": "clean",
    ".bring_up.checks.boot_sequence.derivable": true,
    ".bring_up.checks.boot_sequence.findings#": 0,
    ".bring_up.checks.boot_sequence.status": "no_findings",
+   ".bring_up.checks.bus_lines.status": "not_assessed",
+   ".bring_up.checks.crystal_load.status": "not_assessed",
    ".bring_up.checks.floating_control_pins.findings#": 0,
    ".bring_up.checks.floating_control_pins.status": "no_findings",
+   ".bring_up.checks.i2c_addresses.status": "not_assessed",
+   ".bring_up.checks.open_supply_pins.findings#": 0,
+   ".bring_up.checks.open_supply_pins.status": "no_findings",
+   ".bring_up.checks.part_wiring.status": "not_assessed",
    ".bring_up.checks.power_cycles.findings#": 0,
    ".bring_up.checks.power_cycles.status": "no_findings",
    ".bring_up.checks.strap_conflicts.status": "not_assessed",
    ".bring_up.checks.support_pins.findings#": 0,
    ".bring_up.checks.support_pins.status": "no_findings",
+   ".bring_up.checks.usb_c_cc.status": "not_assessed",
    ".bring_up.checks.voltage_mismatches.status": "not_assessed",
-   ".bring_up.not_assessed#": 2,
+   ".bring_up.not_assessed#": 7,
    ".bring_up.status": "partly_assessed",
    ".drc.chain_shorts.checked": true,
    ".drc.design_rules.builtin_rules": false,
@@ -3267,6 +3866,12 @@
   "outcome": "ok",
   "fields": {
    ".": "object",
+   ".assessment": "object",
+   ".assessment.judged": "number",
+   ".assessment.not_judged": "number",
+   ".assessment.unit": "string",
+   ".assessment.verdict": "string",
+   ".assessment.why": "string",
    ".checks": "object",
    ".checks.ampacity": "object",
    ".checks.ampacity.reason": "string",
@@ -3324,6 +3929,7 @@
    ".checks.drc": "object",
    ".checks.drc.errors": "number",
    ".checks.drc.findings": "number",
+   ".checks.drc.full_report": "string",
    ".checks.drc.parity": "number",
    ".checks.drc.parity_warnings": "number",
    ".checks.drc.status": "string",
@@ -3331,6 +3937,7 @@
    ".checks.drc.unconnected": "number",
    ".checks.erc": "object",
    ".checks.erc.findings": "number",
+   ".checks.erc.full_report": "string",
    ".checks.erc.net_merges": "number",
    ".checks.erc.status": "string",
    ".checks.erc.tool": "string",
@@ -3570,9 +4177,10 @@
    ".with_findings[]": "string"
   },
   "verdicts": {
+   ".assessment.verdict": "findings",
    ".checks.ampacity.status": "not_assessed",
    ".checks.bring_up.findings#": 0,
-   ".checks.bring_up.not_assessed#": 2,
+   ".checks.bring_up.not_assessed#": 7,
    ".checks.bring_up.status": "partly_assessed",
    ".checks.connector_protection.findings#": 0,
    ".checks.connector_protection.status": "pass",

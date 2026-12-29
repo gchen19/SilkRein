@@ -12,10 +12,12 @@ The boards are small, with closed-form answers; nothing here needs KiCad.
 """
 from __future__ import annotations
 
+import json
 import re
 import shutil
 from pathlib import Path
 
+import numpy as np
 import pytest
 from silkrein.core.analysis.pdn_constants import COPPER_RHO_OHM_M
 from silkrein.server import design_review as dr
@@ -120,6 +122,32 @@ def test_a_track_over_the_neck_is_part_of_its_width(tmp_path):
     got = check_ampacity(pcb, loads={"+5V": LOAD})
     assert got["pour"]["hot_necks"] == []
     assert got["all_within_budget"] is None
+
+
+def test_a_track_solved_with_its_pour_has_a_plain_false(tmp_path):
+    """#1038: the mesh's current is a numpy number, so the comparison was a numpy bool: no
+    JSON type, and the client got the text "False", which reads as true."""
+    pcb = _rail(tmp_path / "b.kicad_pcb", _zone(NECK), _seg(28.5, 20, 31.5, 20, 0.35))
+    got = check_ampacity(pcb, loads={"+5V": LOAD})
+    (net,) = got["nets"]
+    (hot,) = net["hot_segments"]
+    assert net["worst"]["temp_rise_c"] > got["allowed_temp_rise_c"]
+    assert net["worst"]["within_budget"] is False
+    assert hot["within_budget"] is False
+    assert json.loads(json.dumps(got))["nets"][0]["worst"]["within_budget"] is False
+
+
+@pytest.mark.parametrize(("current", "within"), [(0.1, True), (50.0, False)])
+def test_tracks_and_vias_have_a_plain_bool_under_a_numpy_budget(tmp_path, current, within):
+    """#1038: the same comparison, on the net-current path and for vias."""
+    via = '(via (at 30 20) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 1))'
+    got = check_ampacity(_rail(tmp_path / "b.kicad_pcb", _seg(5, 20, 55, 20, 1), via),
+                         {"+5V": current}, allowed_temp_rise_c=np.float64(10.0))
+    (net,) = got["nets"]
+    assert net["worst"]["within_budget"] is within
+    assert net["vias"]["worst"]["within_budget"] is within
+    assert [v["within_budget"] for v in got["vias"]["hot_vias"]] == [False] * (not within)
+    json.dumps(got)
 
 
 def test_a_wide_pour_has_no_hot_neck_and_is_still_no_pass(tmp_path):

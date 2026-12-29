@@ -53,8 +53,14 @@ def describe_net(net_name: str, pcb_path: Optional[str] = None) -> dict:
 
     ``counts`` has the pads, tracks, vias and zones; ``metrics`` the length of all its
     tracks (``track_length_mm``, and by layer) and the narrowest and widest one. The length is
-    the copper drawn, stubs included and vias not. Whether a connection is missing:
-    ``list_unrouted_nets``.
+    the copper drawn, stubs included and vias not.
+
+    ``copper_pieces.count`` is how many separate pieces the net's copper is in: 1 is a net
+    with nothing missing, by KiCad's own rule. ``pieces`` lists the pads on each (the first
+    12, with ``pad_count``). ``count`` is null when it cannot be told, and ``not_decided``
+    says why: a zone with no fill or a stale one, another net's copper touching this one.
+    ``fills_alone`` counts pour islands joined to nothing, which are in no count. For every
+    open net at once, by KiCad's DRC: ``list_unrouted_nets``.
 
     Pads are resolved back to their parent footprint references. ``tracks``
     lists segments and arcs (``kind``; an arc has ``mid_mm``); any other item
@@ -80,7 +86,7 @@ def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float,
 
 @mcp.tool()
 def board_summary(run_drc: bool = True, pcb_path: Optional[str] = None) -> dict:
-    """Headline dims, stackup, counts, and DRC summary of a board.
+    """Summarize a board's dimensions, stackup, counts, and DRC.
 
     Pass ``pcb_path`` to read a ``.kicad_pcb`` file; without it the board open in KiCad is
     read. ``source`` says which: ``file`` | ``live``. A file needs KiCad for the DRC only,
@@ -98,35 +104,29 @@ def board_summary(run_drc: bool = True, pcb_path: Optional[str] = None) -> dict:
 
 @mcp.tool()
 def describe_circuit(spec: dict) -> dict:
-    """Validate a circuit spec and report parts + nets + coverage warnings.
+    """Validate a circuit spec and report its parts, nets and coverage warnings.
 
     ``spec`` schema:
       ``{"parts": [{"ref", "value", "footprint", "at_mm"?: [x, y],
       "rotation_deg"?, "pcb_at_mm"?: [x, y], "pcb_rotation_deg"?, "layer"?}, ...],
       "nets": [{"name", "nodes": [[ref, pad], ...]}, ...]}``
 
-    **Where parts go.** ``at_mm`` and ``rotation_deg`` seed the place on a searched
-    sheet. Changing either can redraw the schematic, which is the slow part of a build.
-    ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
-    change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
-    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins
-    the sheet holds exactly (``schematic_pins``), or the build refuses.
-    To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
-    "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
-    as it was.
-    With ``place_board=True`` the board placer holds a part at its ``pcb_at_mm``, turned
-    to ``pcb_rotation_deg``, and places the other parts around it; a part with only
-    ``pcb_rotation_deg`` keeps that rotation at a point the placer picks. A layout recipe
-    or ``<name>.constraints.json`` entry for the same part wins; a pose not kept is named
-    in the warnings. ``place_board=False`` emits the spec's positions as given.
-    With ``place_board`` unset, a part that has its own position is emitted where the spec
-    put it, ``pcb_`` fields included. Parts stacked on one point go to the placer.
+    **Where parts go.** ``at_mm`` / ``rotation_deg`` seed the place on a searched sheet; changing
+    one can redraw the schematic, the slow part of a build. ``pcb_at_mm`` / ``pcb_rotation_deg``
+    place the footprint and never change the schematic; where absent, the board uses ``at_mm`` /
+    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins the sheet
+    holds exactly (``schematic_pins``), or the build refuses. ``{"ref": "U1", ...,
+    "pcb_rotation_deg": 90}`` turns U1's footprint and leaves the sheet as it was.
+    ``place_board=True`` holds a part at its ``pcb_at_mm`` / ``pcb_rotation_deg`` and places the
+    others round it; a layout recipe or ``<name>.constraints.json`` entry wins, and a pose not kept
+    is in the warnings. ``place_board=False`` emits the positions as given. Unset, a part with its
+    own position stays there. Parts stacked on one point go to the placer.
 
-    Supported passive footprints: ``"01005"``, ``"0201"``, ``"0402"``,
-    ``"0603"``, ``"0805"``, ``"1206"`` — call ``list_passive_packages`` for
-    the live menu with pad geometry and area.
-    Returns ``floating_pads`` (not assigned to any net) and ``conflicting_pads``
-    (assigned to more than one net) so the agent can sanity-check before build.
+    Passive footprints: ``"01005"``, ``"0201"``, ``"0402"``, ``"0603"``, ``"0805"``, ``"1206"``
+    (``list_passive_packages`` has pads and areas).
+
+    Returns ``floating_pads`` (on no net) and ``conflicting_pads`` (on more than one).
+    ``check_spec`` checks far more before a build.
     """
     return _describe_circuit(spec)
 
@@ -137,33 +137,32 @@ def describe_circuit(spec: dict) -> dict:
 def check_spec(spec: dict) -> dict:
     """Check a circuit spec BEFORE building it: read-only, no KiCad, no files, seconds.
 
-    Same ``spec`` as ``build_project``. Reports what the build will make of it, using
-    the build's own decisions:
+    Same ``spec`` as ``build_project``, judged by the build's own decisions:
 
     * ``findings`` — ``{rule, severity (error|warning|info), refs, nets, sheet,
       message}``; every message says what to change. Rules: ``structure.*`` (parse
-      refusal, misspelled or unknown keys, pad on two nets, multi-unit part across
-      sheets, empty / one-node nets, parts in no net), ``sheets.*``
-      (mixed sheet / no-sheet parts — drawn flat, 1-2 part sheets, sheets over the
-      25-part page, a subsystem cut across sheets,
-      partitioner / auto-split pages), ``netplan.*`` (per-sheet direction naming an
-      unknown sheet, ``local`` net spanning sheets, direction vs driver,
-      hierarchical net with no direction, power-like name with no power symbol),
-      ``parts.*`` (an LED wired backwards, a strip whose pads disagree with KiCad's own
-      symbol of the part, an IC drawn as a strip with no pin names),
-      ``poses.*`` (no ``at_mm``, stacked parts, overlapping bodies, ``rotation_deg``
-      without ``pcb_rotation_deg`` when ``pcb_at_mm`` is used), ``motif.*``.
+      refusal, bad keys, pad on two nets, one-node nets, a supply pin in no net, a
+      node with no pad, a part with both pins on one net), ``netplan.*`` (a rail
+      nothing feeds, one rail under two spellings, port directions, a ``local`` net
+      over several sheets, power-like name with no power symbol), ``parts.*``
+      (unknown symbol, unreadable value, LED or flyback diode backwards, LED resistor
+      missing or wrong, SDA on SCL, D+ on D-, wrong pinout, an IC drawn as a strip),
+      ``sheets.*`` (parts with no sheet, small or overfull sheets, a subsystem cut
+      across sheets), ``poses.*`` (no ``at_mm``, stacked or overlapping parts,
+      ``rotation_deg`` without ``pcb_rotation_deg``), ``motif.*``.
+    * ``pins_not_in_spec`` — ``{ref: [pin]}``: drawn as no-connect though the spec
+      never says so. Read it. A pin left open on purpose goes in the part's
+      ``no_connect: {pin: reason}``.
     * ``sheets`` — per sheet: parts, nets, cross-sheet nets, subsystems.
     * ``sheet_layout`` — ``drawn_by`` ``rule`` or ``search``. The next two hold for ``search``.
     * ``net_plan`` — per net: ``kind`` (power | global | hierarchical | local),
-      ``sheets``, per-sheet port ``direction`` and its source, ``label`` for local
-      nets (``one_global_label`` | ``plain``).
-    * ``motif_forecast`` — per sheet: Layer-2 motifs that would anchor on the netlist
-      (``matches``), ``unclaimed_refs``, recognizers that could not be forecast
-      (``not_forecast``, with why), and ``lever_gated`` matches (opt-in levers).
+      ``sheets``, port ``direction`` per sheet and its source, ``label``.
+    * ``motif_forecast`` — per sheet: Layer-2 motifs that would anchor (``matches``),
+      ``unclaimed_refs``, ``not_forecast`` with why, ``lever_gated`` (opt-in levers).
+    * ``wiring`` — LEDs, load diodes, bus pins seen, ``not_assessed``.
 
     ``ok`` is false when any finding is an error. Fix errors before ``build_project``,
-    which runs this check too, without the forecast (``spec_check`` in its result).
+    which runs this check too (``spec_check`` in its result) and does not refuse for it.
     """
     from silkrein.authoring.authoring.spec_check import check_spec as _check_spec
     return _check_spec(spec)

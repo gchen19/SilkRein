@@ -117,7 +117,7 @@ def test_the_mcp_tool_still_raises_other_errors(tmp_path, monkeypatch):
 
 def test_the_tool_docstring_says_a_refusal_is_a_result():
     doc = server.build_project.__doc__ or ""
-    assert "SR-2570" in doc and "refused" in doc
+    assert "``ok: False, refused: True`` is a refusal" in doc
 
 
 def test_a_real_build_names_the_files_it_left(tmp_path, monkeypatch):

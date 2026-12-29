@@ -35,6 +35,52 @@ _CLASS = {**KICAD_CLASS, "microvia_diameter": 0.3, "microvia_drill": 0.1, "diff_
           "diff_pair_gap": 0.25, "diff_pair_via_gap": 0.25, "priority": 2147483647}
 
 
+#: What KiCad 10.0.9 accepts for a board minimum, and its default in place of any other
+#: value. That is not always what it takes for one that is not there: ``_RULES``.
+_RANGES = {
+    **dict.fromkeys(("min_clearance", "min_groove_width", "min_text_thickness",
+                     "min_through_hole_diameter", "min_track_width", "min_via_annular_width",
+                     "min_via_diameter", "solder_mask_to_copper_clearance"), (0.0, 25.0)),
+    **dict.fromkeys(("min_connection", "min_hole_clearance", "min_text_height"), (0.0, 100.0)),
+    **dict.fromkeys(("min_hole_to_hole", "min_microvia_diameter", "min_microvia_drill"),
+                    (0.0, 10.0)),
+    "max_error": (0.0001, 1.0), "min_copper_edge_clearance": (-0.01, 25.0),
+    "min_resolved_spokes": (0, 99), "min_silk_clearance": (-10.0, 100.0),
+}
+_OUT_OF_RANGE = {**_RULES, "min_via_annular_width": 0.5}
+#: The version of ``net_settings`` from which KiCad no longer reads the nets of a class there.
+_PATTERNS_ONLY = 3
+
+
+def board_minimums(pro: dict) -> dict:
+    """The board minimums of a project as KiCad takes them (#1069): its default in place of a
+    number outside the range it accepts, or of what is no number. What the file leaves out
+    is left out here."""
+    rules = ((pro.get("board") or {}).get("design_settings") or {}).get("rules") or {}
+
+    def taken(name: str, v):
+        if name not in _RANGES:
+            return v
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            return _RULES[name]
+        low, high = _RANGES[name]
+        return v if low <= v <= high else _OUT_OF_RANGE[name]
+    return {name: taken(name, v) for name, v in rules.items()}
+
+
+def class_patterns(net_settings: dict) -> list[dict]:
+    """``netclass_patterns`` with the nets that older projects list inside a class (#1069).
+    KiCad adds them as patterns when it loads one, and only from a file that says its
+    ``net_settings`` are older than version 3."""
+    rows = list(net_settings.get("netclass_patterns") or [])
+    version = (net_settings.get("meta") or {}).get("version")
+    if isinstance(version, int) and version < _PATTERNS_ONLY:
+        rows += [{"netclass": c["name"], "pattern": net}
+                 for c in net_settings.get("classes") or [] if c.get("name")
+                 for net in c.get("nets") or ()]
+    return rows
+
+
 def _plain(v):
     """Numbers as KiCad may respell them: ``0`` and ``0.0`` are one value."""
     if isinstance(v, bool) or not isinstance(v, (int, float)):
@@ -62,12 +108,12 @@ def rules_view(pro: dict) -> dict:
     classes = {"Default": {"name": "Default"},
                **{c["name"]: c for c in nets.get("classes") or [] if c.get("name")}}
     return {
-        "rules": {k: _plain(v) for k, v in {**_RULES, **(design.get("rules") or {})}.items()},
+        "rules": {k: _plain(v) for k, v in {**_RULES, **board_minimums(pro)}.items()},
         "severities": {**_SEVERITIES, **(design.get("rule_severities") or {})},
         "exclusions": sorted(map(str, design.get("drc_exclusions") or [])),
         "classes": {name: _class_view(c) for name, c in classes.items()},
         "assignments": {net: [c] if isinstance(c, str) else list(c or ()) for net, c in
                         (nets.get("netclass_assignments") or {}).items()},
-        "patterns": nets.get("netclass_patterns") or [],
+        "patterns": class_patterns(nets),
         "component_classes": _component_classes(pro),
     }

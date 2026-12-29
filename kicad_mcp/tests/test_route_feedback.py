@@ -52,13 +52,13 @@ def _catalog_teardown():
 
 
 def test_set_footprint_at_moves_only_the_footprint_anchor():
-    """The text edit rewrites the footprint position, not the local pad/property
-    ``(at …)`` — pads stay footprint-local."""
+    """A move without a turn rewrites the footprint position, not the local pad/property
+    ``(at …)`` — pads stay footprint-local. A turn: ``test_footprint_turn_1028.py``."""
     text = (
-        '(footprint "kicad_mcp:R_0603"\n'
+        '(kicad_pcb\n(footprint "kicad_mcp:R_0603"\n'
         '\t(layer "F.Cu")\n\t(uuid "x")\n\t(at 10.0 20.0 180)\n\t(attr smd)\n'
         '\t(property "Reference" "C3"\n\t\t(at 0 -1.5 0)\n\t)\n'
-        '\t(pad "1" smd roundrect (at -0.8 0)\n\t)\n)\n')
+        '\t(pad "1" smd roundrect (at -0.8 0)\n\t)\n))\n')
     out = _set_footprint_at(text, "C3", 12.5, 20.0, 180.0)
     assert "(at 12.5000 20.0000 180)" in out
     assert "(at 0 -1.5 0)" in out          # property local at untouched
@@ -131,6 +131,7 @@ def _movable(tmp_path):
     return Path(res["files"]["pcb"]), pcb_writer.parse_spec(spec, strict=True)
 
 
+@pytest.mark.krt
 def test_loop_closes_a_placement_bound_net(_movable):
     """The loop closes a genuinely placement-bound net by relocating the parts
     that box it (real KRT probe accept gate): the placement-bound set strictly
@@ -147,6 +148,7 @@ def test_loop_closes_a_placement_bound_net(_movable):
     assert res.moves                                     # at least one part moved
 
 
+@pytest.mark.krt
 def test_corrected_keepout_routes_bq_sys_without_a_move(_bq_pcb):
     """The genuine bq25622 used to ship SYS placement-bound, and the loop closed
     it by moving the inductor. That bound condition was an ARTIFACT of the
@@ -164,6 +166,7 @@ def test_corrected_keepout_routes_bq_sys_without_a_move(_bq_pcb):
     assert not res.accepted and res.moves == []         # nothing placement-bound to move
 
 
+@pytest.mark.krt
 def test_loop_writes_a_parseable_refined_board(_movable):
     """The in-file footprint surgery yields a valid pcb: it parses back, keeps
     the full footprint set, and actually relocates the moved part. The input is
@@ -194,6 +197,7 @@ def test_build_project_flag_off_is_a_noop(tmp_path):
     assert "route_feedback" not in r["layout_recipes"]
 
 
+@pytest.mark.krt
 def test_half_bridge_board_auto_enables_route_feedback(tmp_path):
     """A recognized discrete half-bridge (external-FET buck controller) AUTO-enables
     the loop without ``route_feedback=True`` — the dense commutation cluster is the
@@ -213,6 +217,7 @@ def test_half_bridge_board_auto_enables_route_feedback(tmp_path):
     assert rf["available"]                          # the loop ran (KRT probe present)
 
 
+@pytest.mark.krt
 def test_build_project_flag_on_runs_the_loop_and_reports(tmp_path):
     """``route_feedback=True`` runs the loop in-build (after emit, before the via
     stamps) and records its result under ``layout_recipes.route_feedback``. On the
@@ -234,6 +239,7 @@ def test_build_project_flag_on_runs_the_loop_and_reports(tmp_path):
     assert {"before", "after", "probe_rules"} <= set(rf)   # the full delta is reported
 
 
+@pytest.mark.krt
 def test_drc_guard_admits_a_clean_move(_movable):
     """A routability-improving move that introduces no actionable DRC violation is
     admitted by the hard-DRC guard (on by default): the move lands and nothing is
@@ -247,6 +253,7 @@ def test_drc_guard_admits_a_clean_move(_movable):
     assert res.drc_rejected == 0           # the legit win is not vetoed
 
 
+@pytest.mark.krt
 def test_drc_guard_does_not_worsen_hard_drc(_movable):
     """End-to-end: with the guard on, the refined board has no more actionable
     (non-cosmetic) DRC violations than the input."""
@@ -277,6 +284,7 @@ _CONGESTION_SPEC = (Path(__file__).parent / "datasets" / "hand_authored_referenc
                     / "mcu_decoupling_congestion" / "spec.json")
 
 
+@pytest.mark.krt
 def test_fan_across_pins_congested_mcu_probes_at_the_boards_own_rules(tmp_path):
     """The MCU 12-decoupler board on a tight 15×15 2-layer poured route, probed
     HONESTLY at the board's own design rules.
@@ -384,6 +392,7 @@ def test_probe_rules_follow_economy_board_design_rules():
     assert rules == _ProbeRules(grid_mm=0.05, clearance_mm=0.25, track_mm=0.3)
 
 
+@pytest.mark.krt
 def test_loop_engages_on_economy_rules_where_fine_probe_no_ops(tmp_path):
     """The regression the fix closes. A coarse-rule MCU board is congestion-bound
     at its own rules (IO0-3 placement-bound) but reads CLEAN at the old pinned
@@ -422,6 +431,7 @@ def test_loop_engages_on_economy_rules_where_fine_probe_no_ops(tmp_path):
     assert int(fine.get("summary", {}).get("placement_bound_nets", 0)) == 0
 
 
+@pytest.mark.krt
 def test_loop_is_deterministic(_bq_pcb):
     """KRT's probe is deterministic, so two runs land the same moves + keys —
     the property that makes the accept gate and this suite reproducible."""
@@ -436,6 +446,7 @@ def test_loop_is_deterministic(_bq_pcb):
 
 # --- SR-1044: the loop is BOUNDED and says which bound bit --------------------
 
+@pytest.mark.krt
 def test_stop_verdict_is_converged_when_nothing_is_placement_bound(_movable,
                                                                    monkeypatch):
     """A board the probe reads as fully routable never enters the hill-climb:
@@ -457,6 +468,7 @@ def test_stop_verdict_is_converged_when_nothing_is_placement_bound(_movable,
     assert res.rounds == 0 and res.iterations == 0 and not res.accepted
 
 
+@pytest.mark.krt
 def test_round_cap_is_reported_as_a_truncation_not_a_local_optimum(_movable):
     """``max_rounds=0`` truncates before the first round. The verdict must be
     ``round_cap`` — an agent that reads ``local_optimum`` here would conclude the
@@ -470,6 +482,7 @@ def test_round_cap_is_reported_as_a_truncation_not_a_local_optimum(_movable):
     assert res.rounds == 0 and res.moves == [] and not res.accepted
 
 
+@pytest.mark.krt
 def test_time_budget_truncates_and_reports_time_cap(_movable):
     """A zero wall-clock budget stops before the first probe of the first round
     and reports ``time_cap`` — the bound an unbounded board (SR-1034's class)
@@ -483,6 +496,7 @@ def test_time_budget_truncates_and_reports_time_cap(_movable):
     assert res.moves == [] and not res.accepted
 
 
+@pytest.mark.krt
 def test_unbounded_defaults_are_byte_identical_to_the_historical_loop(_movable):
     """The new bounds default to OFF: with neither passed, the loop takes the
     same moves and reaches the same board as before SR-1044, and reports the
@@ -499,6 +513,7 @@ def test_unbounded_defaults_are_byte_identical_to_the_historical_loop(_movable):
     assert res.stopped_because not in {"round_cap", "time_cap"}
 
 
+@pytest.mark.krt
 def test_mcp_tool_returns_the_routability_delta(_movable_spec_and_pcb):
     """The MCP surface (SR-1044 slice 1): one call, board + spec in, the structured
     before/after routability delta out — the same contract every mutation tool

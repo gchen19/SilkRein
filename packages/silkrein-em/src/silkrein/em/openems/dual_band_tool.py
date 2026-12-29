@@ -108,7 +108,7 @@ def synthesize_dual_band_antenna(
     low_max_db: float = -10.0, high_max_db: float = -6.0,
     substrate: str | dict = "fr4", max_solves: int = 12,
 ) -> dict:
-    """One printed antenna for 2.4 and 5 GHz Wi-Fi: board size in, tuned board out.
+    """Synthesize one printed antenna for 2.4 and 5 GHz Wi-Fi: board size in, tuned board out.
 
     An inverted-F for the low band with a grounded side-arm beside its feed for the high
     one. Writes a ``.kicad_pcb`` (footprint ``AE1``, 50 ohm feed, port, keepout, ground)

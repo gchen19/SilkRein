@@ -32,6 +32,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from silkrein.core.authoring.antenna_corners import required_by_project, unreadable
+
 from .gate_bands import band_text, nominal_reads, over_db, worst_miss
 from .gate_stackup import FAB, FabLaminate, layer_dicts, write_board
 
@@ -203,15 +205,45 @@ def to_check(antennas: list[dict] | None, recorded: dict, required: bool) -> lis
     return named + [a for a in as_declared(recorded) if a["ref"] not in refs]
 
 
-def unanswered(rows: list[dict], required: bool) -> list[str]:
+def asked(pcb_path: Path | str, by_call: bool = False) -> tuple[bool, str | None]:
+    """``(are the corners required, why that could not be read)``: by the call, which
+    settles it, or by the project beside the board."""
+    unread = None if by_call else unreadable(pcb_path)
+    return by_call or (unread is None and required_by_project(pcb_path)), unread
+
+
+def unread_stop(report: dict, reasons: list[str], unread: str) -> dict:
+    """``report`` of a gate that stops at a project file it cannot read (#981), before a
+    solve of many minutes rather than after it."""
+    summarised(report["corners"], "the project file could not be read")
+    return {**report, "ok": False, "stage": "rules", "passed": None, "reasons": reasons,
+            "error": f"{unread}. Repair the project file, or pass enforce_corners=True to "
+                     "hold this verdict to them. Nothing was solved"}
+
+
+def unread_says(rows: list[dict], unread: str | None) -> tuple[list[str], list[str]]:
+    """``(errors, warnings)`` of a fab check whose project file could not be read (#981).
+    Its antennas were held to the corners. When every one of them passed, the answer is the
+    same whatever the file asks for, and it is only a warning."""
+    if not unread:
+        return [], []
+    if rows and all(r["status"] == "passed" for r in rows if r.get(REQUIRED)):
+        return [], [unread]
+    return [(f"{unread}. A PASS on the nominal laminate alone does not count until it can: "
+             "repair the project file and export again")], []
+
+
+def unanswered(rows: list[dict], required: bool, unread: str | None = None) -> list[str]:
     """The errors of a fab check whose project requires the corners: an antenna with no
     current verdict has none at its corners either. A warning in any other project."""
     if required and not rows:
+        if unread:                          # it may ask for nothing: unread_says is enough
+            return []
         return [("the project requires the antenna's tolerance corners "
                  "(board.enforce_antenna_corners), and no antenna was named or has a recorded "
                  "verdict: run openems_antenna_gate and pass antennas=")]
     return [(f"antenna {r['ref']}: {r['status']} — {r['detail']} (an error: the project "
-             f"requires a verdict at the {_MARK}s)") for r in rows
+             f"{'may require' if unread else 'requires'} a verdict at the {_MARK}s)") for r in rows
             if r.get(REQUIRED) and r["status"] not in ("passed", "refused")]
 
 

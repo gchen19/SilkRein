@@ -184,6 +184,16 @@ def test_a_chip_pin_of_unknown_type_leaves_the_strap_undecided(strap, nets, miss
     assert rep["violations"] == [] and rep["undecided_count"] == 1
 
 
+def test_the_strapped_chips_own_untyped_pin_counts_with_the_internal_pull_alone():
+    """#1030: cautious on purpose, as for its own driving pin since #986. Beside a fitted
+    pull its own pins change nothing."""
+    alone = _strap(_check("ESP32", "IO0", "U1.8 IO4 unspecified"))
+    assert (alone["status"], alone["level"]) == ("undecided", None)
+    assert "U1.8" in alone["reason"] and "pin type" in alone["reason"]
+    pulled = _strap(_check("ESP32", "IO0", R1, "U1.8 IO4 unspecified", **TO_3V3))
+    assert (pulled["status"], pulled["level"], pulled["set_by"]) == ("ok", "high", "R1 to +3V3")
+
+
 #: value, symbol, number of connected pins
 OTHER_PARTS = {"R9": ("10k", "Device:R", 2), "C1": ("100n", "Device:C", 2),
                "SW1": ("BOOT", "Switch:SW_Push", 2), "SW2": ("BOOT", "Parts:TS-1187A", 4),

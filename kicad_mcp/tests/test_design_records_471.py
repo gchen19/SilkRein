@@ -399,7 +399,8 @@ def test_a_routed_copy_is_verified_into_its_origins_index(built):
     (p.home / f"demo_routed{schematic.ORIGIN_RECORD_SUFFIX}").write_text(
         json.dumps({"schematic": "demo.kicad_sch"}))
     core.verify(str(p.home / "demo_routed.kicad_pcb"))
-    assert dr.read_index(p)[0]["drc"]["path"] == "demo_routed.drc.json"
+    assert dr.read_index(p)[0]["drc"]["path"] == (
+        "demo.kicad_mcp.records/reports/demo_routed.drc.json")
     assert not (p.home / "demo_routed.kicad_mcp.records").exists()
 
 

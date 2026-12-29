@@ -1,8 +1,64 @@
 {
  "note": "Every MCP tool with its arguments, types and defaults. Written by .github/tool_surface.py --update; do not edit by hand.",
  "reasons": {
+  "add_copper_thieving.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "add_copper_thieving.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "audit_assembly_marks.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "audit_assembly_marks.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "build_pcb.out_path: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "build_pcb.out_pcb: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "check_enclosure_fit.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "check_enclosure_fit.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "compare_fab_quotes.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "component_heights.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "component_heights.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "copper_balance_report.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "copper_balance_report.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "delete_tracks.pcb_in: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "delete_tracks.pcb_out: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "delete_tracks.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "dft_coverage.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "dft_coverage.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
   "diagnose_routability.timeout_s: default 180.0 -> 360.0": "KRT 0.25.0 needs 160-260 s on a busy machine for the UFBGA-81 test board, and a probe cut off at 180 s explains nothing (#908)",
-  "openems_antenna_gate.parts_model: default \"ideal\" -> \"typical_0402\"": "openems_antenna_gate shows the typical 0402 grade beside the ideal one without being asked; passed is unchanged"
+  "diff_gerbers_vs_pcb.directory: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "diff_gerbers_vs_pcb.gerber_dir: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "diff_gerbers_vs_pcb.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "diff_gerbers_vs_pcb.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "enclosure_to_solid_spec.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "enclosure_to_solid_spec.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "estimate_pcba_cost.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "estimate_process_cost_delta.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "export_fab_package.project: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "export_fab_package.project_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "generate_impedance_coupons.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "generate_impedance_coupons.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "grade_route_layout.baseline_routed_pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "grade_route_layout.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "grade_route_layout.routed_pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "inspect_gerbers.directory: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "inspect_gerbers.gerber_dir: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "openems_antenna_gate.parts_model: default \"ideal\" -> \"typical_0402\"": "openems_antenna_gate shows the typical 0402 grade beside the ideal one without being asked; passed is unchanged",
+  "openems_emit_coupled_pair.out_path: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "openems_emit_coupled_pair.out_pcb: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "openems_emit_coupled_stripline.out_path: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "openems_emit_coupled_stripline.out_pcb: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "panelize_board.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "panelize_board.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "place_board.out_path: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "place_board.out_pcb: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "plan_test_points.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "plan_test_points.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "quote_board.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "render_gerbers.directory: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "render_gerbers.gerber_dir: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "route_rf_chain.out_path: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "safety_spacing_report.pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "safety_spacing_report.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "strip_tracks_and_vias.out_pcb: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "strip_tracks_and_vias.pcb_in: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "strip_tracks_and_vias.pcb_out: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "strip_tracks_and_vias.pcb_path: required argument added": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)",
+  "validate_against_fab.routed_pcb: argument removed": "One published name per kind of path argument: 32 arguments of 28 tools renamed. Every older name is still accepted (silkrein/server/path_names.py), so no call breaks (#874)"
  },
  "tools": {
   "add_copper_thieving": {
@@ -17,7 +73,7 @@
    "layers": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "net": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "out_pcb": {"required": true, "type": "string"},
-   "pcb": {"required": true, "type": "string"},
+   "pcb_path": {"required": true, "type": "string"},
    "rf_clearance_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "target_pct": {"default": 10.0, "type": "number"}
   },
@@ -249,7 +305,7 @@
    "validate": {"default": true, "type": "boolean"}
   },
   "audit_assembly_marks": {
-   "pcb": {"required": true, "type": "string"},
+   "pcb_path": {"required": true, "type": "string"},
    "spec": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null}
   },
   "autoroute": {
@@ -284,7 +340,7 @@
    "fiducials": {"default": false, "type": "boolean"},
    "generate_pours": {"default": false, "type": "boolean"},
    "generate_stitching": {"default": false, "type": "boolean"},
-   "out_path": {"required": true, "type": "string"},
+   "out_pcb": {"required": true, "type": "string"},
    "place_board": {"anyOf": [{"type": "boolean"}, {"type": "null"}], "default": null},
    "placement": {"default": "cascade", "type": "string"},
    "placement_plan": {"default": "", "type": "string"},
@@ -420,7 +476,7 @@
   "check_enclosure_fit": {
    "enclosure": {"additionalProperties": true, "required": true, "type": "object"},
    "height_overrides": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
-   "pcb": {"required": true, "type": "string"}
+   "pcb_path": {"required": true, "type": "string"}
   },
   "check_floating_pins": {
    "project_path": {"required": true, "type": "string"}
@@ -491,6 +547,9 @@
    "targets": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "tolerance_pct": {"default": 10.0, "type": "number"}
   },
+  "check_sheets": {
+   "spec_path": {"required": true, "type": "string"}
+  },
   "check_spec": {
    "spec": {"additionalProperties": true, "required": true, "type": "object"}
   },
@@ -502,6 +561,7 @@
    "copper_thickness_m": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "include_zones": {"default": true, "type": "boolean"},
    "loads": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
+   "max_rows": {"default": 0, "type": "integer"},
    "net_currents": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "pcb_path": {"required": true, "type": "string"},
    "temp_c": {"default": 20.0, "type": "number"},
@@ -535,7 +595,7 @@
    "backends": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "gerber_dir": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "overrides": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
-   "pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "quantity": {"required": true, "type": "integer"},
    "spec": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null}
   },
@@ -561,7 +621,14 @@
    "title": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}
   },
   "component_heights": {
-   "pcb": {"required": true, "type": "string"}
+   "pcb_path": {"required": true, "type": "string"}
+  },
+  "compose_sheets": {
+   "effort": {"default": "full", "type": "string"},
+   "out_dir": {"required": true, "type": "string"},
+   "project_name": {"required": true, "type": "string"},
+   "sheets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
+   "spec_path": {"required": true, "type": "string"}
   },
   "connect_pins": {
    "apply": {"default": true, "type": "boolean"},
@@ -584,7 +651,7 @@
   "copper_balance_report": {
    "cell_mm": {"default": 5.0, "type": "number"},
    "cross_check": {"default": true, "type": "boolean"},
-   "pcb": {"required": true, "type": "string"},
+   "pcb_path": {"required": true, "type": "string"},
    "resolution_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "thresholds": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "zone_fill": {"default": "refill", "type": "string"}
@@ -596,8 +663,8 @@
    "include_vias": {"default": true, "type": "boolean"},
    "layers": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
-   "pcb_in": {"required": true, "type": "string"},
-   "pcb_out": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "out_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"required": true, "type": "string"},
    "region_mm": {"anyOf": [{"items": {"type": "number"}, "type": "array"}, {"type": "null"}], "default": null},
    "uuids": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "verify": {"default": true, "type": "boolean"}
@@ -682,8 +749,9 @@
    "accessible_sides": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "fab_profile": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "ignore_nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
+   "max_rows": {"default": 0, "type": "integer"},
    "must_cover_nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
-   "pcb": {"required": true, "type": "string"},
+   "pcb_path": {"required": true, "type": "string"},
    "test_method": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}
   },
   "diagnose_routability": {
@@ -703,9 +771,9 @@
    "pcb_b": {"required": true, "type": "string"}
   },
   "diff_gerbers_vs_pcb": {
-   "directory": {"required": true, "type": "string"},
+   "gerber_dir": {"required": true, "type": "string"},
    "manifest": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
-   "pcb": {"required": true, "type": "string"}
+   "pcb_path": {"required": true, "type": "string"}
   },
   "diff_schematics": {
    "nets": {"default": true, "type": "boolean"},
@@ -723,10 +791,12 @@
    "enclosure": {"additionalProperties": true, "required": true, "type": "object"},
    "floor_mm": {"default": 2.0, "type": "number"},
    "lid_mm": {"default": 2.0, "type": "number"},
-   "pcb": {"required": true, "type": "string"},
+   "pcb_path": {"required": true, "type": "string"},
    "wall_mm": {"default": 2.0, "type": "number"}
   },
   "enhanced_erc_report": {
+   "crystals": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
+   "i2c_addresses": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "i2c_bus_capacitance_pf": {"anyOf": [{"type": "number"}, {"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "i2c_bus_speed_hz": {"anyOf": [{"type": "number"}, {"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "project_path": {"required": true, "type": "string"},
@@ -744,7 +814,7 @@
    "currency": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "gerber_dir": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "overrides": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
-   "pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "quantities": {"anyOf": [{"items": {"type": "integer"}, "type": "array"}, {"type": "null"}], "default": null},
    "quantity": {"required": true, "type": "integer"},
    "spec": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
@@ -757,7 +827,7 @@
    "fab_profile": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "gerber_dir": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "overrides": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
-   "pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "quantities": {"anyOf": [{"items": {"type": "integer"}, "type": "array"}, {"type": "null"}], "default": null},
    "quantity": {"default": 10, "type": "integer"},
    "rank_at": {"anyOf": [{"type": "integer"}, {"type": "null"}], "default": null},
@@ -810,7 +880,7 @@
    "out_dir": {"required": true, "type": "string"},
    "panel": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "pos_variants": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
-   "project": {"required": true, "type": "string"},
+   "project_path": {"required": true, "type": "string"},
    "refill_zones": {"default": true, "type": "boolean"},
    "strict_drc": {"default": false, "type": "boolean"},
    "three_d_format": {"default": "step", "type": "string"},
@@ -1096,7 +1166,7 @@
    "classes": {"anyOf": [{"items": {"additionalProperties": true, "type": "object"}, "type": "array"}, {"type": "null"}], "default": null},
    "length_mm": {"default": 150.0, "type": "number"},
    "out_pcb": {"required": true, "type": "string"},
-   "pcb": {"required": true, "type": "string"},
+   "pcb_path": {"required": true, "type": "string"},
    "probe_pitch_mm": {"default": 2.54, "type": "number"},
    "tolerance_pct": {"default": 10.0, "type": "number"}
   },
@@ -1159,9 +1229,9 @@
    "spec": {"additionalProperties": true, "required": true, "type": "object"}
   },
   "grade_route_layout": {
-   "baseline_routed_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "baseline_pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"required": true, "type": "string"},
    "recipe": {"anyOf": [{"type": "string"}, {"additionalProperties": true, "type": "object"}], "required": true},
-   "routed_pcb": {"required": true, "type": "string"},
    "spec": {"additionalProperties": true, "required": true, "type": "object"}
   },
   "import_board_outline": {
@@ -1173,7 +1243,7 @@
    "slug_or_part_number": {"required": true, "type": "string"}
   },
   "inspect_gerbers": {
-   "directory": {"required": true, "type": "string"}
+   "gerber_dir": {"required": true, "type": "string"}
   },
   "install_3d_library": {
    "appimage_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
@@ -1428,7 +1498,7 @@
    "length_mm": {"default": 40.0, "type": "number"},
    "loss_tangent": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "material": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
-   "out_path": {"required": true, "type": "string"},
+   "out_pcb": {"required": true, "type": "string"},
    "solder_mask": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "boolean"}, {"type": "null"}], "default": null},
    "width_mm": {"default": 0.2, "type": "number"}
   },
@@ -1440,7 +1510,7 @@
    "length_mm": {"default": 40.0, "type": "number"},
    "loss_tangent": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "material": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
-   "out_path": {"required": true, "type": "string"},
+   "out_pcb": {"required": true, "type": "string"},
    "width_mm": {"default": 0.2, "type": "number"}
   },
   "openems_export_summary": {
@@ -1665,7 +1735,7 @@
    "fab_profile": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "out_pcb": {"required": true, "type": "string"},
    "panel": {"additionalProperties": true, "required": true, "type": "object"},
-   "pcb": {"required": true, "type": "string"}
+   "pcb_path": {"required": true, "type": "string"}
   },
   "patch_route": {
    "max_rounds": {"default": 3, "type": "integer"},
@@ -1673,7 +1743,7 @@
    "pcb_path": {"required": true, "type": "string"}
   },
   "place_board": {
-   "out_path": {"required": true, "type": "string"},
+   "out_pcb": {"required": true, "type": "string"},
    "placement": {"default": "cascade", "type": "string"},
    "refine": {"default": false, "type": "boolean"},
    "spec": {"additionalProperties": true, "required": true, "type": "object"}
@@ -1739,7 +1809,7 @@
    "fab_profile": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "out_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
-   "pcb": {"required": true, "type": "string"},
+   "pcb_path": {"required": true, "type": "string"},
    "side": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "test_method": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}
   },
@@ -1753,7 +1823,7 @@
    "backend": {"default": "auto", "type": "string"},
    "gerber_dir": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "overrides": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
-   "pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "quantity": {"required": true, "type": "integer"},
    "spec": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null}
   },
@@ -1845,8 +1915,8 @@
    "scope": {"default": "net", "type": "string"}
   },
   "render_gerbers": {
-   "directory": {"required": true, "type": "string"},
    "dpi": {"default": 150, "type": "integer"},
+   "gerber_dir": {"required": true, "type": "string"},
    "label": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}
   },
   "render_part": {
@@ -2080,7 +2150,7 @@
   },
   "route_rf_chain": {
    "ground_vias": {"default": true, "type": "boolean"},
-   "out_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "out_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "pcb_path": {"required": true, "type": "string"},
    "plan": {"additionalProperties": true, "required": true, "type": "object"},
    "width_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null}
@@ -2110,7 +2180,7 @@
   "safety_spacing_report": {
    "isolation": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "out_dir": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
-   "pcb": {"required": true, "type": "string"},
+   "pcb_path": {"required": true, "type": "string"},
    "probe_factor": {"default": 3.0, "type": "number"}
   },
   "save_electrical_characteristics": {
@@ -2132,6 +2202,7 @@
   },
   "score_schematic": {
    "lens": {"default": "production", "type": "string"},
+   "max_rows": {"default": 0, "type": "integer"},
    "sch_path": {"required": true, "type": "string"},
    "spec": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null}
   },
@@ -2257,8 +2328,8 @@
   },
   "stop_library_server": {},
   "strip_tracks_and_vias": {
-   "pcb_in": {"required": true, "type": "string"},
-   "pcb_out": {"required": true, "type": "string"}
+   "out_pcb": {"required": true, "type": "string"},
+   "pcb_path": {"required": true, "type": "string"}
   },
   "suggest_dev_kit": {
    "part": {"required": true, "type": "string"}
@@ -2364,7 +2435,7 @@
    "check_fiducials": {"default": false, "type": "boolean"},
    "check_test_coverage": {"default": false, "type": "boolean"},
    "fab_profile": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
-   "routed_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "spec": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "stencil_review": {"default": false, "type": "boolean"},
    "test_method": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}

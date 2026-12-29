@@ -1,8 +1,10 @@
 """The two summary blocks ``verify`` adds to ERC and DRC (#402).
 
-``bring_up`` runs the six board-start checks an agent otherwise has to know
+``bring_up`` runs the twelve board-start checks an agent otherwise has to know
 by name (boot straps, boot sequence, power cycles, floating control pins,
-voltage mismatches, BOOT / COMP / SS wiring) on ONE net graph. ``legibility`` counts what
+voltage mismatches, BOOT / COMP / SS wiring, supply pins left open, USB-C CC
+resistors, crystal load capacitors, I2C addresses, exchanged bus lines, LED and
+diode wiring) on ONE net graph. ``legibility`` counts what
 ``score_schematic(lens="eyeball")`` calls LETHAL or HARD, on every sheet of the
 project. Both give counts, a few worst rows and the name of the tool that
 returns everything; neither re-derives a verdict of its own.
@@ -108,14 +110,17 @@ def supplied_parts(graph) -> dict[str, dict]:
 class _Board:
     """The annotated net graph, with the power and enable trees built once."""
 
-    def __init__(self, described: dict, rail_voltages: dict | None = None):
+    def __init__(self, described: dict, rail_voltages: dict | None = None,
+                 sch: Path | None = None):
         from silkrein.analysis.analysis import (
             NetGraph,
             annotate,
             build_enable_tree,
             build_power_tree,
         )
+        self.sch = sch
         self.graph = NetGraph.from_describe(described)
+        self.rail_voltages = rail_voltages
         annotate(self.graph, rail_voltages)
         self.power = build_power_tree(self.graph)
         self.causality = self.power["causality"]
@@ -132,8 +137,8 @@ def _straps(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_strap_conflicts
     rep = check_strap_conflicts(b.graph)
     if not rep["straps"]:
-        return _not_assessed("no boot-strap pin recognised by name; if there is an MCU, "
-                             "check its straps against the datasheet")
+        return _not_assessed("no strap pin recognised by name: check an MCU's straps in its "
+                             "datasheet")
     rows = [_pick(v, "kind", "ref", "pinfunction", "net", "member")
             for v in sorted(rep["violations"], key=lambda v: v["severity"] != "error")]
     out = _verdict(rep["violation_count"], rows, strap_pins=len(rep["straps"]),
@@ -252,10 +257,101 @@ def _support_pins(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_support_pins
     rep = check_support_pins(b.graph)
     if not rep["support_pins"]:
-        return _not_assessed("no bootstrap, compensation or soft-start pin recognised by name")
+        return _not_assessed("no BOOT, COMP or SS pin recognised by name")
     rows = [_pick(v, "ref", "pin", "name", "kind", "reason") for v in rep["violations"]]
     return _verdict(rep["violation_count"], rows, pins=len(rep["support_pins"]),
                     suppressed=rep["suppressed_count"])
+
+
+def _open_wiring(out: dict, rows: list[dict], what: str) -> dict:
+    """``out`` with the ``rows`` a wiring check could not judge."""
+    if rows:
+        out["undecided"] = len(rows)
+        first = rows[0]
+        at = f"{first['ref']}.{first['pin']}" if "pin" in first else first["ref"]
+        out["reason"] = f"{len(rows)} {what} not judged. {at}: {first['reason']}"
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
+
+
+def _wiring_row(rep: dict, rows: str) -> dict:
+    """The row of a ``check_rows`` report; ``rows`` is the name of its list."""
+    unknown = rep["not_assessed"]
+    if rep.get("none_found"):
+        return _not_assessed(rep["reason"])
+    if rep["status"] == NOT_ASSESSED:
+        # The part is there and none of it could be judged: an open question, not "nothing
+        # on this board to look at". ``partly_assessed`` is what the verdict reads as a gap.
+        return {"status": PARTLY, "findings": 0, "looked_at": len(rep[rows]),
+                "undecided": len(unknown),
+                "reason": "; ".join(dict.fromkeys(u["reason"] for u in unknown[:WORST_ROWS]))}
+    out = _verdict(len(rep["findings"]), [
+        _pick(f, "ref", "refs", "pin", "net", "message") for f in rep["findings"]],
+        looked_at=len(rep[rows]))
+    if unknown:
+        out["undecided"] = len(unknown)
+        out["reason"] = "; ".join(dict.fromkeys(u["reason"] for u in unknown[:WORST_ROWS]))
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
+
+
+def _open_supply_pins(b: _Board) -> dict:
+    from silkrein.analysis.analysis import check_open_supply_pins
+    rep = check_open_supply_pins(b.graph)
+    if not rep["supply_pins"] and not rep["undecided"]:
+        return _not_assessed("no pin on this schematic is typed as a power input")
+    rows = [_pick(v, "ref", "pin", "pin_name", "net", "reason") for v in rep["violations"]]
+    out = _verdict(rep["violation_count"], rows, supply_pins=rep["supply_pins"])
+    if unsure := rep["undecided"]:
+        out["undecided"] = len(unsure)
+        out["undecided_pins"] = [f"{u['ref']}.{u['pin']} {u['pin_name']}"
+                                 for u in unsure][:_ROW_NAMES]
+        out["reason"] = (f"{len(unsure)} open pin(s) that may need a supply or ground: check "
+                         "them against the datasheet")
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
+
+
+def _usb_c_cc(b: _Board) -> dict:
+    from silkrein.analysis.analysis.usb_c_cc import check_usb_c_cc
+    return _wiring_row(check_usb_c_cc(b.graph, rail_voltages=b.rail_voltages), "pins")
+
+
+def _crystal_load(b: _Board) -> dict:
+    from silkrein.analysis.analysis.crystal_load import check_crystal_load
+    return _wiring_row(check_crystal_load(b.graph), "crystals")
+
+
+def _i2c_addresses(b: _Board) -> dict:
+    from silkrein.authoring.authoring.i2c_addresses import check_i2c_addresses
+    return _wiring_row(check_i2c_addresses(b.graph), "pairs")
+
+
+def _bus_lines(b: _Board) -> dict:
+    from silkrein.analysis.analysis import check_bus_lines
+    from silkrein.authoring.authoring.wiring_checks import schematic_pin_functions
+    rep = check_bus_lines(b.graph, schematic_pin_functions(b.sch, b.graph))
+    if not rep["bus_pins"]:
+        return _not_assessed("no I2C, USB, CAN, RS-485 or UART pin recognised by name")
+    if not (rep["compared"] or rep["not_assessed"]):
+        return _not_assessed(f"none of {rep['bus_pins']} bus pins meets one that names its line")
+    rows = [_pick(v, "kind", "refs", "nets", "reason") for v in rep["violations"]]
+    return _open_wiring(_verdict(rep["violation_count"], rows, bus_pins=rep["bus_pins"],
+                                 compared=rep["compared"]), rep["not_assessed"], "bus pin(s)")
+
+
+def _part_wiring(b: _Board) -> dict:
+    from silkrein.authoring.authoring.wiring_checks import part_wiring
+    rep = part_wiring(b.graph)
+    if not (rep["checked"] or rep["violations"]):
+        return _not_assessed("no LED, and no diode across a coil or a rail, recognised")
+    rows = [_pick(v, "kind", "ref", "nets", "reason") for v in rep["violations"]]
+    return _open_wiring(_verdict(rep["violation_count"], rows, leds=rep["leds"],
+                                 load_diodes=rep["load_diodes"]),
+                        rep["not_assessed"], "part(s)")
 
 
 #: check -> (the tool with the full result, the summary of it)
@@ -266,6 +362,12 @@ CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "floating_control_pins": ("check_floating_pins", _floating),
     "voltage_mismatches": ("check_voltage_mismatch_tool", _voltage),
     "support_pins": ("enhanced_erc_report", _support_pins),
+    "open_supply_pins": ("enhanced_erc_report", _open_supply_pins),
+    "usb_c_cc": ("enhanced_erc_report", _usb_c_cc),
+    "crystal_load": ("enhanced_erc_report", _crystal_load),
+    "i2c_addresses": ("enhanced_erc_report", _i2c_addresses),
+    "bus_lines": ("enhanced_erc_report", _bus_lines),
+    "part_wiring": ("enhanced_erc_report", _part_wiring),
 }
 
 
@@ -282,7 +384,7 @@ def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
         described = describe(sch)
         if not described["components"]:
             return _not_assessed("the netlist of this schematic has no parts")
-        board = _Board(described, rail_voltages)
+        board = _Board(described, rail_voltages, sch)
     except Exception as exc:  # the block reports it; ERC and DRC stand
         return {"status": FAILED, "error": _error(exc)}
     checks: dict[str, dict] = {}
@@ -307,6 +409,8 @@ def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
         "assessed": assessed,
         "not_assessed": by_status[NOT_ASSESSED],
     }
+    if by_status[PARTLY]:
+        out["partly_assessed"] = by_status[PARTLY]
     if by_status[FAILED]:
         out["failed"] = by_status[FAILED]
     return {**out, "checks": checks}

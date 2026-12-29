@@ -250,7 +250,8 @@ def score_schematic_report(
     When ``resolve_item_names`` (default), each violation also gets ``items_named``:
     the UUIDs resolved to ``{uuid, kind, name}`` so an agent can act by ref
     (``R1``, ``C2``, ``GND``) instead of opaque UUIDs. ``lex`` mirrors
-    ``summary`` as a 4-tuple for direct ``<`` progress comparison.
+    ``summary`` as a 4-tuple for direct ``<`` progress comparison. ``items_scored`` counts
+    the bodies, pins, labels and wires that were looked at.
 
     Pass ``spec`` (the circuit dict) to also score critical-net proximity
     (decoupler / oscillator placement intent). Pass ``detect_annotation_stack=True``
@@ -277,6 +278,8 @@ def score_schematic_report(
 
     report = score.to_dict()
     report["lens"] = lens
+    # What was looked at: an empty sheet has no violation either (#846).
+    report["items_scored"] = sum(1 for _ in pool.iter_obstacles())
     if resolve_item_names:
         by_uuid = {ob.uuid: ob for ob in pool.iter_obstacles()}
         for tier_list in report["violations"].values():

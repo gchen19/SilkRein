@@ -478,25 +478,17 @@ A real fixture (`tests/datasets/keepout/A_row_of_socs.spec.json`):
 - **`NetSpec`**: `name` + `nodes`, a list of `[ref, pad]` pairs.
 - **`CircuitSpec`**: `parts` + `nets`.
 
-**Where parts go.** `at_mm` and `rotation_deg` seed the place on a searched
-sheet. Changing either can redraw the schematic, which is the slow part of a
-build. `pcb_at_mm` and `pcb_rotation_deg` place the footprint on the board. They
-never change the schematic. Where a `pcb_` field is absent, the board uses
-`at_mm` / `rotation_deg`. `sch_at_mm` / `sch_rotation_deg` pose only the symbol: pins the sheet holds exactly (`schematic_pins`), or the build refuses.
-
-To move or turn a footprint, set the `pcb_` fields. Example: `{"ref": "U1", ...,
-"pcb_rotation_deg": 90}` turns U1's footprint 90° on the board and leaves the sheet
-as it was.
-
-With `place_board=True` the board placer holds a part at its `pcb_at_mm`, turned
-to `pcb_rotation_deg`, and places the other parts around it; a part with only
-`pcb_rotation_deg` keeps that rotation at a point the placer picks. A layout recipe
-or `<name>.constraints.json` entry for the same part wins; a pose not kept is named
-in the warnings. `place_board=False` emits the spec's positions as given.
-
-With `place_board` unset, a part that has its own position is emitted where the
-spec put it, `pcb_` fields included. Parts stacked on one point go to the
-placer.
+**Where parts go.** `at_mm` / `rotation_deg` seed the place on a searched sheet;
+changing one can redraw the schematic, the slow part of a build. `pcb_at_mm` /
+`pcb_rotation_deg` place the footprint and never change the schematic; where
+absent, the board uses `at_mm` / `rotation_deg`. `sch_at_mm` / `sch_rotation_deg`
+pose only the symbol: pins the sheet holds exactly (`schematic_pins`), or the
+build refuses. `{"ref": "U1", ..., "pcb_rotation_deg": 90}` turns U1's footprint
+and leaves the sheet as it was. `place_board=True` holds a part at its `pcb_at_mm`
+/ `pcb_rotation_deg` and places the others round it; a layout recipe or
+`<name>.constraints.json` entry wins, and a pose not kept is in the warnings.
+`place_board=False` emits the positions as given. Unset, a part with its own
+position stays there. Parts stacked on one point go to the placer.
 
 `sch_at_mm` is two numbers on the 1.27 mm grid and `sch_rotation_deg` a multiple
 of 90; a value that cannot be used refuses the build with a `SchematicBuildError`
@@ -659,7 +651,7 @@ Optional extras:
 |---|---|---|
 | `ipc` | `kicad-python` (kipy) | live-board mutation + query tools |
 | `plot` (packages only) | `matplotlib`, `Pillow` | plots, gerber PNGs, cropped renders |
-| `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
+| `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy`, and the packages of `gerber`, `extract` and `lcsc` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
 | `gerber` | `gerbonara` | gerber/Excellon inspection (`inspect_gerbers`) |
 | `extract` | `anthropic`, `pypdf` | datasheet → footprint/symbol/circuit |
 | `lcsc` | `easyeda2kicad` | LCSC/EasyEDA part catalog (~500k parts) |
@@ -819,7 +811,8 @@ and the licence terms of a contribution (Apache-2.0, inbound = outbound).
 - **Open an issue first** for anything beyond a small fix, so the approach can
   be agreed before you write it.
 - **Every PR runs hosted CI**: ruff, the ratchets (above) and the default
-  test suite. Run `pytest -n auto` and the ratchets locally first.
+  test suite. Run the tests your change touches and the ratchets
+  locally first.
 - **Schematic-writer (`sch_gd`) changes** also need the gate train
   (`kicad_mcp/scripts/sch_gd_gate_train.sh fast` at minimum). Paste its summary
   into the PR.
@@ -856,7 +849,7 @@ their own licenses; they are listed with per-file attribution in
 SilkRein also imports copyleft libraries that are installed separately:
 openEMS (GPL-3.0-or-later, optional) and Open CASCADE (LGPL-2.1 with an
 exception, the `solids` extra). The `lcsc` extra runs easyeda2kicad (AGPL-3.0) as
-a separate program. A plain install needs none of them, and running SilkRein
-yourself is unaffected. If you **redistribute it together with them**, or **host
+a separate program; the `dev` extra installs it for the tests. A plain install
+needs none of them, and running SilkRein yourself is unaffected. If you **redistribute it together with them**, or **host
 it for other people with the `lcsc` extra**, their terms apply: see
 [Copyleft libraries](THIRD_PARTY_NOTICES.md#copyleft-libraries-installed-separately).

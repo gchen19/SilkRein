@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections import defaultdict
 
 from .grid import G, boxes_overlap, on_segment, point
+from .outside import outside
 
 _LONG = 2.286  # how far the symbol reaches out from the end of the wire
 _UNFED = {"input", "unspecified"}  # an input that shares its net with these alone has no driver
@@ -24,8 +25,10 @@ def pin_types(d):
 
 
 def fed_nets(d) -> list[str]:
-    """The nets with an input on them and nothing that could drive it."""
-    return sorted(n for n, k in pin_types(d).items() if "input" in k <= _UNFED)
+    """The nets with an input on them and nothing that could drive it, here or outside the block."""
+    beyond = outside(d.spec)
+    return sorted(n for n, k in pin_types(d).items() if "input" in k <= _UNFED
+                  and n not in beyond.ports and n not in beyond.away)  # fmt: skip
 
 
 def source_spot(d, net):
