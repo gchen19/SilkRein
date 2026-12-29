@@ -23,6 +23,7 @@ from .board_score import score_board
 from .companion_infer import companion_report
 from .connector_edges import seat_connectors, settle_against_connectors
 from .crystal_seat import legalize_with_preseat, seat_oscillators
+from .decap_supply import guessed_pairs, unresolved, with_supply_pins
 from .enclosure_side_first import SideFirst
 from .enclosure_side_first import as_placed as _as_placed
 from .pin_order import arrange_around_hub, fanout_rules, pin_order_wanted, ratsnest
@@ -62,6 +63,7 @@ from .placer_constraints import (
     _placement_boxes,
     _resolve_constraints,
 )
+from .placer_edge_guard import clear_the_edge
 from .placer_envelope_guard import resolve_envelope_overlaps
 from .placer_function_groups import cascade_reseat, function_grouping, snap_followers
 from .placer_global import (
@@ -497,6 +499,7 @@ class _CascadePass:
     #: SR-3528 — the rule areas that bar footprints (None: the circuit has none),
     #: and what the snap stage and the final guard had to do about them.
     keepouts = keepout_report = None
+    edge_report = None          #: #120, set when copper was too near the edge
     #: #634 — ``Packings.pack``, the interior pack of the board being made.
     pack = None
 
@@ -572,6 +575,7 @@ class _CascadePass:
             if decouples_inferred:
                 parts = [replace(p, decouples=decouples_inferred[p.ref])
                          if p.ref in decouples_inferred else p for p in parts]
+        parts, self.decouples_resolved = with_supply_pins(parts, circuit.nets)   # #1011
         by_ref = {p.ref: p for p in parts}
         rotations = {p.ref: p.rotation_deg for p in parts}
         self.keepouts = keepout_field(parts, board)
@@ -1252,6 +1256,9 @@ class _CascadePass:
             "connectors": [c.ref for c in connectors],
             "decouplers_snapped": decoupled,
             "decouples_inferred": dict(sorted(decouples_inferred.items())),   # SR-1230
+            "decouples_resolved": dict(sorted(self.decouples_resolved.items())),   # #1011
+            "decouples_unresolved": unresolved(parts, self.decouples_resolved),
+            "decouples_guessed": guessed_pairs(decouples_inferred, parts, circuit.nets),
             "orphans_pulled_to_ic": sorted(orphan_moved),
             "relative_anchors_placed": sorted(rel_moved),
             "relative_anchors": {ref: {"to": t[0], "pin": t[1], "max_dist_mm": t[2]}
@@ -1282,6 +1289,8 @@ class _CascadePass:
             report["envelope_notes"] = self.envelope_notes
         if self.keepout_report:
             report["footprint_keepouts"] = self.keepout_report    # SR-3528
+        if self.edge_report:
+            report["edge_clearance"] = self.edge_report           # #120
         for key in ("function_groups", "decoupler_reseat"):   # #162: only when asked for
             if getattr(self, key, None):
                 report[key] = getattr(self, key)
@@ -1327,9 +1336,11 @@ def annotate_decoupler_distances(report, parts, positions, rotations, nets,
     rows = decoupler_distance_rows(
         parts, positions, rotations, nets,
         layer_of=lambda r: "B.Cu" if r in (backside_refs or ()) else side.get(r, "F.Cu"),
-        inferred=frozenset(report.get("decouples_inferred") or ()))
+        inferred=frozenset(report.get("decouples_inferred") or ())
+        | frozenset(report.get("decouples_resolved") or ()))
     report["decouplers_snapped"], far = split_snapped(
-        report.get("decouplers_snapped") or [], rows, bound)
+        [r for r in report.get("decouplers_snapped") or ()
+         if r not in (report.get("decouples_unresolved") or ())], rows, bound)
     report["decoupler_distances"] = rows
     report["decouplers_far"] = far
     report["decoupler_far_bound_mm"] = bound
@@ -1477,6 +1488,7 @@ def place_board(
                     p.guards()
                     cascade_reseat(p)   # #162: opt-in; before the guard with the last word
                     cascade_guard(p)    # SR-3528: last, on the sides and poses that ship
+                    clear_the_edge(p)   # #120: and then the board's copper-to-edge rule
                     placement, done = _keep_or_fall_back(
                         placement, p.result(), run_cfg, p.expl)
                     if done:
