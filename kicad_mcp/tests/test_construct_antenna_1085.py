@@ -794,22 +794,42 @@ def test_the_band_a_resonance_holds_is_the_closed_forms():
             assert got["with_parts"] > 1.8 * got["alone"]
 
 
-def test_the_band_grows_with_the_strip_and_where_the_bar_is_lower():
-    def alone(ground, depth, f, bar=-10.0):
-        return antenna_strip.strip_band(ground, depth, f, bar)["alone"]
-    assert alone([80, 50], 9, 9e8, -6.0) > alone([80, 50], 9, 9e8) > alone([80, 50], 9, 9e8, -15.0)
-    assert not antenna_strip.strip_band([600, 400], 8, 2.4e9, -10.0)["inside"]
+def test_the_band_grows_where_the_bar_is_lower_and_ends_with_the_solved_sizes():
+    def at(ground, depth, f, bar=-10.0):
+        return antenna_strip.strip_band(ground, depth, f, bar)
+    assert at([80, 50], 12, 9e8, -6.0)["alone"] > at([80, 50], 12, 9e8)["alone"] > at(
+        [80, 50], 12, 9e8, -15.0)["alone"]
+    assert at([42, 30], 8, 2.44e9)["inside"]
+    for ground, depth in (([600, 30], 8), ([42, 400], 8), ([42, 30], 1), ([42, 30], 30),
+                          ([10, 30], 8)):
+        assert not at(ground, depth, 2.44e9)["inside"]
 
 
-def test_the_study_data_reproduces_its_own_boards():
-    solved, points = antenna_strip._solved(), np.array(antenna_strip._doc()["points"])
-    miss = np.abs(solved(points[:, :3]) - points[:, 3:])
-    assert math.exp(np.sqrt(np.mean(miss ** 2))) < antenna_strip.band_error()[
-        "left_out_factor"]["rms"]
-    assert antenna_strip._doc()["boards"] == len(points) >= 16
+def test_the_study_data_says_what_its_average_misses():
+    """The error in the file is that of a board foretold by the others, worked out again here."""
+    doc = antenna_strip._doc()
+    y = np.array(doc["points"])[:, 3:]
+    assert doc["boards"] == len(y) >= 29
+    for way, cols in (("alone", [0, 2]), ("with_parts", [1, 3])):
+        miss = np.concatenate([[y[i, c] - np.delete(y[:, c], i).mean() for i in range(len(y))]
+                               for c in cols])
+        assert doc["left_out_factor"][way]["p90"] == pytest.approx(
+            math.exp(np.percentile(np.abs(miss), 90)), abs=0.02)
+    got = antenna_strip.strip_band([42, 30], 8, 2.44e9, -10.0)
+    assert got["alone"] == pytest.approx(math.exp(y[:, 0].mean()))
+    assert got["with_parts"] == pytest.approx(math.exp(y[:, 1].mean()))
 
 
-def test_an_easy_board_gets_a_trace_and_a_hard_one_says_what_it_takes():
+def test_the_plan_does_not_pretend_to_rank_outlines():
+    """An earlier plan named a strip depth that would do; the boards did not support it."""
+    rows = [antenna_plan.plan_antenna([30, 50], [[2.4e9, 2.7e9]], d)
+            for d in (6, 10)]
+    assert rows[0]["bands"][0]["holds_pct"] == rows[1]["bands"][0]["holds_pct"]
+    assert all("it_takes" not in r["bands"][0] for r in rows)
+    assert any("solve both sizes" in n for n in rows[0]["notes"])
+
+
+def test_an_easy_board_gets_a_trace_and_a_hard_one_says_why_not():
     easy = antenna_plan.plan_antenna([30, 50], [[2.4e9, 2.4835e9]], 8)
     assert easy["ok"] and easy["bands"][0]["shape_alone"] != antenna_plan.NO
     assert "starter='ifa'" in easy["next"][0] and "goal" not in easy["next"][0]
@@ -818,16 +838,7 @@ def test_an_easy_board_gets_a_trace_and_a_hard_one_says_what_it_takes():
     row = hard["bands"][0]
     assert row["shape_alone"] == antenna_plan.NO
     assert row["holds_pct"]["alone"] < row["asked_pct"]
-    assert "it_takes" in row and any("starter 'ifa'" in o["antenna"] for o in hard["ruled_out"])
-
-
-def test_what_it_takes_is_enough():
-    b = Band(2.4e9, 2.5e9, -10.0)
-    row = antenna_plan._band_row(b, (30.0, 50.0), 4.0)
-    depth = row["it_takes"]["shape_alone"]["antenna_depth_mm"]
-    if depth is not None:
-        after = antenna_plan._band_row(b, (30.0, 50.0), depth)
-        assert after["shape_alone"] == antenna_plan.FITS
+    assert any("starter 'ifa'" in o["antenna"] for o in hard["ruled_out"])
 
 
 def test_two_bands_name_the_tool_made_for_them():
@@ -837,9 +848,12 @@ def test_two_bands_name_the_tool_made_for_them():
     assert len(out["bands"]) == 2
 
 
+_OFF = {"alone": 1.4, "with_parts": 1.4}
+
+
 def _holds(monkeypatch, alone, parts=None):
     monkeypatch.setattr(antenna_plan, "strip_band", lambda _g, _d, f, _bar: {
-        "alone": alone(f), "with_parts": (parts or alone)(f), "error_factor": 1.3, "inside": True})
+        "alone": alone(f), "with_parts": (parts or alone)(f), "error_factor": _OFF, "inside": True})
     monkeypatch.setattr(antenna_plan, "band_error", dict)
 
 
@@ -885,7 +899,7 @@ def test_nothing_is_offered_that_the_bands_row_rules_out(monkeypatch):
     for alone in (0.005, 0.02, 0.035, 0.1):
         for more in (1, 2, 8):
             monkeypatch.setattr(antenna_plan, "strip_band", lambda *_a, a=alone, m=more: {
-                "alone": a, "with_parts": a * m, "error_factor": 1.5, "inside": True})
+                "alone": a, "with_parts": a * m, "error_factor": _OFF, "inside": True})
             for depth in (2.5, 8.0):
                 out = antenna_plan.plan_antenna([30, 50], [[2.4e9, 2.4835e9]], depth)
                 row = out["bands"][0]

@@ -5115,11 +5115,13 @@ inside is one tuning reactance with a Q of 100. Record, with every miss:
 
 ## `plan_antenna` and `construct_antenna` (#1085)
 
-- **`plan_antenna` interpolates solved inverted-Fs** on bare FR4 boards. `method_error` has how
-  far it was off on boards left out and on six that openEMS tuned; "too close to call" means solve
-  it. `with_parts` is three ideal parts, so real ones hold less. A loop, an inverted L and a
-  ceramic are judged by the same boards and never better than "too close to call". Components, a
-  battery and a housing are not in it.
+- **`plan_antenna` quotes an average, not this board.** It has 29 inverted-Fs tuned on bare FR4
+  boards of many sizes. Their ground and strip sizes did not foretell the band better than the
+  average does, so it cannot rank two outlines or say what a deeper strip adds: solve both.
+  Single boards lay up to a factor of 2.4 from it (nine in ten), and ten more that could not be
+  matched are not counted. "Too close to call" means solve it. `with_parts` is three ideal parts, so
+  real ones hold less. A loop, an inverted L and a ceramic are judged by the same boards and never
+  better than "too close to call". Components, a battery and a housing are not in it.
 - **`construct_antenna` tunes with EMerge, and its result is no verdict.** Only
   `openems_antenna_gate` on the written board is. Copper has no loss and no thickness, and the
   solver mask only where the drawing declares it.

@@ -6,8 +6,9 @@
 
 ``run`` tunes an inverted-F on every second board of the design, a few solves of a minute or
 two each, and keeps what it has;
-``fit`` leaves out each board in turn, and holds the result against the inverted-Fs openEMS
-tuned in this repository, which no part of it has seen.
+``fit`` joins the inverted-Fs openEMS tuned in this repository and asks, with each board left out
+in turn, how far the average of the others is off, and whether a line through the board's three
+lengths does better.
 """
 from __future__ import annotations
 
@@ -15,7 +16,6 @@ import argparse
 import json
 import math
 import tempfile
-from itertools import product
 from pathlib import Path
 
 import kicad_mcp  # noqa: F401  (puts the packages on the path)
@@ -140,17 +140,18 @@ def reference() -> list[dict]:
     return rows
 
 
-#: The scales tried for each length, in its logarithm.
-SCALES = ((0.3, 0.5, 0.8, 1.5), (0.5, 1.0, 2.0), (0.8, 1.5, 3.0))
-#: How firmly the plane is held level.
-FLAT = (0.0, 3.0, 30.0)
+def _line(x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """What a plane through the other boards misses each by, that board left out."""
+    a = np.c_[np.ones(len(x)), x]
+    h = np.linalg.pinv(a)
+    return (y - a @ (h @ y)) / (1 - np.sum(a * h.T, axis=1))[:, None]
 
 
-def _left_out(x: np.ndarray, y: np.ndarray, scale: tuple, flat: float) -> np.ndarray:
-    """What each board misses with that board left out."""
-    keep = ~np.eye(len(x), dtype=bool)
-    return np.array([y[i] - st.Kriging(x[k], y[k], scale, flat)(x[i:i + 1])[0]
-                     for i, k in enumerate(keep)])
+def _surely(better: np.ndarray, than: np.ndarray, n: int = 4000) -> float:
+    """The share of resampled studies in which the first misses less than the second."""
+    gain, rng = ((than ** 2) - (better ** 2)).mean(axis=1), np.random.default_rng(0)
+    return float(np.mean([gain[rng.integers(0, len(gain), len(gain))].mean() > 0
+                          for _ in range(n)]))
 
 
 def _factors(miss: np.ndarray) -> dict[str, float]:
@@ -169,46 +170,41 @@ def fit(files: list[Path], *, write: bool) -> None:
     print(f"{len(missed)} left out, not matched anywhere in the sweep: {missed}")
     got = [_point([r["board"][1] - r["depth"], r["board"][0]], r["depth"], *_sweep(r))
            for r in rows.values()]
-    x, y = np.vstack([p[0] for p in got]), np.array([p[1] for p in got])
-    miss = {(s, k): _left_out(x, y, s, k) for s in product(*SCALES) for k in FLAT}
-    scale, level = min(miss, key=lambda s: float(np.mean(miss[s] ** 2)))
-    apart = miss[scale, level]
-    keep = ~np.eye(len(x), dtype=bool)
-    # how far each board is from its nearest other: the reach the error speaks for
-    reach = float(np.percentile([st.Kriging(x[k], y[k], scale, level).distance(x[i:i + 1])
-                                 for i, k in enumerate(keep)], 90))
+    ref = reference()
+    x = np.vstack([*(p[0] for p in got), *(r["at"] for r in ref)])
+    y = np.array([*(p[1] for p in got), *(r["y"] for r in ref)])
     cut = sum(st.held(*_sweep(r), -10.0)["cut"] for r in rows.values())
     print(f"{cut} boards hold -10 dB with parts up to an end of their sweep: a lower bound there")
-    mean = (y - y.mean(axis=0)) * len(y) / (len(y) - 1)          # of the others
-    print(f"{len(x)} boards, scales {scale}, flat {level}, reach {reach:.2f}; left out "
-          f"{_factors(apart)}; the mean of the others instead {_factors(mean)}")
-    for i, what in enumerate(("-10 dB alone", "-10 dB with parts", "-6 dB alone",
-                              "-6 dB with parts")):
-        print(what, _factors(apart[:, i]), "mean:", _factors(mean[:, i]))
-    solved, ref = st.Kriging(x, y, scale, level), reference()
-    for r in ref:
-        r["miss"] = np.array(r["y"]) - solved(r["at"])[0]
-        print(r["board"], "distance", round(solved.distance(r["at"]), 2), "holds %",
-              np.round(100 * np.exp(r["y"]), 1), "over the fit", np.round(np.exp(r["miss"]), 2))
-    seen = _factors(np.array([r["miss"] for r in ref]))
-    print("openEMS's own:", seen)
+    mean, line = (y - y.mean(axis=0)) * len(y) / (len(y) - 1), _line(x, y)     # of the others
+    sure = round(_surely(line, mean), 2)
+    print(f"{len(x)} boards; left out, the average is off by {_factors(mean)}, a line in the three "
+          f"lengths by {_factors(line)}: better in {100 * sure:.0f} % of resampled studies")
+    what = ("-10 dB alone", "-10 dB with parts", "-6 dB alone", "-6 dB with parts")
+    for i, name in enumerate(what):
+        lo, mid, hi = 100 * np.exp(np.percentile(y[:, i], [10, 50, 90]))
+        print(f"{name}: average {100 * math.exp(y[:, i].mean()):.1f} %, median {mid:.1f}, "
+              f"10 to 90 % {lo:.1f} to {hi:.1f}; off by", _factors(mean[:, i]), "line",
+              _factors(line[:, i]))
+    print("size, over the wavelength:", np.exp(x.min(axis=0)).round(3), "to",
+          np.exp(x.max(axis=0)).round(3))
     eta = [r["efficiency"] for r in rows.values()]
     print("radiation efficiency", round(min(eta), 2), "to", round(max(eta), 2))
     if write:
-        x = np.vstack([x, *(r["at"] for r in ref)])       # judged above without them, used with
-        y = np.vstack([y, *(r["y"] for r in ref)])
+        ways = {"alone": [0, 2], "with_parts": [1, 3]}
         head = {
-            "schema": "silkrein.antenna_strip_band/1",
-            "about": "Inverted-Fs solved on boards of many shapes: ln of ground length, ground "
+            "schema": "silkrein.antenna_strip_band/2",
+            "about": "Inverted-Fs tuned on boards of many shapes: ln of ground length, ground "
                      "width and strip depth over the wavelength at the resonance, then ln of the "
                      "fractional bandwidth held at -10 dB alone and with one more resonance from "
-                     "parts, and the same at -6 dB. FR4 1.53 mm, EMerge "
-                     f"{next(iter(rows.values()))['engine_version']}, "
-                     "scripts/antenna_strip_study.py.",
-            "boards": len(x), "of_them_openems": len(ref), "unmatched_left_out": len(missed), "cut_boards": cut, "scale": list(scale), "flat": level,
-            "reach": round(reach, 3),
-            "left_out_factor": _factors(apart),
-            "openems_boards_factor": {**seen, "n": len(ref)},
+                     "parts, and the same at -6 dB. FR4 1.53 mm, "
+                     f"{next(iter(rows.values()))['engine_version']}, the last ones openEMS, "
+                     "scripts/antenna_strip_study.py. left_out_factor: how far the average of the "
+                     "others was off.",
+            "boards": len(x), "of_them_openems": len(ref), "unmatched_left_out": len(missed),
+            "cut_boards": cut,
+            "left_out_factor": {k: _factors(mean[:, v]) for k, v in ways.items()},
+            "line_through_sizes": {"left_out_factor": _factors(line), "average": _factors(mean),
+                                   "better_in_share_of_resamples": sure},
             "efficiency_range": [round(min(eta), 2), round(max(eta), 2)]}
         points = ",\n".join("  " + json.dumps([round(float(v), 4) for v in (*a, *b)])
                             for a, b in zip(x, y, strict=True))

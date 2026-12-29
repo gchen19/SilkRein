@@ -1,11 +1,11 @@
 # An antenna from limits and a drawing (#1085)
 
-`plan_antenna` says what a board can carry before anything is drawn. `construct_antenna` writes,
+`plan_antenna` says whether bands so wide have been held on small boards, before anything is drawn. `construct_antenna` writes,
 solves and tunes a drawing given as data. openEMS then grades the written board.
 
 | step | module (`silkrein.em.openems`) | what it holds |
 |---|---|---|
-| limits → what fits | `antenna_plan`, `antenna_strip` | solved inverted-Fs on boards of many shapes |
+| limits → what may fit | `antenna_plan`, `antenna_strip` | the average of inverted-Fs tuned on boards of many shapes |
 | drawing → copper | `antenna_kit_geometry` | arithmetic over named lengths, and what cannot be built |
 | can it be etched | `antenna_kit_shape` | slots and thin copper in what the pieces make together |
 | first drawings | `antenna_kit_starters` | `ifa`, `loop`, `inverted_l`, `element` |
@@ -34,7 +34,38 @@ boards openEMS had tuned before, that reading agrees with their own -10 dB bandw
 | `lora_r7` | 9.3 %, cut off by its window | 6.5 % |
 | `wifi5_ifa` | none: off its tap | 26.8 % |
 
-(The table of the solved boards goes here once the study is done.)
+The study tuned the inverted-F on boards of 40 shapes, spread over 0.13 to 1.0 wavelengths of ground
+length, 0.1 to 0.65 of width and 0.03 to 0.12 of strip depth, with at most five solves each. 33
+were solved: three were too large for the memory at hand, four too narrow for the folded arm. Ten
+of the 33 were not matched anywhere in their sweep after five solves and say nothing of their
+board. The other 23, with the six that openEMS had tuned, give:
+
+| band held | average | 10 to 90 % of boards | average off by (typical / 9 in 10 within) |
+|---|---|---|---|
+| -10 dB, the shape alone | 9.7 % | 4.7-17.5 % | x1.75 / x2.47 |
+| -10 dB, three ideal parts | 25.5 % | 12.8-43 % | x1.68 / x2.04 |
+| -6 dB, the shape alone | 22 % | 12-38 % | x1.60 / x2.11 |
+| -6 dB, three ideal parts | 41 % | 25-57 % | x1.46 / x1.68 |
+
+"Off by" is for a board left out, foretold by the average of the others. Seven boards held -10 dB with
+parts up to an end of their sweep, so the second row is on the low side.
+
+**The size of the board did not foretell the band.** Two laws were tried on it:
+
+- Kriging in the three lengths, its settings chosen without the board left out: typically off by
+  x1.60, against x1.63 for the plain average. It had looked better (x1.54) while the settings were
+  chosen on the boards it was judged on. It is no longer in the script.
+- A plane in the logarithms of the three lengths, with nothing to choose: x1.55. It beat the average in
+  85 % of resampled studies, and the rule set before that figure was seen asked for 90 %. Its signs are
+  the expected ones for a deeper strip and a wider board, so more boards may well settle it.
+
+So `plan_antenna` quotes the average, says "fits" or "does not fit" only where a band is further from
+it than nine in ten boards were, and rules nothing in or out for a board outside the solved sizes. It
+no longer names a strip depth or a ground length at which a band would fit: an earlier version did,
+and these boards do not support it. To compare two outlines, solve both.
+
+Part of the spread is the tuner's: a board whose tap is not quite right reads narrower than it is.
+The ten unmatched boards are left out, so the average is of boards on which the tune went well.
 
 ## How the tuner moves
 

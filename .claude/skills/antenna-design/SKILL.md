@@ -10,8 +10,8 @@ Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
 0. Match the brief to a tool chain in §0 of that page: u.FL and a VNA file,
    trace, flex, NFC, metal frame, ceramic beside a BLE chip, housing, two
    radios, clocks near a receiver. When all you have is an outline and the bands,
-   `plan_antenna` first: at once, it says whether the strip and the ground can carry
-   them, what would have to change, and which calls to make (§2d). For a draft
+   `plan_antenna` first: at once, it says whether bands so wide have been held on small
+   boards, and which calls to make (§2d). It cannot rank two outlines. For a draft
    board, `antenna_estimate` first: about a minute,
    and it says how wrong it has been.
    After the gate, `antenna_cross_check` gives a second solver's opinion of its

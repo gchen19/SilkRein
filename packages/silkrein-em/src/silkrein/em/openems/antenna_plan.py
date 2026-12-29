@@ -1,9 +1,8 @@
 """The MCP tool that says what antenna a product can have, before one is drawn (#1085).
 
-Board, bands and the strip left for the antenna in; what band an antenna there holds, what
-would have to change where that is too little, and the calls that build or compare the candidates
-out. Read off :mod:`.antenna_strip`'s solved boards, so it answers at once and can be asked
-again for each outline a product might have.
+Board, bands and the strip left for the antenna in; whether bands so wide have been held on
+small boards, and the calls that build or compare the candidates out. Read off
+:mod:`.antenna_strip`'s solved boards, so it answers at once.
 """
 from __future__ import annotations
 
@@ -18,25 +17,24 @@ from .dual_band_tune import Band
 __all__ = ["plan_antenna"]
 
 FITS, CLOSE, NO = "fits", "too close to call", "does not fit"
-_MAX_DEPTH_MM = 40.0
 
 
 def plan_antenna(board_mm: list, bands: list, antenna_depth_mm: float,
                  substrate: str | dict = "fr4") -> dict:
-    """Plan an antenna from the product's limits: whether the board can carry the bands, what to
-    change if not, and which antennas to build or compare.
+    """Plan an antenna from the product's limits: whether bands so wide can be held on a small
+    board, and which antennas to build or compare.
 
-    Call it first, and again for each outline you could still choose: it answers at once.
+    Call it first: it answers at once.
     ``board_mm`` ``[width, length]`` with the antenna in a strip ``antenna_depth_mm`` deep,
     without ground, at the far end of the length. ``bands``: ``[{"band_hz": [2.4e9, 2.4835e9],
     "s11_max_db": -10}, ...]``.
 
-    A small board's ground radiates, so its size sets the band as much as the antenna does. Each
-    band row: ``asked_pct``, the band's width, and ``holds_pct``, about what an inverted-F there
-    holds at the bar, ``alone`` and ``with_parts`` (three ideal matching parts), read off solved
-    boards of many shapes; and the call on each: ``shape_alone`` and ``shape_and_parts`` "fits",
-    "too close to call" (within the method's error) or "does not fit". ``it_takes``: the smallest
-    strip depth, or ground length, at which they fit.
+    Each band row: ``asked_pct``, the band's width, and ``holds_pct``, what an inverted-F holds at
+    the bar on the average solved board, ``alone`` and ``with_parts`` (three ideal matching
+    parts); and the call on each: ``shape_alone`` and ``shape_and_parts`` "fits", "too close to
+    call" (single boards differ by more than that) or "does not fit". It is NOT worked out for
+    this board: it cannot rank two outlines or say what a deeper strip adds. For that, solve
+    both with ``construct_antenna``.
 
     ``options``: trace antennas and catalog ceramics that fit the strip, best first, each with
     the ``call`` that builds or solves it. ``ruled_out``: the others, with the reason.
@@ -87,7 +85,7 @@ def _asked(b: Band) -> float:
 def _ways(b: Band, ground: list, depth: float) -> dict[str, Any]:
     got = strip_band(ground, depth, b.mid_hz, b.bar_db)
     return {**got, "calls": {
-        says: _call(got[way], _asked(b), got["error_factor"], inside=got["inside"])
+        says: _call(got[way], _asked(b), got["error_factor"][way], inside=got["inside"])
         for says, way in (("shape_alone", "alone"), ("shape_and_parts", "with_parts"))}}
 
 
@@ -95,36 +93,12 @@ def _band_row(b: Band, board: tuple, depth: float) -> dict[str, Any]:
     width, length = board
     ground = [length - depth, width]
     w, lam = _ways(b, ground, depth), 299_792_458e3 / b.mid_hz
-    row: dict[str, Any] = {
+    return {
         "band_hz": [b.lo_hz, b.hi_hz], "bar_db": b.bar_db, "asked_pct": round(100 * _asked(b), 1),
         "holds_pct": {k: round(100 * w[k], 1) for k in ("alone", "with_parts")},
         "error_factor": w["error_factor"], **w["calls"],
         "ground_over_wavelength": [round(v / lam, 3) for v in ground],
         "strip_over_wavelength": round(depth / lam, 3), "inside_solved_boards": w["inside"]}
-    takes = {way: _it_takes(b, board, depth, way) for way, says in w["calls"].items()
-             if says != FITS}
-    if takes:
-        row["it_takes"] = takes
-    return row
-
-
-def _it_takes(b: Band, board: tuple, depth: float, way: str) -> dict[str, float | None]:
-    """The least strip on this board, or the least ground under this strip, that turns
-    ``way`` into "fits"; ``None`` where the solved boards end before it does."""
-    width, length = board
-
-    def first(sizes: list, at: Any) -> float | None:
-        for v in sizes:
-            w = _ways(b, *at(v))
-            if w["inside"] and w["calls"][way] == FITS:
-                return v
-        return None
-
-    deeper = [round(depth + 0.5 * i, 1) for i in range(1, 80)
-              if depth + 0.5 * i <= min(_MAX_DEPTH_MM, 0.5 * length)]
-    longer = [round(length - depth + 5.0 * i, 1) for i in range(1, 40)]
-    return {"antenna_depth_mm": first(deeper, lambda d: ([length - d, width], d)),
-            "ground_length_mm": first(longer, lambda g: ([g, width], depth))}
 
 
 # --- what to build -----------------------------------------------------------------
@@ -152,7 +126,7 @@ def _options(bands: list[Band], rows: list, board: tuple, depth: float,
         whole = Band(bands[0].lo_hz, bands[-1].hi_hz, min(b.bar_db for b in bands))
         w = _ways(whole, [board[1] - depth, board[0]], depth)
         # so wide a band has its middle where no board was solved; its width says enough
-        whole_says = _call(w["alone"], _asked(whole), w["error_factor"], inside=True)
+        whole_says = _call(w["alone"], _asked(whole), w["error_factor"]["alone"], inside=True)
         likely = likely and w["alone"] >= _asked(whole)
     for name, goal in (("ifa", "s11"), ("loop", "s11"), ("ifa", "matched"),
                        ("inverted_l", "matched"), ("element", "matched")):
@@ -254,10 +228,14 @@ def _notes(rows: list) -> list[str]:
         name = "-".join(f"{f / 1e6:g}" for f in r["band_hz"]) + " MHz"
         if not r["inside_solved_boards"]:
             notes.append(f"{name}: this ground or strip is outside the solved boards, so "
-                         "holds_pct is the nearest one's and nothing is ruled in or out: solve it")
+                         "nothing is ruled in or out: solve it")
         if r["shape_and_parts"] == NO:
-            notes.append(f"{name}: too much band at {r['bar_db']:g} dB for this board. Lower the "
-                         "bar, split the band with a switched match, or see it_takes")
+            notes.append(f"{name}: more band at {r['bar_db']:g} dB than small boards hold. Lower "
+                         "the bar, or split the band with a switched match")
+        elif r["shape_alone"] != FITS:
+            notes.append(f"{name}: holds_pct is the average of the solved boards, whatever their "
+                         "size. To see what a deeper strip or a longer ground adds here, solve "
+                         "both sizes with construct_antenna")
     if len(rows) > 1:
         notes.append("each band is judged by itself; one antenna for all of them has less room")
     return notes

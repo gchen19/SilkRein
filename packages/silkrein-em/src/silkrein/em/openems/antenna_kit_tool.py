@@ -148,8 +148,8 @@ def construct_antenna(
     """Build an antenna of your own drawing: geometry with named lengths in, a tuned board and
     what each length does out.
 
-    For a structure or a board shape no fixed synthesizer has. Ask ``plan_antenna`` first what
-    the board can carry. ``bands``: ``[{"band_hz": [2.4e9, 2.4835e9], "s11_max_db": -10}, ...]``.
+    For a structure or a board shape no fixed synthesizer has. Ask ``plan_antenna`` first if the
+    bands are in reach. ``bands``: ``[{"band_hz": [2.4e9, 2.4835e9], "s11_max_db": -10}, ...]``.
 
     ``starter`` draws a first shape on ``board_mm`` ``[width, length]``, in a strip
     ``antenna_depth_mm`` deep at the far end: "ifa" (inverted-F, folded if need be), "loop",

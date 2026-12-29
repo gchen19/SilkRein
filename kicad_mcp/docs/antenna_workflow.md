@@ -16,7 +16,7 @@ the server with `KICAD_MCP_TOOL_PROFILE=antenna` for these and the board tools.
 | you have | call, in order | what you still do yourself |
 |---|---|---|
 | **a u.FL or cabled antenna** (or any antenna you can measure) | `find_match_network` (does the board have pi slots) → measure a `.s1p` at the antenna-side pad, slots bypassed → `tune_antenna_match(antenna="ant.s1p", bands_hz=…, pcb_path=…, antenna_ref=…)` → `compare_antenna_match` on the same arguments: which parts are in stock, their price, what they lose against ideal, and your own part (§2c) → `apply_antenna_match(pcb_path, <the choice's assignments>, antenna_ref=…)` → `ensure_project_file` on the new board → fit, measure again, re-tune with `installed="board"` | the VNA measurement, in the real housing |
-| **only the product's limits: a board outline, the bands, the strip left for an antenna** | `plan_antenna` (at once, no solver) → its `options`, each with the call that builds or solves it (§2d) | choosing what may change when nothing fits: strip, ground length, bar |
+| **only the product's limits: a board outline, the bands, the strip left for an antenna** | `plan_antenna` (at once, no solver) → its `options`, each with the call that builds or solves it (§2d) | choosing what may change when nothing fits, and solving it at each size |
 | **a structure or a board shape no synthesizer has** | `construct_antenna(starter=…, max_solves=0)` → redraw its `drawing` → `construct_antenna(drawing=…)` → `render_pcb` and look → the `next` gate call (§2d) | the drawing; the first article on a VNA |
 | **the choice between ceramic antennas** | `compare_ceramic_antennas` on your ground (§2e) → `openems_emit_chip_antenna_board` | the match values, from a VNA sweep |
 | **a trace antenna** | `antenna_estimate` on a draft → `openems_synthesize_ifa` → `openems_antenna_gate` (§2). Monopole, slot: `openems_synthesize_antenna` | the first article on a VNA |
@@ -54,7 +54,7 @@ Rules that hold for all of them:
 |---|---|---|---|
 | a trace antenna at one band, 700 MHz – 6 GHz, on a 2-layer board | `openems_synthesize_ifa`: a straight **inverted-F** arm, or a **meandered** one (`meander_limbs` + `meander_amplitude_mm`), tuned against the solver, matched by the feed tap (`tune_tap=True`) | patch, wideband (a dipole, monopole or slot is `openems_synthesize_antenna`, §0), a second band: a plain IFA reads about -1 dB at 5 GHz | the row below for 2.4 + 5 GHz |
 | one trace antenna for 2.4 + 5 GHz Wi-Fi, on a rigid 2-layer board | `synthesize_dual_band_antenna` (#924, §2b): an inverted-F with a grounded side-arm beside its feed, both bands tuned together | -10 dB across 5.15-5.85 GHz (its bar there is -6 dB), Wi-Fi 6E, a folded arm | two antennas, or a dual-band chip (`find_antennas(frequency_mhz=5500)` lists pulse-w3006 and molex-146153-0050) |
-| LTE low band (698–960 MHz) on a product-sized board | `plan_antenna` says what the outline can carry and what it would take; `construct_antenna(starter="element", goal="matched")` drives the ground behind matching parts (§2d) | the whole band at -10 dB from one fixed match; a quarter wave at 700 MHz needs ~80 mm of edge and the fold that fits 50 × 100 mm reads R ≈ 4 Ω at resonance (SR-2200, deferred) | a chip: `find_antennas(frequency_mhz=700)` lists what the catalog has |
+| LTE low band (698–960 MHz) on a product-sized board | `plan_antenna` says whether so wide a band is in reach; `construct_antenna(starter="element", goal="matched")` drives the ground behind matching parts (§2d) | the whole band at -10 dB from one fixed match; a quarter wave at 700 MHz needs ~80 mm of edge and the fold that fits 50 × 100 mm reads R ≈ 4 Ω at resonance (SR-2200, deferred) | a chip: `find_antennas(frequency_mhz=700)` lists what the catalog has |
 | 1.7–2.2 GHz cellular mid-band | an IFA **behind the synthesizer's L match** (`emit_match=True`, SR-2415): brief C round 6 (SR-2683) passed the gate at **100 % of 460 MHz at −6 dB**, worst −7.35 dB, behind 1.8 nH series + 1.1 pF shunt — 2.0 mm trace, `tune_height=True` with `height_max_mm=14` (arm 11 → 12.38 mm). n = 1: round 5's draw stopped at 10 mm and 96.37 % (refused) | the whole band **bare** at one bar (that board's bare port: 89.1 %, worst −4.62 dB; the review's bare IFA: 262 of 460 MHz) | a chip: `find_antennas(frequency_mhz=1940)` |
 | a chip / ceramic antenna on your board | `find_antennas` (identification), `openems_emit_chip_antenna_board` (a board with the part in its EVB arrangement: keepout, feed and the catalog's own tee matching values, #352; a part whose catalog network is not a tee is refused with `matching=True`), `openems_chip_antenna_check` (static rules + a **comparative** solve against the vendor EVB, SR-2223; the catalog's EVB matching network is applied as ideal lumped elements at the port, `matching="catalog"`, SR-2251 — the result's `matching` block says what, `matching.tuned` the L-section that WOULD match this board's element) | absolute numbers for a ceramic; the return-loss claim is graded behind the vendor's EVB values, which the vendor says differ on a client's board | the vendor's EVB + a VNA sweep for the final matching values |
 | a module with its antenna | `find_wireless_module`, `suggest_dev_kit` | RF on the module | the module's own placement rules |
@@ -359,15 +359,15 @@ What it cannot know is in `LIMITATIONS.md` (`compare_antenna_match`); measured c
 ## 2d. From limits to an antenna of your own drawing (#1085)
 
 **`plan_antenna(board_mm=[30, 50], bands=[{"band_hz": [2.4e9, 2.4835e9], "s11_max_db": -10}],
-antenna_depth_mm=8)`** answers first, at once. A small board's ground radiates, so each band is
-judged on the ground's length and width and the strip's depth together, from boards solved
-once. Read, per band:
+antenna_depth_mm=8)`** answers first, at once. It holds each band against the average of 29
+inverted-Fs tuned on boards of many sizes. Read, per band:
 
-- `asked_pct` and `holds_pct`: the band's width, and what an inverted-F there holds, alone and
-  behind three ideal parts. `shape_alone` and `shape_and_parts` make the call from them: "fits",
-  "too close to call" or "does not fit".
-- `it_takes`: the strip depth, or the ground length, at which it would fit. This is the answer
-  to bring to whoever owns the outline.
+- `asked_pct` and `holds_pct`: the band's width, and what an inverted-F holds on the average solved
+  board, alone and behind three ideal parts. `shape_alone` and `shape_and_parts` make the call:
+  "fits", "too close to call" or "does not fit".
+- `holds_pct` is the same for every outline. The solved boards did not show the band following the
+  size of the ground or the strip surely enough to use. To choose between two outlines, solve both
+  with `construct_antenna`.
 - `options` and `ruled_out`: every candidate with its call, or with the reason against it.
 
 **`construct_antenna`** builds what you draw. The drawing is data: named lengths, copper as
