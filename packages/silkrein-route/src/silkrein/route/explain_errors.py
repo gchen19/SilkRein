@@ -47,7 +47,7 @@ def board_rules(pcb: Path | str) -> dict:
     pcb = Path(pcb)
     text = pcb.read_text(errors="replace")
     try:
-        pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+        pro = json.loads(pcb.with_suffix(".kicad_pro").read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         pro = {}
 

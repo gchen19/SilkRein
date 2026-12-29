@@ -172,7 +172,7 @@ def netclass_floor_check(pcb: Path | str) -> dict:
     out: dict[str, Any] = {"checked": False, "below_floor": [], "warnings": []}
     pro = Path(pcb).with_suffix(".kicad_pro")
     try:
-        doc = json.loads(pro.read_text())
+        doc = json.loads(pro.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return out
     if not isinstance(doc, dict):
@@ -286,7 +286,8 @@ def narrow_class_tracks(routed_pcb: Path | str, project_pcb: Path | str) -> list
     ``floor`` the class width, ``length_mm`` the total length at that width.
     ``[]`` when either file is unreadable. Read-only."""
     try:
-        doc = json.loads(Path(project_pcb).with_suffix(".kicad_pro").read_text())
+        pro = Path(project_pcb).with_suffix(".kicad_pro")
+        doc = json.loads(pro.read_text(encoding="utf-8-sig"))
         text = Path(routed_pcb).read_text()
     except (OSError, ValueError):
         return []
