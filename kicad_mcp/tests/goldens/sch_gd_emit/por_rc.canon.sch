@@ -1185,13 +1185,18 @@
 		)
 	)
 	(wire
+		(pts (xy 129.5400 87.6300) (xy 129.5400 90.1700))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 129.5400 90.1700) (xy 132.0800 90.1700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 129.5400 90.1700 0)
+		(at 129.5400 87.6300 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1200,11 +1205,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_+3V3"
-			(at 132.5400 90.1700 0)
+			(at 132.5400 87.6300 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "+3V3"
-			(at 129.5400 86.6140 0)
+			(at 129.5400 84.0740 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1250,9 +1255,14 @@
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
+	(wire
+		(pts (xy 146.0500 90.1700) (xy 146.0500 111.7600))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 158.7500 107.9500 0)
+		(at 158.7500 105.4100 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1261,11 +1271,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 161.7500 107.9500 0)
+			(at 161.7500 105.4100 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 158.7500 104.3940 0)
+			(at 158.7500 101.8540 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1307,17 +1317,17 @@
 		)
 	)
 	(wire
-		(pts (xy 146.0500 90.1700) (xy 146.0500 111.7600))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
 		(pts (xy 146.0500 90.1700) (xy 161.2900 90.1700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
 		(pts (xy 146.0500 119.3800) (xy 146.0500 121.9200))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 158.7500 105.4100) (xy 158.7500 107.9500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
