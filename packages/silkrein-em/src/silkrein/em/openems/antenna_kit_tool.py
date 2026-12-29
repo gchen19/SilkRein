@@ -85,7 +85,16 @@ def solve_drawing(d: Drawing, bands: list[Band], pcb: Path, *, mesh: str = "fast
                   strict=True))
     return {"ok": True, "freq_hz": np.array(r["freq_hz"]), "s11": (z - 50) / (z + 50),
             "efficiency": [at[f] for f in mids], "size": r["size"],
-            "engine": r["engine_version"], "warnings": model["warnings"], "model": model}
+            "engine": r["engine_version"], "model": model,
+            "warnings": [*model["warnings"], *_not_solved(model, r)]}
+
+
+def _not_solved(model: dict, r: dict) -> list[str]:
+    """The copper of the board that the figures leave out."""
+    out = [f"{r['left_out']}: the figures are of the rest"] if r.get("left_out") else []
+    if gone := model["omitted"]["counts"]:
+        out.append(f"copper on the board that is not in the model: {gone}")
+    return out
 
 
 def check_strip(length: float, depth: float) -> None:
@@ -336,6 +345,7 @@ def _error(model: dict, f0_hz: float) -> dict:
         BENCH,
         NoOpenArm,
         _is_film,
+        _is_routed,
         closed_form_resonance,
         structure_class,
     )
@@ -346,7 +356,8 @@ def _error(model: dict, f0_hz: float) -> dict:
         arm = False
     except (ValueError, RuntimeError):
         arm = True
-    kind = structure_class(f0_hz, model["port"], open_arm=arm, film=_is_film(model))
+    kind = structure_class(f0_hz, model["port"], routed=_is_routed(model), open_arm=arm,
+                           film=_is_film(model))
     return {"structure_class": kind, **(BENCH["emerge"].get(kind) or {"n": 0})}
 
 

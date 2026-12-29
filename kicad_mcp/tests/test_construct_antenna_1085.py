@@ -609,6 +609,23 @@ def test_the_tool_tunes_the_board_it_writes(solver, tmp_path):
     assert band["met_by_shape"] and band["expected_error"]["n"] and not out["at_limit"]
 
 
+def test_a_drawing_of_many_pieces_says_what_the_solve_left_out(solver, tmp_path, monkeypatch):
+    """From ``ROUTED_PIECES`` on the solver drops detail over the ground, and no bench board
+    has such copper: its error is not known."""
+    plain = tool.construct_antenna(str(tmp_path / "a.kicad_pcb"), max_solves=1, **BRIEF)
+    assert plain["bands"][0]["expected_error"]["n"]
+    assert not any("left out" in n for n in plain["notes"])
+    solve = est.emerge_solve
+    monkeypatch.setattr(est, "ROUTED_PIECES", 1)
+    monkeypatch.setattr(est, "emerge_solve", lambda *a, **k: {
+        **solve(*a, **k), "left_out": "7 pads and tracks were left out"})
+    out = tool.construct_antenna(str(tmp_path / "b.kicad_pcb"), max_solves=1, **BRIEF)
+    assert any(n.startswith("7 pads and tracks were left out") for n in out["notes"])
+    error = out["bands"][0]["expected_error"]
+    assert error["n"] == 0 and "routed" in error["structure_class"]
+    assert any("error here is not known" in n for n in out["notes"])
+
+
 def test_a_solve_that_fails_on_the_way_is_said_first_and_blames_no_length(
         solver, tmp_path, monkeypatch):
     solve, calls = est.emerge_solve, []
