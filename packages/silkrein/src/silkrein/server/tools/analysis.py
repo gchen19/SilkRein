@@ -19,6 +19,7 @@ from silkrein.server.mcp_app import (
     build_pin_voltage_overlay,
     build_power_tree,
     check_floating_control_pins,
+    check_open_supply_pins,
     check_pin_voltage_tolerance,
     check_power_cycles,
     check_strap_conflicts,
@@ -339,6 +340,8 @@ def enhanced_erc_report(
 
     ``support_pins``: bootstrap, compensation and soft-start pins, which ERC
     does not judge because they are passive, and pins of unknown purpose.
+    ``open_supply_pins``: supply and ground pins on no net; a no-connect mark
+    hides them from ERC.
 
     ``usb_c_cc``: the resistor on each CC pin of a USB-C connector.
     ``crystal_load``: a crystal's load capacitors, against its datasheet CL in
@@ -374,6 +377,7 @@ def enhanced_erc_report(
         },
         "cycles": {**cycles, "dependencies": verify_summary.dependencies(pt["causality"])},
         "support_pins": check_support_pins(g),
+        "open_supply_pins": check_open_supply_pins(g),
         **rail_voltage_report(g.nets, rail_voltages),
         "i2c_pullups": check_i2c_pullups(
             g, i2c_bus_speed_hz=i2c_bus_speed_hz,

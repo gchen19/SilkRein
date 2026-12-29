@@ -162,6 +162,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'PartSpec.pcb_rotation_deg': ['pcb'],
     'PartSpec.pin_labels': ['pcb'],
     'PartSpec.pin_map': ['pcb'],
+    # #854: read by the spec check (spec_check_supply); nothing is drawn from it.
+    'PartSpec.no_connect': ['other'],
     'PartSpec.placement_hint': ['other', 'sch'],
     'PartSpec.properties': ['analysis', 'other', 'pcb', 'sch'],
     'PartSpec.purpose': ['other', 'pcb', 'sch'],
