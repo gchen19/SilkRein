@@ -220,8 +220,10 @@ class _Holds:
             self.untyped.add((other, str(node["pin"])))
 
     def contested(self, ref: str, internal: bool) -> str | None:
-        """Why the pull may not decide the level: another part than ``ref``, the strapped
-        one, may drive the net."""
+        """Why the pull may not decide the level: a pin on the net may drive it.
+
+        Beside a fitted pull only the pins of other parts count. With the internal pull
+        alone, a driving or untyped pin of ``ref``, the strapped part itself, counts too."""
         by = "its internal pull" if internal else ", ".join(p["says"] for p in self.pulls)
         if internal and self.drivers:
             return (f"only {by} holds it, and {', '.join(sorted(self.drivers))} "

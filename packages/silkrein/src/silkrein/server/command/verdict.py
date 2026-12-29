@@ -106,6 +106,12 @@ def count(value: Any) -> int:
     return len(value) if isinstance(value, list | tuple | str) else 0
 
 
+def _texts(value: Any) -> list[str]:
+    """What a list of warnings says. Some tools return only how many there are
+    (``check_placement``: ``"warnings": 1``), which says nothing to read (#1012)."""
+    return [str(v) for v in value] if isinstance(value, list | tuple) else []
+
+
 #: The tools that route nets. ``route_feedback`` moves parts and ``route_rf_chain`` draws one line.
 _ROUTES = re.compile(r"^(autoroute$|route_(?!feedback|rf_chain)|cooperative_route)")
 _LABELS = ("net", "ref", "name", "check", "what")
@@ -339,8 +345,8 @@ def _matched(r: dict) -> Verdict:
     if code == FINDINGS or report.get("all_matched") is False:
         said = "" if code == FINDINGS else "a group is not length matched"
         return "FINDINGS", "; ".join(filter(None, (said, why))), FINDINGS
-    left = report.get("not_checked") or [w for w in report.get("warnings") or ()
-                                         if "not independently verified" in str(w)]
+    left = report.get("not_checked") or [w for w in _texts(report.get("warnings"))
+                                         if "not independently verified" in w]
     if left or report.get("all_matched") is None:
         what = _names(left) if isinstance(left, list | tuple | dict) and left else "no report"
         return "INCOMPLETE", f"{why}; NOT ASSESSED: the length match ({what})", GAP
@@ -750,7 +756,7 @@ def judge(name: str, result: Any) -> Verdict:
     gaps += [f"{check} ({reason})" for check, reason in dict.fromkeys(
         _unrun(whole, crashed_only=name in _BLOCKS_READ)) if check not in why]
     # ``delete_tracks`` says it in a warning only, when kicad-cli is missing
-    gaps += [str(w) for w in whole.get("warnings") or () if str(w).startswith("verify skipped")]
+    gaps += [w for w in _texts(whole.get("warnings")) if w.startswith("verify skipped")]
     if not complete:
         gaps.append(f"what --max_rows left out: {_names(result['omitted'])}")
     return _with(word, why, code, wrong, gaps)
