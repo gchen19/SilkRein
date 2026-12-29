@@ -182,7 +182,7 @@ def render_schematic(
     stuck on the wrong side of a resistor. If the render looks wrong, fix the
     spec/placer and rebuild.
 
-    If ``out_png`` is omitted, writes ``<sch_stem>.png`` next to the sch file.
+    If ``out_png`` is omitted, writes ``<sch_stem>.sch.png`` next to the sch file.
     Higher ``dpi`` produces larger/cleaner images (useful for zooming in on
     dense circuits).
 
@@ -212,6 +212,8 @@ def render_pcb(
     track_check: bool = False,
 ) -> dict:
     """Render a ``.kicad_pcb`` to PNG for visual inspection.
+
+    If ``out_png`` is omitted, writes ``<pcb_stem>.pcb.png`` next to the pcb file.
 
     ``crop=True`` trims to the board outline so the board is **centered and
     fills the frame** (no A4 sheet whitespace / corner placement). For small
