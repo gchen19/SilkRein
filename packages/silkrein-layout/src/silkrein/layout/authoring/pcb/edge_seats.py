@@ -6,7 +6,8 @@ parts on one edge were put on the same spot. The place is the placer's choice, s
 makes room: such parts become one row, in the order of the spec, about the middle of
 the edge, clear of the parts the user did place, of mounting holes and of cutouts.
 
-An edge whose parts are clear of everything already is left as it is. A part there is no
+An edge whose parts are clear of the other locked parts is left as it is, also with one
+of them on a hole: :mod:`.placer_keepouts` reports that. A part there is no
 room for stays in the middle and is named: it is not where the user put it, so its
 overlap counts as parts that do not fit the outline, not as two locked parts colliding
 (SR-1968).

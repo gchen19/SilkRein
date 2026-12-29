@@ -7666,6 +7666,9 @@ the body off centre. What that leaves:
 side by side in the order of the spec, about its middle, clear of parts placed by hand, mounting
 holes and cutouts (`pcb/edge_seats.py`). What that leaves:
 
+- **A part moves only when it is on another pinned part.** One that is only on a mounting hole or
+  a cutout in the middle of its edge stays there, and `placement.footprint_keepouts` names it as
+  `unresolved`. Use `pcb_at_mm`.
 - **No part is turned on end or sent to another edge to make room.** On an edge that is too
   short, the build is `ok: false` and a Python warning names the parts that had no room.
 - **A place along the edge cannot be given in the spec.** `edge_pos` is read only from the
