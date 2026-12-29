@@ -575,13 +575,12 @@ def test_the_price_of_many_tracks_is_that_of_every_pair(loops):
         order = sorted(nets, key=lambda a, c=price, ns=nets: sum(c[a, b] - c[b, a]
                                                                 for b in ns if b != a))
         rough = sum(price[q] for q in itertools.combinations(order, 2))
-        more, tracks = _many_tracks(info, nets, loops)
+        assert _many_tracks(info, nets, loops) == (rough, tuple(order))
+        more, tracks = _many_tracks(info, nets, loops, apart=True)
         assert sorted(tracks) == sorted(nets)
         assert more == sum(price[q] for q in itertools.combinations(tracks, 2))
-        if rough < ONE_ROW:
-            assert tracks == tuple(order)
-        else:  # two wires may be on one row: another order is taken where it costs less (#1006)
-            assert more < rough or tracks == tuple(order)
+        # two wires may be on one row: another order is taken where it costs less (#1006)
+        assert tracks == tuple(order) or more < rough >= ONE_ROW
 
 
 def test_what_never_changes_is_priced_once(monkeypatch):

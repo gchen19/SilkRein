@@ -142,7 +142,7 @@ def improve(sv: Solver, max_evals, stop: Stop | None = None, start=None):
     finally:
         sv.lenient = False
     if not _made_up_names(found.opt):
-        return found
+        return _apart(sv, found)
     done = sv.evals
     sv.afresh()
     best = wired = _with_wires(sv, found)
@@ -184,8 +184,18 @@ def start_of(s):
 
 
 def redo(sv, start):
-    """The solution at ``start``, priced like one whose search ended there."""
-    return _with_backs(sv, sv.solve(*start))
+    """The solution at ``start``, priced like one whose search ended there, and its wires apart."""
+    sv.apart = True
+    try:
+        return _with_backs(sv, sv.solve(*start))
+    finally:
+        sv.apart = False
+
+
+def _apart(sv, s):
+    """The solution without two wires on one row, if another order of its tracks does that."""
+    better = redo(sv, start_of(s)) if s.clash else s
+    return better if better.cost < s.cost - EPS else s
 
 
 def _with_backs(sv, s):

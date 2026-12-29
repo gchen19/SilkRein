@@ -30,6 +30,7 @@ class Solver:
     def __init__(self, m: Model, b: Builder, names, wide=0):
         self.m, self.b, self.names, self.wide = m, b, list(names), wide
         self.lenient = False  # whether a name that KiCad made up is cheap: only on the way
+        self.apart = False  # whether tracks move until no two wires are on one row: to keep a sheet
         self.afresh()
         self.power = defaultdict(set)  # net -> inductor / fuse / bead that meets a device pin on it
         for r, a, c in m.S:
