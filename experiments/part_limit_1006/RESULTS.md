@@ -183,3 +183,28 @@ to none, for 9 crossings more (299 to 308).
 Known and left: big009 is a sheet of wires, so its fan connectors still share +12v and PWM by wire. big036 has its +5V
 as a long wire, because the first drawing with clean texts is taken. The pass that places captions last may put one
 right beside a name (16MHz at HSE_OUT on lock069).
+
+## The third look
+
+The owner looked at the nine sheets that the rules of the second look had changed: 8 accept, 1 small edits. With the
+eleven that had not changed since they were accepted:
+
+| | accept | small edits | redraw |
+|---|---|---|---|
+| 16-25 parts | 10 | 0 | 0 |
+| 26-40 parts | 9 | 1 | 0 |
+
+| sheet | parts | second | third | the owner's words |
+|---|---|---|---|---|
+| lock022, 057, 058, 078 | 17-33 | small edits | accept | |
+| lock011, 052, 071 | 18-33 | accept | accept | |
+| lock069 | 32 | small edits | small edits | "can be made more compact now - no need for long wire to R3, or long I2C2 wires" |
+| lock070 | 31 | small edits | accept | "can also be made more compact now; connectors can be grouped together" |
+
+Like the second look this is no measure 3: the rules were made from these sheets.
+
+**The decision:** "Raise limit to 25" (the owner, 2026-12-29). `sheet_layout="auto"` now gives a sheet of up to 25 parts to
+the rule layout, and `"rule"` still draws a larger one. The registered run stands as it is above: the
+judge preferred the rule sheet on all 71 pairs, and the owner accepted 6 of the 10 rated at 16-25 parts, before the rules
+made from them. The ERC part of measure 1 did not hold as written; the limit is the owner's decision, not the outcome
+of the protocol.

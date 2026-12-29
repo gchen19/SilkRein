@@ -176,12 +176,12 @@ def test_naming_the_engine_is_a_choice(tmp_path):
 
 def test_the_part_limit_holds_under_auto_alone(tmp_path):
     spec = _divider()
-    more = [{"ref": f"C{i}", "value": "1uF", "footprint": C0402} for i in range(1, 14)]
-    spec["parts"] += more[:12]
+    more = [{"ref": f"C{i}", "value": "1uF", "footprint": C0402} for i in range(1, MAX_PARTS)]
+    spec["parts"] += more[:MAX_PARTS - len(spec["parts"])]
     path = tmp_path / "p.kicad_sch"
     assert sheet_layout.why_not(_BuildOptions(), spec, path) == ""
-    spec["parts"] += more[12:]
-    assert "16 parts" in sheet_layout.why_not(_BuildOptions(), spec, path)
+    spec["parts"].append(more[-1])
+    assert f"{MAX_PARTS + 1} parts" in sheet_layout.why_not(_BuildOptions(), spec, path)
     assert sheet_layout.why_not(_BuildOptions(sheet_layout="rule"), spec, path) == ""
 
 
