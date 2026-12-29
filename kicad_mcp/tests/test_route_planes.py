@@ -44,7 +44,8 @@ _REPAIR_STDOUT = f"Done\nJSON_SUMMARY: {json.dumps(_REPAIR_SUMMARY)}\n"
 # ``_summary`` keys.
 _STITCH_SUMMARY = {"pours": 2, "plane_nets": ["GND", "VCC"], "vias": 5,
                    "traces": 4, "pads_needing_vias": 6, "escaped_pads": 1,
-                   "escape_vias": 1, "total_time": 1.2}
+                   "escape_vias": 1, "pads_off_pour": {"GND": ["U1.4"]},
+                   "fill_not_known": [], "total_time": 1.2}
 _STITCH_STDOUT = f"Done\nSTITCH_SUMMARY: {json.dumps(_STITCH_SUMMARY)}\n"
 
 
@@ -364,6 +365,7 @@ def test_stitch_planes_parses_stitch_summary(tmp_path, monkeypatch):
     assert res.stats["pads_needing_vias"] == 6
     assert res.stats["escaped_pads"] == 1
     assert res.stats["escape_vias"] == 1
+    assert res.stats["pads_off_pour"] == {"GND": ["U1.4"]}
     assert res.stats["summary"]["total_time"] == 1.2
 
 

@@ -10,6 +10,8 @@ of its own net, or a hair away from the track it joins. So this tool:
   pruned only when exactly the same pads are still connected to each other, and no
   new loose end appears.
 
+A locked track stays, with the tracks that lead to it, and is counted (#1057).
+
 Tracks and arcs are removed from the file as text, by their uuid; the rest of the file stays
 byte for byte what it was.
 
@@ -106,12 +108,12 @@ def _joined_ends(segments) -> DisjointSets:
     return joined
 
 
-def _trim_leaves(tracks: dict, held) -> set:
+def _trim_leaves(tracks: dict, held, locked=frozenset()) -> set:
     """Take off loose tracks, then those that become loose, until none is left.
 
     ``tracks`` gives the junctions of each track in order: two for a straight one, more
     for an arc, which is one track of many short pieces. ``held`` has the junctions
-    where a track may end. Returns the tracks taken off.
+    where a track may end. Returns the tracks taken off; one in ``locked`` never is.
 
     A piece shorter than the reach of its own ends has one junction only. It has no
     loose end to start from, so it goes when nothing else is left at that junction."""
@@ -120,6 +122,8 @@ def _trim_leaves(tracks: dict, held) -> set:
     for track, nodes in tracks.items():
         if len(set(nodes)) == 1:
             short[nodes[0]].add(track)
+            if track in locked:                 # what leads to it stays as well
+                held = held | {nodes[0]}
         else:
             for node in nodes:
                 at_node[node].add(track)
@@ -134,7 +138,7 @@ def _trim_leaves(tracks: dict, held) -> set:
     work = [track for on in at_node.values() if len(on) == 1 for track in on]
     while work:
         track = work.pop()
-        if track in removed or not loose_end(track):
+        if track in removed or track in locked or not loose_end(track):
             continue
         removed.add(track)
         for node in set(tracks[track]):
@@ -146,27 +150,49 @@ def _trim_leaves(tracks: dict, held) -> set:
     return removed
 
 
-def select_candidate_stubs(net_id, segments, vias, pads, zones,
-                           verbose=False) -> set[str]:
-    """The uuids of the tracks and arcs of one net that lead nowhere.
+def _track_of(i: int, seg):
+    """What names the track a piece belongs to. KRT reads an arc as many straight pieces
+    with one uuid; they stay or go together."""
+    return ("arc", seg.arc) if getattr(seg, "arc", 0) else i
 
-    It leaves a doubtful one in place; :func:`prune_safe_for_net` is what makes
-    removing the others safe."""
+
+def _tracks_and_holds(segments, vias, pads, zones) -> tuple[dict, set]:
+    """``(tracks, held)`` of one net for :func:`_trim_leaves`."""
     joined = _joined_ends(segments)
     anchors = _Anchors(segments, vias, pads, zones)
     held = {joined.find((i, end)) for i, seg in enumerate(segments)
             for end, x, y in ((0, seg.start_x, seg.start_y), (1, seg.end_x, seg.end_y))
             if anchors.holds(x, y, seg.layer)}
-    # KRT reads an arc as many straight pieces with one uuid. They stay or go together.
     tracks: dict = defaultdict(list)
     for i, seg in enumerate(segments):
-        tracks[("arc", seg.arc) if getattr(seg, "arc", 0) else i] += (
-            joined.find((i, 0)), joined.find((i, 1)))
-    removed = _trim_leaves(tracks, held)
+        tracks[_track_of(i, seg)] += (joined.find((i, 0)), joined.find((i, 1)))
+    return tracks, held
+
+
+def _locked_tracks(segments) -> set:
+    return {_track_of(i, seg) for i, seg in enumerate(segments)
+            if getattr(seg, "locked", False)}
+
+
+def count_locked_dead_ends(segments, vias, pads, zones) -> int:
+    """How many locked tracks of one net lead nowhere, and would go if not locked."""
+    if not (locked := _locked_tracks(segments)):
+        return 0
+    return len(locked & _trim_leaves(*_tracks_and_holds(segments, vias, pads, zones)))
+
+
+def select_candidate_stubs(net_id, segments, vias, pads, zones,
+                           verbose=False) -> set[str]:
+    """The uuids of the tracks and arcs of one net that lead nowhere.
+
+    It leaves a doubtful one in place, and a locked one; :func:`prune_safe_for_net` is
+    what makes removing the others safe."""
+    tracks, held = _tracks_and_holds(segments, vias, pads, zones)
+    removed = _trim_leaves(tracks, held, _locked_tracks(segments))
     if verbose and removed:
         print(f"    net {net_id}: {len(removed)} candidate stub segment(s)")
     return {seg.uuid for i, seg in enumerate(segments) if seg.uuid
-            and (("arc", seg.arc) if getattr(seg, "arc", 0) else i) in removed}
+            and _track_of(i, seg) in removed}
 
 
 # --------------------------------------------------------------------------- #
@@ -277,20 +303,22 @@ def prune_board(in_path: str, net_filter: str | None = None,
     pcb = krt.parse_kicad_pcb(in_path)
     vias, zones = _by_net(pcb.vias), _by_net(pcb.zones)
     accept: set[str] = set()
-    nets_pruned = nets_rejected = 0
+    nets_pruned = nets_rejected = locked_kept = 0
     for net_id, segments in _by_net(pcb.segments).items():
         name = pcb.nets[net_id].name if net_id in pcb.nets else ""
         if net_filter and name != net_filter:
             continue
-        uuids, ok = prune_safe_for_net(
-            net_id, segments, vias.get(net_id, []),
-            pcb.pads_by_net.get(net_id, []), zones.get(net_id, []), verbose)
+        others = (vias.get(net_id, []), pcb.pads_by_net.get(net_id, []),
+                  zones.get(net_id, []))
+        locked_kept += count_locked_dead_ends(segments, *others)
+        uuids, ok = prune_safe_for_net(net_id, segments, *others, verbose)
         if uuids:
             accept |= uuids
             nets_pruned += 1
         elif not ok:
             nets_rejected += 1
     return accept, {"nets_pruned": nets_pruned, "nets_rejected": nets_rejected,
+                    "locked_kept": locked_kept,
                     "segments_total": len(pcb.segments)}
 
 
@@ -313,6 +341,7 @@ def main() -> int:
     print(f"  segments on board:   {stats['segments_total']}")
     print(f"  removable stubs:     {len(accept)}  "
           f"(across {stats['nets_pruned']} net(s))")
+    print(f"  kept, locked:        {stats['locked_kept']}")
     if stats["nets_rejected"]:
         print(f"  nets rejected by gate: {stats['nets_rejected']} "
               f"(prune would have changed reachability)")

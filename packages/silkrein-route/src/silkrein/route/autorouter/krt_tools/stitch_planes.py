@@ -55,7 +55,7 @@ def stitch_planes_to_file(in_path: str, out_path: str, *, track_width: float,
         if in_path != out_path:
             shutil.copyfile(in_path, out_path)
         return {"pours": 0, "plane_nets": [], "vias": 0, "traces": 0,
-                "pads_needing_vias": 0}
+                "pads_needing_vias": 0, "pads_off_pour": {}, "fill_not_known": []}
 
     via_size, via_drill = plane_escape.via_to_lay(
         via_size, via_drill, (STITCH_VIA_SIZE, STITCH_VIA_DRILL),
@@ -82,6 +82,8 @@ def stitch_planes_to_file(in_path: str, out_path: str, *, track_width: float,
         "pads_needing_vias": laid[2],
         "escaped_pads": escaped["escaped_pads"],
         "escape_vias": escaped["vias"],
+        "pads_off_pour": escaped["pads_off_pour"],
+        "fill_not_known": escaped["fill_not_known"],
         "via_geometry": {"via_size": via_size, "via_drill": via_drill,
                          "plane_via_size": escaped.get("plane_via_size"),
                          "plane_via_drill": escaped.get("plane_via_drill")},
@@ -123,6 +125,8 @@ def main() -> int:
         print(f"stitch_planes: {summary['pours']} pour(s) over {summary['plane_nets']} "
               f"-> {summary['vias']} via(s), {summary['traces']} tap(s), "
               f"{summary['pads_needing_vias']} pad(s) needed vias")
+    for net_name, pads in summary["pads_off_pour"].items():
+        print(f"  still off the pour of {net_name}: {', '.join(pads)}")
     print("STITCH_SUMMARY: " + json.dumps(summary))
     return 0
 

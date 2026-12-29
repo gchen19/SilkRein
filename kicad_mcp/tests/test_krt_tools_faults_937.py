@@ -4,7 +4,9 @@
 is far off, 3. the short end of a dead end and its arcs left behind, 4. dogbones placed
 with the 5 % that is meant for grading, 5. escape vias at the board's edge, 6. a via
 with no ring when only its size is given, 7. the board's own hole spacing (tested in
-``test_krt_tools_boards_908.py``, which also has 1 and 2 by position).
+``test_krt_tools_boards_908.py``, which also has 1 and 2 by position). And what was seen
+while fixing them: dogbones at the board's edge (#1055), a net whose first pads are the
+ones off the pour (#1056), locked dead ends (#1057).
 
 The first half needs no KRT: it calls the tools' own functions. The second half runs
 the tools on small boards and lets KiCad's DRC judge.
@@ -145,6 +147,22 @@ def test_the_distance_to_the_boards_edge(tools):
     assert tools.copper_geometry.BoardEdge([], None, [], 0.5).clears(0, 0, 1, 1, 0.1)
 
 
+def test_a_dogbone_keeps_off_the_boards_edge(tools):
+    """#1055, by the rule of the test above."""
+    qfp, square = tools.qfp_dogbone_fanout, [(0, 0), (20, 0), (20, 20), (0, 20)]
+    board = SimpleNamespace(footprints={}, vias=[], segments=[])
+    room = qfp._Obstacles(board, edge=tools.copper_geometry.BoardEdge(
+        [square], [square], [], 0.3))
+
+    def via(y):
+        return room.via_ok(qfp._Via(5, y, 0.2, 0.1, 1), 0.2, 0.2)
+
+    def stub(x, y):
+        return room.stub_ok(qfp._Track(10, 10, x, y, 0.1, 1, "F.Cu"), 0.2)
+    assert [via(y) for y in (-1, 0.1, 0.45, 0.55)] == [False, False, False, True]
+    assert [stub(5, y) for y in (0.35, 0.45)] == [False, True]
+
+
 @pytest.mark.parametrize(("settings", "want"), [
     (None, 0.5), ({"rules": {}}, 0.5), ({"rules": {"min_copper_edge_clearance": 0.2}}, 0.2),
     ({"rules": {"min_copper_edge_clearance": 0}}, 0.0),
@@ -182,6 +200,46 @@ def test_a_size_with_no_room_for_a_ring_is_refused(tools, size, floor, least):
         tools.plane_escape.via_to_lay(size, None, _DEFAULT, floor)
 
 
+def _joined_as_said(net_id, segs, vias, pads, zones, *, return_graph, pcb_data):
+    """KRT's ``check_net_connectivity`` for pads that say themselves which group they are
+    in and on which piece of the pour, if any. Without a board it goes by the outline."""
+    first: dict = {}
+    edges = [(first.setdefault(p.group, i), i) for i, p in enumerate(pads)]
+    on = [i for i, p in enumerate(pads) if p.fill or not pcb_data]
+    return {"num_components": len(first), "graph": {
+        "edges": edges, "pad_index_repr": {i: i for i in range(len(pads))},
+        "via_index_repr": {}, "zone_index_repr": {0: on[0]} if on else {}}}
+
+
+@pytest.mark.parametrize(("fills", "known", "bare", "off"), [
+    ({"a": 0, "b": 1}, True, "aaa", "aaa"),                  # the first and largest is off
+    ({"a": 1, "b": 0}, True, "b", "b"),
+    ({"a": 0, "b": 0}, True, "aaab", "aaab"),                # nothing is on the pour yet
+    ({"a": 1, "b": 2}, True, "", "b"),                       # a via does not mend a pour
+    ({"a": 0, "b": 1}, False, "", "b"),
+])
+def test_the_reference_is_the_pour_and_not_the_first_pads(
+        tools, monkeypatch, fills, known, bare, off):
+    """#1056."""
+    krt = vars(tools.krt_adapter)
+    monkeypatch.setitem(krt, "check_net_connectivity", _joined_as_said)
+    monkeypatch.setitem(krt, "get_zone_model", lambda _board, _zone: known or None)
+    net = SimpleNamespace(net_id=1, pads=[
+        _pad(i, 0, group=g, fill=fills[g]) for i, g in enumerate("aaab")])
+    got = tools.plane_escape._pour_reach(
+        SimpleNamespace(segments=[], vias=[]), net, [object()])
+    assert ["".join(p.group for p in some) for some in (got.bare, got.off)] == [bare, off]
+    assert got.fill_known is known
+
+
+def test_a_teardrop_is_no_pour(tools):
+    zone = SimpleNamespace(net_name="GND", layer="F.Cu", teardrop=True)
+    pour = SimpleNamespace(net_name="GND", layer="B.Cu", teardrop=False)
+    nets = tools.plane_escape.detect_plane_nets
+    assert nets(SimpleNamespace(zones=[zone])) == {}
+    assert nets(SimpleNamespace(zones=[zone, pour])) == {"GND": [pour]}
+
+
 def _chords(uuid, *points):
     return [_seg(*a, *b, uuid=uuid, arc=1) for a, b in pairwise(points)]
 
@@ -210,6 +268,27 @@ def test_a_dead_end_goes_with_its_short_pieces_and_arcs(tools, more, gone):
     got = tools.prune_orphan_stubs.select_candidate_stubs(
         1, [*_THROUGH, *more], [], pads, [])
     assert got == set(gone)
+
+
+_LOCKED_ARC = [SimpleNamespace(**{**vars(s), "locked": True}) for s in _chords("c", *_ARC)]
+
+
+@pytest.mark.parametrize(("more", "gone", "kept"), [
+    ([_seg(10, 0, 10, 5, "s", locked=True)], "", 1),
+    # What leads to a locked one stays with it; what hangs on it does not.
+    ([_STUB, _seg(10, 5, 14, 5, "t", locked=True)], "", 1),
+    ([_seg(10, 0, 10, 5, "s", locked=True), _seg(10, 5, 14, 5, "t")], "t", 1),
+    ([_STUB, _seg(10, 5, 10, 5.03, "x", locked=True)], "", 1),
+    ([_STUB, *_LOCKED_ARC], "", 1),                          # an arc is one track
+    # Locked and no dead end: nothing was kept because of the lock.
+    ([_STUB, _seg(20, 0, 20.1, 0, "t", locked=True)], "s", 0),
+])
+def test_a_locked_dead_end_stays_and_is_counted(tools, more, gone, kept):
+    """#1057."""
+    prune, pads = tools.prune_orphan_stubs, [_pad(0, 0), _pad(20, 0)]
+    segments = [*_THROUGH, *more]
+    assert prune.select_candidate_stubs(1, segments, [], pads, []) == set(gone)
+    assert prune.count_locked_dead_ends(segments, [], pads, []) == kept
 
 
 def test_an_arc_leaves_the_file_as_one_block(tools):
@@ -246,19 +325,23 @@ def _part(ref, x, y, *pads, layer="F.Cu") -> str:
             f'{body})\n')
 
 
-def _track(x1, y1, x2, y2) -> str:
-    return (f'(segment (start {x1} {y1}) (end {x2} {y2}) (width 0.25) (layer "F.Cu") '
-            f'(net 1) {_uid()})\n')
+def _track(x1, y1, x2, y2, *, net=1, layer="F.Cu", locked=False) -> str:
+    return (f'(segment (start {x1} {y1}) (end {x2} {y2}) (width 0.25) '
+            f'{"(locked yes) " if locked else ""}(layer "{layer}") (net {net}) {_uid()})\n')
 
 
-#: The pour, and a drilled GND pad in it: KRT looks for the pads cut off from this one.
-_POUR = (f'(zone (net 1) (net_name "GND") (layer "B.Cu") {_uid()} (hatch edge 0.5) '
-         '(connect_pads (clearance 0.2)) (min_thickness 0.2) (fill yes) '
-         '(polygon (pts (xy 80 80) (xy 120 80) (xy 120 120) (xy 80 120))))\n'
-         f'(footprint "t:H1" (layer "F.Cu") {_uid()} (at 116 116)\n'
-         f'(property "Reference" "H1" (at 0 0 0) (layer "F.SilkS") {_uid()})\n'
-         '(pad "1" thru_hole circle (at 0 0) (size 1.6 1.6) (drill 0.8) (layers "*.Cu") '
-         f'(net 1 "GND") {_uid()}))\n')
+def _zone(x1, y1, x2, y2) -> str:
+    return (f'(zone (net 1) (net_name "GND") (layer "B.Cu") {_uid()} (hatch edge 0.5) '
+            '(connect_pads (clearance 0.2)) (min_thickness 0.2) (fill yes) '
+            f'(polygon (pts (xy {x1} {y1}) (xy {x2} {y1}) (xy {x2} {y2}) (xy {x1} {y2}))))\n')
+
+
+#: A drilled GND pad, and the pour round it.
+_IN_POUR = (f'(footprint "t:H1" (layer "F.Cu") {_uid()} (at 116 116)\n'
+            f'(property "Reference" "H1" (at 0 0 0) (layer "F.SilkS") {_uid()})\n'
+            '(pad "1" thru_hole circle (at 0 0) (size 1.6 1.6) (drill 0.8) (layers "*.Cu") '
+            f'(net 1 "GND") {_uid()}))\n')
+_POUR = _zone(80, 80, 120, 120) + _IN_POUR
 
 
 def _board(tmp_path, body: str, rules: dict | None = None, nets: int = 3) -> Path:
@@ -381,3 +464,76 @@ def test_dogbones_keep_the_whole_clearance_in_kicads_eyes(tmp_path):
     assert "dogbones placed" in ran.stdout
     kinds, _ = _errors(pcb)
     assert not {k: n for k, n in kinds.items() if k in ("clearance", "shorting_items")}, kinds
+
+
+@live
+def test_dogbones_keep_off_the_boards_edge_in_kicads_eyes(tmp_path):
+    """#1055: the straight places of the first row are 0.1 mm from the edge and off the
+    board, at 0.2 mm asked for. The second row is as before."""
+    pads = [(0.5 * i, y, 0.25, 1.0, 3 + i) for y in (0, 6) for i in range(8)]
+    pcb = _board(tmp_path, _part("U1", 100, 81.2, *pads), nets=11)
+    ran = _run("qfp_dogbone_fanout.py", pcb, "--components", "U1", "--via-size", 0.4,
+               "--via-drill", 0.2, "--clearance", 0.2)
+    assert ran.returncode == 0, ran.stderr
+    assert "copper_edge_clearance" not in _errors(pcb)[0], _errors(pcb)
+    assert "dogbones placed: 8\n" in ran.stdout, ran.stdout
+    assert "pads skipped (no clear place): 8\n" in ran.stdout, ran.stdout
+
+
+def _escaped(pcb: Path) -> dict:
+    ran = _run("plane_escape.py", pcb, "--clearance", 0.2)
+    assert ran.returncode == 0, ran.stderr
+    line, = [ln for ln in ran.stdout.splitlines() if ln.startswith("ESCAPE_SUMMARY: ")]
+    return json.loads(line.split(": ", 1)[1])
+
+
+@live
+@pytest.mark.parametrize("pads", [1, 3])
+@pytest.mark.parametrize("anchored", [True, False], ids=["pad in pour", "bare pour"])
+def test_the_first_pads_of_a_net_are_tied_to_the_pour(tmp_path, pads, anchored):
+    """#1056: the largest group, or the first of equals, was taken for the one on the
+    pour. Here it is a part's, joined by a track; the pour has a pad of its own, or none
+    and a second part is off it as well."""
+    first = _part("U1", 90, 100, *((3 * i, 0, 0.6, 0.6, 1) for i in range(pads)))
+    if pads > 1:
+        first += _track(90, 100, 96, 100)
+    pcb = _board(tmp_path, first + (_POUR if anchored else _zone(80, 80, 120, 120) + _part(
+        "U2", 110, 110, (0, 0, 0.6, 0.6, 1))))
+    got = _escaped(pcb)
+    assert _errors(pcb) == (Counter(), 0)
+    assert got["escaped_pads"] == pads + (not anchored)
+    assert got["pads_off_pour"] == {}
+
+
+@live
+def test_pads_that_stay_off_the_pour_are_named(tmp_path):
+    """#1056: U1 is too far from the pour for a via, U2 is on the pour's layer beside it,
+    and U3 has a via into a pocket of it that a track of another net shuts in."""
+    ring = [(103, 103), (107, 103), (107, 107), (103, 107), (103, 103)]
+    pcb = _board(tmp_path, _part("U1", 85, 85, (0, 0, 0.6, 0.6, 1)) + _part(
+        "U2", 85, 110, (0, 0, 0.6, 0.6, 1), layer="B.Cu") + _part(
+        "U3", 105, 105, (0, 0, 0.6, 0.6, 1)) + _zone(95, 95, 119, 119) + _IN_POUR
+        + "".join(_track(*a, *b, net=2, layer="B.Cu") for a, b in pairwise(ring))
+        + '(via (at 105 105) (size 0.5) (drill 0.3) (layers "F.Cu" "B.Cu") (net 1) '
+        + f'{_uid()})\n')
+    got = _escaped(pcb)
+    assert got["pads_off_pour"] == {"GND": ["U1.1", "U2.1", "U3.1"]}
+    assert (got["attempted_pads"], got["escaped_pads"], got["vias"]) == (1, 0, 0)
+    assert _errors(pcb)[1] == 3
+    got = stitch_planes(pcb, out_pcb=tmp_path / "out.kicad_pcb", verify=False)
+    assert got["stitch"]["pads_off_pour"] == {"GND": ["U1.1", "U2.1", "U3.1"]}
+
+
+@live
+def test_a_locked_dead_end_is_kept_and_counted(tmp_path):
+    """#1057: at 96 mm an open stub, at 104 mm one that leads to a locked track."""
+    pads = _part("U1", 90, 100, (0, 0, 1, 1, 1), (20, 0, 1, 1, 1))
+    pcb = _board(tmp_path, pads + _track(90, 100, 96, 100) + _track(96, 100, 104, 100)
+                 + _track(104, 100, 110, 100) + _track(96, 100, 96, 105)
+                 + _track(104, 100, 104, 105) + _track(104, 105, 104, 108, locked=True))
+    out = pcb.with_name("out.kicad_pcb")
+    got = KiCadRoutingToolsBackend().prune_orphan_stubs(pcb, out)
+    assert got.ok, got.reason
+    assert out.read_text().count("(segment") == 5
+    assert "(locked yes)" in out.read_text()
+    assert (got.stats["removed"], got.stats["locked_kept"]) == (1, 1)

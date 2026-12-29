@@ -60,7 +60,8 @@ NEEDS: dict[str, Need] = {
                                         "width", "layer", "net_id")),
     "add_tracks_and_vias_to_pcb": Need("kicad_writer", 4),
     # what is connected to what
-    "check_net_connectivity": Need("check_connected", 6),
+    "check_net_connectivity": Need("check_connected", 6, ("return_graph", "pcb_data")),
+    "get_zone_model": Need("plane_fill_model", 2),
     # clearances
     "board_edge_geometry": Need("check_drc", 1, ("rect_ring",)),
     "check_pad_via_overlap": Need("check_drc", 4, _MARGIN),

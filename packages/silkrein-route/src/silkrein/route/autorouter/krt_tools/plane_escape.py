@@ -21,7 +21,11 @@ edge.
 
     python plane_escape.py in.kicad_pcb out.kicad_pcb [--plane-via-size 0.3] ...
 
-Prints one ``ESCAPE_SUMMARY:`` line with the counts as JSON. A board without pours,
+A pad is stranded when no track or via joins it to the pour's filled copper, as
+KiCadRoutingTools works that fill out for the board as it is now (#1056).
+
+Prints one ``ESCAPE_SUMMARY:`` line with the counts as JSON; ``pads_off_pour`` names the
+pads that are still off the pour at the end. A board without pours,
 or without such pads, comes out unchanged. Needs the KiCadRoutingTools tree named
 by ``$KICAD_ROUTING_TOOLS_DIR`` (krt_adapter.py).
 """
@@ -38,6 +42,7 @@ from dataclasses import dataclass, replace
 import krt_adapter as krt
 from copper_geometry import (
     BoardEdge,
+    DisjointSets,
     board_rules,
     edge_clearance,
     in_foreign_shape,
@@ -61,7 +66,8 @@ MIN_RING = 0.05           # of a via, when the board asks for no more (mm); a bo
 
 #: What an escape uses of KRT, for a caller that wants to check before it starts.
 KRT_NAMES = (
-    "parse_kicad_pcb", "Via", "Segment", "check_net_connectivity", "fab_floor_min",
+    "parse_kicad_pcb", "Via", "Segment", "check_net_connectivity", "get_zone_model",
+    "fab_floor_min",
     "GridRouteConfig", "board_edge_geometry",
     "build_routing_obstacle_map", "route_via_to_pad", "add_tracks_and_vias_to_pcb",
     "check_pad_via_overlap", "check_pad_drill_via_overlap", "check_via_via_overlap",
@@ -79,10 +85,11 @@ def _own_copper_layers(pad) -> list[str]:
 
 
 def detect_plane_nets(pcb_data) -> dict[str, list]:
-    """``{net name: [zone, ...]}`` for every net that owns a copper pour."""
+    """``{net name: [zone, ...]}`` for every net that owns a copper pour. A teardrop is
+    a zone in the file as well, and no pour."""
     out: dict[str, list] = {}
     for z in pcb_data.zones:
-        if z.net_name and z.layer.endswith(".Cu"):
+        if z.net_name and z.layer.endswith(".Cu") and not getattr(z, "teardrop", False):
             out.setdefault(z.net_name, []).append(z)
     return out
 
@@ -95,22 +102,54 @@ def _pad_outward(pad, fp) -> tuple[tuple[float, float], float]:
     return (1.0 if (pad.global_x - fp.x) >= 0 else -1.0, 0.0), pad.size_x / 2.0
 
 
-def _stranded_plane_pads(pcb_data, net, zones) -> list:
-    """Pads of ``net`` that are cut off from its pour and need a via to reach it."""
-    zone_layers = {z.layer for z in zones}
+@dataclass
+class _PourReach:
+    """Which pads of one net are off its pour."""
+    bare: list          # in a group that touches none of the pour's copper
+    off: list           # these, and pads on a piece of the pour that is not the main one
+    fill_known: bool    # False: the fill could not be worked out, so its outline counted
+
+
+def _pour_reach(pcb_data, net, zones) -> _PourReach:
+    """The net's pads against its pour: the filled copper is the reference, whatever the
+    order or the number of the pads. The main piece is the one with the most pads."""
     segs = [s for s in pcb_data.segments if s.net_id == net.net_id]
     vias = [v for v in pcb_data.vias if v.net_id == net.net_id]
-    res = krt.check_net_connectivity(net.net_id, segs, vias, net.pads, zones)
-    if res["num_components"] <= 1:
-        return []
-    # an entry is (x, y, layer, component_ref, ...)
-    stranded = {(round(loc[0], 3), round(loc[1], 3), loc[3])
-                for loc in res["disconnected_pads"]}
-    return [
-        pad for pad in net.pads
-        if (round(pad.global_x, 3), round(pad.global_y, 3), pad.component_ref) in stranded
-        and not (pad.drill and pad.drill > 0)       # a drilled pad is on every layer
-        and not any(layer in zone_layers for layer in _own_copper_layers(pad))]
+    known = all(krt.get_zone_model(pcb_data, z) is not None for z in zones)
+
+    def look(segs, vias, pads) -> dict:
+        return krt.check_net_connectivity(
+            net.net_id, segs, vias, pads, zones, return_graph=True,
+            pcb_data=pcb_data if known else None)
+    whole = look(segs, vias, net.pads)
+    if whole["num_components"] <= 1:
+        return _PourReach([], [], known)
+    graph, joined = whole["graph"], DisjointSets()
+    for a, b in graph["edges"]:
+        joined.union(a, b)
+    pads: dict = {}
+    for i, point in graph["pad_index_repr"].items():
+        pads.setdefault(joined.find(point), []).append(net.pads[i])
+
+    def on_pour(root) -> bool:
+        """Whether the group alone finds copper of the pour."""
+        own = look([s for i, s in enumerate(segs) if joined.find(2 * i) == root],
+                   [vias[i] for i, point in graph["via_index_repr"].items()
+                    if joined.find(point) == root], pads[root])
+        return bool(own["graph"]["zone_index_repr"])
+    on = [root for root in pads if on_pour(root)]
+    main = max(on, key=lambda root: len(pads[root]), default=None)
+    bare = {id(p) for root in pads if root not in on for p in pads[root]}
+    off = {id(p) for root in pads if root != main for p in pads[root]}
+    return _PourReach([p for p in net.pads if id(p) in bare],
+                      [p for p in net.pads if id(p) in off], known)
+
+
+def _wants_via(pad, zones) -> bool:
+    """Whether a via can help the pad: it has none of its own, and the pour is on
+    another layer."""
+    return not (pad.drill and pad.drill > 0) and not (
+        {z.layer for z in zones} & set(_own_copper_layers(pad)))
 
 
 def _pad_reach(pad) -> float:
@@ -442,7 +481,8 @@ def escape_planes_inplace(pcb_data, *, track_width: float, clearance: float,
     plane_nets = detect_plane_nets(pcb_data)
     if not plane_nets:
         return [], [], {"escaped_pads": 0, "attempted_pads": 0, "vias": 0,
-                        "plane_nets": []}
+                        "plane_nets": [], "pads_off_pour": {},
+                        "fill_not_known": []}
 
     layers = copper_layers(pcb_data)
     board_path = board_path or getattr(pcb_data, "source_path", None) or None
@@ -463,13 +503,16 @@ def escape_planes_inplace(pcb_data, *, track_width: float, clearance: float,
 
     attempted = escaped = 0
     touched = set()
+    off_pour: dict[str, list[str]] = {}
+    fill_not_known = []
     for net_name, zones in plane_nets.items():
         net = next((n for n in pcb_data.nets.values() if n.name == net_name), None)
         if net is None:
             continue
-        for pad in _stranded_plane_pads(pcb_data, net, zones):
+        reach = _pour_reach(pcb_data, net, zones)
+        for pad in reach.bare:
             fp = pcb_data.footprints.get(pad.component_ref)
-            if fp is None:
+            if fp is None or not _wants_via(pad, zones):
                 continue
             attempted += 1
             done, what = run.escape(pad, fp, zones, net.net_id)
@@ -479,10 +522,18 @@ def escape_planes_inplace(pcb_data, *, track_width: float, clearance: float,
             if verbose:
                 print(f"  {'escaped' if done else 'FAILED'} "
                       f"{pad.component_ref}.{pad.pad_number} {net_name} {what}")
+        if net_name in touched:                     # against the fill with the new vias
+            reach = _pour_reach(pcb_data, net, zones)
+        if reach.off:
+            off_pour[net_name] = sorted({f"{p.component_ref}.{p.pad_number}"
+                                         for p in reach.off})
+        if not reach.fill_known:
+            fill_not_known.append(net_name)
 
     return run.new_vias, run.new_segs, {
         "escaped_pads": escaped, "attempted_pads": attempted,
         "vias": len(run.new_vias), "plane_nets": sorted(touched),
+        "pads_off_pour": off_pour, "fill_not_known": fill_not_known,
         "plane_via_size": plane_via_size, "plane_via_drill": plane_via_drill}
 
 
@@ -561,6 +612,8 @@ def main() -> int:
     else:
         print(f"plane_escape: escaped {summary['escaped_pads']}/{summary['attempted_pads']} "
               f"stranded pad(s) over {summary['plane_nets']} -> {summary['vias']} via(s)")
+    for net_name, pads in summary["pads_off_pour"].items():
+        print(f"  still off the pour of {net_name}: {', '.join(pads)}")
     print("ESCAPE_SUMMARY: " + json.dumps(summary))
     return 0
 
