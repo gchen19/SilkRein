@@ -77,17 +77,19 @@ it. The tool kept what it had solved, and the 915 MHz tune went on from that `dr
 
 ## Against the second solver
 
-`openems_antenna_gate` on the tuned 2.4 GHz inverted-F, the file as `construct_antenna` wrote it:
-**passed**, 2.97 M cells at 0.3 mm, 76 minutes on a machine shared with three other solvers.
+`openems_antenna_gate` on two boards tuned for 2.4-2.4835 GHz, each the file as
+`construct_antenna` wrote it, about 3 M cells at 0.3 mm. **Both passed.** The runs took 76 and 81
+minutes on a machine shared with other solvers.
 
-| | EMerge, in the tune | openEMS, the gate |
-|---|---|---|
-| worst S11, 2.4-2.4835 GHz | -12.8 dB | -12.6 dB |
-| dip | 2.468 GHz | 2.495 GHz (+1.1 %) |
-| band held at -10 dB | 380 MHz | 344 MHz |
+| | inverted-F: EMerge | openEMS | loop: EMerge | openEMS |
+|---|---|---|---|---|
+| worst S11 in the band | -12.8 dB | -12.6 dB | -11.3 dB | -11.4 dB |
+| dip | 2.468 GHz | 2.495 GHz (+1.1 %) | 2.475 GHz | 2.486 GHz (+0.5 %) |
+| band held at -10 dB | 380 MHz | 344 MHz | not kept | 277 MHz |
 
-One board, so it shows that the drawing, the file and the port are read alike by both. It is not a
-measure of the error over other shapes. The loop has not been through the gate.
+Two boards at one frequency, so they show that the drawing, the file and the port are read alike
+by both solvers. They are not a measure of the error over other shapes. The LTE element and the
+902-928 MHz board have not been through the gate.
 
 ## What review found
 
