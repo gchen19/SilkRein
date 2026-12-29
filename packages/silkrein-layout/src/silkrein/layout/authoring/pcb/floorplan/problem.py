@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 
 from ..footprint_geom import _rotate2
 from ..placement_board import PlacedBoard, read_placed_board
+from . import shapes
 
 _GROUND = re.compile(
     r"(?i)(?:^|[/_])(?:[a-z]{0,4}gnd[a-z]*\d?|ground|vssa?|0v|earth|chassis|shield)(?:$|[^a-z])"
@@ -24,6 +25,10 @@ _PREFIXES = re.compile(
 OUTWARD = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1)}
 #: How far a part's pads must sit off its centre before one of its sides is the mating side.
 ASYMMETRY_MM = 0.5
+#: A courtyard keeps this much round the copper, and so does a part that draws a smaller one.
+COURTYARD_MM = 0.25
+#: What a lead keeps free on the side it comes out on.
+GAP_MM = 0.15
 
 
 def is_ground(net: str) -> bool:
@@ -62,6 +67,15 @@ class Part:
     body: tuple[float, float, float, float] | None = None
     #: The box of the areas its footprint keeps other parts out of: an antenna's, a card's slot.
     bars: tuple[float, float, float, float] | None = None
+    #: What it takes of its own side and of the other one; ``None``: the box, and its leads.
+    solids: list[tuple[float, float, float, float]] | None = None
+    tails: list[tuple[float, float, float, float]] | None = None
+
+    def __post_init__(self):
+        if self.solids is None:
+            self.solids = [self.box]
+        if self.tails is None:
+            self.tails = shapes.blocks([_land(q, GAP_MM) for q in self.pads if q.through])
 
     @property
     def prefix(self) -> str:
@@ -85,6 +99,15 @@ class Part:
         rx, ry = _rotate2(pad.x, pad.y, self.rot if rot is None else rot)
         ax, ay = at or self.at
         return ax + rx, ay + ry
+
+
+def _land(q: Pad, more: float) -> tuple[float, float, float, float]:
+    return (
+        q.x - q.w / 2 - more,
+        q.y - q.h / 2 - more,
+        q.x + q.w / 2 + more,
+        q.y + q.h / 2 + more,
+    )
 
 
 def edge_turns(part: Part) -> dict[str, float]:
@@ -127,6 +150,12 @@ class Problem:
     layers: int = 2
     edge_clearance: float = 0.5
     track_pitch: float = 0.4
+    #: Keepouts of the back; ``None``: the same as of the front.
+    keepouts_back: list[list[tuple[float, float]]] | None = None
+    #: Lines copper keeps off as it does off the edge.
+    lines: list[list[tuple[float, float]]] = field(default_factory=list)
+    #: Parts nobody can name, so nobody can move them.
+    stuck: frozenset[str] = frozenset()
 
     def __post_init__(self):
         self.by_ref = {p.ref: p for p in self.parts}
@@ -157,36 +186,9 @@ def problem_from_board(
     if not isinstance(board, PlacedBoard):
         board = read_placed_board(board)
     values, pins = values or {}, pins or {}
-    parts = []
-    for ref in sorted(board.parts, key=_natural):
-        bp = board.parts[ref]
-        pads = []
-        other = "F.Cu" if bp.side == "B" else "B.Cu"
-        for q in bp.pads:
-            kind, name = pins.get((ref, q.num), (q.pintype, q.pinfunction))
-            pads.append(
-                Pad(
-                    q.num,
-                    q.net,
-                    *q.local_at,
-                    *q.local_size,
-                    q.drill_mm > 0 or "*.Cu" in q.layers or other in q.layers,
-                    kind,
-                    name,
-                )
-            )
-        parts.append(
-            Part(
-                ref,
-                bp.footprint,
-                pads,
-                _outline_box(bp),
-                tuple(bp.at),
-                bp.rot % 360.0,
-                bp.side,
-                values.get(ref, ""),
-            )
-        )
+    named = [(ref, board.parts[ref]) for ref in sorted(board.parts, key=_natural)]
+    again = [(f"{bp.ref}#{n}", bp) for n, bp in enumerate(board.namesakes, 2)]
+    parts = [_read(ref, bp, board, values, pins) for ref, bp in (*named, *again)]
     if board.outline is None:
         bad = "the board has no Edge.Cuts outline"
         raise ValueError(bad)
@@ -194,26 +196,87 @@ def problem_from_board(
     outline = board.outline_polygon or [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     rules = board.classes["Default"]
     pitch = float(rules.get("track_width") or 0.2) + float(rules.get("clearance") or 0.2)
-    keep = [list(k.outline) for k in board.keepouts if not k.owner and "footprints" in k.bars]
+    front, back = (
+        [list(k.outline) for k in board.keepouts if not k.owner and k.bars_footprints_on(side)]
+        + [shape for layer, shape in board.copper_art if layer == f"{side}.Cu"]
+        for side in "FB"
+    )
     return Problem(
         parts,
         list(outline),
         [list(c) for c in board.cutouts],
-        keep,
+        front,
         frozenset(board.poured_nets()),
         len(board.copper_layers) or 2,
         max(board.edge_clearance_mm, 0.3),
         pitch,
+        back,
+        board.margin,
+        frozenset(name for ref, bp in again for name in (ref, bp.ref)),
     )
 
 
-def _outline_box(part) -> tuple[float, float, float, float]:
-    """The courtyard; for a footprint that draws none, its pads and its drawn body. Copper drawn
-    as graphics (a printed antenna) counts whatever the courtyard says."""
-    body = part.body_local if part.courtyard_source == "pads" else None
-    boxes = [b for b in (part.courtyard_local, body, part.drawn_copper_local) if b is not None]
-    x0, y0, x1, y1 = zip(*boxes, strict=True)
-    return min(x0), min(y0), max(x1), max(y1)
+def _read(ref, bp, board, values, pins) -> Part:
+    other = "F.Cu" if bp.side == "B" else "B.Cu"
+    pads = [
+        Pad(
+            q.num,
+            q.net,
+            *q.copper_local_at,
+            *q.local_size,
+            q.drill_mm > 0 or "*.Cu" in q.layers or other in q.layers,
+            *pins.get((ref, q.num), (q.pintype, q.pinfunction)),
+        )
+        for q in bp.pads
+    ]
+    solids, tails = _solids(bp, pads), [_land(q, GAP_MM) for q in pads if q.through]
+    behind = bp.courtyard_by_side.get("F" if bp.side == "B" else "B") or []
+    own = [
+        [bp.to_local(*at) for at in k.outline]
+        for k in board.keepouts
+        if k.owner == ref and k.bars_footprints_on(bp.side)
+    ]
+    return Part(
+        ref,
+        bp.footprint,
+        pads,
+        shapes.around([p for r in solids for p in ((r[0], r[1]), (r[2], r[3]))]),
+        tuple(bp.at),
+        bp.rot % 360.0,
+        bp.side,
+        values.get(ref, ""),
+        bars=shapes.around([at for area in own for at in area]) if own else None,
+        solids=solids,
+        tails=[
+            *shapes.blocks(tails),
+            *(shapes.cover([list(map(tuple, p)) for p in behind]) if behind else []),
+        ],
+    )
+
+
+def _solids(bp, pads) -> list[shapes.Rect]:
+    """What a part of a saved board takes of its own side: the courtyard as it is drawn; for a
+    footprint that draws none, or next to none, its pads and its drawn body. Pads and copper drawn
+    as graphics (a printed antenna) count whatever the courtyard says."""
+    drawn = bp.courtyard_by_side.get(bp.side) or bp.courtyard_pieces_local
+    out = shapes.cover([list(map(tuple, p)) for p in drawn]) if drawn else [bp.courtyard_local]
+    lands = [_land(q, COURTYARD_MM) for q in pads]
+    sham = lands and 2 * sum(map(shapes.area, out)) < shapes.area(_hull(lands))
+    if bp.courtyard_source == "pads" or sham:
+        out = [_hull([*lands, *([bp.body_local] if bp.body_local else []), bp.courtyard_local])]
+    bare = [_land(q, GAP_MM) for q in pads]
+    if bp.drawn_copper_local is not None:
+        bare.append(bp.drawn_copper_local)
+    bare = [r for r in bare if not any(_within(r, one) for one in out)]
+    return [*out, *(shapes.blocks(bare) if bare else [])]
+
+
+def _hull(rects) -> shapes.Rect:
+    return shapes.around([p for r in rects for p in ((r[0], r[1]), (r[2], r[3]))])
+
+
+def _within(r, box, slack=0.02) -> bool:
+    return all(r[k] >= box[k] - slack and r[k + 2] <= box[k + 2] + slack for k in (0, 1))
 
 
 def _natural(ref: str):

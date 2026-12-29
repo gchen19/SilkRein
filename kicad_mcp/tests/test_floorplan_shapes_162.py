@@ -1,0 +1,289 @@
+"""#162 — what a part takes of each side of a board, how a saved board is read, and the small
+parts lined up at the end."""
+
+from __future__ import annotations
+
+import math
+
+import pytest
+from silkrein.layout.authoring.pcb.floorplan import Brief, problem_from_board, solve
+from silkrein.layout.authoring.pcb.floorplan.cost import State
+from silkrein.layout.authoring.pcb.floorplan.problem import Pad, Part, Problem
+from silkrein.layout.authoring.pcb.floorplan.shapes import area, blocks, cover
+from silkrein.layout.authoring.pcb.floorplan.solve import Annealer
+from silkrein.layout.authoring.pcb.floorplan.tidy import line_up
+
+
+def inside(p, rects):
+    return any(r[0] <= p[0] <= r[2] and r[1] <= p[1] <= r[3] for r in rects)
+
+
+def ring(r, n=32):
+    return [(r * math.cos(k * math.tau / n), r * math.sin(k * math.tau / n)) for k in range(n)]
+
+
+def test_a_round_courtyard_is_covered_and_its_corners_are_free():
+    rects = cover([ring(5)])
+    points = ring(4.999)
+    middles = [
+        ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+        for a, b in zip(points, points[1:] + points[:1], strict=True)
+    ]
+    assert all(inside(p, rects) for p in points + middles)
+    assert not inside((4.6, 4.6), rects) and not inside((-4.6, 4.6), rects)
+    assert sum(map(area, rects)) < 0.92 * 100
+
+
+def test_the_cut_corners_of_a_qfp_are_free():
+    cross = [[(-5, -3), (5, -3), (5, 3), (-5, 3)], [(-3, -5), (3, -5), (3, 5), (-3, 5)]]
+    rects = cover(cross)
+    assert sum(map(area, rects)) == pytest.approx(100 - 4 * 4)
+    assert not inside((4, 4), rects) and inside((4.9, 2.9), rects) and inside((2.9, -4.9), rects)
+
+
+def test_a_rectangle_stays_one():
+    assert cover([[(0, 0), (4, 0), (4, 2), (0, 2)]]) == [(0, 0, 4, 2)]
+
+
+def test_the_two_rows_of_a_module_are_two_blocks():
+    pins = [(x, y * 2.54, x + 1.7, y * 2.54 + 1.7) for x in (0, 15.24) for y in range(8)]
+    assert blocks(pins) == [(0, 0, 1.7, 7 * 2.54 + 1.7), (15.24, 0, 16.94, 7 * 2.54 + 1.7)]
+
+
+def small(ref, at, nets=("A", "B"), side="F", rot=0.0):
+    pads = [
+        Pad(str(k + 1), n, x, 0, 0.8, 0.9, False)
+        for k, (n, x) in enumerate(zip(nets, (-0.8, 0.8), strict=True))
+    ]
+    return Part(ref, "R_0603", pads, (-1.5, -0.75, 1.5, 0.75), at, rot, side)
+
+
+def module(at=(20, 15)):
+    pads = [
+        Pad(str(n + 1), "", -7.62 if n < 8 else 7.62, (n % 8) * 2.54 - 8.89, 1.7, 1.7, True)
+        for n in range(16)
+    ]
+    return Part("U1", "DIP-16_W15.24mm", pads, (-9, -10.2, 9, 10.2), at, 0.0)
+
+
+def problem(*parts, size=(40, 30), **more):
+    w, h = size
+    return Problem(
+        list(parts), [(0, 0), (w, 0), (w, h), (0, h)], [], [], frozenset({"GND"}), 2, **more
+    )
+
+
+@pytest.mark.parametrize(
+    ("side", "at", "clash"),
+    [
+        ("F", (20, 15), True),  # under the body, on its own side
+        ("B", (20, 15), False),  # behind the body, between the rows
+        ("B", (12.4, 15), True),  # behind a row of pins
+        ("B", (32, 15), False),
+    ],
+)
+def test_behind_a_module_only_its_pins_are_in_the_way(side, at, clash):
+    s = State(problem(module(), small("C1", at, side=side)), Brief())
+    assert bool(s.overlaps()) == clash
+
+
+def test_two_round_parts_stand_closer_than_their_boxes_let_them():
+    def can(ref, at):
+        pads = [Pad("1", "A", -1, 0, 1, 1, True), Pad("2", "B", 1, 0, 1, 1, True)]
+        return Part(ref, "CP_Radial", pads, (-5, -5, 5, 5), at, 0.0, solids=cover([ring(5)]))
+
+    near, nearer = (8.6, 8.6), (6.5, 6.5)  # boxes need 10 one way or the other
+    assert not State(
+        problem(can("C1", (10, 10)), can("C2", (10 + near[0], 10 + near[1]))), Brief()
+    ).overlaps()
+    assert State(
+        problem(can("C1", (10, 10)), can("C2", (10 + nearer[0], 10 + nearer[1]))), Brief()
+    ).overlaps()
+
+
+def test_a_free_place_is_found_between_the_pins_of_the_other_side():
+    s = State(problem(module(), small("C1", (12.4, 15), side="B")), Brief())
+    assert any(math.dist(p[:2], (20, 15)) < 5 for p in s.gaps(1, count=400))
+
+
+def block(ref, w, h, at):
+    pads = [Pad(str(k), f"{ref}{k}", x, 0, 0.5, 0.5, False) for k, x in enumerate((-1, 0, 1), 1)]
+    return Part(ref, "X", pads, (-w / 2, -h / 2, w / 2, h / 2), at, 0.0)
+
+
+def crowded(*parts):
+    p = Problem(list(parts), [(0, 0), (30, 0), (30, 10), (0, 10)], [], [])
+    return Annealer(p, Brief(), edge_parts="none")
+
+
+def test_a_big_part_gets_its_room_and_the_small_ones_make_way():
+    run = crowded(
+        block("U1", 16, 9, (8.5, 5)), block("U2", 12, 9, (8.5, 5)), block("R1", 1, 1, (24, 5))
+    )
+    assert run._make_room(0)
+    assert run._legal()
+    assert run.s.at[0].tolist() == [8.5, 5]
+
+
+def test_a_part_as_big_gives_way_when_it_took_the_only_room():
+    run = crowded(block("U1", 16, 9, (15, 5)), block("U2", 12, 9, (15, 5)))
+    assert run._make_room(0)
+    assert run._legal()
+
+
+def test_what_cannot_fit_is_left_as_it_was():
+    run = crowded(block("U1", 16, 9, (15, 5)), block("U2", 15, 9, (14, 5)))
+    before = run.s.poses()
+    assert not run._make_room(0)
+    assert run.s.poses() == before
+
+
+# ── reading a saved board ─────────────────────────────────────────────────
+
+
+def footprint(ref, at, body, layer="F.Cu"):
+    return (
+        f'(footprint "x:{ref}" (layer "{layer}") (at {at[0]} {at[1]}) '
+        f'(property "Reference" "{ref}" (at 0 0) (layer "F.SilkS")) {body})'
+    )
+
+
+def pad(num, x, net, layers='"F.Cu" "F.Mask"', kind="smd", drill=""):
+    return f'(pad "{num}" {kind} rect (at {x} 0) (size 1 1) {drill} (layers {layers}) (net {net[0]} "{net[1]}"))'
+
+
+def yard(half, layer="F.CrtYd"):
+    w, h = half
+    return f'(fp_rect (start -{w} -{h}) (end {w} {h}) (layer "{layer}") (stroke (width 0.05) (type solid)))'
+
+
+def saved(tmp_path, *items):
+    path = tmp_path / "b.kicad_pcb"
+    path.write_text(
+        '(kicad_pcb (version 20241229) (generator "t") (layers (0 "F.Cu" signal) (2 "B.Cu" signal))'
+        ' (net 0 "") (net 1 "A") (net 2 "B")'
+        ' (gr_rect (start 0 0) (end 40 30) (layer "Edge.Cuts") (stroke (width 0.05) (type solid)))'
+        + "".join(items)
+        + ")"
+    )
+    return problem_from_board(str(path))
+
+
+A, B = (1, "A"), (2, "B")
+
+
+def test_a_pad_beyond_the_courtyard_counts(tmp_path):
+    body = pad(1, -3, A) + pad(2, 0, B) + yard((1, 1))
+    part = saved(tmp_path, footprint("U1", (20, 15), body)).by_ref["U1"]
+    assert part.box[0] == pytest.approx(-3.65) and part.box[2] == pytest.approx(1)
+
+
+def test_a_courtyard_that_is_a_stroke_is_none(tmp_path):
+    body = pad(1, -8, A) + pad(2, 8, B) + yard((2, 0))
+    part = saved(tmp_path, footprint("U1", (20, 15), body)).by_ref["U1"]
+    assert part.solids == [pytest.approx((-8.75, -0.75, 8.75, 0.75))]
+
+
+def test_a_back_courtyard_of_a_front_part_is_in_the_way_of_the_back(tmp_path):
+    body = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1)) + yard((6, 4), "B.CrtYd")
+    p = saved(
+        tmp_path,
+        footprint("AE1", (20, 15), body),
+        footprint("C1", (24, 15), pad(1, -1, A) + pad(2, 1, B) + yard((2, 1)), "B.Cu"),
+    )
+    assert State(p, Brief()).overlaps()
+
+
+def test_two_parts_of_one_name_are_two_and_stay(tmp_path):
+    body = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
+    p = saved(tmp_path, *(footprint("REF**", (x, 15), body) for x in (10, 30)))
+    assert sorted(q.at for q in p.parts) == [(10, 15), (30, 15)] and p.stuck == {
+        q.ref for q in p.parts
+    }
+    got = solve(p, moves=200)
+    assert sorted(got.positions.values()) == [(10, 15), (30, 15)]
+
+
+def test_what_is_drawn_on_margin_is_an_edge(tmp_path):
+    line = '(gr_circle (center 20 15) (end 23 15) (layer "Margin") (stroke (width 0) (type solid)))'
+    body = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
+    on, off = (saved(tmp_path, footprint("C1", at, body), line) for at in ((23, 15), (30, 15)))
+    assert State(on, Brief()).off_board() == ["C1"] and not State(off, Brief()).off_board()
+
+
+def test_a_keepout_of_the_back_leaves_the_front_alone(tmp_path):
+    zone = (
+        '(zone (net 0) (net_name "") (layer "B.Cu") (hatch edge 0.5) (keepout (tracks allowed) (vias allowed)'
+        " (pads allowed) (copperpour allowed) (footprints not_allowed)) (polygon (pts (xy 10 10) (xy 30 10) (xy 30 20) (xy 10 20))))"
+    )
+    body = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
+    p = saved(
+        tmp_path, footprint("C1", (20, 15), body), footprint("C2", (20, 15), body, "B.Cu"), zone
+    )
+    assert State(p, Brief()).off_board() == ["C2"]
+
+
+def test_lettering_in_copper_is_kept_clear(tmp_path):
+    text = (
+        '(gr_text "HELLO" (at 20 15) (layer "F.Cu") (effects (font (size 2 2) (thickness 0.3))))'
+        '(gr_line (start 5 5) (end 5 25) (layer "F.Cu") (stroke (width 0.2) (type solid)))'
+    )
+    body = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
+    for at, layer, off in (
+        ((16, 15), "F.Cu", True),
+        ((5, 10), "F.Cu", True),
+        ((16, 15), "B.Cu", False),
+        ((20, 22), "F.Cu", False),
+    ):
+        p = saved(tmp_path, footprint("C1", at, body, layer), text)
+        assert bool(State(p, Brief()).off_board()) == off, (at, layer)
+
+
+# ── in line ───────────────────────────────────────────────────────────────
+
+
+def tidied(p, brief=None, free=None):
+    s = State(p, Brief.from_dict(brief))
+    n = line_up(s, set(range(s.n)) if free is None else free)
+    return s, n
+
+
+def test_two_resistors_a_little_out_of_line_are_lined_up():
+    s, n = tidied(problem(small("R1", (20, 15)), small("R2", (20.3, 17))))
+    assert n == 2 and s.at[0][0] == pytest.approx(s.at[1][0]) and not s.overlaps()
+
+
+def test_a_held_part_is_lined_up_with_and_does_not_move():
+    s, n = tidied(problem(small("R1", (20, 15)), small("R2", (20.3, 17))), free={1})
+    assert n == 2 and s.at.tolist() == [[20, 15], [20, 17]]
+
+
+def test_parts_of_the_two_sides_are_no_row():
+    _s, n = tidied(problem(small("R1", (20, 15)), small("R2", (20.3, 17), side="B")))
+    assert n == 0
+
+
+def test_a_part_is_not_moved_into_another_to_be_in_line():
+    # in line by y is on top of R1; in line by x is in the keepout
+    p = problem(small("R1", (20, 15)), small("R2", (21, 16.6)))
+    p.keepouts = [[(18.5, 16), (19.4, 16), (19.4, 20), (18.5, 20)]]
+    before = State(p, Brief()).overlaps()
+    s, n = tidied(p, free={1})
+    assert not before
+    assert n == 0
+    assert not s.overlaps()
+    assert "R2" not in s.off_board()
+
+
+def test_a_limit_of_the_brief_is_not_given_up_for_a_line():
+    p = problem(small("R1", (20, 15)), small("R2", (20.6, 17)))
+    asked = {"regions": [{"refs": ["R2"], "rect_mm": [19.05, 16.2, 22.2, 17.8]}]}
+    s, n = tidied(p, asked, free={1})
+    assert n == 0 and s.at[1].tolist() == [20.6, 17] and s.broken_rules()[0]["met"]
+
+
+def test_solve_lines_up_and_stays_legal():
+    parts = [small(f"R{k}", (20, 15), nets=(f"N{k}", f"N{k + 1}")) for k in range(8)]
+    got = solve(problem(*parts), moves=4000)
+    assert got.legal and got.report["lined_up"] >= 4
+    assert got.positions == solve(problem(*parts), moves=4000).positions

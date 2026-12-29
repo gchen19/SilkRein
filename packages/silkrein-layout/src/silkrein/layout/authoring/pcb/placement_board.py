@@ -49,7 +49,7 @@ from silkrein.core.pad_copper import file_pad_box
 from silkrein.core.pad_rect import pad_shape_offset
 from silkrein.parts.authoring.pcb.pad_offsets import local_shape_offset
 
-from .board_shape import read_shape
+from .board_shape import drawn_paths, read_shape
 from .courtyard_outline import courtyard_pieces
 from .footprint_geom import COURTYARD_CLEARANCE_MM, _rotate2, body_centre_local
 
@@ -259,6 +259,12 @@ class PlacedBoard:
     keepouts: list[BoardKeepout] = field(default_factory=list)
     # #705: the holes milled through the board, as polygons.
     cutouts: list[list[tuple[float, float]]] = field(default_factory=list)
+    # #162: footprints whose reference another one has as well (``parts`` holds the last), and
+    # what is drawn on the Margin layer: KiCad holds copper off it as off Edge.Cuts.
+    namesakes: list[BoardPart] = field(default_factory=list)
+    margin: list[list[tuple[float, float]]] = field(default_factory=list)
+    # copper drawn on the board itself, lettering or a logo: ``(layer, polygon)``.
+    copper_art: list[tuple[str, list[tuple[float, float]]]] = field(default_factory=list)
 
     @property
     def pads(self) -> list[BoardPad]:
@@ -663,6 +669,54 @@ def _read_keepouts(root) -> list[BoardKeepout]:
     return out
 
 
+def _read_margin(root) -> list[list[tuple[float, float]]]:
+    """The lines on the Margin layer, curves flattened."""
+    return drawn_paths([
+        n for n in root if isinstance(n, list) and "Margin" in _layer_names(n)
+        and sexpr.tag_of(n) in ("gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly")])
+
+
+def _text_box(node) -> list[tuple[float, float]]:
+    """About the room of a ``gr_text``: KiCad's letters are nearly as wide as the font size
+    says, its lines 1.6 apart."""
+    x, y, turn = _parse_at(node)
+    effects = sexpr.first(node, "effects") or []
+    font = sexpr.first(effects, "font") or []
+    size = sexpr.first(font, "size") or [None, 1.0, 1.0]
+    said = [str(w) for w in (sexpr.first(effects, "justify") or [])[1:]]
+    rows = str(node[1]).strip('"').replace("\\n", "\n").split("\n")
+    w, h = max(map(len, rows)) * _num(size[2]), (1.6 * (len(rows) - 1) + 1.2) * _num(size[1])
+    flip = -1 if "mirror" in said else 1
+    x0 = 0.0 if "left" in said else -w if "right" in said else -w / 2
+    y0 = 0.0 if "top" in said else -h if "bottom" in said else -h / 2
+    box = ((x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h))
+    return [(x + a, y + b) for a, b in (_rotate2(flip * u, v, turn) for u, v in box)]
+
+
+def _strip(a, b, half: float) -> list[tuple[float, float]]:
+    """The outline of a line of twice ``half``, square at its ends."""
+    long = math.dist(a, b)
+    u, v = ((b[0] - a[0]) / long * half, (b[1] - a[1]) / long * half) if long else (half, 0.0)
+    return [(a[0] - u - v, a[1] - v + u), (b[0] + u - v, b[1] + v + u),
+            (b[0] + u + v, b[1] + v - u), (a[0] - u + v, a[1] - v - u)]
+
+
+def _read_copper_art(root) -> list[tuple[str, list[tuple[float, float]]]]:
+    out = []
+    for node in root:
+        tag = (sexpr.tag_of(node) or "") if isinstance(node, list) else ""
+        if tag not in ("gr_text", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly"):
+            continue
+        full = str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none")
+        shapes = [_text_box(node)] if tag == "gr_text" else drawn_paths([node])
+        if tag != "gr_text" and not full:
+            stroke = _number(sexpr.first(node, "stroke") or [], "width")
+            half = max(stroke or _number(node, "width") or 0.0, 0.1) / 2
+            shapes = [_strip(a, b, half) for path in shapes for a, b in zip(path, path[1:])]
+        out += [(ly, p) for ly in _layer_names(node) if ly.endswith(".Cu") for p in shapes]
+    return out
+
+
 def _read_rules(pcb: Path) -> tuple[dict, list, float, float, str]:
     """Net classes + patterns + (min clearance, edge clearance) from the sibling
     ``.kicad_pro``; KiCad-like defaults, and ``rules_source: "default"``, when
@@ -726,10 +780,13 @@ def read_placed_board_doc(pcb_path: Path | str) -> tuple[PlacedBoard, list]:
         raise BoardUnreadable(_why("kind", pcb))
     net_names, name_to_id = _net_tables(doc)
     parts: dict[str, BoardPart] = {}
+    namesakes: list[BoardPart] = []
     for fp in root:
         if isinstance(fp, list) and sexpr.tag_of(fp) == "footprint":
             part = _read_part(fp, net_names, name_to_id)
             if part is not None:
+                if part.ref in parts:
+                    namesakes.append(parts[part.ref])
                 parts[part.ref] = part
     n_pads = sum(len(p.pads) for p in parts.values())
     if not parts or not n_pads:
@@ -745,4 +802,5 @@ def read_placed_board_doc(pcb_path: Path | str) -> tuple[PlacedBoard, list]:
         pours=_read_pours(root, net_names, name_to_id), copper_layers=copper,
         classes=classes, patterns=patterns, min_clearance_mm=min_clr,
         edge_clearance_mm=edge_clr, rules_source=source,
-        keepouts=_read_keepouts(root), cutouts=cutouts), doc
+        keepouts=_read_keepouts(root), cutouts=cutouts, namesakes=namesakes,
+        margin=_read_margin(root), copper_art=_read_copper_art(root)), doc

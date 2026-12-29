@@ -110,6 +110,19 @@ def closed_outline(nodes: list) -> tuple[list[Pt], list[list[Pt]]] | None:
     return (loops[0][0], [polygon for polygon, _nodes in loops[1:]]) if loops else None
 
 
+def drawn_paths(nodes: list) -> list[list[Pt]]:
+    """What each graphic draws, as a run of points; a closed shape ends where it began."""
+    out = []
+    for node in nodes:
+        shape = _whole_circle(node) if sexpr.tag_of(node) == "gr_circle" else _closed_shape(node)
+        path = [*shape, shape[0]] if shape else _open_path(node)
+        if path is not None and not shape and (mid := _xy(node, "mid")) is not None:
+            path = arc_points(path[0], mid, path[-1])
+        if path:
+            out.append(list(path))
+    return out
+
+
 def cutout_nodes(nodes: list) -> list:
     """Those of a board's ``Edge.Cuts`` graphics that draw its cutouts."""
     return [n for _polygon, drawn in _read_loops(nodes)[1:] for n in drawn]

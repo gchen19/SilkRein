@@ -56,8 +56,36 @@ def held_refs(problem) -> list[str]:
         ax, ay = p.at
         a, b, c, d = _box_at(p, (ax, ay), p.rot)
         off = min(a - x0, b - y0, x1 - c, y1 - d) < -0.3
-        if off or HELD.match(p.ref) or not any(q.net for q in p.pads):
+        nameless = p.ref in problem.stuck
+        if off or nameless or HELD.match(p.ref) or not any(q.net for q in p.pads):
             out.append(p.ref)
+    return out
+
+
+def raise_modules(problem) -> list[str]:
+    """Modules that stand on their pins with parts under them, which no file says and the user knows:
+    those the author put something under. They take the room of their pads alone, in every arm."""
+    from silkrein.layout.authoring.pcb.floorplan.brief import Brief
+    from silkrein.layout.authoring.pcb.floorplan.cost import State
+    from silkrein.layout.authoring.pcb.floorplan.shapes import blocks
+
+    s = State(problem, Brief())
+    out = []
+    for i, p in enumerate(problem.parts):
+        if sum(q.through for q in p.pads) < 4:
+            continue
+        under = s.meet[i] & ~s.across[i] & (s.solids.reach(s.solids.of(i)) > 0.5)
+        clear = s.solids.reach(s.tails.of(i)) <= 0
+        if (under & clear).any():
+            out.append(p.ref)
+    for ref in out:
+        part = problem.by_ref[ref]
+        part.solids = blocks(
+            [
+                (q.x - q.w / 2 - 0.15, q.y - q.h / 2 - 0.15, q.x + q.w / 2 + 0.15, q.y + q.h / 2 + 0.15)
+                for q in part.pads
+            ]
+        )
     return out
 
 
@@ -194,6 +222,7 @@ def run(corpus: Path, out: Path, board: str, arm: str, given: dict | None = None
     )
     problem = problem_from_board(str(src), values=values)
     held, ground = held_refs(problem), ground_of(problem)
+    raised = raise_modules(problem)
     t = time.time()
     if arm.startswith("loop") and given is None:
         return run_loop(corpus, out, board, arm, problem, set(held))
@@ -203,6 +232,7 @@ def run(corpus: Path, out: Path, board: str, arm: str, given: dict | None = None
         "arm": arm,
         "parts": len(problem.parts),
         "held": len(held),
+        "raised": raised,
         "place_s": round(time.time() - t, 1),
         **info,
     }

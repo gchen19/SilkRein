@@ -16,10 +16,13 @@ from .brief import EDGES, MET_MM, Brief, corners_at
 from .cost import RASTER, Forbidden, State
 from .intents import SMALL_PINS, is_crystal
 from .problem import edge_turns
+from .tidy import line_up
 
 T_START, T_END = 30.0, 0.15
 #: Extra passes, each with overlap dearer, for a board still not legal after its repair.
 PUSHES = 3
+#: Places looked at for a part that others have to make room for.
+ROOM_TRIES = 300
 #: Steps along the edge of an outline that is no rectangle.
 TRACK_MM = 0.5
 #: Less than one cell of the map off the board is on it.
@@ -350,7 +353,7 @@ class Annealer:
             self._anneal(moves // 2, T_START / 5)
             self._repair()
         for push in range(PUSHES):
-            if not (self.s.overlaps() or self.s.off_board()):
+            if self._legal() or self._make_room(moves // 4):
                 return
             # a full board: overlap costs more, and each pass starts hotter, so that more gives way
             self.s.w["overlap"] *= 3
@@ -377,6 +380,64 @@ class Annealer:
             delta, token = s.try_move(self._propose(frac, step), limit)
             if token and delta > limit:
                 s.undo(token)
+
+    def _legal(self) -> bool:
+        return not (self.s.overlaps() or self.s.off_board())
+
+    def _make_room(self, moves: int) -> bool:
+        """Put each part that has no legal place where it fits between the parts at least as big,
+        and then the smaller ones it lands on, the biggest first, in the same way. A search of
+        single moves cannot: whatever a big part moves onto first costs more than it gains.
+        Leaves everything as it was, and returns ``False``, when that does not make it legal."""
+        s = self.s
+        start = s.poses()
+        order = sorted(self.inner, key=lambda i: (-s.parts[i].area, i))
+        for n, i in enumerate(order):
+            smaller = set(order[n + 1 :])
+            if self._fits(i, smaller):
+                continue
+            tries = s.gaps(i, ROOM_TRIES, but=smaller)
+            if not tries and self._give_way(i, order[:n], smaller):
+                tries = s.gaps(i, ROOM_TRIES, but=smaller)
+            if not tries:
+                break
+            s.try_move({i: self._by_cost(i, tries)[0]})
+        if self._legal():
+            made = s.poses()
+            self._anneal(moves, T_START / 10)
+            self._repair()
+            if not self._legal():
+                s.try_move(made)
+            return True
+        s.try_move(start)
+        return False
+
+    def _by_cost(self, i, tries) -> list[tuple[float, float, float]]:
+        out = []
+        for p in tries:
+            delta, token = self.s.try_move({i: p})
+            self.s.undo(token)
+            out.append((delta, p))
+        return [p for _, p in sorted(out)]
+
+    def _give_way(self, i, bigger, smaller) -> bool:
+        """Move one of the ``bigger`` parts to the cheapest place that leaves one for part ``i``."""
+        s = self.s
+        for j in reversed(bigger):
+            there = (*s.at[j].tolist(), s.rot[j])
+            every = s.gaps(j, 10**6, but={i, *smaller})
+            some = every[:: len(every) // ROOM_TRIES + 1]
+            for p in self._by_cost(j, some):
+                s.try_move({j: p})
+                if s.gaps(i, 1, but=smaller):
+                    return True
+            s.try_move({j: there})
+        return False
+
+    def _fits(self, i, but) -> bool:
+        s = self.s
+        met = np.flatnonzero(s.meet[i] & (s._depths(i) > 1e-6)).tolist()
+        return s._off(i) <= ON_BOARD_MM2 and all(j in but for j in met)
 
     def _repair(self):
         """Move every part that still overlaps or sticks out to the cheapest legal place nearby."""
@@ -468,6 +529,7 @@ def solve(
     moves = moves or 1200 * max(len(run.free), 10)
     run.run(moves, warm=warm)
     s = run.s
+    lined_up = line_up(s, set(run.inner))
     overlaps, off = s.overlaps(), s.off_board()
     rules = run.rows(hold)
     limits = [
@@ -483,6 +545,7 @@ def solve(
     report = {
         "moves": moves,
         "variant": variant,
+        "lined_up": lined_up,
         "overlaps": overlaps,
         "off_board": off,
         "constraints": rules,
