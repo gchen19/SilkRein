@@ -63,6 +63,29 @@ def _compute_pad_bbox(parts: list[PartSpec]) -> Optional[tuple[float, float, flo
     return (min_x, min_y, max_x, max_y) if seen else None
 
 
+def _fitted_bbox(parts: list[PartSpec], margin_mm: float
+                 ) -> tuple[float, float, float, float] | None:
+    """The box a fitted board's cut is drawn ``margin_mm`` round: the pad bbox, wider
+    only where that cut would cross a part's courtyard (#121).
+
+    A module's antenna end, a battery holder or a card slot can reach further past its
+    pads than the margin. The cut then goes round the courtyard instead, so it holds
+    every courtyard, as the outline the placer judged its placement on does. The
+    courtyard is the one :func:`outline_fit.check_outline_fit` (and so
+    ``check_placement``) reads. Where the margin covers them all this is the pad bbox."""
+    pads = _compute_pad_bbox(parts)
+    if pads is None:
+        return None
+    from .footprint_geom import courtyard_rect_world
+    x0, y0, x1, y1 = pads
+    for part in parts:
+        x, y, rot = _effective_pose(part)
+        cx0, cy0, cx1, cy1 = courtyard_rect_world(part, at=(x, y), rot_deg=rot)
+        x0, y0 = min(x0, cx0 + margin_mm), min(y0, cy0 + margin_mm)
+        x1, y1 = max(x1, cx1 - margin_mm), max(y1, cy1 - margin_mm)
+    return (x0, y0, x1, y1)
+
+
 # --- page centering (Phase 14d follow-up) ----------------------------------
 
 # The emitter writes (paper "A4") — KiCad PCB A4 is landscape, 297 x 210 mm,

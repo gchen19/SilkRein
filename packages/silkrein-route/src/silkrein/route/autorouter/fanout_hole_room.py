@@ -1,10 +1,10 @@
 """#904 — a dogbone via the perimeter fanout placed, against the holes KiCad's DRC checks.
 
-``qfp_dogbone_fanout.py`` knows one hole rule, hole to hole, and takes 5 % less than the figure
-it is given. The board's figure is passed so that it looks for another site
-(:func:`tool_hole_to_hole_mm`), and what it returns is judged here: against every pad's hole
-and the copper round it, and against the holes of the other vias. A dogbone that does not fit
-is left out, stub and via, and the router escapes that pad itself.
+``qfp_dogbone_fanout.py`` knows one hole rule, hole to hole. The board's figure is passed so
+that it looks for another site (:func:`tool_hole_to_hole_mm`), and what it returns is judged
+here: against every pad's hole and the copper round it, and against the holes of the other
+vias. A dogbone that does not fit is left out, stub and via, and the router escapes that pad
+itself.
 """
 from __future__ import annotations
 
@@ -13,14 +13,12 @@ from pathlib import Path
 
 from silkrein.core.authoring.pad_holes import BoardHoles, misfit, misfit_text, read_hole_floors
 
-#: The share of a distance the tool lets go (its ``_MARGIN``).
-_TOOL_SLACK = 0.05
 _SAME_MM = 1e-3
 
 
 def tool_hole_to_hole_mm(pcb: Path | str) -> float:
     """What to ask the tool for so that it keeps the board's hole-to-hole distance."""
-    return round(read_hole_floors(pcb)["min_hole_to_hole"] / (1.0 - _TOOL_SLACK), 6)
+    return read_hole_floors(pcb)["min_hole_to_hole"]
 
 
 def _at_end(seg: dict, at) -> bool:

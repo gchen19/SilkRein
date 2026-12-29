@@ -52,7 +52,7 @@ jobs:
           & $kpy -m venv .venv
           if ($LASTEXITCODE) { throw 'venv failed' }
           .venv\Scripts\python.exe -m pip install -q --upgrade pip
-          .venv\Scripts\python.exe -m pip install -q -e ".[dev,extract,lcsc,gerber]" pypdf pytest-xdist
+          .venv\Scripts\python.exe -m pip install -q -e ".[dev]"
           if ($LASTEXITCODE) { throw 'pip install failed' }
           .venv\Scripts\python.exe -c "import pytest, xdist, kicad_mcp"
       - name: Collection sanity (import/syntax gate)

@@ -173,13 +173,15 @@ def length_match(r: Review) -> dict:
     limits = {k: given[k] for k in ("tolerance_mm", "tolerance_ps") if given.get(k) is not None}
     got = analyze_length_match(r.pcb, given.get("groups"), **limits)
     groups = got["groups"]
-    gaps = [(n["group"], n["why"]) for n in got["not_checked"] if n.get("group")]
+    # a row without a group but with a net is half of a pair whose other half nobody found (#982)
+    gaps = [(n["group"] or n["net"], n["why"]) for n in got["not_checked"]
+            if n.get("group") or n.get("net")]
     if not groups:
         return na(short("; ".join(why for _g, why in gaps)) if gaps
                   else next((n["why"] for n in got["not_checked"] if not n.get("group")),
                             "no differential pair recognised by name"))
     if not limits:
-        return {**na(f"{len(groups)} pair(s), but no skew budget "
+        return {**na(f"{len(groups)} pair(s), no skew budget "
                      "(inputs.length_match.tolerance_ps)"),
                 "pairs": len(groups), "worst_skew_ps": (got["worst"] or {}).get("skew_ps")}
     bad = [g for g in groups if g["matched"] is False]

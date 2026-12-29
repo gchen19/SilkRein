@@ -19,6 +19,7 @@ from kicad_mcp.autorouter.routability_finalize import (
     credit_finalize_closed,
     finalize_closed_nets,
 )
+from tests.conftest import require_krt
 from tests.test_diagnose_census_2572 import _fake_krt, ufbga81_board  # noqa: F401 — fixture
 
 MAIN = {
@@ -97,13 +98,13 @@ def test_an_oracle_after_the_reconciliation_marker_is_not_the_finalizes():
     assert finalize_closed_nets(stdout, MAIN) == []
 
 
+@pytest.mark.krt
 def test_the_anchors_are_krts_own():
     """Pin the three lines against the resolved KRT checkout, so a reworded
     KRT fails here instead of the credit silently turning off."""
+    require_krt()
     krt = r._find_krt_dir()
     route_py = r._resolve_script(krt, "route.py")
-    if route_py is None or not route_py.exists():
-        pytest.skip("no KRT checkout to pin the anchors against")
     src = route_py.read_text(encoding="utf-8", errors="replace")
     if "_zone_complete9" not in src:
         pytest.skip(f"KRT at {krt} predates the finalize's hands-off set")

@@ -19,7 +19,8 @@ nobody chose. This module is the way out the refusal names:
   rule it has; ours is appended only when no rule of that name exists;
 * neither — the same, for the generic default profile (``generic_2layer``).
 
-and reports exactly what it wrote. An existing project is never overwritten.
+and reports exactly what it wrote. An existing project is never overwritten, a damaged one
+neither: it is ``error: "unreadable_project"`` (#1046), for the owner to restore or move away.
 """
 from __future__ import annotations
 
@@ -28,10 +29,17 @@ from pathlib import Path
 from silkrein.core.drc import (
     PathLike,
     RulesSource,
+    UnreadableProjectError,
     board_project,
     rules_in_board,
     stage_design_rules,
 )
+from silkrein.core.kicad_files import KiCadFileError, project_error
+
+
+def _unreadable(why: KiCadFileError, out: dict) -> dict:
+    return {**out, "ok": False, "error": UnreadableProjectError.code,
+            "reason": f"{why} It was not overwritten: move it away to have a new one made"}
 
 
 def _generated_pro(pcb: Path, fab_profile: str | None) -> dict:
@@ -64,6 +72,8 @@ def _precheck(pcb: Path, rules_from, fab_profile, out: dict) -> dict | None:
         return {**out, "ok": False, "error": "conflicting_sources",
                 "reason": "pass rules_from OR fab_profile, not both"}
     existing = board_project(pcb)
+    if existing is not None and (why := project_error(existing)):
+        return _unreadable(why, out)
     if existing is not None:
         return {**out, "ok": True, "project": str(existing), "source": "existing"}
     if rules_from is None and fab_profile is None and rules_in_board(pcb):
@@ -75,9 +85,14 @@ def _precheck(pcb: Path, rules_from, fab_profile, out: dict) -> dict | None:
 def _copy_from(pcb: Path, rules_from: RulesSource, out: dict) -> dict:
     written = stage_design_rules(pcb, rules_from=rules_from)
     project = board_project(pcb)
-    if project is None:
+    why = project_error(project) if project else None
+    if project is None or why:
         for path in written:            # a lone .kicad_dru is no project
             path.unlink(missing_ok=True)
+    if why:
+        return {**out, "ok": False, "error": UnreadableProjectError.code,
+                "reason": f"the project at {rules_from} cannot be read: {why}"}
+    if project is None:
         return {**out, "ok": False, "error": "rules_from_has_no_project",
                 "reason": f"no .kicad_pro found at {rules_from}"}
     return {**out, "ok": True, "project": str(project), "source": "rules_from",
@@ -97,7 +112,7 @@ def ensure_project_file(
     is ``"existing"``, ``"rules_from"``, ``"fab_profile"`` or ``"rules_in_board"``
     (a KiCad 5 board, whose rules live in the board file; nothing is written).
     ``ok`` is False, with ``error`` and ``reason``, when ``rules_from`` supplies
-    no project, the board does not exist, or ``fab_profile`` is unknown.
+    no project, the project cannot be read, the board does not exist, or ``fab_profile`` is unknown.
     ``rules_from`` and ``fab_profile`` are exclusive.
 
     A ``fab_profile`` result also carries ``via_hole_rule``: ``None`` when the

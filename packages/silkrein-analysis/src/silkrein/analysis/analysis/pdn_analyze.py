@@ -21,6 +21,7 @@ from silkrein.core.analysis.pdn_parse import (
     _parse_pcb,
 )
 from silkrein.core.inputs import a_dict
+from silkrein.core.kicad_files import project_error
 
 from . import pdn_inputs as inputs
 from .pdn_build import (
@@ -168,9 +169,12 @@ def sink_currents(rail: RailGraph, source_node, load: PDNLoad,
 def _project_companion_path(pcb_path: Path) -> Optional[Path]:
     """Given a ``.kicad_pcb`` path, find the sibling ``.kicad_pro`` for
     describe_project to read. Returns ``None`` if no project file exists —
-    the analyzer can still run, just without auto-source resolution.
+    the analyzer can still run, just without auto-source resolution. One that is there
+    and cannot be read raises (#1046): the callers would work on without its nets' voltages.
     """
     pro = pcb_path.with_suffix(".kicad_pro")
+    if why := project_error(pro):
+        raise why
     return pro if pro.is_file() else None
 
 

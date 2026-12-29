@@ -159,7 +159,8 @@ def ask(command: list[str], *args: str | Path) -> tuple[object, str]:
         return json.loads(done.stdout), ""
     except json.JSONDecodeError:
         last = (done.stderr.strip() or "no output").splitlines()[-1]
-        return None, f"no JSON (exit code {done.returncode}): {re.sub(r'/\S+/', '', last)[:200]}"
+        said = re.sub(r"/\S+/", "", last)[:200]  # no backslash inside an f-string before 3.12
+        return None, f"no JSON (exit code {done.returncode}): {said}"
 
 
 def differences(case: Case, got: dict) -> list[str]:

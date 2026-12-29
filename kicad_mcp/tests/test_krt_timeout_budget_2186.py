@@ -396,11 +396,12 @@ def test_an_unfit_jar_still_refuses_krt_then_fr_by_its_own_reason(tmp_path, monk
 # live
 # --------------------------------------------------------------------------
 
+@pytest.mark.krt
 def test_live_krt_cut_short_reports_the_cut(tmp_path):
     """The pinned KRT on a toy, cut at 0.5 s: whatever phase it was in, the
     result says it timed out and either hands back the board it had written or
     says where it was — never the bare 'timed out' of before SR-2186."""
-    from conftest import require_krt
+    from tests.conftest import require_krt
     require_krt()
     from kicad_mcp.authoring.pcb import toys
     b = toys.build_toy("decap_ladder", tmp_path / "toy")
@@ -417,7 +418,7 @@ def test_live_krt_cut_short_reports_the_cut(tmp_path):
 
 @pytest.mark.freerouting
 def test_live_best_budgets_the_krt_arm_from_the_freerouting_wall(tmp_path):
-    from conftest import require_krt
+    from tests.conftest import require_krt
     require_krt()
     from kicad_mcp.authoring.pcb import toys
     from kicad_mcp.tools import routing as R

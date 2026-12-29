@@ -17,7 +17,14 @@ from silkrein.core.authoring.netlist_partition import _export_netlist
 from silkrein.core.cli import KiCadCli
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.block_sheets import Circuit, between, block, project
+from silkrein.schematic.authoring.block_sheets import (
+    Circuit,
+    between,
+    block,
+    capacitors,
+    further,
+    project,
+)
 from silkrein.schematic.authoring.block_sheets.circuit import without_paths
 from silkrein.schematic.authoring.block_sheets.page import pack
 from silkrein.schematic.authoring.block_sheets.same_circuit import reworded, signature
@@ -452,7 +459,8 @@ def test_equal_blocks_with_names_of_any_length_all_get_a_drawing(monkeypatch):
         {"block": b, "result": "drawn", "cut_short": None, "seconds": 1.0} for b in blocks])
     store = project.Store()
     for _ in range(2):
-        rows, _spent = project._drawn(jobs, project.Options(), store, set())
+        rows, _spent = project._drawn(jobs, {j.sheet: j.sheet for j in jobs},
+                                      project.Options(), store, set())
         assert [r["result"] for r in rows.values()] == ["drawn"] * 3
     assert [sorted(c) for c in calls] == [["R1", "R2"], []]
 
@@ -468,7 +476,8 @@ def test_a_kept_block_still_says_which_texts_touch(monkeypatch):
          "texts": [f"{b} = 0.5 x"]} for b in blocks])
     store = project.Store()
     for _ in range(2):  # the second call finds both in the store
-        rows, _spent = project._drawn([job("R1", "SDA_A"), job("R12", "SDA_AB")],
+        jobs = [job("R1", "SDA_A"), job("R12", "SDA_AB")]
+        rows, _spent = project._drawn(jobs, {j.sheet: j.sheet for j in jobs},
                                       project.Options(), store, set())
         assert [r["texts"] for r in rows.values()] == [
             ["R1 / SDA_A = 0.5 x"], ["R12 / SDA_AB = 0.5 x"]]
@@ -562,3 +571,79 @@ def test_asking_the_rule_layout_for_a_hierarchy_is_answered():
     assert "compose_sheets" in asked["warnings"][0]
     assert "warnings" not in with_sheet_layout(
         {}, several_sheets(SimpleNamespace(sheet_layout="auto"), 3))
+
+
+# --- found by the last review of the first version
+@pytest.mark.parametrize(("value", "farads"), [
+    ("4u7", 4.7e-6), ("2n2", 2.2e-9), ("4n7 50V", 4.7e-9), ("4.7uF", 4.7e-6), ("0.1", 0.1),
+    ("10uF 25V", 10e-6), ("1uF/16V", 1e-6), ("4.7\u00b5F", 4.7e-6), ("4.7\u03bcF", 4.7e-6),
+    ("100", None), ("10 25V", None), ("GRM188R71", None), ("2N3904", None),
+])
+def test_the_size_of_a_capacitor_is_read(value, farads):
+    got = capacitors.farads(value)
+    assert got is None if farads is None else got == pytest.approx(farads)
+
+
+def test_a_drawing_is_copied_when_the_new_nets_could_not_be_compared(drawn, monkeypatch, tmp_path):
+    path, out, _got = drawn
+    for old in out.iterdir():
+        if old.is_file():
+            shutil.copy2(old, tmp_path / old.name)
+    monkeypatch.setattr(compose, "_netlist", lambda *_a: {"checked": False, "reason": "no"})
+    spec = json.loads(Path(path).read_text())
+    spec["sheets"][0]["title"] = "Another title"
+    (tmp_path / "in").mkdir()
+    got = compose_sheets(saved(tmp_path / "in", spec), tmp_path, "lamp", effort="preview",
+                         render=False)
+    assert not got["ok"] and "do not use" in got["next"]
+    kept = next(w["about"] for w in got["warnings"] if w["code"] == "backed_up")
+    assert "power" in {k.split(".")[0] for k in kept}
+
+
+def _with_buttons():
+    """A block "Buttons" with a part that is no button; the buttons go to the controller alone."""
+    spec = two_sheets()
+    more = written("SW1 | A | Switch:SW_Push\nSW2 | B | Switch:SW_Push\nC9 | 100nF",
+                   "SW_A: SW1.1\nSW_B: SW2.1")
+    spec["parts"] += [p | {"sheet": "control"} for p in more["parts"]]
+    spec["nets"] += [{"name": "SW_A", "nodes": [["SW1", "1"], ["U2", "4"]]},
+                     {"name": "SW_B", "nodes": [["SW2", "1"], ["U2", "5"]]}]
+    supplies = {"GND": [["SW1", "2"], ["SW2", "2"], ["C9", "2"]], "+3V3": [["C9", "1"]]}
+    for name, pins in supplies.items():
+        next(n for n in spec["nets"] if n["name"] == name)["nodes"] += pins
+    spec["clusters"].append({"name": "keys", "title": "Buttons", "parts": ["SW1", "SW2", "C9"]})
+    return spec
+
+
+def test_a_block_that_a_rule_makes_gets_a_name_of_its_own(tmp_path):
+    got = check_sheets(saved(tmp_path, _with_buttons()))
+    titles = [b["title"] for s in got["sheets"] for b in s["blocks"]]
+    assert got["ok"] and len(titles) == len(set(titles))
+    drawn = compose_sheets(tmp_path / "spec.json", tmp_path / "out", "lamp", effort="preview",
+                           render=False)
+    assert drawn["ok"] and check_sheets(drawn["spec_as_drawn"])["errors"] == []
+
+
+def test_a_further_page_does_not_take_the_name_of_another_sheet():
+    """Sheet ``amp`` is too full for one page, and the division has a sheet ``amp_p1``."""
+    names = [("amp", "a"), ("amp", "b"), ("amp_p1", "c")]
+    rows = {k: {"result": "drawn", "block": b, "ink": (0, 0, 250, 180)}
+            for k, (_s, b) in enumerate(names)}
+    work = [{"sheet": s, "block": b, "signals": []} for s, b in names]
+    more = further.further_sheets(work, rows, {"amp": "amp", "amp_p1": "amp_p1"}, "A4")
+    assert set(more["to"].values()) == {"amp_p2", "amp_p3"}
+    function = {"amp_p1": "amp_p1"} | more["function"]
+    assert [further.title_of(s, function, {"amp": "Amplifier"})
+            for s in ("amp_p1", "amp_p2", "amp_p3")] == [
+                "amp_p1", "Amplifier (1 of 2)", "Amplifier (2 of 2)"]
+
+
+def test_a_sheet_asked_for_does_not_bring_one_with_a_similar_name(tmp_path):
+    spec = two_sheets()
+    for p in spec["parts"]:
+        p["sheet"] = {"power": "amp", "control": "amp_p2"}[p["sheet"]]
+    spec["sheets"] = [{"name": "amp"}, {"name": "amp_p2"}]
+    got = compose_sheets(saved(tmp_path, spec), tmp_path / "out", "lamp", sheets=["amp"],
+                         effort="preview", render=False)
+    assert not (tmp_path / "out" / "amp_p2.kicad_sch").exists()
+    assert (tmp_path / "out" / "amp.kicad_sch").exists() and got["parts_not_drawn"]

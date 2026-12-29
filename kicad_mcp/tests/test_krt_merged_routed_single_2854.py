@@ -65,6 +65,7 @@ def _merged_run():
     return rs, stdout, rs.merge_route_summaries(stdout), still_open
 
 
+@pytest.mark.krt
 def test_merged_routed_single_matches_successful():
     rs, stdout, merged, still_open = _merged_run()
     routed = merged["routed_single"]
@@ -78,6 +79,7 @@ def test_merged_routed_single_matches_successful():
     assert rs.summary_min(merged)["routed"] == len(routed)
 
 
+@pytest.mark.krt
 def test_merged_routed_single_agrees_with_our_reader():
     """``_reconciled_summary`` folds the per-pass lists itself; KRT's merged
     list now names the same nets (every name our reader calls routed is in it)."""
@@ -87,6 +89,7 @@ def test_merged_routed_single_agrees_with_our_reader():
     assert set(ours["failed_single"]) == set(merged["failed_single"])
 
 
+@pytest.mark.krt
 @pytest.mark.slow
 def test_live_json_out_routed_single_matches_successful(tmp_path):
     """The real run with ``--json-out``: the file's list and count agree."""

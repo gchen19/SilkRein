@@ -136,6 +136,22 @@ WALL_CLOCK = ("tests/test_build_budget_498.py",)
 # the four that were here cheaper (see WARM_SWEEPS and the meander's three stages).
 OVER_CAP: dict[str, str] = {}
 
+# What the ``routing-pr`` job of ci.yml runs with the real Freerouting and KRT on a pull
+# request that touches routing (``ci_routing_pr.py`` decides, #1008): what each routing
+# tool promises, then the KRT tests that are quick and closest to its interface. The rest
+# wait for the nightly ``routing`` lane, where one test alone takes 16 min.
+ROUTING_PR: tuple[str, ...] = (
+    "tests/test_routing_contract_1008.py",
+    "tests/test_krt_dials_632.py",
+    "tests/test_krt_finish_locks_2106.py",
+    "tests/test_krt_regrade_908.py",
+    "tests/test_krt_rule_widths_2860.py",
+    "tests/test_krt_tools_boards_908.py",
+    "tests/test_pour_confirm_2802.py",
+    "tests/test_route_engines_live.py",
+    "tests/test_router_backends.py",
+)
+
 PYPROJECT = Path(__file__).resolve().parents[1] / "kicad_mcp" / "pyproject.toml"
 
 
@@ -195,12 +211,20 @@ LANES: dict[str, Lane] = {
                       workers="1"),),
     ),
     # Freerouting + bbox routing tests (17-42 min on the old box), plus the
-    # ``krt`` ones: this is the one lane that installs KRT, so in the default
-    # lane, which also collects them, they only skip (#356).
+    # ``krt`` ones: the default lane, which also collects them, has no KRT, so
+    # there they only skip (#356). A test that needs KRT and has none of these
+    # marks fails wherever it runs (``require_krt``, #1008).
     "routing": Lane(
         markers="(freerouting or bbox or krt) and not openems",
         needs=("freerouting",),
         shards=(Shard("routing", REMAINDER),),
+    ),
+    # Pull requests that touch routing: one job, see ``ROUTING_PR``.
+    "routing-pr": Lane(
+        markers="(freerouting or krt) and not (slow or bbox or openems)",
+        needs=("freerouting",),
+        scope=ROUTING_PR,
+        shards=(Shard("routing-pr", ROUTING_PR, dist="load"),),
     ),
     # The slow tier, ~7.3 test-hours on the old box (~18 hosted). Two shards,
     # because the files differ in what may be split. The selection sweeps are

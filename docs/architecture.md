@@ -635,7 +635,6 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
    - The route package README also does not mention external routers, hybrids or `best_arms` (the top-level README now does).
 9. **Known router limits** (from `LIMITATIONS.md`, still open):
    - Trouting overruns `--max-minutes` and saves nothing when killed;
-   - arcs are not locked by `lock_routed_copper`;
    - hybrid rip-up is per net, so one GND graze strips all of GND;
    - Trouting can lay a via within `hole_to_hole` of a locked via;
    - Freerouting is copper-only and blind to `hole_clearance`, worked around by DSN
@@ -921,7 +920,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `spice_deck_edit` puts a new value or model name on one device line and gives each call its own run folder; `spice_deck_audit` fails a run in which ngspice ignored part of the deck (two definitions of one name, an unknown op-amp parameter).
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
 - `simulate()` fails a run that ngspice gave up before its end (`spice_netlist_parts.gave_up`): ngspice says so on stderr only, returns 0 and writes the points it has.
-- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
+- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, user-supplied, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
 - `spice_compare/result.py` shortens what `spice_simulate` and `spice_sweep_parameter` return: figures of each probe, `.meas` results, and curves (`curves.py`) that keep the lowest and highest sample of each span. The library function `simulate()` still returns every point; `design_orchestrator`, `spice_tolerance`, the IBIS analysis and the eval grader read that.
 
 **g. Traceability** (`traceability/`, 13 modules)
@@ -1210,6 +1209,10 @@ compensation_network, multi_channel_repeat, current_mirror, coupled_mirror).
   compensation, soft start, unknown), `analysis/analysis/support_pins.py` checks its wiring, and
   `sch/support_pin_notes.py` writes the note after layout. Authoring calls them through
   `support_pin_check.py` and reports `support_pins`; a sheet with no finding is not touched.
+- Wiring checks (#868): `analysis/analysis/bus_lines.py` and `part_wiring.py` read an annotated
+  net graph. `authoring/authoring/wiring_checks.py` gives them the pin functions of an MCU and
+  the graph of a spec, and runs the spec's polarity rules on a schematic; `verify`,
+  `enhanced_erc_report` and `check_spec` call it. Nothing they find changes an emitted file.
 
 #### Serialize
 

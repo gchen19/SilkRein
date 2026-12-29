@@ -106,11 +106,15 @@ def _full_report(res) -> dict:
 
 
 def _erc(r: Review) -> dict:
+    from silkrein.core.drc import UnreadableProjectError
     from silkrein.core.erc_severity import erc_completeness
     if not r.sch:
         return _na("no schematic found")
-    res = r.cli.erc(r.sch, report_path=report_path(r.sch, "erc"))
-    report = require_report(res, "ERC")   # raises: the row is ``failed``
+    try:
+        res = r.cli.erc(r.sch, report_path=report_path(r.sch, "erc"))
+        report = require_report(res, "ERC")   # raises: the row is ``failed``
+    except UnreadableProjectError as exc:     # #1061
+        return _na(_short(str(exc)))
     comp = erc_completeness(report, r.sch)
     errors = [v for s in report.get("sheets") or () for v in s.get("violations") or ()
               if v.get("severity") == "error"]
@@ -135,7 +139,7 @@ def _parity_gap(r: Review, res, cannot: str | None) -> str | None:
 
 
 def _drc(r: Review) -> dict:
-    from silkrein.core.drc import DetachedBoardError
+    from silkrein.core.drc import DetachedBoardError, UnreadableProjectError
     from silkrein.core.schematic import parity_schematic
     if not r.pcb:
         return _na("no PCB found")
@@ -143,6 +147,8 @@ def _drc(r: Review) -> dict:
         # a routed board has no sheet of its own name, the only one kicad-cli reads (#194)
         with parity_schematic(r.pcb) as cannot:
             res = r.cli.drc(r.pcb, report_path=report_path(r.pcb, "drc"), rules_from=r.pcb)
+    except UnreadableProjectError as exc:
+        return _na(_short(str(exc)))
     except DetachedBoardError:
         return _na("no .kicad_pro beside the board, so no rules to grade it by "
                    "(ensure_project_file writes one)")
@@ -206,7 +212,7 @@ def _partly(checks: dict[str, dict], failed: list[str]) -> dict:
         return {}
     out = {"status": PARTLY, "fully_assessed": len(checks) - len(short),
            "of": len(checks),
-           "reason": f"{len(short)} of {len(checks)} sub-checks not fully assessed: "
+           "reason": f"{len(short)} of {len(checks)} not fully assessed: "
                      + ", ".join(short)}
     if failed:
         out["failed"] = failed

@@ -12,6 +12,7 @@ without hand-authored ``.include`` lines:
         "subckt": "OPA340",                 # optional when the lib has one
         "ref": "U1",                        # the part to wire: its line is replaced
         # "add": True,                      # no such part yet: append one
+        # "fidelity": "vendor",             # who made the model, see below
         "nodes": {"IN+": "VINP", "IN-": "FB", "VCC": "VCC",
                   "VEE": "0", "OUT": "VOUT"},
     }])
@@ -25,6 +26,12 @@ spice_models/<MPN>/`` — same tier as the footprint/3dmodel caches) with a
 ``provenance.json`` sidecar recording source, origin, SHA-256, and probe
 outcomes. Each content has a folder of its own there, so a second revision
 never replaces the file an earlier run's deck includes.
+
+**Fidelity.** ``"fidelity"`` on an entry says what the model is: ``vendor``,
+``from_datasheet`` or ``generic``, the words of ``spice_compare_candidates``. It is
+the caller's word. A local file without it is reported as ``user_supplied``: nothing
+here can tell who wrote it (#1005). A model fetched from a url or a supplier's link
+is ``vendor`` unless the entry says otherwise.
 
 **The compat probe.** Many vendor "SPICE" models are PSpice-flavored
 (``VSWITCH`` models, PSpice ``TABLE``/``VALUE`` behavioral forms) or outright
@@ -696,8 +703,22 @@ def _record_probe(prov_path: Path, key: str, probe: dict) -> None:
 
 _ALLOWED_ENTRY_KEYS = {
     "mpn", "lib_path", "url", "manufacturer", "subckt", "ref", "nodes",
-    "fallback", "refresh", "compat_modes", "add",
+    "fallback", "refresh", "compat_modes", "add", "fidelity",
 }
+
+#: What an entry may say its model is; the vocabulary of ``spice_compare``.
+_DECLARED_FIDELITY = ("vendor", "from_datasheet", "generic")
+#: A local file of which the entry does not say who made it (#1005).
+USER_SUPPLIED = "user_supplied"
+
+
+def _entry_fidelity(entry: dict, source: str | None = None) -> str:
+    """What the model of ``entry`` is: the entry's own word, else ``user_supplied``
+    for a local file (``source``: where a kept copy came from), else ``vendor``."""
+    if entry.get("fidelity") is not None:
+        return entry["fidelity"]
+    local = entry.get("lib_path") is not None or source == "file"
+    return USER_SUPPLIED if local else "vendor"
 
 
 def _validate_entry(entry: dict) -> None:
@@ -713,6 +734,9 @@ def _validate_entry(entry: dict) -> None:
         raise ValueError("vendor-model entry with 'nodes' requires 'ref'")
     if entry.get("add") and entry.get("nodes") is None:
         refuse("vendor-model entry with 'add' requires 'ref' and 'nodes'")
+    said = entry.get("fidelity")
+    if said is not None and said not in _DECLARED_FIDELITY:
+        refuse(f"fidelity {said!r:.60} is not one of {', '.join(_DECLARED_FIDELITY)}")
     fb = entry.get("fallback")
     if fb is not None:
         if not isinstance(fb, dict) or not fb.get("model"):
@@ -768,8 +792,9 @@ def resolve_vendor_model(
     fetch/cache → encryption check → subckt/port parse → compat probe
     (cached per ``sha:subckt:ngspice-version``) → optional generic fallback.
 
-    Returns a dict with ``ok``, ``fidelity`` (``"vendor"`` |
-    ``"generic_fallback"``), the *active* ``subckt``/``ports``/``nodes``
+    Returns a dict with ``ok``, ``fidelity`` (``"vendor"`` | ``"from_datasheet"`` |
+    ``"generic"`` | ``"user_supplied"`` | ``"generic_fallback"``),
+    the *active* ``subckt``/``ports``/``nodes``
     (post-fallback if one fired), ``include_line``, ``compat_mode``,
     ``probe``, ``mpn``, ``ref``, and — on honest failure — ``error`` +
     ``diagnostic``. Declaration mistakes (unknown keys, bad port mapping,
@@ -780,6 +805,7 @@ def resolve_vendor_model(
     _validate_entry(entry)
     mpn = entry["mpn"]
     fallback_spec = entry.get("fallback")
+    source: str | None = None           # known once the model is fetched
 
     # Resolve (and validate) the fallback up front, so a typoed fallback is a
     # loud ValueError now — not a surprise after a probe failure.
@@ -804,7 +830,7 @@ def resolve_vendor_model(
             }
         return {
             "ok": False,
-            "fidelity": "vendor",
+            "fidelity": _entry_fidelity(entry, source),
             "mpn": mpn,
             "ref": entry.get("ref"),
             "error": reason,
@@ -822,6 +848,7 @@ def resolve_vendor_model(
     )
     if not fetched["ok"]:
         return _fail(fetched["error"])
+    source = fetched["source"]
 
     lib = Path(fetched["path"])
     text = lib.read_text(errors="replace")
@@ -873,7 +900,7 @@ def resolve_vendor_model(
 
     return {
         "ok": True,
-        "fidelity": "vendor",
+        "fidelity": _entry_fidelity(entry, source),
         "mpn": mpn,
         "ref": entry.get("ref"),
         "subckt": subckt,
@@ -1012,29 +1039,33 @@ def build_fidelity_summary(generic_models: list[str],
                            vendor_results: list[dict]) -> dict:
     """The ``model_fidelity`` block every ``simulate()`` result carries.
 
-    ``overall`` is ``"vendor"`` only when every resolved model is a true
-    vendor model; any generic model or fallback demotes it to ``"mixed"``
-    (or ``"generic"`` when no vendor model survived). Mirrors the
-    generated-vs-vendor provenance pattern of the footprint registry.
+    ``overall`` is the one fidelity that every model of the run has (``vendor``,
+    ``from_datasheet``, ``generic`` or ``user_supplied``), else ``"mixed"``; so it is
+    ``"vendor"`` only when every model is known to be one. A generic model and a
+    fallback count as ``"generic"``, and so does a run in which no model survived.
+    Mirrors the generated-vs-vendor provenance pattern of the footprint registry.
     """
     devices = []
     fallbacks = []
-    vendor_live = 0
+    kinds = {"generic"} if generic_models else set()
     for r in vendor_results:
+        fell_back = r.get("fidelity") == "generic_fallback"
+        fidelity = "generic" if fell_back else r.get("fidelity") or USER_SUPPLIED
+        if r.get("ok"):
+            kinds.add(fidelity)
         dev = {
             "ref": r.get("ref"),
             "mpn": r.get("mpn"),
-            "fidelity": "vendor" if r.get("fidelity") == "vendor" else "generic",
+            "fidelity": fidelity,
             "subckt": r.get("subckt"),
         }
-        if r.get("fidelity") == "vendor" and r.get("ok"):
-            vendor_live += 1
+        if r.get("ok") and not fell_back:
             dev.update({
                 "compat_mode": r.get("compat_mode", ""),
                 "source": r.get("source"),
                 "sha256": r.get("sha256"),
             })
-        if r.get("fidelity") == "generic_fallback":
+        if fell_back:
             fb = {
                 "ref": r.get("ref"),
                 "mpn": r.get("mpn"),
@@ -1046,12 +1077,7 @@ def build_fidelity_summary(generic_models: list[str],
             fallbacks.append(fb)
         devices.append(dev)
 
-    if vendor_live and not generic_models and not fallbacks:
-        overall = "vendor"
-    elif vendor_live:
-        overall = "mixed"
-    else:
-        overall = "generic"
+    overall = "mixed" if len(kinds) > 1 else next(iter(kinds), "generic")
     summary: dict = {"overall": overall, "devices": devices}
     if generic_models:
         summary["generic_models"] = sorted(set(generic_models))

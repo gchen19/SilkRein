@@ -21,6 +21,7 @@ caller falls back to the bounding box — and says so (``method: "bbox"``).
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 
 from silkrein.core import sexpr
 from silkrein.core.analysis.pdn_parse import _num
@@ -220,7 +221,8 @@ def _triangulate(poly: list[Pt]) -> list[list[int]]:
             a, b, c = poly[i0], poly[i1], poly[i2]
             if _cross(a, b, c) <= 1e-12:
                 continue
-            if any(_in_triangle(poly[j], a, b, c) for j in idx if j not in (i0, i1, i2)):
+            # a ring with a hole joined to it passes some corners twice (#1069)
+            if any(_in_triangle(poly[j], a, b, c) for j in idx if poly[j] not in (a, b, c)):
                 continue
             tris.append([i0, i1, i2])
             idx.pop(k)
@@ -280,9 +282,36 @@ def courtyard_pieces(nodes: list) -> list[list[Pt]] | None:
     return [piece for loop in loops for piece in _convex_pieces(loop)]
 
 
+def _bands(poly: list[Pt]) -> list[list[Pt]]:
+    """``poly`` cut at the height of every corner: three- and four-sided pieces, for any ring
+    whose sides do not cross, also one that touches itself."""
+    out = []
+    sides = [(a, b) if a[1] < b[1] else (b, a)
+             for a, b in pairwise([*poly, poly[0]]) if a[1] != b[1]]
+    for lo, hi in pairwise(sorted({y for _x, y in poly})):
+        spans = sorted(((_x_at(s, lo), _x_at(s, hi)) for s in sides
+                        if s[0][1] <= lo and s[1][1] >= hi), key=sum)
+        for (l0, l1), (r0, r1) in zip(spans[::2], spans[1::2], strict=True):
+            piece = _clean([(l0, lo), (r0, lo), (r1, hi), (l1, hi)])
+            if len(piece) >= 3 and _area2(piece) > 1e-9:
+                out.append(piece)
+    return out
+
+
+def _x_at(side: tuple[Pt, Pt], y: float) -> float:
+    (ax, ay), (bx, by) = side
+    return ax + (y - ay) * (bx - ax) / (by - ay)
+
+
 def polygon_pieces(poly: list[Pt]) -> list[list[Pt]]:
-    """Convex pieces tiling one simple polygon given in any winding, from any
-    start vertex (SR-3528: a rule area's outline). Fewer than three distinct
-    corners give no piece."""
+    """Convex pieces tiling one polygon given in any winding, from any start vertex
+    (SR-3528: a rule area's outline). It is simple, or has its holes joined to it (#1069).
+    Fewer than three distinct corners give no piece."""
     loop = _clean(list(poly))
-    return _convex_pieces(loop) if len(loop) >= 3 else []
+    if len(loop) < 3:
+        return []
+    pieces = _convex_pieces(loop)
+    # ear clipping can lose its way in a ring that touches itself
+    if abs(sum(abs(_area2(p)) for p in pieces) - _area2(loop)) > 1e-6:
+        return _bands(loop)
+    return pieces

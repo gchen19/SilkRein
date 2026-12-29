@@ -35,6 +35,52 @@ def shards():
     return _load("ci_shards")
 
 
+@pytest.fixture(scope="module")
+def routing_pr():
+    before = list(sys.path)
+    yield _load("ci_routing_pr")
+    sys.path[:] = before
+
+
+@pytest.mark.parametrize("path", [
+    "packages/silkrein-route/src/silkrein/route/autorouter/cooperative.py",
+    "packages/silkrein-route/src/silkrein/route/autorouter/krt_patches/0001-x.patch",
+    "packages/silkrein/src/silkrein/server/tools/routing.py",
+    "packages/silkrein/src/silkrein/server/tools/placement.py",       # route_feedback
+    "packages/silkrein/src/silkrein/server/tools/deleted.py",
+    "references/KiCadRoutingTools", ".github/actions/setup-krt/action.yml",
+    "kicad_mcp/tests/test_routing_contract_1008.py", "kicad_mcp/tests/conftest.py",
+])
+def test_these_changes_start_the_live_routing_job(routing_pr, path):
+    """#1008: the one pull request job that has KRT."""
+    assert routing_pr.why(["README.md", path]) == path
+
+
+@pytest.mark.parametrize("path", [
+    "README.md", SCH + "sch_gd/trunk_destrike.py", "uv.lock",
+    "packages/silkrein-route/README.md", "kicad_mcp/tests/test_panelization.py",
+    "packages/silkrein/src/silkrein/server/tools/fab.py", "references/OLINUXINO",
+])
+def test_these_changes_do_not_start_it(routing_pr, path):
+    assert routing_pr.why([path]) is None
+
+
+def test_the_live_routing_job_is_wired_up(shards):
+    """The lane has tests in it, the job requires KRT, and a red job fails the check that
+    branch rules read."""
+    yaml = pytest.importorskip("yaml")
+    assert shards.check("routing-pr") == []
+    ids = shards.lane_nodeids(shards.LANES["routing-pr"])
+    assert {n.split("::")[0] for n in ids} == set(shards.ROUTING_PR)
+    jobs = yaml.safe_load((GITHUB / "workflows" / "ci.yml").read_text())["jobs"]
+    job = jobs["routing-pr"]
+    assert job["env"]["KICAD_MCP_KRT_REQUIRED"] == "1"
+    uses = [s.get("uses", "") for s in job["steps"]]
+    assert "./.github/actions/setup-krt" in uses
+    assert job["steps"][-1]["with"]["lane"] == "routing-pr"
+    assert "routing-pr" in jobs["pytest"]["needs"]
+
+
 @pytest.mark.parametrize("path", [
     SCH + "sch_gd/trunk_destrike.py",        # broke test_schematic_edit_1537, no import
     SCH + "sch/gd_bridge.py",

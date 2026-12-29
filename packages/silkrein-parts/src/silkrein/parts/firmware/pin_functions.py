@@ -45,7 +45,7 @@ __all__ = [
     "TABLE_FORMAT", "PinFunctionError", "PinFunctionTable", "load_pin_data",
     "load_stm32_open_pin_data", "load_table_json", "load_zephyr_pinctrl",
     "nordic_table", "pad_keys", "project_sheets", "symbol_alternates",
-    "symbol_alternates_table", "table_json",
+    "symbol_alternates_table", "symbol_pin_functions", "table_json",
 ]
 
 TABLE_FORMAT = "kicad_mcp.pin_functions/1"
@@ -180,7 +180,9 @@ def project_sheets(root_sch: Path | str) -> list[Path]:
     return seen
 
 
-def _lib_symbol_pins(lib_symbol: list) -> list[dict]:
+def symbol_pin_functions(lib_symbol: list) -> list[dict]:
+    """``[{number, name, functions}]`` of a parsed library symbol, ``functions`` from its
+    ``(alternate …)`` entries."""
     pins = []
     for pin in sexpr.find_all(lib_symbol, "pin"):
         name, number = sexpr.first(pin, "name"), sexpr.first(pin, "number")
@@ -228,7 +230,7 @@ def symbol_alternates(root_sch: Path | str, ref: str | None = None) -> dict:
             if ref is not None and ref not in refs:
                 continue
             if str(lib_name) not in out:
-                pins = _lib_symbol_pins(by_name[str(lib_name)])
+                pins = symbol_pin_functions(by_name[str(lib_name)])
                 if not any(p["functions"] for p in pins):
                     continue
                 out[str(lib_name)] = {"file": str(path), "refs": set(), "pins": pins}
