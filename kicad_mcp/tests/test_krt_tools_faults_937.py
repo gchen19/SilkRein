@@ -270,6 +270,27 @@ def test_a_dead_end_goes_with_its_short_pieces_and_arcs(tools, more, gone):
     assert got == set(gone)
 
 
+_LOCKED_ARC = [SimpleNamespace(**{**vars(s), "locked": True}) for s in _chords("c", *_ARC)]
+
+
+@pytest.mark.parametrize(("more", "gone", "kept"), [
+    ([_seg(10, 0, 10, 5, "s", locked=True)], "", 1),
+    # What leads to a locked one stays with it; what hangs on it does not.
+    ([_STUB, _seg(10, 5, 14, 5, "t", locked=True)], "", 1),
+    ([_seg(10, 0, 10, 5, "s", locked=True), _seg(10, 5, 14, 5, "t")], "t", 1),
+    ([_STUB, _seg(10, 5, 10, 5.03, "x", locked=True)], "", 1),
+    ([_STUB, *_LOCKED_ARC], "", 1),                          # an arc is one track
+    # Locked and no dead end: nothing was kept because of the lock.
+    ([_STUB, _seg(20, 0, 20.1, 0, "t", locked=True)], "s", 0),
+])
+def test_a_locked_dead_end_stays_and_is_counted(tools, more, gone, kept):
+    """#1057."""
+    prune, pads = tools.prune_orphan_stubs, [_pad(0, 0), _pad(20, 0)]
+    segments = [*_THROUGH, *more]
+    assert prune.select_candidate_stubs(1, segments, [], pads, []) == set(gone)
+    assert prune.count_locked_dead_ends(segments, [], pads, []) == kept
+
+
 def test_an_arc_leaves_the_file_as_one_block(tools):
     seg = '\t(segment (start 0 0) (uuid "s"))\n'
     arc = '\t(arc\n\t\t(start 0 0)\n\t\t(mid 1 1)\n\t\t(uuid "c")\n\t)\n'
@@ -501,3 +522,18 @@ def test_pads_that_stay_off_the_pour_are_named(tmp_path):
     assert _errors(pcb)[1] == 3
     got = stitch_planes(pcb, out_pcb=tmp_path / "out.kicad_pcb", verify=False)
     assert got["stitch"]["pads_off_pour"] == {"GND": ["U1.1", "U2.1", "U3.1"]}
+
+
+@live
+def test_a_locked_dead_end_is_kept_and_counted(tmp_path):
+    """#1057: at 96 mm an open stub, at 104 mm one that leads to a locked track."""
+    pads = _part("U1", 90, 100, (0, 0, 1, 1, 1), (20, 0, 1, 1, 1))
+    pcb = _board(tmp_path, pads + _track(90, 100, 96, 100) + _track(96, 100, 104, 100)
+                 + _track(104, 100, 110, 100) + _track(96, 100, 96, 105)
+                 + _track(104, 100, 104, 105) + _track(104, 105, 104, 108, locked=True))
+    out = pcb.with_name("out.kicad_pcb")
+    got = KiCadRoutingToolsBackend().prune_orphan_stubs(pcb, out)
+    assert got.ok, got.reason
+    assert out.read_text().count("(segment") == 5
+    assert "(locked yes)" in out.read_text()
+    assert (got.stats["removed"], got.stats["locked_kept"]) == (1, 1)

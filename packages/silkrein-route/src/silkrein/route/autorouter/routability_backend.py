@@ -1361,8 +1361,9 @@ class KiCadRoutingToolsBackend:
         ``net`` — restrict to a single net name (None ⇒ every net).
         ``dry_run`` — report only; nothing is written, and ``pcb_out`` is left
         absent. Stats carry ``segments_total``, ``removable_stubs``,
-        ``nets_pruned``, ``nets_rejected`` and ``removed`` (segments actually
-        written; None on a dry run).
+        ``nets_pruned``, ``nets_rejected``, ``locked_kept`` (dead ends left because
+        they are locked, #1057) and ``removed`` (segments actually taken out; None on
+        a dry run).
 
         Unlike the other KRT entry points this script emits **no**
         ``JSON_SUMMARY`` line — only human-readable counts — so the numbers here
@@ -1402,6 +1403,7 @@ class KiCadRoutingToolsBackend:
             "nets_pruned": _prune_int(stdout, r"across (\d+) net\(s\)"),
             "nets_rejected": _prune_int(
                 stdout, r"nets rejected by gate:\s*(\d+)") or 0,
+            "locked_kept": _prune_int(stdout, r"kept, locked:\s*(\d+)"),
             "removed": None if dry_run else _prune_int(
                 stdout, r"Removed (\d+) segment"),
             "dry_run": bool(dry_run),
