@@ -25,11 +25,11 @@ from silkrein.core.schematic import describe_project
 from silkrein.server import verify_summary as vs
 from silkrein.server.command import verdict
 
+from tests._stock_extraction import STOCK_SYMBOLS as STOCK
 from tests.test_verify_bring_up_402 import _described
 
 REPO = Path(__file__).resolve().parents[2]
 REVIEW = REPO / "experiments/adversarial_review_2026-12-25/schematic"
-STOCK = Path("/usr/share/kicad/symbols")
 needs_kicad = pytest.mark.skipif(
     shutil.which("kicad-cli") is None or not (STOCK / "Device.kicad_sym").is_file(),
     reason="needs kicad-cli and the stock symbol files")

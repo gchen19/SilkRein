@@ -9,7 +9,6 @@ round the courtyards, said True.
 from __future__ import annotations
 
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 from silkrein.core.authoring.board_spec import BoardSpec
@@ -17,8 +16,8 @@ from silkrein.layout.authoring.pcb.placement_check import check_placement
 
 from kicad_mcp.authoring.pcb.outline import _compute_pad_bbox, _fitted_bbox
 from kicad_mcp.authoring.pcb_writer import build_pcb, parse_spec
+from tests._stock_extraction import STOCK
 
-STOCK = Path("/usr/share/kicad/footprints")
 MODULE = """(footprint "Module" (version 20241229) (generator "test") (layer "F.Cu") (attr smd)
   (property "Reference" "REF**" (at 0 6 0) (layer "F.SilkS")
     (effects (font (size 1 1) (thickness 0.15))))

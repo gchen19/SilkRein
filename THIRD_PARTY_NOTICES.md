@@ -326,8 +326,8 @@ install needs none of them.
 
 One more is optional and runs as a program of its own, never in SilkRein's
 process: [easyeda2kicad](https://github.com/uPesy/easyeda2kicad.py) (AGPL-3.0),
-the `lcsc` extra. `silkrein-parts` starts `footprints/easyeda_process.py`, the
-only file that imports it, sends it a request as JSON on its standard input and
+the `lcsc` extra, and `dev` for the tests. `silkrein-parts` starts
+`footprints/easyeda_process.py`, the only file that imports it, sends it a request as JSON on its standard input and
 reads JSON back. That small file is Apache-2.0 like the rest and shares no code
 with SilkRein; together with easyeda2kicad it is covered by the AGPL.
 KicadModTree (GPL-3.0-or-later), which every install used to need, was replaced

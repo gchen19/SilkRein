@@ -75,7 +75,7 @@ jobs:
       - name: Install
         run: |
           python -m venv .venv
-          .venv/bin/pip install -q -e ".[dev,extract,lcsc,gerber]" pypdf pytest-xdist
+          .venv/bin/pip install -q -e ".[dev]"
       - name: Pick the lanes, check each plan, emit its matrix
         id: plan
         env:
