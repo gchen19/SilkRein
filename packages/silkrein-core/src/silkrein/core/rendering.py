@@ -68,7 +68,9 @@ def render_schematic(
 ) -> dict:
     """Render a ``.kicad_sch`` to PNG at ``dpi`` resolution.
 
-    If ``out_png`` is ``None``, writes ``<sch_stem>.png`` next to the sch file.
+    If ``out_png`` is ``None``, writes ``<sch_stem>.sch.png`` next to the sch file
+    (``render_pcb`` writes ``<pcb_stem>.pcb.png``: a project's sheet and board share
+    a stem, so one name for both would replace the first picture).
 
     ``crop=True`` exports without the drawing sheet and auto-trims to the
     circuit ink, so a small circuit is centered and fills the frame instead
@@ -93,7 +95,7 @@ def render_schematic(
     if not sch.is_file():
         return {"ok": False, "reason": f"schematic not found: {sch}"}
 
-    out = Path(out_png).resolve() if out_png else sch.with_suffix(".png")
+    out = Path(out_png).resolve() if out_png else sch.with_suffix(".sch.png")
     pdftoppm = _require_pdftoppm()
     cli = KiCadCli()
 
@@ -623,6 +625,8 @@ def render_pcb(
 ) -> dict:
     """Render a ``.kicad_pcb`` to PNG at ``dpi`` resolution.
 
+    If ``out_png`` is ``None``, writes ``<pcb_stem>.pcb.png`` next to the pcb file.
+
     By default renders the composite board on the sheet (frame + title block),
     exactly as before. Options focus the view:
 
@@ -675,7 +679,7 @@ def render_pcb(
     if pour_alpha is not None and not 0.0 <= float(pour_alpha) <= 1.0:
         return {"ok": False, "reason": f"pour_alpha must be in [0, 1], got {pour_alpha!r}"}
 
-    out = Path(out_png).resolve() if out_png else pcb.with_suffix(".png")
+    out = Path(out_png).resolve() if out_png else pcb.with_suffix(".pcb.png")
     out.parent.mkdir(parents=True, exist_ok=True)
     legacy = pour_alpha is None and not (track_check or front_only or side_check)
 
