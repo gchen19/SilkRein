@@ -19,6 +19,8 @@ from silkrein.fab import fab_placement_rotations as rot
 
 from kicad_mcp.cli import KiCadCli
 
+from ._stock_extraction import STOCK
+
 needs_kicad = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
 
 SOIC = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
@@ -234,8 +236,7 @@ def test_a_generated_footprint_gets_the_offset_only_in_kicads_orientation():
 
 
 def _stock() -> list[Path]:
-    root = Path("/usr/share/kicad/footprints")
-    return sorted(root.glob("*.pretty/*.kicad_mod"))
+    return sorted(STOCK.glob("*.pretty/*.kicad_mod"))
 
 
 @pytest.mark.skipif(not _stock(), reason="KiCad's footprint libraries are not installed")

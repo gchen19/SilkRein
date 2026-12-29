@@ -50,6 +50,8 @@ from kicad_mcp.extraction.models import (
     Toleranced,
 )
 
+from ._stock_extraction import STOCK as STOCK_FOOTPRINTS
+
 GW, NL, CHIP = "gull_wing", "no_lead", "chip"
 
 # name: (stock file, lead form, calc kwargs, stock (centre, length, width), tol mm)
@@ -107,11 +109,7 @@ STOCK = {
 
 
 def _stock_root() -> Path | None:
-    for cand in (Path("/usr/share/kicad/footprints"),
-                 Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints")):
-        if cand.is_dir():
-            return cand
-    return None
+    return STOCK_FOOTPRINTS if STOCK_FOOTPRINTS.is_dir() else None
 
 
 def _stock_pad1(path: Path) -> tuple[float, float, float]:
