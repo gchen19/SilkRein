@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Optional
 
 from silkrein.analysis.analysis.pdn import detect_stale_fills
+from silkrein.core.analysis.parsed_copper import pad_on_layer
 from silkrein.core.analysis.pdn_parse import copper_layers_on, pad_rect_of
 
 from .polygon_clip import clip_to_rect, holds, is_a_sliver
@@ -322,14 +323,6 @@ def is_multilayer_pad(pad, modelled) -> bool:
 
 def slot_drill(pad) -> bool:
     return abs(pad.drill_mm[0] - pad.drill_mm[1]) > 1e-6
-
-
-def pad_on_layer(pad, layer: str):
-    """The pad as it is on ``layer``: itself, or what its stack has there (#659)."""
-    stack = dict(getattr(pad, "stack", ()))
-    own = stack.get(layer) or (stack.get("Inner") if layer.startswith("In") else None)
-    return replace(pad, **{"copper": None, "chamfer": (0.0, ()), "corner_ratio": 0.0,
-                           "rect_delta_mm": (0.0, 0.0), **own}) if own else pad
 
 
 def _pad_shapes(pad) -> list:
