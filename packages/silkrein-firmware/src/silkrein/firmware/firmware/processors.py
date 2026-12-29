@@ -26,7 +26,7 @@ _PROCESSORS: tuple[tuple[str, re.Pattern], ...] = (
     ("Allwinner", re.compile(r"ALLWINNER|" + _START + r"F1C\d00S")),
     # A Pico is an RP2040 / RP2350 board, not a Linux one.
     ("Raspberry Pi board or Compute Module", re.compile(
-        r"RASPBERRY[ _-]?PI(?![ _-]?PICO)|" + _START
+        r"(?:RASPBERRY[ _-]?PI|" + _START + r"RPI(?![A-Z]))(?![ _-]?PICO)|" + _START
         + r"(?:COMPUTE[ _-]?MODULE|CM[45]\d{6}|BCM2(?:71[0-2]|83[5-7]))")),
 )
 # Names too short to be evidence alone (a mounting hole can be ``H3``): they

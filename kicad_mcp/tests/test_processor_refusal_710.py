@@ -44,6 +44,8 @@ def _netlist(value, lib="custom", names=(), part=None):
     ("V3s", "Allwinner"),
     ("CM4", "Raspberry Pi board or Compute Module"),
     ("CM4104032", "Raspberry Pi board or Compute Module"),
+    ("RPi_CM4", "Raspberry Pi board or Compute Module"),
+    ("RPi 4B", "Raspberry Pi board or Compute Module"),
     ("Raspberry_Pi_4", "Raspberry Pi board or Compute Module"),
 ])
 def test_a_processor_is_named_as_recognised_but_not_covered(value, line, ref):
@@ -74,7 +76,7 @@ def test_a_refusal_lists_every_supported_family(ref, monkeypatch):
     ("CM1213A-01SO", 60), ("CM1624", 60),    # ESD arrays
     ("H3", 1), ("CM4", 2),                   # a mounting hole, a 2-pin part
     ("A4950E", 60), ("RK808", 60), ("AM26LS31CN", 60),
-    ("Raspberry Pi Pico", 60), ("LM358", 60),
+    ("Raspberry Pi Pico", 60), ("RPi_Pico", 60), ("RPIX", 60), ("LM358", 60),
 ])
 def test_other_parts_are_not_taken_for_a_processor(value, pins):
     comp = {"value": value, "part": value, "description": "Raspberry Pi CM4 carrier"}
