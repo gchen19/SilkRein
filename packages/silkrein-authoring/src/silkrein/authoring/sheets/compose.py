@@ -58,8 +58,7 @@ def compose_sheets(
         netlist = _netlist(made / f"{project_name}.kicad_sch", got)
         erc = _erc(made / f"{project_name}.kicad_sch", Path(td).with_suffix(".erc.json"))
         there = sorted({got["further_sheets"].get(s["name"], s["name"]) for s in got["sheets"]})
-        wrong = bool(netlist.get("checked")) and not netlist.get("ok")
-        placed = put_in_place(made, out, project_name, there, wrong=wrong)
+        placed = put_in_place(made, out, project_name, there, wrong=not netlist.get("ok"))
     adjusted = out / f"{project_name}.sheets.json"
     drawn = divided_spec(spec, division)
     adjusted.write_text(json.dumps(drawn, indent=1, ensure_ascii=False), encoding="utf-8")
