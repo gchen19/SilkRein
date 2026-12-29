@@ -32,6 +32,7 @@ somebody records in a trace.
 <project>.kicad_mcp.records/
     index/<record>.json      one entry per record    kicad_mcp.design_record/1
     changes/<id>.json        one file per change     kicad_mcp.design_change/1
+    reports/<board>.*.json   the last ERC / DRC report of verify or design_review (#872)
 ```
 
 **Why one entry per file.** The alternative was one index file with an atomic
@@ -52,7 +53,7 @@ Nothing existing moved or changed format. The records stay where their tools put
  "schema": "kicad_mcp.design_record/1",
  "record": "drc",
  "kind": "result",
- "path": "demo.drc.json",
+ "path": "demo.kicad_mcp.records/reports/demo.drc.json",
  "hash_of": "bytes",
  "sha256": "ca6b…",
  "written_by": "verify",
@@ -86,7 +87,7 @@ Nothing existing moved or changed format. The records stay where their tools put
 | `lock`, `lock.<sheet>` | `<sheet>.kicad_mcp.lock.json` | intent | `build_project`, `synthesize_design` |
 | `part_selection.<slot>` (#597) | `<project>.part_selection.<slot>.json` | intent | `record_part_selection` |
 | `build` | `<project>.build_result.json`, with `max_rows > 0` only | result | `build_project`, `synthesize_design` |
-| `erc`, `drc` | `<board>.erc.json`, `<board>.drc.json` | result | `verify`, `design_review`, and any routing step or `synthesize_design` that wrote one |
+| `erc`, `drc` | `<project>.kicad_mcp.records/reports/<board>.erc.json`, `….drc.json`; beside the board from a routing step or `synthesize_design` | result | `verify`, `design_review`, and any routing step or `synthesize_design` that wrote one |
 | `placement_plan` | `<project>.placement.json` | result | `plan_placement`, `check_placement_plan` |
 | `route` | the board the last routing step wrote | result | the routing steps, below |
 | `design_review` | none | result | `design_review` |
@@ -127,8 +128,11 @@ review honour (`core/check_waivers.py`). A review keeps those already there; giv
 the index of a project that has none. The `erc`, `drc` and `fab_package` entries repeat the ones their run relied on. The checker compares hashes and grades no verdict, so its `ok`
 says nothing about either word.
 
-A routing step or `design_review` that overwrites a report file `verify` indexed indexes it
-again, with itself as the writer. `parity` is then `null` if the tool did not run that
+`verify` and `design_review` write their reports to `reports/` in the records folder, never
+beside the design (#872, `core/report_folder.py`): a report already lying there may be somebody
+else's. Without an index they go to a cache folder. A `design_review` that overwrites a report
+`verify` indexed indexes it again, with itself as the writer, and so does a routing step that
+overwrites an indexed one beside its board. `parity` is then `null` if the tool did not run that
 check. A report older than a file it graded is left as drift.
 
 The index does not hold a copy of the spec. `build_project` takes it inline and keeps no
