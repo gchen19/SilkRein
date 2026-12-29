@@ -289,9 +289,9 @@ def diagnose_routability(
     false`` = an order effect. Use it before acting on a failure. ``stability`` has the orders,
     runtimes and nets that failed under one only; ``checked: false``: no second verdict, or the same
     net order twice. ``route_nets``: with a poured ground pass ``["*", "!GND"]``.
-    ``confirm_pour="report"`` tries a thin trace (``confirm_width_mm``) through each pour net; ``"require"`` fails a net none joins.
-    ``clearance`` / ``track_width`` default to the ``.kicad_pro`` beside the board, else generic
-    rules (``rules_source``).
+    ``confirm_pour="report"`` tries a thin trace (``confirm_width_mm``) through each pour net;
+    ``"require"`` fails a net none joins. ``clearance`` / ``track_width`` default to the
+    ``.kicad_pro`` beside the board, else generic rules (``rules_source``).
 
     Plane layers are left ROUTABLE here but not in ``autoroute``, so a net reported routable may
     cross a plane (``plane_layers``). Seconds on a small board, minutes on a dense one.

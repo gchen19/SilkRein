@@ -137,8 +137,8 @@ def _straps(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_strap_conflicts
     rep = check_strap_conflicts(b.graph)
     if not rep["straps"]:
-        return _not_assessed("no boot-strap pin recognised by name; if there is an MCU, "
-                             "check its straps against the datasheet")
+        return _not_assessed("no strap pin recognised by name: check an MCU's straps in its "
+                             "datasheet")
     rows = [_pick(v, "kind", "ref", "pinfunction", "net", "member")
             for v in sorted(rep["violations"], key=lambda v: v["severity"] != "error")]
     out = _verdict(rep["violation_count"], rows, strap_pins=len(rep["straps"]),
@@ -257,7 +257,7 @@ def _support_pins(b: _Board) -> dict:
     from silkrein.analysis.analysis import check_support_pins
     rep = check_support_pins(b.graph)
     if not rep["support_pins"]:
-        return _not_assessed("no bootstrap, compensation or soft-start pin recognised by name")
+        return _not_assessed("no BOOT, COMP or SS pin recognised by name")
     rows = [_pick(v, "ref", "pin", "name", "kind", "reason") for v in rep["violations"]]
     return _verdict(rep["violation_count"], rows, pins=len(rep["support_pins"]),
                     suppressed=rep["suppressed_count"])
@@ -337,8 +337,7 @@ def _bus_lines(b: _Board) -> dict:
     if not rep["bus_pins"]:
         return _not_assessed("no I2C, USB, CAN, RS-485 or UART pin recognised by name")
     if not (rep["compared"] or rep["not_assessed"]):
-        return _not_assessed(f"none of the {rep['bus_pins']} bus pins meets another part's pin "
-                             "that says which line it is")
+        return _not_assessed(f"none of {rep['bus_pins']} bus pins meets one that names its line")
     rows = [_pick(v, "kind", "refs", "nets", "reason") for v in rep["violations"]]
     return _open_wiring(_verdict(rep["violation_count"], rows, bus_pins=rep["bus_pins"],
                                  compared=rep["compared"]), rep["not_assessed"], "bus pin(s)")
