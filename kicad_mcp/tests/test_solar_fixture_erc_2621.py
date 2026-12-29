@@ -14,6 +14,10 @@ solar_charger_full's default build shipped 5 ERC errors. Neither kind was the wr
   project's own ERC carries both; the generator now re-types the two pins in the
   fixture's symbol copies (``_PIN_TYPE_FIXES``).
 
+#1078 — the same kind again: once #571 put U3.15 on GND, BQ25622 ``GND`` and MAX38641
+``GND``, both typed ``power_out``, met on one net. The weekly build showed it after two
+hours; ``test_no_net_ties_two_driving_pins`` reads it off the spec.
+
 All cheap: no emit.
 """
 from __future__ import annotations
@@ -79,6 +83,8 @@ def test_no_single_pin_net_on_a_no_connect_type_pin(name):
 
 
 @pytest.mark.parametrize(("lib_id", "pad", "want"), [
+    ("BQ25622RYKR:BQ25622RYKR", "15", "power_in"),
+    ("MAX38641AELT-:MAX38641AELT+", "3", "power_in"),
     ("MAX38641AELT-:MAX38641AELT+", "5", "power_out"),
     ("Power_Management:TPS22917DBV", "5", "passive"),
 ])
@@ -87,6 +93,24 @@ def test_fixture_pin_types_are_the_fixed_ones(lib_id, pad, want):
         block = _spec(name)["_lib_symbols"].get(lib_id)
         if block is not None:
             assert _pin_types(block)[pad] == want, name
+
+
+@pytest.mark.parametrize("name", _LARGE)
+def test_no_net_ties_two_driving_pins(name):
+    """KiCad's ``pin_to_pin`` ERROR: a power output on a net with another power output, an
+    output or an open collector. The sheet cannot clear it, so the spec may not hold it."""
+    spec = _spec(name)
+    sym = {p["ref"]: p.get("symbol") for p in spec["parts"]}
+    types = {k: _pin_types(v) for k, v in spec["_lib_symbols"].items()}
+    clashes = {}
+    for net in spec["nets"]:
+        pins = {f"{ref}.{pad}": types.get(sym[ref], {}).get(str(pad))
+                for ref, pad in net["nodes"]}
+        driving = {pin: kind for pin, kind in pins.items()
+                   if kind in ("power_out", "output", "open_collector")}
+        if "power_out" in driving.values() and len(driving) > 1:
+            clashes[net["name"]] = driving
+    assert clashes == {}
 
 
 def test_retype_pin_refuses_a_pin_not_drawn_as_expected():
