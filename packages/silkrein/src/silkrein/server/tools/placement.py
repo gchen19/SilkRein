@@ -29,46 +29,29 @@ def grade_layout_recipe(
     require_proximity: bool = False,
     require_loop_area: bool = False,
 ) -> dict:
-    """Grade an emitted board against a datasheet layout recipe (Phase 17 D6).
+    """Grade a board against a datasheet layout recipe: cap distances, hot-loop inductance, pours.
 
-    Measures the *gradeable electrical* outcome of the recipe on ``pcb_path`` —
-    NOT visual resemblance to the datasheet figure: per-companion pin→cap distance
-    + closed-form **hot-loop mounting inductance**, and which of the recipe's
-    per-net/per-layer pours landed. ``recipe`` is a bundled-library name
-    (``"bq25622"``), a JSON path, or an inline recipe dict; ``spec`` is the same
-    circuit dict you built the board from (used to resolve the recipe's pin
-    functions to this design's refs/nets).
+    Electrical outcome, not likeness to the figure; needs no routing. For the written rules use
+    ``grade_layout_considerations``.
 
-    Pass ``baseline_pcb_path`` (the same circuit built **without** the recipe) to
-    get the anti-Goodhart verdict: ``beats_baseline`` is true only when the recipe
-    board has a strictly lower hot-loop inductance and no fewer pours — i.e. it
-    *improves the modeled electrical outcome*, the acceptance bar for a recipe.
+    ``recipe``: a library name (``"bq25622"``), a JSON path or a dict. ``spec``: the circuit the
+    board was built from.
 
-    ``require_proximity`` (T2a) additionally gates ``beats_baseline`` on
-    **absolute** datasheet proximity — at least 80 % of the recipe board's
-    budgeted companions must land within their ``max_dist_mm``. This closes the
-    loophole where a board whose caps all sit *out of budget* still passes on the
-    relative loop/pour win alone. The ``comparison`` entries always report
-    ``proximity_fraction`` + ``meets_datasheet_proximity`` regardless of the flag,
-    plus the **floor-aware** ``proximity_or_floor_fraction`` /
-    ``meets_datasheet_proximity_or_floor``: budgets physically below a cap's
-    package floor (e.g. a 1.0 mm decap budget on a 2.5 mm package) that the placer
-    nonetheless lands *at* the floor count as met, so geometry isn't read as a
-    miss. Each companion grade carries ``proximity_floor_mm`` + ``floor_limited``.
+    ``baseline_pcb_path``: the same circuit built WITHOUT the recipe. ``comparison`` then says
+    ``beats_baseline``: a strictly lower hot-loop inductance and no fewer pours. Two stricter gates
+    on it:
 
-    ``require_loop_area`` (T2b) additionally gates ``beats_baseline`` on the
-    enclosed commutation-loop **area** (the recipe's Σ loop area must beat the
-    baseline's) — the deeper anti-Goodhart metric, since the 1-D per-cap mounting
-    loop *sum* can shrink while the enclosed loop stays large/ill-formed. The
-    ``comparison`` entries always report ``hot_loop_area_mm2`` +
-    ``loop_area_improved`` + ``loop_area_reduction_pct`` regardless of the flag.
+    * ``require_proximity``: at least 80 % of the budgeted companions within their ``max_dist_mm``.
+      Without it a board whose caps are all out of budget can still pass. Always reported:
+      ``proximity_fraction``, ``meets_datasheet_proximity``, and ``proximity_or_floor_fraction`` /
+      ``meets_datasheet_proximity_or_floor``, which count a cap at its package's closest possible
+      distance as met (``proximity_floor_mm``, ``floor_limited``).
+    * ``require_loop_area``: the enclosed loop area must beat the baseline's too. Always reported:
+      ``hot_loop_area_mm2``, ``loop_area_improved``, ``loop_area_reduction_pct``.
 
-    Returns ``{ok, grades: [...], comparison?: {...}}`` (one entry per matched IC).
-    When the recipe pours copper *islands* (the datasheet VOUT/SW power islands),
-    also returns ``pour_grades`` + ``pours_beat_unconstrained``: each island's DC
-    current-spreading resistance vs the equivalent wide trace it replaces (the
-    island's real job — IR drop / thermal), with the AC plane-cap anti-resonance
-    flagged as a caveat. The grader is deterministic and needs no routing.
+    Returns ``{ok, grades: [...], comparison?}``, one grade per matched IC. A recipe with copper
+    islands adds ``pour_grades`` + ``pours_beat_unconstrained``: each island's DC resistance against
+    the trace it replaces.
     """
     from silkrein.layout.authoring.pcb_writer import parse_spec
     from silkrein.layout.authoring.recipes import (
@@ -110,6 +93,7 @@ def grade_layout_recipe(
     return out
 
 
+# Decisions behind it: SR-1011
 @mcp.tool()
 def grade_datasheet_placement(
     pcb_path: str,
@@ -117,8 +101,8 @@ def grade_datasheet_placement(
     recipe: "str | dict",
     ref: "str | dict | None" = None,
 ) -> dict:
-    """Measure how closely a board's placement reproduces a datasheet layout
-    **figure** — an angular-fidelity DIAGNOSTIC, not the quality bar (SR-1011).
+    """Measure how closely a placement copies a datasheet layout **figure**: a DIAGNOSTIC, not a
+    quality bar.
 
     Each component's *angle* off the anchor IC (plus a secondary normalized
     radius) is compared to the figure's, and the weighted mean angular deviation
@@ -181,8 +165,8 @@ def place_to_match_datasheet(
     hard: bool = False,
     extra_lib_symbols: Optional[dict] = None,
 ) -> dict:
-    """Build a project, place it against the recipe's layout reference, and grade the
-    result's angular fidelity — one call, place + score (Phase 19 D1).
+    """Build a project, place it to match the recipe's layout figure, and grade the likeness, in one
+    call.
 
     ⚠ **Read this before trusting the name.** The "precise angle from the
     datasheet figure" path engages ONLY when the bound recipe declares a
@@ -268,8 +252,7 @@ def extract_datasheet_layout(
     register: bool = True,
     model: Optional[str] = None,
 ) -> dict:
-    """Derive a placement reference from a datasheet **layout figure** with a VLM
-    (Phase 19 D2) — the "derive layout from a datasheet" half.
+    """Extract a placement reference from a datasheet **layout figure** with a vision model.
 
     Reads ``figure`` (a PNG/JPG of the figure, or a PDF page) and returns each
     companion's angle + normalized radius off the IC as a ``DatasheetRef`` — the
@@ -320,7 +303,7 @@ def grade_route_layout(
     recipe: "str | dict",
     baseline_routed_pcb: Optional[str] = None,
 ) -> dict:
-    """Grade a *routed* board against a datasheet layout recipe (Phase 17 E3/T6).
+    """Grade a *routed* board against a datasheet layout recipe.
 
     The placement grader (``grade_layout_recipe``) is blind to two outcomes that
     only exist after a route: **reference-plane continuity** under the high-di/dt
@@ -374,6 +357,7 @@ def grade_route_layout(
     return out
 
 
+# Decisions behind it: SR-2009, SR-1994, SR-1995, SR-1899, SR-1914
 @mcp.tool()
 @records.writes_rules("out_path")
 def place_board(
@@ -382,93 +366,35 @@ def place_board(
     refine: bool = False,
     placement: str = "cascade",
 ) -> dict:
-    """Generate a sensible PCB floorplan from a circuit spec and emit a placed board.
+    """Place a circuit spec's parts on a board, write the placed ``.kicad_pcb``, and score it.
 
-    Runs the deterministic placement cascade — connectors anchored to board
-    edges, parts clustered by ``subsystem``, decoupling caps snapped adjacent to
-    the IC power pin named by ``decouples``, clusters ordered by signal flow
-    (net ``direction``/``driver``), and courtyards legalized so nothing
-    overlaps. Inter-part spacing reserves a routing channel sized from the
-    board's design rules. Writes the placed ``.kicad_pcb`` to ``out_path``
-    (which feeds straight into ``autoroute``) and returns the score delta.
+    Connectors go to the edges, parts cluster by ``subsystem``, decouplers sit at the pin named by
+    ``decouples``, clusters follow signal flow (net ``direction`` / ``driver``), courtyards are kept
+    apart with a routing channel between: set that metadata to steer it. Feeds ``autoroute``.
 
-    ``placement`` selects the strategy (Phase 15 slice 5): ``"cascade"``
-    (default — the deterministic cascade above, always clean) or ``"global"``
-    (force-directed global placement with self-tuning adaptive clearance —
-    clean and 30–69 % shorter on small boards; ~39 % shorter with possibly one
-    residual unrouted net on large boards).
+    ``placement``: ``"cascade"`` (default, always clean) or ``"global"`` (force-directed: shorter;
+    may leave one net open on a large board). ``refine=True`` shortens wirelength without closing
+    channels. ⚠ Not ``refine=True`` with ``"global"`` on a large board: it can undo the routability.
 
-    ``refine=True`` runs an additional hill-climb pass that lowers wirelength
-    (HPWL) without trading up a hard tier or tightening the tightest cross-net
-    routing channel — so the board stays routable. Off by default (the
-    deterministic cascade is already routable); enable it for a tighter layout.
-    ⚠ Don't pair ``refine=True`` with ``placement="global"`` on a large board —
-    the refine re-compacts the spread seed and can undo the routability win.
+    ``<out_path stem>.constraints.json``, if present, pins parts: ``x_mm`` + ``y_mm`` (+
+    ``rotation_deg``); a board ``edge`` (``left`` / ``right`` / ``top`` / ``bottom``, + ``edge_pos``
+    0..1; needs an outline); a keep-in ``region`` ``[x0,y0,x1,y1]``. ``lock`` (default true) =
+    exact, false = a seed.
 
-    Returns ``{ok, path, board_score, legality, report}`` where ``board_score``
-    is the tiered lexicographic score (constraint_violations / courtyard_overlaps /
-    off_board_parts / keepout_violations + hpwl), ``legality`` is the physical
-    verdict ``{legal, courtyard_overlaps, off_board_parts, locked_overlaps,
-    locked_collisions}`` — two LOCKED parts whose drawn courtyards overlap or
-    whose pads short are in ``locked_collisions`` and make ``legal`` false, even
-    though the score files them under ``constraint_violations``; each
-    ``locked_overlap`` note there carries ``kicad``: ``courtyards_overlap`` /
-    ``pads_short`` / ``pads_clearance`` (KiCad DRC reports it — a short is
-    pads of two nets overlapping or butted edge to edge; the last is an
-    unconnected pad touching or on the other part's copper, or pads
-    of two nets apart but closer than the board's net-class clearance rule
-    — read from the ``.kicad_pro`` beside ``out_path`` — a ``clearance``
-    error, with ``gap_mm`` / ``clearance_mm`` on the collision),
-    ``pads_overlap`` (SR-2009: pads of both parts on the same lands on ONE net
-    where a library footprint draws no courtyard (a catalog one always
-    does) — a collision, not legal, and the one kind KiCad DRC does NOT report),
-    ``spacing_only`` (only the placer's spacing envelopes overlap — no pads
-    of two nets in contact or inside the clearance rule, none sharing lands,
-    no drawn courtyards overlap; custom ``.kicad_dru`` rules are not
-    modelled) or ``unjudged``. The
-    notes say "spacing envelope" for the box they measure: pads + drawn
-    courtyard, + silkscreen and Reference text for a through-hole part, grown
-    0.25 mm a side — larger than ``F.CrtYd``. A LOCKED part with copper off a
-    requested outline is not legal either (SR-1994): it counts in
-    ``off_board_parts`` and is in ``legality.locked_off_board_parts`` with its
-    ``finding`` (``pad_off_board`` / ``pad_over_edge``, as ``outline_fit`` has
-    it); a locked part overhanging by its courtyard only (``courtyard_over_edge``
-    — an edge connector) is listed there too but stays legal, and
-    ``legality.locked_off_board`` counts each. For parts the placer may MOVE,
-    ``legal`` is the stricter verdict (SR-1995): every overlap of their spacing
-    envelope (pads + courtyard, grown 0.25 mm a side) counts in
-    ``courtyard_overlaps`` and makes ``legal`` false, including pairs KiCad's
-    ``courtyards_overlap`` DRC accepts. Each ``courtyard_overlaps`` note in
-    ``board_score`` carries the same ``kicad`` label and
-    ``legality.movable_overlaps`` gives the split ``{total, collisions,
-    spacing_only, unjudged}`` — ``collisions`` is what KiCad DRC would report,
-    plus any ``pads_overlap`` pair (above).
-    ``report`` lists the cluster
-    assignments, signal-flow order, edge-anchored connectors, snapped
-    decouplers, any user-locked anchors, the resolved routing channel, and (when
-    enabled) the refine summary.
+    Returns ``{ok, path, board_score, legality, report}``. ``legality.legal`` is the verdict:
+    * parts the placer may move: stricter than KiCad: any overlap of their
+      spacing envelope (pads + courtyard, grown 0.25 mm a side) is illegal: ``movable_overlaps``
+      ``{total, collisions, spacing_only, unjudged}``;
+    * locked parts: only real collisions (``locked_collisions``), or a pad off the outline
+      (``locked_off_board_parts``; a courtyard over the edge stays legal). Each overlap note's
+      ``kicad``: ``courtyards_overlap``, ``pads_short``, ``pads_clearance`` (closer than the
+      net-class rule), ``pads_overlap`` (same lands, one net: a collision KiCad DRC does NOT
+      report), ``spacing_only`` (harmless to KiCad) or ``unjudged``. ``.kicad_dru`` rules are not
+      modelled. Constraints that cannot hold: ``constraint_violations``.
 
-    Reads a ``{out_path stem}.constraints.json`` sidecar if present (Phase 16).
-    Each entry can pin a part to: an absolute pose (``x_mm``+``y_mm``
-    [+``rotation_deg``]); a named board ``edge`` (``left``/``right``/``top``/
-    ``bottom``, + ``edge_pos`` 0..1 along it — needs an explicit board outline);
-    and/or a ``region`` ``[x0,y0,x1,y1]`` keep-in box. ``lock`` (default true)
-    makes the point anchor hard (pinned exactly) vs soft (seeded, then arranged
-    around); a region is always a hard keep-in. The rest of the board is laid out
-    around the constrained parts. Infeasible constraints (two locked parts
-    overlapping, a lock off the board, a keep-in escape) surface in the
-    ``constraint_violations`` tier; the first two also in ``legality``.
-
-    A clean floorplan has zero courtyard overlaps and zero off-board parts.
-    With a requested outline (``board.size_mm`` / ``outline_polygon``) the result
-    also carries ``outline_fit`` / ``outline_ok`` and any ``warnings`` (SR-1899): a
-    pad left off the board makes ``ok`` False with a ``reason`` — the connectors
-    are spread over the board's edges to fit (both strategies, SR-1914), and when
-    they cannot, it says so. Parts that do not fit the outline are kept on the
-    board and come back overlapping: that is ``ok`` False too (SR-1914), with the
-    pairs in ``outline_fit.placement_overlap_refs``.
-    Set the part metadata (``role``, ``subsystem``, ``decouples``, net
-    ``direction``/``driver``) to steer the layout.
+    With ``board.size_mm`` / ``outline_polygon``: ``outline_fit`` / ``outline_ok``. Pads off the
+    board, or parts that do not fit and overlap (``placement_overlap_refs``), make ``ok`` False with
+    a ``reason``.
     """
     from silkrein.core.constraints import constraints_path_for, load_constraints
     from silkrein.layout.authoring.pcb.board_placer import place_board as _place
@@ -528,6 +454,7 @@ def place_board(
     return out
 
 
+# Decisions behind it: SR-1014
 @mcp.tool()
 def grade_layout_considerations(
     pcb_path: str,
@@ -535,65 +462,41 @@ def grade_layout_considerations(
     recipe: str | dict,
     baseline_pcb_path: str | None = None,
 ) -> dict:
-    """Score a board against the datasheet's **written layout considerations** —
-    the manufacturer's stated rules.
+    """Score a board against the datasheet's written layout rules, one check per rule.
 
-    This is the **rule-primary placement gate**, and the one to reach for when the
-    question is "does this layout follow what the manufacturer actually
-    recommended". It is deliberately *not* a resemblance metric: rather than
-    measuring how much the board looks like the datasheet **figure** (see
-    :func:`grade_datasheet_placement` — a fidelity diagnostic, and a measured
-    Goodhart proxy as a quality target), it enumerates the recipe's
-    ``layout_considerations`` and grades each as a coordinate-free parametric
-    predicate with its own budget.
+    Use it for "does this follow what the manufacturer recommended"; ``grade_datasheet_placement``
+    only measures likeness to the figure. To place by these rules: ``place_by_rules`` or
+    ``build_project(..., place_considerations=True)``.
 
-    ⚠ **Read the provenance before you trust the score.** A rule is either
-    *transcribed* — a numbered §-guideline read out of the datasheet text, with
-    a ``cite`` — or *derived* (SR-1014): lifted mechanically from what the recipe
-    already declares (``companions`` / ``keepout`` / ``hot_loop`` / ``pours``),
-    with no datasheet text behind it. Both grade the same way, so the result
-    reports ``n_transcribed`` / ``n_derived`` and each check carries ``derived``.
-    A board that passes an all-derived grade satisfies **the recipe's own
-    metadata**, which is a much weaker claim than datasheet compliance. The
-    rules graded are:
+    ⚠ **Read the provenance before the score.** A rule is *transcribed* from the datasheet (it has a
+    ``cite``) or *derived* from the recipe's own metadata; see ``n_transcribed`` / ``n_derived`` and
+    each check's ``derived``. Passing only derived rules is a much weaker claim. Check ``n_rules``:
+    a recipe with no rules grades none, and a mean of ``None`` is not a pass.
 
-    * ``loop_min``   — hot-loop mounting INDUCTANCE vs the overshoot budget
-      ``L_max = ring·VIN·t_edge/I``
-    * ``decouple``   — bypass-cap proximity to its pin + the device-pin loop
-    * ``isolation``  — min pad↔pad clearance, the sensitive net ↔ the noisy node
-    * ``path_short`` — the power path's MST length vs the courtyard-touch floor
-    * ``node_min``   — switching-node copper span (small node ⇒ low radiated EMI)
-    * ``plane`` / ``thermal`` — inner return plane present; via field under the
-      dissipating pad
+    * ``loop_min``: hot-loop inductance against the overshoot budget
+    * ``decouple``: bypass-cap distance to its pin + the loop
+    * ``isolation``: clearance, sensitive net to noisy node
+    * ``path_short``: power-path length
+    * ``node_min``: switch-node copper span
+    * ``plane`` / ``thermal``: inner return plane; vias under the hot pad
 
-    Route-free for the placement tier (reads placed pads only). The copper-tier
-    rules report ``applicable=False`` on a placement-only board with no vias or
-    zones, so a floorplan is never failed for copper it was never meant to carry —
-    and a consideration whose roles don't resolve on this circuit is likewise
-    reported ``applicable=False`` **with a reason, never silently dropped**.
+    Copper rules are ``applicable=False`` on a board with only placement; a rule whose roles do not
+    resolve here says so with a reason.
 
-    ``spec`` is the circuit dict the board was built from (resolves the recipe's
-    pin functions to this design's refs/nets). ``recipe`` is a bundled-library
-    name (``"lmr33630"``), a JSON path, or an inline recipe dict. Pass
-    ``baseline_pcb_path`` (the same circuit placed another way) for the per-rule
+    ``spec``: the circuit the board was built from. ``recipe``: a library name (``"lmr33630"``), a
+    JSON path or a dict. ``baseline_pcb_path``: the same circuit placed another way, for a per-rule
     delta.
 
-    Returns ``{ok, part, grades: [...]}`` — one grade per matched IC, each with
-    ``mean`` / ``placement_mean`` (weighted compliance in [0,1], 1 = meets the
-    budget), ``rule_scores``, ``misses``, and the full per-rule ``checks`` list
-    (``measured`` / ``unit`` / ``threshold`` / ``margin`` / ``weight`` /
-    ``satisfied`` / ``cite`` / ``detail``). A recipe carrying **no**
-    ``layout_considerations`` grades zero rules — check ``n_rules`` before reading
-    a mean of ``None`` as a pass.
-
-    To *place* against these rules rather than only score, use
-    ``build_project(..., place_considerations=True)`` or :func:`place_by_rules`.
+    Returns ``{ok, part, grades: [...]}``, one grade per matched IC: ``mean`` / ``placement_mean``
+    (0..1, 1 = meets the budget), ``rule_scores``, ``misses``, ``checks`` (``measured``, ``unit``,
+    ``threshold``, ``margin``, ``weight``, ``satisfied``, ``cite``, ``detail``).
     """
     from silkrein.layout.authoring.recipes.considerations_report import grade_considerations
 
     return grade_considerations(pcb_path, spec, recipe, baseline_pcb_path)
 
 
+# Decisions behind it: SR-1722
 @mcp.tool()
 def place_by_rules(
     spec: dict,
@@ -606,51 +509,28 @@ def place_by_rules(
     extra_lib_symbols: dict | None = None,
     nuisance_k: int = 0,
 ) -> dict:
-    """Build the board ``n_seeds`` ways and keep the floorplan that best complies
-    with the datasheet's written layout rules — **gold-free** selection.
+    """Build a board several ways and keep the placement that best follows the datasheet's rules.
 
-    The placement refine is a stochastic annealer, so one seed is a *sample*, not
-    a guarantee: on dense boards the same spec scores well on some seeds and fails
-    the rules on others (and simply cranking restarts makes it worse — it enters
-    the global-recompaction regime). The good basin is reliably reachable; it has
-    to be **selected**. This builds across ``refine_seed`` 0…n-1 with the
-    considerations objective on, scores each with
-    :func:`grade_layout_considerations`'s scorer, and returns the winner. It reads
-    **no hand reference** — selection is by the manufacturer's rules, not by
-    resemblance to a gold. This is how a board would actually ship: try a few
-    floorplans, keep the best by your quality metric.
+    Placement is random per seed: one seed is a sample. This builds seeds 0…``n_seeds``-1, scores
+    each as ``grade_layout_considerations`` does, and returns the winner. ``recipe``: the layout
+    recipe (name, path or dict); without one for the part it refuses.
 
-    ``select_by_routability`` (OPT-IN, default off) makes selection LEXICOGRAPHIC —
-    physical acceptability, then routability, then the rule score — so the rule
-    score only arbitrates among equally-routable candidates. This matters: a score
-    win can *cost* routability (a +0.22 intent lever regressed Freerouting
-    unrouted 7→8 and 8→14, ×3 interleaved). The candidate set doubles to
-    {seeds} × {side-hint strip off, on}. ``True``/``"fr"`` arbitrates with a real
-    Freerouting probe (**~30–60 s per candidate** — budget for it);
-    ``"occupancy"`` uses the router-free escape-corridor signal (~ms, research
-    grade); ``"krt"`` is research-only and is measured *unable* to rank the known
-    arms. An absent arbiter toolchain degrades to rule-score selection rather than
-    raising. ``routability_kwargs`` passes through to the arbiter (e.g.
-    ``{"route_nets": ["*", "!GND"]}`` on ground-poured boards).
+    ``select_by_routability`` (default off): ranks by physically acceptable, then routable, then the
+    rule score, because a better score can cost open nets. ``True`` / ``"fr"`` routes each candidate
+    with Freerouting (**~30–60 s each**, and twice as many candidates); ``"occupancy"`` is a
+    router-free estimate (ms); ``"krt"`` cannot rank reliably. Without the router it falls back to
+    the rule score. ``routability_kwargs``: e.g. ``{"route_nets": ["*", "!GND"]}`` when ground is
+    poured.
 
-    ``nuisance_k`` (OPT-IN, default 0; SR-1722) replaces the seed axis with one that
-    actually varies the board. It builds ``nuisance_k`` near-equivalent spacing
-    variants × both pack orders (``cluster_gap_mm`` / ``rel_anchor_gap_mm`` /
-    ``grid_mm``, each within a designer-equivalent range, on top of the recipe's
-    own refine). It drops any variant that is physically worse than the default
-    or grades more than 0.02 below it, routes the rest with a **Freerouting**
-    probe, and adopts the least-unrouted, but only if it beats the default
-    outright. Measured on the four frontier boards (independent FR judge, DRC in
-    place): unconnected 8→3, 8→3, 4→3 and 6→2, all with 0 DRC errors.
-    **Budget 3–30 min per board**, since FR is one user per box. The result
-    carries ``adopted``, ``chosen`` and the full ``candidates`` census; ``n_seeds``
-    and ``select_by_routability`` are ignored on this path.
+    ``nuisance_k`` (default 0): instead of seeds, builds that many spacing variants in both pack
+    orders, drops any worse than the default physically or by more than 0.02 in grade, routes the
+    rest with Freerouting and adopts the one with fewest open nets if it beats the default. **3–30
+    min per board.** ``n_seeds`` and ``select_by_routability`` are then ignored; the result adds
+    ``adopted``, ``chosen``, ``candidates``.
 
-    Returns ``{ok, path, seed, placement_mean, grade, all_seed_means,
-    strip_side_hints?, routability?}``. ``all_seed_means`` is the full spread over
-    every candidate — read it before trusting the winner: a tight spread means the
-    seed didn't matter, a wide one means single-seed builds of this board are a
-    coin flip.
+    Returns ``{ok, path, seed, placement_mean, grade, all_seed_means, strip_side_hints?,
+    routability?}``. Read ``all_seed_means``: a wide spread means that a single build of this board
+    is a coin flip.
     """
     from silkrein.authoring.authoring.recipes.place_best import place_best_by_rules
     from silkrein.layout.authoring.pcb_writer import parse_spec
@@ -726,6 +606,7 @@ def _place_by_nuisance(spec: dict, recipe, bound, *, out_dir: str, project_name:
     return out
 
 
+# Decisions behind it: SR-1452, SR-2162, #908, SR-1456, SR-308, SR-1012
 @mcp.tool()
 @records.routes()
 def route_feedback(
@@ -742,86 +623,35 @@ def route_feedback(
     lock_refs: list[str] | None = None,
     grade_tolerance: float = 0.005,
 ) -> dict:
-    """Close the place → route → adjust loop on an EMITTED board (SR-1452).
+    """Move the parts that box in an unroutable net, re-probe, and keep a move only if it helps.
 
-    **``strategy``** — ``"nudge"`` (default; everything below): one small part
-    at a time, 0.5–2 mm, accepted iff KRT's ``placement_bound`` set shrinks.
-    ``"quench"``: router-in-the-loop repair
-    — route, take the FAILED and BLOCKER nets off the router's frontier
-    analysis, micro-move the parts that own their pads (nudge / 90° / swap),
-    re-route — under OUR constraints: every IC locked (by pad count, plus
-    ``lock_refs``), and a round kept only if DRC in place against the board's
-    ORIGINAL rules does not rise AND the recipe grade (``recipe`` = library name
-    or dict; needed for the gate) does not fall below the input's. Measured
-    2026-09-06 on bq25622: the loop without the gate closed SDA by moving L1 8 mm
-    and the datasheet grade fell 1.000 → 0.968; the gate is what refuses that
-    trade. ``max_rounds`` bounds it; the result carries ``rounds_run``,
-    ``stopped_because``, per-round ``verdicts`` (floor, mean, why; ``kept``:
-    the round stayed — ``accept`` also passes the input and rounds that did
-    not beat the best, SR-2162), ``moved`` (ref → from/to) and ``baseline`` /
-    ``final`` (floor + grade; ``zones_to_refill``: zones a move left unfilled).
-    ``grade_tolerance`` is how much ``placement_mean`` a round may cost
-    (default 0.005): on bq25622 every SDA-closing round cost 0.03–0.05, so at
-    the default the loop returns the input unchanged; raise it to take the
-    trade. The loop is SilkRein's own (#908): it needs KRT only to route;
-    ``available: False`` without one. Out of time, it returns the best so far.
-    ``no_movable_target``: no part on the open nets may move.
+    ⚠ The probe is KRT: it is the right judge only for a board that KRT will route.
 
-    ``diagnose_routability`` tells you a net is *placement-bound* — boxed in by
-    static obstacles, so no router can ever close it and the **placer** must
-    move something. This tool acts on that diagnosis: per round it takes the
-    placement-bound set, nudges one offending small part to open a channel,
-    re-probes with the real KRT router, and **keeps the move only if the probe
-    strictly improves** ``(placement_bound_nets, unconnected_pads)``. The router
-    is the accept gate, so there is no proxy to game.
+    For small parts (< 8 pads) round fixed ICs, after ``diagnose_routability`` says
+    ``placement_bound``; to choose a floorplan use ``place_board``. Run it on the ``build_project``
+    board, not a bare ``build_pcb`` one: recipe copper matters. ``spec`` is the circuit the board
+    was built from. ``pcb_path`` is never modified; ``out_pcb`` (default
+    ``<stem>.route_refined.kicad_pcb``) is written only when a move is accepted.
 
-    REGIME — this is a **local un-boxing repair**, not floorplan selection. It
-    relocates small parts (< 8 pads) around fixed anchor ICs by 0.5-2 mm, one at
-    a time. To choose among whole floorplans use ``place_board`` /
-    ``grade_layout_recipe``.
+    ``strategy``:
+    * ``"nudge"`` (default): one part, 0.5–2 mm, per round, kept if fewer nets are placement-bound.
+    * ``"quench"``: route, move / turn / swap the parts on failed and blocking nets, re-route. ICs
+      and ``lock_refs`` stay. A round is kept only if DRC does not rise and the grade against
+      ``recipe`` (name or dict; needed for that gate) falls by at most ``grade_tolerance``: raise
+      that to trade grade for a closed net. See ``verdicts``, ``moved``, ``baseline`` / ``final``,
+      ``zones_to_refill``.
 
-    ⚠ SR-1456 re-read SR-308's "KRT is measured DEAD as a candidate-selection
-    arbiter". Re-measured on the SR-1012 arms, that is a **router disagreement,
-    not a KRT defect**: KRT routes every lmr33630 arm FR fails on, so its probe
-    ties on exactly the pairs FR separates. The rule that survives is about
-    MATCHING, not ranking — *the probe used as a placement oracle must be the
-    production router*. A KRT probe is a bad oracle for an FR route and the
-    right oracle for a KRT route.
+    ``max_rounds``, ``max_probes`` (~1-2 s each), ``time_budget_s`` bound it. Read
+    ``stopped_because`` first: ``converged``; ``local_optimum`` (congestion: re-place or re-route,
+    do not retry); ``round_cap`` / ``iter_cap`` / ``time_cap`` (cut short: raise it before
+    concluding); ``no_movable_target``; ``drc_unchecked`` (see ``reason``).
 
-    Run it on the board the router will actually see — the ``build_project``
-    output with its recipe keepouts and stamped copper. A bare ``build_pcb``
-    re-emit does not reproduce that copper and diagnoses a different board
-    (measured: the genuine bq25622 shows 2 placement-bound nets in the
-    ``build_project`` pcb and 0 when re-emitted bare).
+    ``drc_guard`` (on) rejects a move that adds a DRC error (``drc_rejected``). ``route_nets``
+    defaults to ``["*", "!GND", "!PGND"]``.
 
-    ``spec`` is the circuit dict you built ``pcb_path`` from — it resolves each
-    ref's footprint geometry (pad count, courtyard) and net membership.
-    ``pcb_path`` is never modified; an improved board is written to ``out_pcb``
-    (default ``<stem>.route_refined.kicad_pcb``) only when a move is accepted.
-
-    BOUNDED, and it tells you which bound bit. ``max_rounds`` caps accepted-move
-    rounds, ``max_probes`` caps total KRT probes (~1-2 s each), ``time_budget_s``
-    caps wall clock. ``stopped_because`` is the verdict to read first:
-
-    * ``converged`` — zero placement-bound nets left.
-    * ``local_optimum`` — no single move improves the probe: congestion,
-      not boxing. Re-place or re-route, don't retry.
-    * ``drc_unchecked`` — KiCad could not check it: see ``reason``.
-    * ``round_cap`` / ``iter_cap`` / ``time_cap`` — a bound bit. The search was
-      **truncated**: raise the bound and re-run before concluding the board
-      is stuck.
-
-    ``drc_guard`` (default on) runs ``kicad-cli pcb drc`` on each would-commit
-    candidate and rejects any with a new non-cosmetic error
-    (``drc_rejected``) or no check (``drc_unchecked``). ``route_nets`` defaults to
-    ``["*", "!GND", "!PGND"]`` — poured grounds are not routed as tracks.
-
-    Returns the structured before/after delta: ``{available, accepted, rounds,
-    iterations, stopped_because, before, after, placement_bound_before,
-    placement_bound_after, moves, drc_rejected, probe_rules, out_pcb}``. When
-    KRT is missing it returns ``available=False`` with a reason rather than
-    failing — the diagnosis is advisory. Check ``routability_diagnostics``
-    first.
+    Returns ``{available, accepted, rounds, iterations, stopped_because, before, after,
+    placement_bound_before, placement_bound_after, moves, drc_rejected, probe_rules, out_pcb}``;
+    ``available: False`` with a reason without KRT.
     """
     if strategy not in ("nudge", "quench"):
         return {"ok": False, "reason": f"strategy must be 'nudge' or 'quench', got {strategy!r}"}
@@ -856,58 +686,37 @@ def route_feedback(
 # one, and the channel arithmetic the agents did by hand. None returns a score
 # to optimise.
 
+# Decisions behind it: SR-1892, SR-1883
 @mcp.tool()
 def describe_placement_context(
     spec: dict,
     pour_power_planes: bool = False,
     generate_stitching: bool = False,
 ) -> dict:
-    """What to know BEFORE placing a board yourself — from the spec, no board needed (SR-1892).
+    """Describe what to know BEFORE placing a board yourself: footprint boxes, rules, pours.
 
-    Call this once, first. It answers what every agent in SR-1883 spent a build
-    discovering: where each footprint's origin sits, where its pads are, how
-    big its courtyard is, what the routing rules are, and which layers carry a
-    pour.
+    From the spec; no board needed. Call it once, first. ``pour_power_planes`` /
+    ``generate_stitching`` as you will pass them to ``build_project``.
 
-    Returns ``{ok, frame, courtyard_clearance_mm, courtyard_box, footprints,
-    parts, net_classes, net_classes_source, board, consequences}``:
+    * ``frame``: footprint-local mm at rotation 0, y down; ``world = at + R(-rot)·local``.
+    * ``courtyard_box``: ``footprints[].courtyard`` ALREADY INCLUDES ``courtyard_clearance_mm`` on
+      every side; do not add it again. Two boxes that touch are legal.
+    * ``footprints[name]``, one per distinct footprint: ``refs``; ``mount``; ``origin`` (``center``,
+      ``pad<N>``: the body extends one way from the point you place, as a pin header does, or
+      ``offset``); ``body_center``; ``courtyard`` ``[x0, y0, x1, y1]`` from the origin, the placer's
+      keep-apart box; ``kicad_courtyard``, the drawn outline that ``check_placement`` and DRC grade
+      (absent if none); ``pad_rows`` ``{pads: "1-14", at, step, size}``; ``pads`` ``{number: [x, y,
+      w, h]}``; ``drill``.
+    * ``parts[ref]``: ``{pad: net}``.
+    * ``net_classes[name]``: ``track``, ``clearance``, ``via`` ``[diameter, drill]``, ``nets``,
+      after the fab-floor clamp (``netclass_fab_clamps``).
+    * ``board``: ``layers``; ``size_mm``; ``outline`` ``{source, rect_mm: [x0, y0, x1, y1]}``
+      (``outline_polygon`` adds its vertices; ``"none"`` = the spec fixes no outline, it will follow
+      the parts); ``fab_profile``; ``min`` (fab floors, ``edge_clearance``); ``pours`` ``[{net,
+      layers}]``; ``power_nets``.
+    * ``consequences``: what the pours imply. On 2 layers GND is on B.Cu ONLY: every SMD GND pad
+      needs a via and room beside it.
 
-    * ``courtyard_box`` — ``{includes_clearance: true, note}``.
-      ``footprints[].courtyard`` ALREADY INCLUDES ``courtyard_clearance_mm`` on
-      every side: do not add it again, two boxes that touch are legal.
-    * ``footprints[name]`` — one entry per DISTINCT footprint: ``refs`` using
-      it; ``mount`` (``smd``/``tht``); ``origin`` — ``center``, ``pad<N>`` (a
-      pin header's origin is pin 1, so the body extends one way from the point
-      you place) or ``offset``; ``body_center`` (footprint-local);
-      ``courtyard`` ``[x0, y0, x1, y1]`` relative to the origin — the placer's
-      keep-apart box: pads + ``courtyard_clearance_mm``, never inside the drawn
-      courtyard (a THT part's box also covers its silk and text), so
-      two boxes may touch; ``kicad_courtyard`` — the drawn outline itself, no
-      clearance, which is what ``check_placement`` and KiCad DRC grade for
-      overlap (absent when the footprint draws none); ``pad_rows`` for
-      regular runs (``{pads: "1-14", at,
-      step, size}``) and ``pads`` ``{number: [x, y, w, h]}`` for the rest;
-      ``drill`` for through pads. All in ``frame``: footprint-local mm at
-      rotation 0, y down; ``world = at + R(-rot)·local``.
-    * ``parts[ref]`` — ``{pad: net}``.
-    * ``net_classes[name]`` — ``track``, ``clearance``, ``via``
-      ``[diameter, drill]`` and member ``nets`` as the build emits them (after
-      the fab-floor clamp, reported in ``netclass_fab_clamps``).
-    * ``board`` — ``layers``; ``size_mm`` ``[w, h]`` and ``outline``
-      ``{source, rect_mm: [x0, y0, x1, y1]}`` in board coordinates when the
-      spec fixes one (``source`` is ``size_mm`` or ``outline_polygon``; a
-      polygon also returns its vertices and ``size_mm`` is its bounding box).
-      ``size_mm: null`` with ``outline.source: "none"`` means the spec fixes
-      NO outline — Edge.Cuts will follow the parts — not that it is unknown;
-      ``fab_profile``, ``min`` (fab floors
-      incl. ``edge_clearance``), ``pours`` — what ``generate_pours=True`` would
-      pour, ``[{net, layers}]`` — and ``power_nets``.
-    * ``consequences`` — what the pours imply, stated plainly. On a 2-layer
-      board GND is poured on B.Cu ONLY: every SMD GND pad needs a via and room
-      for one beside the pad.
-
-    ``pour_power_planes`` / ``generate_stitching`` mirror the ``build_project``
-    flags of the same name, so the pours described are the ones you will get.
     ``ok: False`` with ``reason`` when the spec does not parse.
     """
     from silkrein.layout.authoring.pcb.placement_context import (
@@ -917,52 +726,37 @@ def describe_placement_context(
                      generate_stitching=generate_stitching)
 
 
+# Decisions behind it: SR-1892
 @mcp.tool()
 def check_placement(
     pcb_path: str,
     spec: dict | None = None,
     run_drc: bool = True,
 ) -> dict:
-    """Is this placement LEGAL, and exactly where is it not (SR-1892)? No score.
+    """Check whether a placement is LEGAL, and exactly where it is not. No score.
 
-    Run it after placing, before routing. Everything is reported with
-    refs and board coordinates (mm), worst first:
+    Run it after placing, before routing. ``legal`` is true when ``errors == 0`` and nothing is in
+    ``unchecked``. Pass ``spec``, the circuit the board was built from. Refs and board mm, worst
+    first:
 
-    * ``courtyard_overlaps`` — ``{refs: [a, b], depth_mm, at, method}`` on the
-      drawn outline (``bbox``: it does not close).
-    * ``pad_conflicts`` — pads of different nets that overlap (``short``) or
-      sit under the board's minimum clearance (``clearance``): ``{kind, pads,
-      nets, gap_mm, at}``.
-    * ``outside_outline`` — ``{ref, at, finding, sides: {left|top|right|bottom:
-      mm past the edge}}``. ``pad_off_board`` / ``pad_over_edge`` are errors;
-      ``courtyard_over_edge`` (every pad inside) is a warning — right for a
-      connector that overhangs its edge, a body off the board otherwise. KiCad
-      DRC does NOT report any of these.
-    * ``pth_in_courtyard`` — a drilled pad inside another part's courtyard.
-    * ``footprints_in_keepout`` — a courtyard in a rule area barring footprints
-      (the board's or a part's own): ``{ref, keepout, keepout_of, side}``.
-    * ``decouplers`` (with ``spec``) — cap-to-pin mm; ``far`` (> 3 mm) warns.
-    * ``drc`` — ``kicad-cli pcb drc`` errors of the kinds a placement owns
-      (``clearance``, ``hole_clearance``, …): ``{ran, rules, errors, by_kind,
-      listed_above, items: [{kind, items, at, need_mm, actual_mm}]}``. One
-      listed above is counted, not repeated. ``footprint_internal`` (+
-      ``_count``, ``_refs``, ``_note``): errors whose items all belong to one
-      footprint — no placement fixes them; one warning per ref, not an error.
-    * ``ratsnest`` — ``{crossings, length_mm, excluded_nets, warn_above_crossings,
-      warning}`` with poured nets excluded. ``warning`` is a gross-quality flag
-      for a placement nobody has looked at, NOT a ranking signal: it does not
-      predict the routed outcome. Do not optimise it.
-      ``advisory`` — ``{name: "ratsnest_crossings_per_edge", value, norm:
-      {capable_typical, capable_highest, automatic_lowest}, warn_above,
-      far_above_norm, advisory: true, calibrated_on, extrapolated, note}`` —
-      that flag per edge, on 48 routed placements: agent 0.3–1.7, automatic
-      3.1–10. Below ``warn_above`` lower is not better.
+    * ``courtyard_overlaps``: ``{refs, depth_mm, at, method}`` on the drawn outline (``bbox``: it is
+      not closed).
+    * ``pad_conflicts``: pads of two nets that overlap (``short``) or are too close (``clearance``):
+      ``{kind, pads, nets, gap_mm, at}``.
+    * ``outside_outline``: ``{ref, at, finding, sides}`` (mm past each edge). ``pad_off_board`` /
+      ``pad_over_edge`` are errors; ``courtyard_over_edge`` a warning, right for an edge connector.
+      KiCad DRC does NOT report any of these.
+    * ``pth_in_courtyard``: a drilled pad inside another part's courtyard.
+    * ``footprints_in_keepout``: ``{ref, keepout, keepout_of, side}``.
+    * ``decouplers`` (with ``spec``): cap-to-pin mm; ``far`` (> 3 mm) warns.
+    * ``drc``: KiCad's errors a placement can cause, ``{ran, rules, errors, by_kind, listed_above,
+      items: [{kind, items, at, need_mm, actual_mm}]}``. ``footprint_internal``: inside one
+      footprint, no placement fixes them; a warning. ``run_drc=False`` skips it.
+    * ``ratsnest``: ``{crossings, length_mm, excluded_nets, warn_above_crossings, warning,
+      advisory}``. Only a flag for a gross mess: it does NOT predict the routed result, so do not
+      optimise it. Below ``advisory.warn_above`` lower is not better.
 
-    ``legal`` is true when ``errors == 0`` and nothing is in ``unchecked``.
-    Pass ``spec`` (the circuit the board was built from) so the outline check
-    uses the build's own footprint geometry. Reads KiCad 10-saved boards (no
-    net table). ``ok: False`` with a
-    ``reason`` when the board cannot be read — never an empty success.
+    Needs a board saved by KiCad 10. ``ok: False`` with a ``reason`` when it cannot be read.
     """
     from silkrein.layout.authoring.pcb.placement_check import check_placement as _check
     return _check(pcb_path, spec=spec, run_drc=run_drc)
@@ -975,60 +769,30 @@ def report_placement_channels(
     via_reach_mm: float = 1.0,
     min_shared_nets: int = 3,
 ) -> dict:
-    """Do the tracks fit where they have to go? Route-free, local, no score.
+    """Count whether the tracks fit where they have to go on a placed board, before any routing.
 
-    The arithmetic an agent otherwise does by hand on a placed board:
+    No score. ``fits: false`` means count again here, not "unroutable": obstacles are pad copper on
+    one layer.
 
-    * ``sides`` — per side of every multi-pin SMD part: ``part``, ``side``
-      in the BOARD frame (``left``/``top``/``right``/``bottom`` of the board
-      as the part is placed — a rotated IC's footprint-left is not the
-      board's left; ``footprint_side`` keeps the footprint's own name),
-      ``faces`` (the same as a direction: ``+x``/``-x``/``+y``/``-y``, y
-      down), ``pins`` ``[first, last]``, ``signals`` (pins that must leave),
-      ``local`` (pins that end on a part right in front), ``poured``,
-      ``unconnected``, ``edge_mm`` when the board edge is within ``depth_mm``,
-      and ``gaps`` between the named obstacles within ``depth_mm`` of the pad
-      row: ``{between: [a, b], at, width_mm, need, need_mm, fit, pins, fits}``
-      — ``need`` tracks must pass, ``fit`` fit at the Default class,
-      ``need_mm`` is their real widths plus clearances. ``"open"`` marks an
-      unbounded end.
-      ``gaps_state`` says what an empty ``gaps`` means: ``clear`` — analysed,
-      no pad copper within ``depth_mm`` in front of the row (it says nothing
-      about what stands further out: read ``fans``); ``no_signals`` — no pin
-      on this side has to leave; ``walled`` — obstacles cover the whole row.
-      ``listed`` when ``gaps`` has rows.
-      ``fans`` — present when the side sends 3 or more signals to one other
-      part (an MCU side to the header it feeds): ``{to, signals, pins,
-      in_fan: [{ref, crosses}]}``. ``in_fan`` names every part with pad
-      copper inside the region those connections span, and how many of them
-      pass straight over it; ``[]`` means analysed and empty.
-    * ``via_room`` — ``needs_via`` (SMD pads on a poured net with no pour on
-      their own layer) and ``blocked`` (those with no legal via site within
-      ``via_reach_mm``).
-    * ``power_pins`` — each IC power pin: ``enclosed`` (both neighbours are
-      signals that must fan out past it — a property of the pinout, the same
-      on every placement; nothing to fix), ``via_room``, the ``nearest``
-      same-net pad of another part (its capacitor) and ``dist_mm`` (the field
-      a placement changes).
-    * ``pin_order`` — an IC against each part sharing >= ``min_shared_nets``
-      signal nets: ``crossings`` among those straight pin-to-pin connections
-      now; ``by_rotation`` — the same count with the neighbour turned about
-      its own centre by each angle (``"0"`` is now; a header is only offered
-      180), so equal numbers mean the rotation does not matter;
-      ``crossing_nets`` ``{net: crossings it is in}``; ``detour`` — the
-      fewest nets that, taken round a part or to another layer, leave the
-      rest crossing-free (seven crossings on one net are one detour);
-      ``forced`` — the fewest crossings the two pinouts allow on one layer
-      with tracks going round the parts: no rotation or move goes below it,
-      so only ``crossings - forced`` is the placement's to remove
-      (``forced_by`` names the nets); and ``rotate`` ``{ref, by_deg,
-      crossings, d_length_mm}`` when a turn strictly reduces the count.
+    * ``sides``: per side of each multi-pin SMD part. ``side`` / ``faces`` are in the BOARD frame,
+      ``footprint_side`` is the footprint's own name. ``signals`` must leave, ``local`` end right in
+      front. ``gaps`` within ``depth_mm``: ``{between, at, width_mm, need, need_mm, fit, pins,
+      fits}``, ``open`` = no obstacle at that end;
+      ``need`` tracks must pass, ``fit`` fit. ``gaps_state`` explains an empty list:
+      ``clear`` (no copper within ``depth_mm``; see ``fans`` for further out), ``no_signals``,
+      ``walled`` (all blocked). ``fans``: 3+ signals to one part; ``in_fan`` names parts standing in
+      the way, ``crosses`` how many connections pass over each.
+    * ``via_room``: pads on a poured net with no pour on their layer; ``blocked`` have no legal via
+      site within ``via_reach_mm``.
+    * ``power_pins``: ``nearest`` / ``dist_mm`` is the capacitor distance a placement changes;
+      ``enclosed`` is the pinout's, nothing to fix.
+    * ``pin_order``: per IC and part sharing >= ``min_shared_nets`` nets. ``crossings`` now;
+      ``by_rotation`` with the neighbour turned; ``crossing_nets``; ``detour``: fewest nets to take
+      another way so that the rest do not cross; ``forced``: crossings no placement removes, so only
+      ``crossings - forced`` is yours; ``rotate``: a turn that helps, not checked for legality:
+      rebuild and run ``check_placement``.
 
-    It never suggests exchanging parts. A suggested rotation is not checked for
-    legality — rebuild and run ``check_placement``. Obstacles are pad copper on
-    one layer and nothing is routed, so ``fits: false`` means "count again
-    here", not "unroutable". ``ok: False`` with ``reason`` when the board
-    cannot be read.
+    ``ok: False`` with ``reason`` when the board cannot be read.
     """
     from silkrein.layout.authoring.pcb.placement_channels import (
         report_placement_channels as _report,
@@ -1037,6 +801,7 @@ def report_placement_channels(
                    min_shared_nets=min_shared_nets)
 
 
+# Decisions behind it: SR-2545
 @mcp.tool()
 def report_board_craft(
     pcb_path: str,
@@ -1050,7 +815,7 @@ def report_board_craft(
     include_outer_pours: bool = False,
     max_rows: int = 0,
 ) -> dict:
-    """What a layout reviewer looks at, MEASURED from the board file (SR-2545).
+    """Report what a layout reviewer looks at, MEASURED from the board file.
 
     Read-only, no score, no weights: five rulers returning rows with ref,
     pad/net, mm coordinates and layer. For a routed board (decoupling also
@@ -1090,6 +855,7 @@ def report_board_craft(
                    max_rows=max_rows)
 
 
+# Decisions behind it: SR-2550
 @mcp.tool()
 def report_bga_escape(
     pcb_path: str | None = None,
@@ -1099,7 +865,7 @@ def report_bga_escape(
     pad_mm: float | None = None,
     max_rows: int = 0,
 ) -> dict:
-    """Can each BGA / area array be escaped at the board's rules, and how (SR-2550)?
+    """Report whether each BGA / area array can be escaped at the board's rules, and how.
 
     Arithmetic before any router runs, tested against KiCad DRC on stamped
     coupons. Read-only, no score. Per area-array part and per NET CLASS a

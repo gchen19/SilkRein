@@ -94,6 +94,7 @@ from silkrein.server.mcp_app import (  # underscored, so NOT starred;
     mcp,  # tests and callers reach for these off `server`
 )
 from silkrein.server.tool_descriptions import dedent_registered as _dedent_descriptions
+from silkrein.server.tool_descriptions import drop_schema_titles as _drop_schema_titles
 from silkrein.server.tools.analysis import (
     analyze_enable_tree,
     analyze_power_tree,
@@ -356,6 +357,7 @@ _register_openems(mcp, wrap=_keeps_openems_records)
 # #500: every Python sends the same dedented description, the one the docstring
 # ratchet measures (3.12 would otherwise send each docstring's indentation too).
 _dedent_descriptions(mcp)
+_drop_schema_titles(mcp)        # #874: each says only the argument's name again
 # #402: the text a client gets at ``initialize``; last, so it names only tools that
 # are registered under this process's tool profile.
 _install_instructions(mcp)

@@ -44,7 +44,7 @@ def generate_footprint_twopad(
     description: str = "",
     tags: str = "",
 ) -> dict:
-    """Two-terminal SMT passive (0402/0603/0805/1206/etc.) from dimensions.
+    """Generate a two-terminal SMT passive footprint (0402/0603/0805/1206/etc.) from dimensions.
 
     Pads 1 (left) and 2 (right) lie on the X axis, ``pad_pitch_mm`` apart centre
     to centre. ``body_length_mm`` and ``pad_length_mm`` run along X, from pad to
@@ -90,7 +90,7 @@ def generate_footprint_soic(
     description: str = "",
     tags: str = "",
 ) -> dict:
-    """Dual-row SMT package (SOIC/SOP/MSOP/SSOP/TSSOP) from dimensions.
+    """Generate a dual-row SMT footprint (SOIC/SOP/MSOP/SSOP/TSSOP) from dimensions.
 
     Pin 1 is upper left; pins run down the left row and up the right one. For a
     no-lead DFN / SON use ``generate_footprint_qfn`` with ``sides=2``.
@@ -148,7 +148,7 @@ def generate_footprint_qfn(
     ep_size_y_mm: float | None = None,
     thermal_vias: bool = False,
 ) -> dict:
-    """No-lead package from dimensions: QFN (four sides) or DFN / SON (two).
+    """Generate a no-lead package footprint from dimensions: QFN (four sides) or DFN / SON (two).
 
     ``sides`` decides, never the pin count: 4 puts pads on all four sides, 2 on
     the left and right only. PASS ``sides=2`` FOR A DFN OR SON. When omitted, the
@@ -212,7 +212,7 @@ def generate_footprint_bga(
     description: str = "",
     tags: str = "",
 ) -> dict:
-    """Ball grid array (BGA/FBGA/WLCSP) from dimensions, on one regular grid.
+    """Generate a ball grid array footprint (BGA/FBGA/WLCSP) from dimensions, on one regular grid.
 
     Pads are named by ball, A1 upper-left (top view): rows run down and skip
     I, O, Q, S, X, Z, then AA, AB, ... after Y; columns run right. A stock
@@ -281,7 +281,7 @@ def generate_footprint_dip(
     description: str = "",
     tags: str = "",
 ) -> dict:
-    """Through-hole dual in-line package (DIP/PDIP/CDIP/SDIP) from dimensions.
+    """Generate a through-hole dual in-line footprint (DIP/PDIP/CDIP/SDIP) from dimensions.
 
     The only **through-hole** parametric generator. Emits two rows of round
     ``thru_hole`` pads (pin 1 rectangular, KiCad library convention), a F.Fab body
@@ -373,44 +373,29 @@ def check_mount_agreement(
     strict_package: bool = False,
     resolve_missing_packages: bool = True,
 ) -> dict:
-    """Does each part's sourced MPN package agree with its assigned footprint?
+    """Check that each part's sourced package agrees with the footprint assigned to it.
 
-    Catches a defect class that has shipped: a through-hole part sourced
-    correctly but landed on an SMD footprint (or the reverse). ERC and DRC are
-    both blind to it — an SMD land under a DIP-8 is legal geometry, it just
-    cannot be assembled. Run it after ``resolve_circuit_mpns`` /
-    ``resolve_circuit_footprints``, and any time a prompt specifies a mount
-    type ("through-hole build", "all SMD").
+    Catches a through-hole part on an SMD footprint, or the reverse, which ERC and DRC cannot see.
+    Run it after ``resolve_circuit_mpns`` / ``resolve_circuit_footprints``, and whenever the brief
+    names a mount type ("through-hole build", "all SMD").
 
-    **Catches:** mount-class disagreement (``tht`` vs ``smd``) between the
-    MPN's package and the footprint actually assigned — always checked,
-    reported as ``severity: "error"``, as is a pin-count mismatch. Under
-    ``strict_package=True`` it also reports package-family/size drift
-    (``SOIC-8`` vs ``DIP-8``, ``0402`` vs ``0805``) as ``severity: "warning"``;
-    that is off by default because KiCad library naming is not normalized.
+    **Catches:** ``tht`` against ``smd``, and a pin-count mismatch (``severity: "error"``).
+    ``strict_package=True`` adds family / size drift (``SOIC-8`` against ``DIP-8``, ``0402`` against
+    ``0805``) as warnings; off by default because KiCad's names are not uniform.
 
-    **Does NOT catch:** pinout mismatch, pad-size adequacy,
-    thermal-pad presence, height/keep-out violations, or a wrong-but-same-mount
-    part. It also cannot judge a part with no MPN and no package — those land
-    in ``unknown``, never in ``mismatches``. A clean result means "nothing
-    contradicts", not "verified correct".
+    **Does NOT catch:** pinout, pad size, a missing thermal pad, height or keep-outs, or a wrong
+    part of the same mount. A part with no MPN and no package is in ``unknown``. A clean result
+    means "nothing contradicts", not "verified correct".
 
-    ``spec_or_project`` is either a circuit-spec dict (raw ``parts`` entries,
-    as produced by ``resolve_circuit_mpns`` — ``mpn`` / ``package`` /
-    ``footprint``) or a path to a built ``.kicad_pro`` / ``.kicad_sch``, read
-    through the netlist so the ``MPN`` property comes along.
+    ``spec_or_project``: a circuit spec (its ``mpn`` / ``package`` / ``footprint``), or the path of
+    a built ``.kicad_pro`` / ``.kicad_sch``.
 
-    ``resolve_missing_packages=True`` (default) looks up the package for parts
-    that carry an MPN but no package, through ``resolve_supply`` — one lookup
-    per distinct MPN, cached. That call sits under the
-    ``KICAD_MCP_SUPPLY_CASSETTE`` record/replay layer, so it is hermetic under
-    a cassette and degrades to ``unknown`` (never an error) with no
-    credentials. Set it to ``False`` to keep the check strictly offline.
+    ``resolve_missing_packages=True`` (default) looks up a package for each MPN without one, through
+    ``resolve_supply``; with no credentials those are ``unknown``, never an error. ``False`` stays
+    offline.
 
-    Returns counts plus the full ``mismatches`` / ``agreements`` / ``unknown``
-    lists; every entry carries the evidence its verdict came from
-    (``kicad_mod`` / ``catalog`` / ``mounting_type`` / ``package`` /
-    ``name_heuristic``) so a wrong call is diagnosable in place.
+    Returns counts and ``mismatches`` / ``agreements`` / ``unknown``, each with the evidence behind
+    it (``kicad_mod``, ``catalog``, ``mounting_type``, ``package``, ``name_heuristic``).
     """
     return _check_mount_agreement(
         spec_or_project,
@@ -419,6 +404,7 @@ def check_mount_agreement(
     )
 
 
+# Decisions behind it: SR-251
 @mcp.tool()
 def fetch_footprint(
     part_number: str,
@@ -437,15 +423,13 @@ def fetch_footprint(
     (a ``.pretty`` library) alongside a ``<part>.provenance.json`` sidecar
     recording source + part + timestamp.
 
-    Backends: ``kicad_builtin`` (KiCad's installed libraries, offline; only
-    when the part number proves the package), ``cern`` (CERN's KiCad libraries,
-    no key, by order code; when it refuses a part drawn in several ways, pass one of
-    the entries it names as ``cern_part``), ``lcsc`` (no key — EasyEDA
-    community CAD, exact part number only), ``digikey`` / ``ultralibrarian``
-    (need DIGIKEY_CLIENT_ID/SECRET; UL bundles via DigiKey's distributor
-    integration). ``ul_bundle`` is the path of an Ultra Librarian export (dir or
-    .zip) for this part: it is asked first and needs no key or network. (``snapeda`` is
-    retired — an unverified stub, no longer registered; see SR-251.)
+    Backends: ``kicad_builtin`` (KiCad's installed libraries, offline; only when the part number
+    proves the package), ``cern`` (CERN's KiCad libraries, no key, by order code; when it refuses a
+    part drawn in several ways, pass one of the entries it names as ``cern_part``), ``lcsc`` (no key
+    — EasyEDA community CAD, exact part number only), ``digikey`` / ``ultralibrarian`` (need
+    DIGIKEY_CLIENT_ID/SECRET; UL bundles via DigiKey's distributor integration). ``ul_bundle`` is
+    the path of an Ultra Librarian export (dir or .zip) for this part: it is asked first and needs
+    no key or network.
 
     ``timestamp`` is recorded verbatim in provenance; omit for a reproducible
     (null-timestamp) sidecar. Returns a structured dict with ``warnings`` and
@@ -480,24 +464,21 @@ def list_footprint_backends() -> dict:
     return {"backends": out}
 
 
+# Decisions behind it: SR-352, SR-371
 @mcp.tool()
 def list_passive_packages(fab_profile: Optional[str] = None) -> dict:
     """List the two-pad passive footprint families the emitter can build.
 
-    Returns the machine-readable menu an agent consults before choosing a
-    passive package density (e.g. 0402 vs 0201 vs 01005). Each entry carries
-    the catalog ``key`` (drop straight into ``PartSpec.footprint``), imperial
-    + metric size codes, pad geometry, and nominal occupied ``area_mm2``,
-    sorted smallest-first. Smaller packages save board area but demand tighter
-    fab/assembly capability — cross-check against your fab profile. See
-    issue SR-352.
+    Returns the machine-readable menu an agent consults before choosing a passive package density
+    (e.g. 0402 vs 0201 vs 01005). Each entry carries the catalog ``key`` (drop straight into
+    ``PartSpec.footprint``), imperial + metric size codes, pad geometry, and nominal occupied
+    ``area_mm2``, sorted smallest-first. Smaller packages save board area but demand tighter
+    fab/assembly capability — cross-check against your fab profile.
 
-    Pass ``fab_profile`` (a ``list_fab_profiles`` key) to get the menu and
-    the fab floor in one answer: each entry gains ``assembly_ok`` (the
-    profile's SMT line can place it; ``null`` = profile makes no claim),
-    ``clearance_ok`` (inter-pad gap clears the profile's copper clearance
-    floor), and ``manufacturable`` (both). 01005 is not manufacturable under
-    any standard profile — the advanced/HDI profiles are issue SR-371.
+    Pass ``fab_profile`` (a ``list_fab_profiles`` key) to get the menu and the fab floor in one
+    answer: each entry gains ``assembly_ok`` (the profile's SMT line can place it; ``null`` =
+    profile makes no claim), ``clearance_ok`` (inter-pad gap clears the profile's copper clearance
+    floor), and ``manufacturable`` (both). 01005 is not manufacturable under any standard profile.
     """
     from silkrein.core.authoring.board_spec import can_assemble_package, get_fab_profile
     from silkrein.layout.authoring.pcb_writer import supported_passive_packages

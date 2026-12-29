@@ -5,9 +5,9 @@ not grow, and nothing new may join it.
 Claude Code's MCP client cuts every tool description at 2048 characters and
 logs ``Tool "openems_synthesize_ifa" description truncated from 3863 to 2048``
 on its own side only. The repo's contract is that the docstring IS the
-agent-facing spec, so for 41 of 190 tools (census 2026-10-26, below) the
-agent reads a fraction of it — ``build_project`` ships 28 538 characters of
-which 7 % arrive — and a ⚠ warning past the fold is a warning nobody sees.
+agent-facing spec, so for 41 of 190 tools (census 2026-10-26) the
+agent read a fraction of it — ``build_project`` shipped 28 538 characters of
+which 7 % arrived — and a ⚠ warning past the fold is a warning nobody sees.
 
 Decision on SR-2196 (option A): a ledger, not a big-bang rewrite. Same
 philosophy as ``lint_ratchet.py`` and ``size_ratchet.py`` — a PR may leave
@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import re
 import sys
 from pathlib import Path
 
@@ -48,59 +49,33 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 BUDGET = 2000          # characters the client reliably delivers (its cut is 2048)
 WARNING = "⚠"
 
-# Frozen on 2026-10-26 from main 091b7cc8; re-measured on 2026-12-21 (#500) in
-# the as-sent measure (as_sent: relative indentation counts, the old
-# measure stripped it), every number reset to the tool's length then. A tool
-# here may not grow past its number; raise a number only on purpose, with the
-# reason in the PR.
+# A tool here may not grow past its number; raise a number only on purpose, with the
+# reason in the PR. #874 rewrote the 36 that were here on 2026-12-29 and left three,
+# which need more than BUDGET to say what each argument does.
 OVER_BUDGET: dict[str, int] = {
-    "build_project": 27686,   # #132: +108 = its 54 refs rewritten #N -> SR-N (2 chars each) by the public export; #370: +74, placement_plan; #404: +76, sch_at_mm; #405: +52, they are pins
-    "autoroute": 15744,   # #370: +165, placement_preflight; #380: +92, its "auto" mode; #446: +160, derived_rules
-    "openems_synthesize_ifa": 6619,   # SR-2626: +1 line, antenna_depth_max_mm; #82: +217, parts_model
-    "place_board": 5606,
-    "openems_simulate": 4822,
-    "build_pcb": 5001,   # #370: +52, placement_plan; #404: +79, sch_at_mm; #405: +52, they are pins
-    "diagnose_routability": 4859,
-    "route_feedback": 4740,
-    "generate_part": 4811,
-    "openems_antenna_gate": 3726,   # #82: +120, parts_model
-    "check_rf_structure_layout_tool": 3548,
-    "report_placement_channels": 3350,
-    "route_diff_pairs": 3251,
-    "cooperative_route": 3213,
-    "find_parts_all": 3251,
-    "grade_layout_considerations": 3047,
-    "synthesize_design": 3027,
-    "place_by_rules": 2919,
-    "describe_placement_context": 2814,
-    "move_symbol": 2594,
-    "openems_chip_antenna_check": 2619,
-    "grade_layout_recipe": 2577,
-    "rotate_symbol": 2242,
-    "openems_simulate_microstrip": 2497,
-    "openems_rf_net_sparams": 2487,
-    "openems_simulate_net": 2496,
-    "mirror_symbol": 2144,
-    "check_placement": 2470,
-    "route_length_matched": 2445,
-    "analyze_pdn_tool": 2391,
-    "generate_antenna_keepout": 2309,
-    "openems_fit_crosstalk_model": 2257,
-    "find_antennas": 2287,
-    "check_mount_agreement": 2171,
-    "check_derating_tool": 2051,
-    "openems_plan_region_mesh": 2009,
+    "build_project": 11240,
+    "autoroute": 4602,
+    "openems_synthesize_ifa": 3274,
 }
 
-# Tools whose docstring still carries a ⚠ past the fold, with the offset of
-# the first one on 2026-10-26. Remove an entry when its lane moves the
-# warnings up (SR-2192 cleared the two openems entries on 2026-10-26).
-LATE_WARNING_DEBT: dict[str, int] = {
-    "build_project": 8937,
-    "autoroute": 11013,
-    "diagnose_routability": 4452,
-    "route_feedback": 2369,
-}
+# Tools whose docstring still carries a ⚠ past the fold, with the offset of the first
+# one. Empty since #874; an entry added here is a warning that a client may never show.
+LATE_WARNING_DEBT: dict[str, int] = {}
+
+OPENING = 120          # characters of a description's first sentence
+#: What a description may open with. A new verb is welcome: add it here.
+VERBS = frozenset("""
+    Add Analyze Append Ask Attach Audit Build Calculate Check Choose Commit Compare Connect
+    Count Create Decide Delete Derive Describe Design Detect Diagnose Download Draw Drop Emit
+    Escape Estimate Explain Export Extract Fetch Filter Find Finish Fit Flag Generate Get Give
+    Grade Import Inspect Install Lint List Look Measure Mirror Move Open Place Plan Price
+    Propose Put Rank Rasterize Re-check Read Record Refine Register Remove Rename Render Repair
+    Report Resolve Return Review Rewire Rewrite Rotate Route Run Save Score Search Set Simulate
+    Size Solve Stamp Start Steer Stop Suggest Summarize Sync Synthesize Triage Turn Update
+    Validate Verify Write
+""".split())
+_LABEL = re.compile(r"\bSR-\d+|(?<![\w&])#\d+\b|\bPhase \d+\w?|\b[Ii]ssue #?\d+")
+_SENTENCE_END = re.compile(r"(?<!e\.g)(?<!i\.e)(?<!etc)[.?!:](?=\s|$)")
 
 
 def tool_descriptions() -> dict[str, str]:
@@ -162,6 +137,33 @@ def check(descs: dict[str, str]) -> list[str]:
     return sorted(problems)
 
 
+def first_sentence(desc: str) -> str:
+    """The first sentence, on one line: to the first ``.``, ``?``, ``!`` or ``:`` before
+    a space, or the whole first paragraph."""
+    head = " ".join(desc.split("\n\n", 1)[0].split())
+    end = _SENTENCE_END.search(head)
+    return head[:end.end()] if end else head
+
+
+def check_openings(descs: dict[str, str]) -> list[str]:
+    """Every description that opens badly or carries a label, as one line each (#874)."""
+    problems: list[str] = []
+    for name, desc in descs.items():
+        first = first_sentence(desc)
+        verb = first.split(" ", 1)[0].rstrip(",.:")
+        if len(first) > OPENING:
+            problems.append(f"{name}: its first sentence is {len(first)} characters, over "
+                            f"{OPENING} — say what the tool does, then the rest")
+        if verb not in VERBS:
+            problems.append(f"{name}: opens with {verb!r}, not a verb — say what the tool "
+                            f"does (or add the verb to VERBS)")
+        label = _LABEL.search(desc)
+        if label:
+            problems.append(f"{name}: carries the label {label.group()!r}, which an agent "
+                            f"cannot look up — move it to a comment above the function")
+    return sorted(problems)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     ap.add_argument("--report", action="store_true", help="list every tool over budget")
@@ -181,11 +183,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f'    "{name}": {length},')
         print("}")
         return 0
-    problems = check(descs)
+    problems = check(descs) + check_openings(descs)
     for p in problems:
         print("  " + p)
     if problems:
-        print(f"FAIL: {len(problems)} docstring-ratchet violation(s) (SR-2196).")
+        print(f"FAIL: {len(problems)} docstring-ratchet violation(s) (SR-2196, #874).")
         return 1
     print(f"OK: {len(over)} ledgered tools over {BUDGET} chars, none grew; "
           f"{len(descs) - len(over)} tools within budget.")

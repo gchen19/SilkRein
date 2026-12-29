@@ -22,7 +22,7 @@ if TYPE_CHECKING:
 
 @mcp.tool()
 def component_heights(pcb: str) -> dict:
-    """Per-part component heights read off a ``.kicad_pcb`` (offline, no KiCad).
+    """List per-part component heights read off a ``.kicad_pcb`` (offline, no KiCad).
 
     Height = the part's extent above its mounting surface, mm. Derivation
     preference: attached vendor STEP model (Z bbox through the footprint's
@@ -354,8 +354,9 @@ def install_3d_library(
     cache_dir: Optional[str] = None,
     force: bool = False,
 ) -> dict:
-    """One-shot extract of a KiCad AppImage's bundled 3D-model tree into
-    a stable cache location (default ``~/.local/share/kicad_mcp/3dmodels``).
+    """Install a KiCad AppImage's bundled 3D models into a cache.
+
+    Default ``~/.local/share/kicad_mcp/3dmodels``.
 
     The AppImage mounts its filesystem ephemerally under
     ``/tmp/.mount_kicad*/`` while KiCad is running — that path vanishes

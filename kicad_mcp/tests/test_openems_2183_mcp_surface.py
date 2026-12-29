@@ -145,9 +145,9 @@ def test_set_knobs_reach_tune_ifa(recorded_tune):
 
 def test_the_docstring_names_the_sub_ghz_rig_gap_and_keeps_its_head():
     doc = srv.openems_synthesize_ifa.__doc__
-    assert "SR-1127" in doc and "SR-2183" in doc
+    assert "more below 1 GHz" in doc
     for k in ("band_span", "farfield_at_resonance", "copper_thickness_mm",
               "df_band_hz", "feed_frac_bounds"):
         assert k in doc, k
     # SR-2196: the rig warning still sits inside the first 2048 characters.
-    assert "SR-2189" in doc[:2048] and "polish" in doc[:2048]
+    assert "rig-dependent" in doc[:2048] and "polish" in doc[:2048]

@@ -512,7 +512,7 @@ def plan_rf_frontend(spec: dict, antenna_ref: str, soc_ref: str,
                      satellites: dict[str, list[float]] | None = None,
                      f0_hz: float | None = None,
                      band_hz: list[float] | None = None) -> dict:
-    """Where do the antenna, matching parts and radio go? Returns the spec with them posed.
+    """Plan where the antenna, matching parts and radio go. Returns the spec with them posed.
 
     Walks the two-terminal chain from the radio's ANT pin to the antenna, puts
     the antenna in a board corner as the vendor's evaluation board does, the

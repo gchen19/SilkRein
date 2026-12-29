@@ -47,6 +47,7 @@ from silkrein.server.mcp_app import (
 from silkrein.server.result_detail import dedupe_power_rails, summarize_power_rails
 
 
+# Decisions behind it: SR-2593
 @mcp.tool()
 def analyze_reflection_tool(
     z0_ohm: float,
@@ -65,7 +66,7 @@ def analyze_reflection_tool(
     ibis_corner: str = "typ",
     ibis_edge_source: str = "ramp",
 ) -> dict:
-    """Phase 7b — transmission-line reflection / ringing on a single trace.
+    """Analyze transmission-line reflection / ringing on a single trace.
 
     Models the trace as an ideal lossless line (ngspice ``T`` element with the
     given ``z0_ohm`` + one-way delay) driven through ``source_impedance_ohm`` by
@@ -82,20 +83,17 @@ def analyze_reflection_tool(
     undershoot_pct, settling_time_ps, ringing, gamma_source, gamma_load,
     v_final, waveform_points, …}``.
 
-    **IBIS models (SR-2593)** can stand in for the hand-entered numbers:
-    ``driver_ibis`` / ``receiver_ibis`` = ``{"path": <.ibs>, "pin": <pin>}``
-    or ``{"path", "model"}`` (+ ``"component"``). The driver model supplies
-    ``source_impedance_ohm`` (pull-up I-V load-line intersection with
-    ``z0_ohm``), ``v_high`` and ``rise_time_ps`` (``[Ramp]`` 20-80 % ÷ 0.6;
-    ``ibis_edge_source="waveform"`` reads the V-t table instead); the
-    receiver model supplies ``load_cap_pf`` (``C_comp``). ``ibis_corner`` is
-    ``typ`` / ``min`` / ``max`` (one column) or ``fast`` / ``slow``. Passing a
-    number the model supplies is an error. The result gains ``ibis``:
-    ``values_from_model`` (value, keyword, column), ``per_corner``,
-    ``warnings`` and ``not_modelled`` (package RLC, clamps, edge shape).
-    ``[External Model]`` and non-driver ``Model_type``s are refused by name.
-    Without a model the tool behaves exactly as before. The nonlinear
-    buffer (I-V/V-t tables, package, clamps) is ``analyze_ibis_link_tool``.
+    **IBIS models** can stand in for the hand-entered numbers: ``driver_ibis`` / ``receiver_ibis`` =
+    ``{"path": <.ibs>, "pin": <pin>}`` or ``{"path", "model"}`` (+ ``"component"``). The driver
+    model supplies ``source_impedance_ohm`` (pull-up I-V load-line intersection with ``z0_ohm``),
+    ``v_high`` and ``rise_time_ps`` (``[Ramp]`` 20-80 % ÷ 0.6; ``ibis_edge_source="waveform"`` reads
+    the V-t table instead); the receiver model supplies ``load_cap_pf`` (``C_comp``).
+    ``ibis_corner`` is ``typ`` / ``min`` / ``max`` (one column) or ``fast`` / ``slow``. Passing a
+    number the model supplies is an error. The result gains ``ibis``: ``values_from_model`` (value,
+    keyword, column), ``per_corner``, ``warnings`` and ``not_modelled`` (package RLC, clamps, edge
+    shape). ``[External Model]`` and non-driver ``Model_type``s are refused by name. Without a model
+    the tool behaves exactly as before. The nonlinear buffer (I-V/V-t tables, package, clamps) is
+    ``analyze_ibis_link_tool``.
     """
     if driver_ibis is not None or receiver_ibis is not None \
             or source_impedance_ohm is None:
@@ -131,6 +129,7 @@ def analyze_reflection_tool(
     )
 
 
+# Decisions behind it: SR-2634
 @mcp.tool()
 def analyze_ibis_link_tool(
     driver_ibis: dict,
@@ -146,8 +145,9 @@ def analyze_ibis_link_tool(
     package: bool = True,
     timeout_s: int = 60,
 ) -> dict:
-    """SR-2634 — an IBIS driver as the IBIS behavioural buffer (not one
-    resistor), down a line, into an IBIS receiver; ngspice transient.
+    """Simulate an IBIS driver down a line into an IBIS receiver, as an ngspice transient.
+
+    The driver is the IBIS behavioural buffer, not one resistor.
 
     Driver: ``[Pullup]`` / ``[Pulldown]`` tables as table-driven current
     sources switched by K_u(t) / K_d(t) solved from the two ``[Rising
@@ -182,6 +182,7 @@ def analyze_ibis_link_tool(
         package=package, timeout_s=timeout_s)
 
 
+# Decisions behind it: SR-2633
 @mcp.tool()
 def analyze_ibis_eye_tool(
     driver_ibis: dict,
@@ -203,11 +204,10 @@ def analyze_ibis_eye_tool(
     package: bool = True,
     timeout_s: int = 600,
 ) -> dict:
-    """SR-2633 — eye diagram of a point-to-point net: the IBIS behavioural
-    driver (``analyze_ibis_link_tool``'s, validated against its own V-t
-    fixtures first) runs a PRBS (``prbs7`` / ``prbs9`` / ``prbs15``) at
-    ``bit_rate_mbps`` down a **lossy** line into the IBIS receiver (clamps,
-    ``C_comp``, package) or an open end; ngspice transient.
+    """Simulate the eye diagram of a point-to-point net: the IBIS behavioural driver
+    (``analyze_ibis_link_tool``'s, validated against its own V-t fixtures first) runs a PRBS
+    (``prbs7`` / ``prbs9`` / ``prbs15``) at ``bit_rate_mbps`` down a **lossy** line into the IBIS
+    receiver (clamps, ``C_comp``, package) or an open end; ngspice transient.
 
     Line: an RLGC ladder with skin-effect (R ∝ √f) and dielectric-loss
     (G = 2πf·C·tanδ) branches. From ``pcb_path`` + ``net`` (Z0, εeff,
@@ -239,6 +239,7 @@ def analyze_ibis_eye_tool(
         corner=corner, package=package, timeout_s=timeout_s)
 
 
+# Decisions behind it: SR-2593
 @mcp.tool()
 def describe_ibis_model(
     ibs_path: str,
@@ -247,8 +248,8 @@ def describe_ibis_model(
     component: str | None = None,
     z0_ohm: float = 50.0,
 ) -> dict:
-    """SR-2593 — read an IBIS ``.ibs`` buffer-model file and report what a
-    board-level SI estimate can take from it. Read-only, no simulation.
+    """Describe an IBIS ``.ibs`` buffer-model file and what a board-level SI estimate can take from
+    it. Read-only, no simulation.
 
     Without ``model`` / ``pin``: the file's components (pins → signal and
     model, per-pin and package R/L/C), every ``[Model]`` with its
@@ -294,46 +295,33 @@ def analyze_pdn_tool(
     out_png: str | bool | None = None,
     check_convergence: bool | None = None,
 ) -> dict:
-    """DC voltage-drop analysis for one power net.
+    """Analyze the DC voltage drop of one power net, from the source to each load.
 
-    ``load`` is ``{"net", "source": {"ref", "pad"}, "sinks": [{"ref", "pad",
-    "current_a"}, ...], "rail_voltage_v", "max_drop_pct"}``. ``source`` is
-    optional: by default the regulator output that makes the rail, the rail's
-    pad of a converter's inductor, or on an external rail the first connector /
-    battery pad that is no sink. A sink that is the source pad is not judged:
-    ``within_budget`` / ``all_within_budget`` null, named in ``not_checked``.
+    Pass ``load``: ``{"net", "source": {"ref", "pad"}, "sinks": [{"ref", "pad", "current_a"}, ...],
+    "rail_voltage_v", "max_drop_pct"}``. ``source`` is optional: the regulator output, its
+    inductor's pad, or the first connector / battery pad. A sink on the source pad is not judged
+    (``not_checked``).
 
-    ``discover``, instead of ``load``, finds the rail's load pads and splits the
-    stated total: ``{"net_pattern": "(?i)^/?\\+?3v3$", "total_current_a": 0.5}``.
-    Keys: ``net_pattern`` (a net's exact name wins, else regex ``re.search``;
-    ``pattern_mode: "regex"`` forces regex), ``total_current_a`` **or**
-    ``per_load_current_a``, optional ``current_hints``
-    (``{refdes-or-value regex: amps}``), ``strategy``
-    (``"consumers"``, the default: every pad whose schematic pin is
-    ``power_in``; or ``"worst_case_pad"``: the whole current at the rail's
-    highest-resistance pad), ``distribution`` (``"per_component"`` default,
-    or ``"per_pad"``), ``include_refs`` / ``exclude_refs``, ``rail_voltage_v``,
-    ``max_drop_pct``. ``discovery`` lists every pad on the rail with its role and
-    the reason. No matching net, no load pad or no current is an **error**.
+    Or ``discover``, which finds the load pads and splits a stated total: ``{"net_pattern":
+    "(?i)^/?\\+?3v3$", "total_current_a": 0.5}``. Keys: ``net_pattern`` (exact name first, else
+    regex; ``pattern_mode: "regex"`` forces it), ``total_current_a`` **or** ``per_load_current_a``,
+    ``current_hints`` (``{refdes-or-value regex: amps}``), ``strategy`` (``"consumers"``: pads whose
+    schematic pin is ``power_in``; ``"worst_case_pad"``: all of it at the farthest pad),
+    ``distribution`` (``"per_component"``, ``"per_pad"``), ``include_refs`` / ``exclude_refs``,
+    ``rail_voltage_v``, ``max_drop_pct``. ``discovery`` lists each pad and why. No net, load pad or
+    current is an **error**.
 
-    Returns per-sink resistance / drop / power, the worst, ``all_within_budget``.
-    With ``include_zones`` the filled pours are meshed at ``zone_resolution_mm``,
-    halved until the answer settles within 5 %: ``mesh.convergence`` says how far
-    it still moved (``check_convergence``: ``True`` refines past 25k nodes, ``False``
-    never). ``thermal_relief``: a terminal's spokes. Copper per layer is
-    the board stackup's unless ``copper_thickness_m`` (``stackup_source``).
+    **The ground return is left out** (``not_included``) unless you name a ``return_net``
+    (``"GND"``); the budget then covers both: ``return_drop_mv``, ``loop_drop_mv``. ``return_pad``
+    on a sink or source: its pad there.
 
-    ``not_included``: ``["ground return"]``, the drop on the way back, unless
-    ``load`` (or ``discover``) names a ``return_net`` (``"GND"``). It is then
-    solved too and the budget judged on the sum: ``return_drop_mv`` and
-    ``loop_drop_mv`` per sink, ``return_path``. ``return_pad`` on a sink or on
-    ``source`` names its pad there (default: the part's largest).
+    ``coupled=True``: all sinks draw at once (``self_voltage_drop_mv`` + ``coupling_mv``).
+    ``include_zones``: pours are meshed at ``zone_resolution_mm``, halved until within 5 %
+    (``mesh.convergence``; ``check_convergence`` ``True`` goes past 25k nodes, ``False`` never).
+    ``copper_thickness_m``: default the stackup's. ``out_png``: ``True`` or a path, a heatmap
+    (``png``).
 
-    ``coupled``: all sinks draw at once, so a sink's drop includes what the
-    others cause in shared copper (``self_voltage_drop_mv`` + ``coupling_mv``).
-
-    ``out_png``: ``True`` (renders/pcb/…) or a path draws the drop
-    heatmap; ``png`` on the result.
+    Returns resistance / drop / power per sink, the worst, ``all_within_budget``.
     """
     solve = {"copper_thickness_m": copper_thickness_m, "via_resistance_ohm": via_resistance_ohm,
              "include_zones": include_zones, "zone_resolution_mm": zone_resolution_mm}
@@ -357,37 +345,27 @@ def analyze_all_power_rails_tool(
     max_rows: int = 0,
     check_convergence: bool | None = None,
 ) -> dict:
-    """DC voltage drop (``analyze_pdn_tool``) of every rail in ``currents``.
+    """Analyze the DC voltage drop (as ``analyze_pdn_tool``) of every rail you give a current for.
 
-    ``currents`` maps rail name to a list of ``{ref, pad, current_a}`` sink
-    dicts. Each rail's source pad is resolved from the regulator tree. Rail
-    voltage is inferred from the net name (e.g. ``+3V3`` → 3.3 V, ``VBUS`` →
-    5.0 V) unless overridden via ``rail_voltages``; one nothing states has a drop and a null verdict
-    (``not_checked``). ``coupled`` runs each rail's sinks through a single
-    simultaneous nodal solve; ``check_convergence`` and each rail's ``mesh``
-    block are ``analyze_pdn_tool``'s.
+    Pass ``currents``, ``{rail: [{ref, pad, current_a}]}``: the source is found from the regulators.
+    Or ``discover``: one of ``analyze_pdn_tool``'s specs (``{"net_pattern": …, "total_current_a":
+    …}``) or ``{"rails": [spec, …]}`` with shared defaults; one pattern can match several rails. A
+    rail that cannot be found is an ``ok: False`` row, so ``all_within_budget`` is false.
+    ``currents`` wins on a net both reach. What was found: ``discovery[].rails[]``.
 
-    ``discover`` finds the rails and pads from a net pattern and a current: one
-    spec (``{"net_pattern": …, "total_current_a": …}``) or
-    ``{"rails": [spec, …]}`` with shared defaults. Keys are those of
-    ``analyze_pdn_tool``'s ``discover``; unlike ``currents``, one spec can
-    expand to several rails because the pattern resolves against the board.
-    Discovery failures land as ``ok: False`` rail entries so
-    ``all_within_budget`` goes False instead of a rail silently disappearing.
-    ``currents`` wins on any net both reach. What was found (pads, sinks, load
-    components) is in ``discovery[].rails[]``, one entry per ``net``.
+    Rail voltage is read from the net name (``+3V3``, ``VBUS``) unless ``rail_voltages`` gives it;
+    with none, the drop has a null verdict (``not_checked``). ``coupled``: a rail's sinks draw at
+    once. ``check_convergence`` and ``mesh``: as ``analyze_pdn_tool``.
 
-    Returns ``{ok, pcb, rails: [per-rail report], all_within_budget (null when a
-    sink was not judged: ``not_checked``), worst: {net, ref, pad,
-    voltage_drop_mv}}``. Copper per layer comes from the
-    board stackup unless ``copper_thickness_m`` is given (``stackup_source``).
-    ``not_included`` names the ground return: no rail's budget counts it here
-    (``analyze_pdn_tool`` with ``return_net`` does).
+    **The ground return is not in any budget here** (``not_included``): use ``analyze_pdn_tool``
+    with ``return_net``.
 
-    ``max_rows`` (default 0 = complete): ``> 0`` cuts ``rails[].paths``,
-    each ``path_segments`` and the discovered ``pads`` to that many rows, names
-    what was cut in ``truncated`` / ``omitted``, and writes the complete result
-    to ``<board stem>.pdn.json`` (``full_report``). ``worst`` is never cut.
+    ``max_rows > 0`` cuts paths, segments and pads to that many rows (``truncated`` / ``omitted``)
+    and writes all of it to ``<board stem>.pdn.json`` (``full_report``); ``worst`` is never cut.
+    Copper per layer is the stackup's unless ``copper_thickness_m``.
+
+    Returns ``{ok, pcb, rails: [...], all_within_budget (null when a sink was not judged), worst:
+    {net, ref, pad, voltage_drop_mv}}``.
     """
     return summarize_power_rails(dedupe_power_rails(analyze_all_power_rails(
         pcb_path, currents, discover=discover,
@@ -413,40 +391,26 @@ def check_ampacity_tool(
     include_vias: bool = True,
     via_plating_um: float = 25.0,
 ) -> dict:
-    """IPC-2221 current-carrying-capacity (ampacity) check of a net's
-    TRACES AND VIAS.
+    """Check the IPC-2221 current capacity (ampacity) of a net's TRACES AND VIAS.
 
-    Two current models, mixable: ``net_currents`` (``{net: current_a}``)
-    conservatively puts the full current in every segment (grouped by
-    layer+width) and every via; ``loads`` (``{net: {source, sinks}}``, the
-    ``analyze_pdn`` shape) solves the real current of each, so a shared trunk is
-    checked at the summed current and a leaf at its own (per-net
-    ``hot_segments``). A net in both uses ``loads``. Over-budget entries report
-    the minimum width to meet ``allowed_temp_rise_c``. Copper weight per layer is
-    read off the board's stackup (``stackup_source`` is ``"board"``, or
-    ``"assumed_default"`` for a board with none: the emitter's default stack);
-    ``copper_thickness_m`` / ``inner_copper_thickness_m`` override outer / inner
-    layers.
+    Give currents either way; a net in both uses ``loads``:
+    * ``net_currents`` ``{net: current_a}``: the full current in every segment and via
+      (conservative).
+    * ``loads`` ``{net: {source, sinks}}`` (``analyze_pdn_tool``'s ``load``): solves each segment's
+      real current (``hot_segments``), and finds the necks of pours (``pour.hot_necks``).
 
-    Vias: each via on a checked net gets the barrel-annulus temperature rise
-    (drill + ``via_plating_um`` plating, IPC-2221 fit, internal derating) that
-    ``check_via_ampacity_tool`` and the eval grader compute. A hot via fails its
-    net like a thin trace does; ``vias.hot_vias`` lists each with its net,
-    location, drill and ΔT, and ``worst_via`` is the hottest. A via whose drill
-    or current can't be determined is listed in ``vias.unchecked_vias`` and is
-    never counted as a pass. ``include_vias=False`` checks traces only (then
-    ``vias.checked`` is false).
+    ``all_within_budget`` covers traces AND vias: ``true`` only when all were checked and pass,
+    ``false`` when one failed, ``null`` when something could not be checked (``not_checked``).
+    ``traces_within_budget`` is for traces alone. Pours are never passed: a net that also runs in
+    one is at best ``null``.
 
-    Pours are never passed: a net that also runs in one is at best ``null``,
-    with a ``not_checked`` row naming its layers. ``loads`` also looks for the
-    pour's necks; one over the budget fails the net (``pour.hot_necks``).
+    Entries over ``allowed_temp_rise_c`` carry the minimum width. Vias: temperature rise of the
+    barrel (drill + ``via_plating_um``); ``vias.hot_vias``, ``worst_via``, and
+    ``vias.unchecked_vias`` (drill or current unknown: not a pass). ``include_vias=False``: traces
+    only.
 
-    Returns a per-net report with the hottest trace entry + a per-net ``vias``
-    verdict, and ``all_within_budget`` over traces AND vias: ``true`` only when
-    every trace and via was checked and is within budget, ``false`` when any
-    failed, ``null`` when none failed but something asked for could not be
-    checked (``not_checked``).
-    ``traces_within_budget`` is the trace-only roll-up.
+    Copper weight comes from the board's stackup (``stackup_source``; ``"assumed_default"`` when it
+    has none) unless ``copper_thickness_m`` / ``inner_copper_thickness_m``.
     """
     return check_ampacity(
         pcb_path, net_currents, loads=loads,
@@ -471,7 +435,7 @@ def check_via_ampacity_tool(
     include_zones: bool = True,
     zone_resolution_mm: float = 1.0,
 ) -> dict:
-    """Phase 7b — via current-carrying-capacity (barrel ampacity) check.
+    """Check the current capacity (barrel ampacity) of a net's vias.
 
     The full per-via detail behind the via half of ``check_ampacity_tool`` (which
     folds these results into its verdict). Two current models, mixable: ``net_currents``
@@ -514,7 +478,7 @@ def segment_currents_tool(
     include_zones: bool = True,
     zone_resolution_mm: float = 1.0,
 ) -> dict:
-    """Phase 7b — per-track-segment current for a net via a coupled nodal solve.
+    """Solve a net's current per track segment, as a coupled nodal network.
 
     ``load`` is the ``analyze_pdn`` shape (``{net, source: {ref, pad}, sinks:
     [{ref, pad, current_a}]}``) but ``source`` is required (no auto-resolution).
@@ -549,7 +513,7 @@ def analyze_impedance_tool(
     include_power: bool = False,
     coplanar_gaps: dict | None = None,
 ) -> dict:
-    """Phase 7b — quasi-static controlled-impedance check (2-D line models).
+    """Check controlled impedance with quasi-static 2-D line models.
 
     For each routed signal net, reads Z0, effective permittivity and delay of
     its dominant layer + width from the board's ``(stackup)`` — no field solver.
@@ -611,7 +575,7 @@ def analyze_length_match_tool(
     copper_thickness_mm: Optional[float] = None,
     coplanar_gaps: dict | None = None,
 ) -> dict:
-    """Phase 7b — length / propagation-delay matching across net groups.
+    """Check length / propagation-delay matching across net groups.
 
     ``groups`` maps a group name → list of net names (a diff pair, a parallel
     bus). When omitted, diff pairs are auto-derived from polarity-token names.
@@ -652,7 +616,7 @@ def analyze_reference_plane_continuity_tool(
     reference_nets: tuple = ("GND",),
     sample_step_mm: float = 0.5,
 ) -> dict:
-    """Phase 16 C5 — reference-plane continuity grader for high-speed traces.
+    """Grade reference-plane continuity under high-speed traces.
 
     A high-speed trace needs a continuous return directly under it: a
     ``reference_nets`` (default ``("GND",)``) copper pour on a physically
@@ -681,6 +645,7 @@ def analyze_reference_plane_continuity_tool(
     )
 
 
+# Decisions behind it: SR-516, SR-91, SR-477
 @mcp.tool()
 def analyze_reference_plane_crossings_tool(
     pcb_path: str,
@@ -688,36 +653,24 @@ def analyze_reference_plane_crossings_tool(
     reference_nets: tuple = ("GND",),
     clearance_mm: float | None = None,
 ) -> dict:
-    """SR-516 — detect signal nets crossing a slot/split in their reference plane.
+    """Detect signal nets crossing a slot / split in their reference plane.
 
-    The missing middle between the field oracle and the fixer: foreign copper
-    routed ON a signal's reference layer (a power trace on the GND plane layer)
-    carves a clearance slot through the return pour, and a signal trace
-    crossing over it takes frequency-growing insertion loss (measured 0.1 dB
-    @1 GHz → 24 dB @10 GHz on the SR-91 coupon). On solar_charger this exact
-    defect (+5V under MCU_LPUART_TX on In2.Cu) cost a multi-phase FDTD
-    investigation (SR-477) to find by census.
+    A trace over a slot in its return plane loses more the higher the frequency (measured 0.1 dB at
+    1 GHz, 24 dB at 10 GHz). Geometry only, no field solve.
 
-    Pure geometry, no field solve: per routed signal segment, the physically
-    adjacent copper layers carrying a ``reference_nets`` pour are its
-    reference; any foreign-net track there crossing under/over the segment
-    inside the pour outline is a slot crossing (``kind: "track"``). So is another
-    net's pour under the segment (``"pour"``), and a split between two pieces of
-    the plane or a slot in one (``"gap"``, no ``offender_net``); the clearance
-    hole of a pad or a via is not reported. ``signal_nets=None`` scans
-    every non-reference net (bare names match hierarchical suffixes).
+    The reference is each adjacent copper layer that carries a ``reference_nets`` pour. ``kind``:
+    ``"track"`` (a foreign track cuts that pour under the signal), ``"pour"`` (another net's pour
+    there) or ``"gap"`` (a split or slot in the plane, no ``offender_net``). Clearance holes of pads
+    and vias are not reported. ``signal_nets=None`` checks every other net; bare names match
+    hierarchical ones.
 
-    Findings are ranked by the measured severity model (SR-477 phase H): slot
-    delay scales ~w^0.61 in slot WIDTH but ~linearly in DETOUR (crossing →
-    nearest end of the offender's run), so every crossing is flagged (no slot
-    is thin enough to be safe) and ``detour_mm`` drives severity;
-    ``detour_mm=None`` (a ring — no free end) is the worst case.
-    ``est_delay_ps`` is single-geometry ranking guidance, not a prediction.
+    Every crossing is flagged: no slot is thin enough to be safe. ``detour_mm``, the way round to
+    the slot's nearest end, drives severity; ``None`` = no free end, the worst case.
+    ``est_delay_ps`` ranks, it does not predict.
 
-    Returns ``{ok, crossings:[{net, at, layer, ref_layer, kind, offender_net,
-    slot_width_mm, detour_mm, est_delay_ps, severity}], no_crossings (null: see
-    not_checked), not_checked, checked_nets, reference_nets, warnings, fix}`` sorted
-    worst-first."""
+    Returns, worst first, ``{ok, crossings:[{net, at, layer, ref_layer, kind, offender_net,
+    slot_width_mm, detour_mm, est_delay_ps, severity}], no_crossings (null: see not_checked),
+    not_checked, checked_nets, reference_nets, warnings, fix}``."""
     return find_reference_plane_crossings(
         pcb_path, signal_nets,
         reference_nets=reference_nets,
@@ -725,6 +678,7 @@ def analyze_reference_plane_crossings_tool(
     )
 
 
+# Decisions behind it: SR-95, SR-583, SR-745
 @mcp.tool()
 def check_rf_structure_layout_tool(
     pcb_path: str,
@@ -744,66 +698,36 @@ def check_rf_structure_layout_tool(
     antenna_ref: str | None = None,
     substrate_tol_pct: float = 10.0,
 ) -> dict:
-    """Issue SR-95 — grade an existing RF structure's layout against the
-    field-validated RF rules at ``f_max_hz`` (the highest frequency the
-    structure must behave at). A **check surface** — findings only, no
-    auto-fix, not part of default DRC/DFM output.
+    """Check an RF structure's layout against RF rules at its highest frequency, ``f_max_hz``.
 
-    Three rules, each threshold citing the openEMS study that validated it:
+    Findings only: no fix, not part of DRC. Name the structure by signal ``nets`` and / or a
+    ``region`` ``[x0, y0, x1, y1]`` mm (default: the nets' copper).
 
-    * ``controlled_impedance_feed`` — every width of each net vs the target, as
-      ``analyze_impedance_tool`` grades it (``skipped`` with no pour under it);
-      out-of-tolerance rows carry the solved target width.
-    * ``reference_plane_continuity`` — continuous adjacent-layer reference
-      pour under every routed segment (the return-path study measured a plane
-      slot at 14.5 dB excess loss @ 10 GHz).
-    * ``stitching_fence`` — every sampled point of the region perimeter has a
-      reference via within λ_g/20 (local pitch ≤ λ_g/10 — the via-fence
-      study's electric-wall rule), and every signal layer transition has a
-      reference stitch via within λ_g/10.
+    * ``controlled_impedance_feed``: each width of each net against its target (``targets``, else
+      ``default_target_ohm``); failing rows carry the solved width.
+    * ``reference_plane_continuity``: a continuous reference pour under every segment.
+    * ``stitching_fence``: a reference via within λ_g/20 of every point of the region's perimeter,
+      and within λ_g/10 of every signal layer change.
 
-    Four more for **PCB antennas** (SR-583 slice C + SR-745), which invert the premise
-    above — a radiator needs its reference plane *absent*, and copper where it
-    needs air deletes the antenna rather than degrading it. They need
-    ``antenna_ref`` (the antenna footprint's designator) and are ``skipped``
-    without it, because a library antenna's radiator is an ``fp_poly`` with no
-    net and cannot be selected by net name:
+    With ``antenna_ref`` (the antenna FOOTPRINT's designator; its copper has no net), four more:
 
-    * ``antenna_keepout_declared`` — a ``copperpour not_allowed`` rule area
-      covers the radiator on every copper layer. Not inferable from pour
-      outlines: an outline spans the board whether or not a rule area stops
-      its copper.
-    * ``antenna_keepout_matches_footprint`` — the drawn area matches the
-      outline the footprint itself ships on ``Dwgs.User``. Fails on clearing
-      **too little** *and* **too much** — for an IFA the plane edge is the
-      counterpoise, so over-clearing retunes it just as surely.
-    * ``antenna_keepout_clear`` — no foreign copper actually inside the
-      keepout. The antenna's own signal nets are allowed (the feed has to
-      reach it); its reference net is not.
-    * ``antenna_reference_substrate`` (SR-745) — the board's stackup vs the
-      substrate the footprint was **drawn for**, read from the footprint's
-      own ``Antenna_Ref_*`` properties or the seeded table in
-      ``analysis/data/antenna_reference_substrates.json``. Reports the delta
-      **with its direction**: a thinner / lower-εr substrate means less
-      dielectric loading, so resonance moves **UP** (measured: TI's 1.14 mm
-      reference IFA on a 0.58 mm stack landed at 2.787 GHz vs 2.45 GHz).
-      ``substrate_tol_pct`` is the per-axis allowance. This rule has a
-      fourth status, **``unverified``** — an antenna whose reference stackup
-      nobody recorded is neither a pass nor a board defect, and it still
-      emits a finding rather than staying silent. Nothing is ever inferred
-      from the copper: an unsourced value is declared ``unknown``.
+    * ``antenna_keepout_declared``: a ``copperpour not_allowed`` area covers the radiator on every
+      layer.
+    * ``antenna_keepout_matches_footprint``: that area matches the outline the footprint ships.
+      Clearing too much fails as well as too little: the plane edge is an IFA's counterpoise.
+    * ``antenna_keepout_clear``: no foreign copper in it; the antenna's signal nets may enter, its
+      reference net may not.
+    * ``antenna_reference_substrate``: the stackup against the one the footprint was drawn for,
+      within ``substrate_tol_pct``. A thinner or lower-εr board resonates HIGHER. ``unverified`` =
+      nobody recorded the antenna's stackup: neither a pass nor a defect.
 
-    Name the structure by its signal ``nets`` and/or an explicit ``region``
-    ``[x0, y0, x1, y1]`` (mm; defaults to the nets' copper bbox). Rules
-    missing their inputs are ``skipped`` with a warning, never guessed.
-    Boards without a ``(stackup)``: pass ``dielectric_height_mm`` +
-    ``dielectric_eps_r`` (+ optional ``copper_thickness_mm``).
+    A rule without its inputs is ``skipped`` with a warning, never guessed: no pour under the net,
+    or no ``(stackup)`` in the board; then pass ``dielectric_height_mm`` + ``dielectric_eps_r`` (+
+    ``copper_thickness_mm``). ``rules`` picks a subset.
 
-    Returns ``{ok, f_max_hz, stackup_source, lambda_g_mm, rules: {name: {status, cite,
-    …full rows…}}, findings, counts, warnings}`` — per-rule status plus the
-    flat failure list with locations (gap runs, transition sites). ``counts``
-    has ``rules_unverified`` too (also: a net was not graded); the four
-    buckets sum to the rules that ran.
+    Returns ``{ok, f_max_hz, stackup_source, lambda_g_mm, rules: {name: {status, cite, …}},
+    findings, counts, warnings}``. Read ``counts.rules_skipped`` / ``rules_unverified`` beside
+    ``ok``.
     """
     return check_rf_structure_layout(
         pcb_path,
@@ -825,6 +749,7 @@ def check_rf_structure_layout_tool(
     )
 
 
+# Decisions behind it: SR-310, SR-3263
 @mcp.tool()
 def generate_rf_fence(
     pcb_path: str,
@@ -841,9 +766,7 @@ def generate_rf_fence(
     dielectric_eps_r: Optional[float] = None,
     verify: bool = True,
 ) -> dict:
-    """Generate the λ_g/10 stitching-via fence that
-    ``check_rf_structure_layout``'s ``stitching_fence`` rule grades — the
-    checker's dual (SR-310 lane 4).
+    """Generate the λ_g/10 stitching-via fence that ``check_rf_structure_layout_tool`` grades.
 
     Drops a ``reference_net`` via ring around the RF structure (named by
     signal ``nets`` and/or ``region`` ``[x0,y0,x1,y1]`` mm, same convention
@@ -853,20 +776,16 @@ def generate_rf_fence(
     passes by construction; an explicit ``pitch_mm`` is honoured if tighter.
     ``offset_mm`` must stay below λ_g/20 (validated).
 
-    A via goes only where the board's own rules allow one (``rules``): clear
-    of foreign copper, pour fills, holes, the outline and via rule areas, and
-    in the reference pour. ``clearance_mm`` raises the copper clearance, never
-    lowers it. The rest are in ``vias_skipped`` / ``skipped_by`` — a skip can
-    open a fence gap, which the verification honestly grades. ``ok`` is false
-    (``via_net_changed``) if KiCad loads a via on another net, which DRC does
-    not report. The result carries
-    ``fence_check_before`` / ``fence_check_after`` (the A3 rule re-run on
-    input and output — ``after.status == "pass"`` is the gate) plus the
-    standard ``drc_delta``. The input board is never modified; output lands
-    at ``out_pcb`` (default sibling ``<stem>.fenced.kicad_pcb``) with the
-    input's ``.kicad_pro`` / ``.kicad_dru`` beside it (``pro_out``, SR-3263). Boards
-    without a ``(stackup)`` are refused: pass ``dielectric_eps_r``
-    (``stackup_source`` says which was used).
+    A via goes only where the board's own rules allow one (``rules``): clear of foreign copper, pour
+    fills, holes, the outline and via rule areas, and in the reference pour. ``clearance_mm`` raises
+    the copper clearance, never lowers it. The rest are in ``vias_skipped`` / ``skipped_by`` — a
+    skip can open a fence gap, which the verification honestly grades. ``ok`` is false
+    (``via_net_changed``) if KiCad loads a via on another net, which DRC does not report. The result
+    carries ``fence_check_before`` / ``fence_check_after`` (the A3 rule re-run on input and output —
+    ``after.status == "pass"`` is the gate) plus the standard ``drc_delta``. The input board is
+    never modified; output lands at ``out_pcb`` (default sibling ``<stem>.fenced.kicad_pcb``) with
+    the input's ``.kicad_pro`` / ``.kicad_dru`` beside it (``pro_out``). Boards without a
+    ``(stackup)`` are refused: pass ``dielectric_eps_r`` (``stackup_source`` says which was used).
     """
     return _generate_rf_fence(
         pcb_path, f_max_hz=f_max_hz, nets=nets,
@@ -877,6 +796,7 @@ def generate_rf_fence(
         verify=verify)
 
 
+# Decisions behind it: SR-1106, SR-651, SR-3263
 @mcp.tool()
 @records.keeps_antenna_rules
 def generate_antenna_keepout(
@@ -897,49 +817,31 @@ def generate_antenna_keepout(
     drc: bool = True,
     refill: bool = True,
 ) -> dict:
-    """Draw the ``copperpour not_allowed`` rule area a PCB antenna needs —
-    the dual of ``check_rf_structure_layout``'s ``antenna_keepout_declared``
-    and ``antenna_keepout_matches_footprint`` rules (SR-1106).
+    """Draw the ``copperpour not_allowed`` area a PCB antenna needs on a board.
 
-    ``antenna_ref`` is the antenna footprint's designator — **not** a net. A
-    library antenna's radiator carries no net (SR-651).
+    ``rules_after``, the antenna rules of ``check_rf_structure_layout_tool`` run again on the
+    output, is the gate, not the fact that a zone was written.
 
-    A chip antenna (``mpn``, else the footprint's Value / MPN) gets its vendor's
-    clearance; an area already covering it is kept.
+    ``antenna_ref``: the antenna FOOTPRINT's designator, not a net. The area is, for a chip antenna
+    (``mpn``, else the footprint's Value / MPN), the vendor's clearance; else the footprint's own
+    recommended outline plus its radiator. ``rect_mm`` ``[x0,y0,x1,y1]`` overrides it and
+    ``margin_mm`` expands it, but **clearing too much is a defect too**: an inverted-F's ground
+    plane is its counterpoise, so it detunes.
 
-    Else the rectangle is the union of the footprint's own ``Dwgs.User``
-    recommendation and the radiator's bbox: the vendor outline is what C2
-    grades, and the radiator bbox (which includes the feed and shorting pads,
-    slightly outside that outline) is what C1 samples, so the union is what
-    passes both. Pass ``rect_mm`` ``[x0,y0,x1,y1]`` to override, or
-    ``margin_mm`` to expand — but note that **over-clearing is a defect too**:
-    for an inverted-F the ground plane is the counterpoise, not background, so
-    clearing past the vendor outline retunes the antenna.
+    * ``replace_existing`` (default): removes pour keep-outs that overlap the new one; a stale one
+      keeps the rule failing. Switcher keep-outs stay. An area that already covers a chip antenna is
+      kept.
+    * ``write_dru``: also writes the rule to ``.kicad_dru``, the part KiCad DRC enforces; it excuses
+      the antenna's signal nets (``allow_nets``), not ``reference_nets``.
+    * ``refill`` (default): refills the pours, whose fill in the area is dropped.
+    * ``drc=False``: no DRC delta.
 
-    ``replace_existing`` (default) drops rule areas that bar ``copperpour``
-    and overlap the new one, because C2 merges the bbox of *every* such area
-    on the board — a stale hand-drawn keepout keeps the rule failing however
-    right the new one is. Switcher keep-outs keep ``copperpour allowed`` by
-    design and are never touched.
+    The input is never modified: output is ``out_pcb`` (default ``<stem>.keepout.kicad_pcb``) with
+    its ``.kicad_pro``.
 
-    ``write_dru`` also emits the ``A.insideArea`` rule into the output's
-    ``.kicad_dru``, excusing the antenna's signal nets but not its reference
-    net. The zone's ``(keepout …)``
-    flags are autorouter / fill hints; the DRU rule is what ``kicad-cli pcb
-    drc`` enforces.
-
-    Pour fill inside the new area is dropped (``stale_fills_dropped``) and
-    ``refill`` (default) refills the saved board (``zone_refill``).
-
-    Returns ``{ok, pcb_in, pcb_out, rect_mm, rect_source, layers,
-    removed_areas, stale_fills_dropped, zone_refill, dru_path, pro_out, geometry,
-    rules_before, rules_after, drc_delta, drc_after_graded, warnings}``.
-    The input board is never modified; output goes to ``out_pcb`` (default
-    ``<stem>.keepout.kicad_pcb``) beside the input's ``.kicad_pro``
-    (``pro_out``, SR-3263).
-    ``rules_after`` — the full ``antenna_keepout_report`` re-run on the
-    output — is the gate, not the fact that a zone was written. It is free
-    (pure geometry); ``drc=False`` drops only the ``kicad-cli`` DRC delta.
+    Returns ``{ok, pcb_in, pcb_out, rect_mm, rect_source, layers, removed_areas,
+    stale_fills_dropped, zone_refill, dru_path, pro_out, geometry, rules_before, rules_after,
+    drc_delta, drc_after_graded, warnings}``.
     """
     return _generate_antenna_keepout(
         pcb_path, antenna_ref=antenna_ref, out_pcb=out_pcb,
@@ -970,7 +872,7 @@ def analyze_ac_pdn_tool(
     cap_geometry: dict | None = None,
     z_target_points: list[list[float]] | None = None,
 ) -> dict:
-    """Phase 7b — AC PDN impedance profile (target-impedance method, lumped RLC).
+    """Analyze a rail's AC impedance profile (target-impedance method, lumped RLC).
 
     Finds the rail's bypass caps on the PCB (a ``C*`` part bridging ``rail`` ↔ a
     return net), models each as a series R-L-C (per-package ESR/ESL, or
@@ -1021,13 +923,12 @@ def analyze_ac_pdn_tool(
 
 @mcp.tool()
 def derive_layout_rules_tool(project_path: str) -> dict:
-    """Phase 12d — suggest per-netclass track widths, clearances, and diff-pair rules.
+    """Suggest per-netclass track widths, clearances, and diff-pair rules.
 
-    Runs Phase 12a classification, then picks a class (Power / HighCurrent_Power
-    / Ground / DiffPair / DiffPair_USB / Default) for each net. Returns the
-    full patch as structured data plus a Markdown review report. The project
-    is **not** modified — call :func:`apply_layout_rules_tool` to write the
-    patch into the ``.kicad_pro``.
+    Classifies each net, then picks a class (Power / HighCurrent_Power / Ground / DiffPair /
+    DiffPair_USB / Default) for each net. Returns the full patch as structured data plus a Markdown
+    review report. The project is **not** modified — call :func:`apply_layout_rules_tool` to write
+    the patch into the ``.kicad_pro``.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     legacy_emit_annotate(g)     # what apply_layout_rules_tool writes
@@ -1042,7 +943,7 @@ def derive_layout_rules_tool(project_path: str) -> dict:
 @mcp.tool()
 @records.writes_rules("project_path")
 def apply_layout_rules_tool(project_path: str, dry_run: bool = False) -> dict:
-    """Phase 12d — derive the layout-rules patch and write it into the ``.kicad_pro``.
+    """Derive the layout-rules patch and write it into the ``.kicad_pro``.
 
     ``dry_run=True`` returns the before/after structural diff without touching
     the file. Default writes the file and returns the same diff. ``project_path``

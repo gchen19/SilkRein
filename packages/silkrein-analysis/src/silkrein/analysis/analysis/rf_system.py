@@ -582,7 +582,7 @@ def check_rf_coexistence(radios: list, sources: list | None = None,
                          isolation_db: float | dict | None = None,
                          coupling: float | dict | None = None, max_order: int = 5,
                          max_desense_db: float = 1.0, max_findings: int = 25) -> dict:
-    """Do this product's radios jam each other, or do its clocks land in a receive band?
+    """Check whether a product's radios jam each other, or its clocks land in a receive band.
 
     Arithmetic, no solver. Frequencies are exact, levels are estimates.
 

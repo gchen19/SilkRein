@@ -30,22 +30,21 @@ def kicad_version() -> str:
     return _cli.version()
 
 
+# Decisions behind it: SR-1795, SR-2584, SR-3086
 @mcp.tool()
 def server_info() -> dict:
-    """Where this MCP server's code came from (SR-1795): ``package_dir``, ``git_sha``,
-    ``branch`` (``None`` when detached), ``dirty``, ``behind_main`` / ``ahead_main``
-    (commits vs ``origin/main`` at the last fetch), whether the checkout's HEAD has
-    moved since the server started (``head_moved`` — restart to load it), the
-    kicad-cli version, and ``staleness`` — the warning every tool result carries as
-    ``server_staleness`` when the server is more than ``stale_commits_threshold``
-    commits behind main or its checkout moved. ``None`` means current enough.
-    ``tool_profile`` (SR-2584): which tool surface this server registered —
-    ``name`` (``all`` unless started with ``KICAD_MCP_TOOL_PROFILE``), ``tool_count``,
-    how many tools the profile ``withheld``, its ``groups`` and the ``available``
-    profile names. A tool you expected but cannot see is in another profile.
-    ``release`` (SR-3086): the release manifest — ``release`` (the bundle version an
-    MCP client pins), every ``silkrein-*`` package's own ``packages`` version, the
-    ``legacy`` kicad-mcp version, and ``source`` (``checkout`` or ``installed``)."""
+    """Report where this MCP server's code came from: ``package_dir``, ``git_sha``, ``branch``
+    (``None`` when detached), ``dirty``, ``behind_main`` / ``ahead_main`` (commits vs
+    ``origin/main`` at the last fetch), whether the checkout's HEAD has moved since the server
+    started (``head_moved`` — restart to load it), the kicad-cli version, and ``staleness`` — the
+    warning every tool result carries as ``server_staleness`` when the server is more than
+    ``stale_commits_threshold`` commits behind main or its checkout moved. ``None`` means current
+    enough. ``tool_profile``: which tool surface this server registered — ``name`` (``all`` unless
+    started with ``KICAD_MCP_TOOL_PROFILE``), ``tool_count``, how many tools the profile
+    ``withheld``, its ``groups`` and the ``available`` profile names. A tool you expected but cannot
+    see is in another profile. ``release``: the release manifest — ``release`` (the bundle version
+    an MCP client pins), every ``silkrein-*`` package's own ``packages`` version, the ``legacy``
+    kicad-mcp version, and ``source`` (``checkout`` or ``installed``)."""
     from silkrein.core.cli import KiCadCliNotFoundError
     from silkrein.server import release_manifest, server_provenance, tool_profiles
     try:
@@ -60,18 +59,17 @@ def server_info() -> dict:
             "release": release_manifest.manifest()}
 
 
+# Decisions behind it: SR-2410
 @mcp.tool()
 @records.writes_rules("pcb_path")
 def ensure_project_file(pcb_path: str, rules_from: str | None = None,
                         fab_profile: str | None = None) -> dict:
-    """Write the ``<stem>.kicad_pro`` (+ ``.kicad_dru``) a board with no project
-    needs before DRC will grade it (SR-2410) — every DRC surface refuses such a
-    board (``error: "detached_board"``) rather than grade it under KiCad's
-    built-in rules. ``rules_from``: the board / ``.kicad_pro`` / project dir the
-    board came from (its sidecars are copied). ``fab_profile``: a
-    ``list_fab_profiles`` key; the project gets that fab's floors and default
-    net class, as ``build_project`` writes them. Neither: the generic default
-    profile. Never overwrites. Returns ``{ok, project, source, written}``."""
+    """Write the ``<stem>.kicad_pro`` (+ ``.kicad_dru``) that a board with no project needs for DRC.
+    Every DRC surface refuses such a board (``error: "detached_board"``) rather than grade it under
+    KiCad's built-in rules. ``rules_from``: the board / ``.kicad_pro`` / project dir the board came
+    from (its sidecars are copied). ``fab_profile``: a ``list_fab_profiles`` key; the project gets
+    that fab's floors and default net class, as ``build_project`` writes them. Neither: the generic
+    default profile. Never overwrites. Returns ``{ok, project, source, written}``."""
     from silkrein.authoring.project_file import ensure_project_file as _ensure
     return _ensure(pcb_path, rules_from=rules_from, fab_profile=fab_profile)
 
@@ -232,6 +230,7 @@ def design_review(project_path: str, fab_profile: str | None = None,
     return review_entry.with_unlocks(dr.run(review), review, recorded)
 
 
+# Decisions behind it: SR-2588, SR-2589
 @mcp.tool()
 def export(
     project_path: str,
@@ -247,21 +246,18 @@ def export(
     NPTH files; ``export_fab_package`` can add layers.
     ``step`` takes ``on_escaping_models`` as ``export_pcb_3d`` does.
 
-    Opt-in kinds, never part of the default (SR-2588): ``ipcd356`` (IPC-D-356
-    bare-board electrical-test netlist, ``<stem>.d356``), ``ipc2581``
-    (``<stem>.ipc2581.xml``) and ``odb`` (ODB++ job, ``<stem>.odb.zip``). Each
-    result carries a ``check`` of the written file — for ``ipcd356`` the
-    file's ``net_count`` against the board's ``board_net_count`` — and ``ok``
-    is False when the file is malformed. An unknown kind is reported as
-    ``skipped``.
+    Opt-in kinds, never part of the default: ``ipcd356`` (IPC-D-356 bare-board electrical-test
+    netlist, ``<stem>.d356``), ``ipc2581`` (``<stem>.ipc2581.xml``) and ``odb`` (ODB++ job,
+    ``<stem>.odb.zip``). Each result carries a ``check`` of the written file — for ``ipcd356`` the
+    file's ``net_count`` against the board's ``board_net_count`` — and ``ok`` is False when the file
+    is malformed. An unknown kind is reported as ``skipped``.
 
-    Also opt-in (SR-2589): ``assembly_drawing`` — ``<stem>-assembly_top.pdf`` /
-    ``_bottom.pdf``, one per populated side (bottom mirrored): Fab outlines,
-    every reference, pad numbers, DNP parts crossed out; the result lists
-    ``missing`` references per side and where board and schematic disagree on
-    DNP. ``fab_drawing`` — ``<stem>-fab_drawing.pdf``: dimensioned outline,
-    holes, drill table, stackup, finish, as-designed minimums, and with
-    ``fab_profile`` (a ``list_fab_profiles`` key) that fab's floors.
+    Also opt-in: ``assembly_drawing`` — ``<stem>-assembly_top.pdf`` / ``_bottom.pdf``, one per
+    populated side (bottom mirrored): Fab outlines, every reference, pad numbers, DNP parts crossed
+    out; the result lists ``missing`` references per side and where board and schematic disagree on
+    DNP. ``fab_drawing`` — ``<stem>-fab_drawing.pdf``: dimensioned outline, holes, drill table,
+    stackup, finish, as-designed minimums, and with ``fab_profile`` (a ``list_fab_profiles`` key)
+    that fab's floors.
     """
     kinds = kinds or ["gerbers", "drill", "step", "pcb_pdf", "bom", "netlist", "sch_pdf"]
     if not Path(project_path).exists():
