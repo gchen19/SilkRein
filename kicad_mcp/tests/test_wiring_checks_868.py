@@ -277,10 +277,63 @@ def test_a_zener_in_series_takes_a_voltage_nobody_reads(zener):
     """5 V, a 3.3 V Zener and a red LED leave nothing for 33 ohm, which a plain diode does not."""
     nets = {"+5V": [DIODE[1]], "S": [DIODE[0], LED], "K": [LED_K, R_IN], "GND": [R_OUT]}
     rep = _led(nets, D3=zener, R1="33")
-    assert rep["violations"] == [] and "forward voltage decides" in rep["not_assessed"][0]["reason"]
+    assert rep["violations"] == [] and "D3 in reverse" in rep["not_assessed"][0]["reason"]
     forward = {**nets, "+5V": [DIODE[0]], "S": [DIODE[1], LED]}
     (found,) = _led(forward, D3="BAT54", R1="33")["violations"]
     assert found["kind"] == "led_current_high"
+
+
+#: 5 V and D1 with a diode ahead of it or behind it: ``series`` is its pads as the current goes
+def _ahead(series: tuple[str, str]) -> dict[str, list[str]]:
+    return {**_behind(series), "+5V": [series[0]], "+3V3": []}
+
+
+def _after(series: tuple[str, str]) -> dict[str, list[str]]:
+    return {"+5V": [R_IN], "S": [R_OUT, LED], "K": [LED_K, series[0]], "GND": [series[1]]}
+
+
+@pytest.mark.parametrize("wired", [_ahead, _after])
+@pytest.mark.parametrize("part", ["UDZS3.3B", "XYZ123", "1N4148"])
+def test_a_diode_in_reverse_is_not_assessed_whatever_its_part_number(part, wired):
+    """It conducts only by breaking down, at a voltage nobody reads (#1100)."""
+    for ohms in ("33", "330"):          # too much, and enough, were it a plain diode
+        rep = _led(wired(DIODE[::-1]), D3=part, R1=ohms)
+        (row,) = rep["not_assessed"]
+        assert rep["violations"] == [] and row["ref"] == "D1" and "D3 in reverse" in row["reason"]
+    # too little whatever the diode takes: it only takes more off
+    (found,) = _led(wired(DIODE[::-1]), D3=part, R1="330M")["violations"]
+    assert found["kind"] == "led_current_low"
+
+
+@pytest.mark.parametrize("wired", [_ahead, _after])
+@pytest.mark.parametrize("part", ["UDZS3.3B", "XYZ123", "BZX84C3V3", "BAT54"])
+def test_a_forward_diode_is_a_plain_diode_whatever_its_part_number(part, wired):
+    assert _led(wired(DIODE), D3=part, R1="330")["not_assessed"] == []
+    (found,) = _led(wired(DIODE), D3=part, R1="10")["violations"]
+    assert found["kind"] == "led_current_high"
+
+
+@pytest.mark.parametrize(("part", "pads", "high"), [
+    # no A and K: the part number is all there is
+    ("BZX84C3V3", ("D3.1 1 passive", "D3.2 2 passive"), False),
+    ("1N4148", ("D3.1 1 passive", "D3.2 2 passive"), True),
+    # it blocks both ways, so the pin names of a borrowed symbol say nothing
+    ("SMBJ5.0CA", DIODE, False), ("SMBJ5.0CA", DIODE[::-1], False),
+    ("SM6T6V8CA", DIODE, False),            # of no listed family
+    ("SMAJ5.0CA_R1_00001", DIODE, False), ("SMBJ5.0CAHE3", DIODE, False),   # an ordering suffix
+    ("SMAJ5.0A", DIODE, True),              # one-way, forward: a plain diode's drop
+])
+def test_a_diode_with_no_direction_is_known_by_its_part_number(part, pads, high):
+    rep = _led(_ahead(pads), D3=part, R1="10")
+    assert [v["kind"] for v in rep["violations"]] == ["led_current_high"] * high
+    assert high or "forward voltage decides" in rep["not_assessed"][0]["reason"]
+
+
+def test_an_led_with_no_pin_names_gives_its_loop_no_direction():
+    nets = {"+5V": [DIODE[1]], "S": [DIODE[0], "D1.2 2 passive"], "K": ["D1.1 1 passive", R_IN],
+            "GND": [R_OUT]}
+    for part, kinds in (("BZX84C3V3", []), ("1N4148", ["led_current_high"])):
+        assert [v["kind"] for v in _led(nets, D3=part, R1="10")["violations"]] == kinds
 
 
 # --- diodes across a load -------------------------------------------------------------

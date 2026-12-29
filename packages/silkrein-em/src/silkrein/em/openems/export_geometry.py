@@ -403,6 +403,12 @@ def _clip_segment_to_rect(x0, y0, x1, y1, rect):
     return (x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy)
 
 
+def netted_pours(pcb: dict) -> list:
+    """The pours the export draws: those on a net with a name. The board reader returns
+    a pour with no net too (#1069), and nothing is drawn for it (#1106)."""
+    return [z for z in pcb["zones"] if pcb["net_names"].get(z.net_id)]
+
+
 _POUR_GEOMETRY_MODES = ("auto", "fill", "outline")
 
 # (resolved path, mtime_ns, size) → detect_stale_fills rows. The check is a

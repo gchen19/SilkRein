@@ -35,6 +35,23 @@ from silkrein.core.via_net_check import attach, check_via_nets
 from ._verify import drc_before_after, ship_routed
 from .routability import KiCadRoutingToolsBackend
 
+#: Why an option of :func:`route_planes` that a caller set changed nothing (#1095).
+_NO_EFFECT = {
+    ("max_rip_nets", "reroute_ripped_nets"): "the pour rips no nets",
+    ("power_nets", "power_net_widths"): "KRT's pour lays no tracks to widen",
+}
+
+
+def _name_unused_options(result: dict, unused: list[str]) -> None:
+    """``options_not_used`` and a warning, as a board placed by a ``placement`` block has
+    them for the placer options it has no use for. Nothing is added when there are none."""
+    if not unused:
+        return
+    result["options_not_used"] = list(unused)
+    result.setdefault("warnings", []).extend(
+        f"{', '.join(named)} had no effect: {why}" for names, why in _NO_EFFECT.items()
+        if (named := [n for n in names if n in unused]))
+
 
 def _run_plane_tool(pcb, out_pcb, default_suffix: str, stats_keys: tuple,
                     call, verify: bool, backend, cli,
@@ -66,6 +83,7 @@ def _run_plane_tool(pcb, out_pcb, default_suffix: str, stats_keys: tuple,
             "pcb_in": str(pcb),
             result_key: {k: br.stats.get(k) for k in stats_keys},
         }
+        _name_unused_options(result, br.stats.get("options_not_used") or [])
         if not br.ok:
             result["reason"] = br.reason
             return result
@@ -121,6 +139,9 @@ def route_planes(
     nets to rip (#1042). ``max_rip_nets`` / ``reroute_ripped_nets`` only qualify
     it and do nothing alone. ``power_nets`` / ``power_net_widths`` reach KRT, whose
     pour lays no tracks to widen.
+    ``options_not_used`` and ``warnings`` name each of these four that was set and had
+    no effect (#1095); KRT up to 0.19 could use the power widths, so there they are not
+    named.
     """
     options = {
         "clearance": clearance_mm,
