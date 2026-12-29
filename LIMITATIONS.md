@@ -5577,7 +5577,7 @@ what it is.
   (`autorouter/krt_hole_rule.py`, #1018); the caller's file and the shipped one do not
   change. **It is off by default, so a KRT route still breaks the board's own hole
   clearance.** On, solar_charger goes from 0 open and 96 hole errors to 2 open and none,
-  headstage-adapter from 8 and 167 to 10 and none; 72 of the 75 boards measured do not
+  headstage-adapter from 8 and 167 to 10 and none; 73 of the 76 boards measured do not
   change (`design/router_bench/2026-12-29-1018-krt-hole-rule.md`). No MCP tool takes the
   option: there, write the rule into the board's `.kicad_dru`. Only `route.py` runs have
   it, not the pair router, the plane steps or the routability probe. When KRT holds the
