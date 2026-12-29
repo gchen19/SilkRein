@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from silkrein.authoring.sheets import check_sheets, compose_sheets
+from silkrein.authoring.sheets import check_sheets, compose, compose_sheets
 from silkrein.core.authoring.netlist_partition import _export_netlist
 from silkrein.core.cli import KiCadCli
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
@@ -218,6 +218,45 @@ def test_one_sheet_can_be_drawn_alone(tmp_path):
     assert "radio" in wrong["errors"][0]["message"]
 
 
+def test_the_other_sheets_stay_when_one_is_drawn_again(drawn, tmp_path):
+    """They were drawn as a preview, and a block of one of them has changed since."""
+    _path, out, _got = drawn
+    copy = tmp_path / "out"
+    shutil.copytree(out, copy)
+    spec = two_sheets()
+    _part(spec, "R5")["value"] = "4.7k"
+    got = compose_sheets(saved(tmp_path, spec), copy, "lamp", sheets=["power"], render=False)
+    assert got["ok"] and [s["name"] for s in got["sheets"]] == ["(top page)", "power", "control"]
+    blocks = {b["title"]: b for b in got["sheets"][2]["blocks"]}
+    assert not blocks["Lamp 1"].get("reused") and blocks["Controller"]["reused"]
+    listed = {name for _uuid, name in json.loads((copy / "lamp.kicad_pro").read_text())["sheets"]}
+    assert {"power", "control"} <= listed
+
+
+def test_a_drawing_with_wrong_nets_leaves_copies_of_the_good_one(drawn, monkeypatch, tmp_path):
+    _path, out, _got = drawn
+    copy = tmp_path / "out"
+    shutil.copytree(out, copy)
+    before = (copy / "power.kicad_sch").read_bytes()
+    monkeypatch.setattr(compose, "_netlist", lambda *_a: {"checked": True, "ok": False})
+    monkeypatch.setattr(compose, "_erc", lambda *_a: {"checked": False, "reason": "no"})
+    spec = two_sheets()
+    _part(spec, "C1")["value"] = "47uF"
+    got = compose_sheets(saved(tmp_path, spec), copy, "lamp", effort="preview", render=False)
+    names = next(w for w in got["warnings"] if w["code"] == "backed_up")["about"]
+    assert not got["ok"] and "do not use" in got["next"]
+    assert [(copy / n).read_bytes() for n in names if n.startswith("power")] == [before]
+
+
+def test_erc_that_did_not_run_and_pins_kicad_does_not_know_are_said(monkeypatch, tmp_path):
+    monkeypatch.setattr(compose, "_netlist",
+                        lambda *_a: {"checked": True, "ok": True, "unverified_pins": 2})
+    monkeypatch.setattr(compose, "_erc", lambda *_a: {"checked": False, "reason": "no"})
+    got = compose_sheets(saved(tmp_path, two_sheets()), tmp_path / "out", "lamp",
+                         effort="preview", render=False)
+    assert "ERC did not run" in got["next"] and "unverified_pins" in _codes(got["warnings"])
+
+
 def test_sheets_whose_names_give_one_file_name_get_two(tmp_path):
     spec = two_sheets()
     names = {"power": "Main I/O", "control": "main i.o"}
@@ -278,6 +317,24 @@ def test_equal_blocks_with_names_of_any_length_all_get_a_drawing(monkeypatch):
         rows, _spent = project._drawn(jobs, project.Options(), store, set())
         assert [r["result"] for r in rows.values()] == ["drawn"] * 3
     assert [sorted(c) for c in calls] == [["R1", "R2"], []]
+
+
+def test_a_kept_block_still_says_which_texts_touch(monkeypatch):
+    def job(ref, net):
+        return SimpleNamespace(sign="same", sheet="s", title=ref, refs={ref: 0}, nets={net: 0},
+                               block=f"{ref} / {net}", spec={"nets": [{"name": net, "nodes": []}]})
+
+    calls = []
+    monkeypatch.setattr(project, "draw_all", lambda blocks, _n: calls.extend(blocks) or [
+        {"block": b, "result": "drawn", "cut_short": None, "seconds": 1.0, "text": "",
+         "texts": [f"{b} = 0.5 x"]} for b in blocks])
+    store = project.Store()
+    for _ in range(2):  # the second call finds both in the store
+        rows, _spent = project._drawn([job("R1", "SDA_A"), job("R12", "SDA_AB")],
+                                      project.Options(), store, set())
+        assert [r["texts"] for r in rows.values()] == [
+            ["R1 / SDA_A = 0.5 x"], ["R12 / SDA_AB = 0.5 x"]]
+    assert calls == ["R12 / SDA_AB"]
 
 
 def test_no_frame_reaches_into_the_title_block():

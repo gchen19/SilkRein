@@ -33,7 +33,7 @@ from .further import further_sheets, title_of
 from .page import page_text
 from .passes import Facts
 from .root import named_root, wired_root
-from .same_circuit import reworded, signature
+from .same_circuit import renamed, reworded, signature
 from .store import Store, symbols_of
 from .supply_notes import feeds, power_map
 from .workers import draw_all
@@ -46,7 +46,8 @@ _SEP = "\x1f"  # between a sheet and its block, in the key of the block
 @dataclass(frozen=True)
 class Options:
     """``largest``: the biggest paper of a sheet; ``wired``: crossings up to which the top page is
-    wired; ``only``: the sheets to draw, all when empty."""
+    wired; ``only``: the sheets to draw, all when empty; ``kept``: sheets that the project has
+    already and that stay in it: what is stored of them serves at any effort, the rest is drawn."""
 
     effort: str = "full"
     max_seconds: float = 120.0
@@ -54,6 +55,7 @@ class Options:
     largest: str = "A3"
     wired: int = 3
     only: Collection[str] = ()
+    kept: Collection[str] = ()
 
 
 @dataclass
@@ -263,12 +265,16 @@ def _drawn(jobs: list[_Job], options: Options, store: Store, fresh: set) -> tupl
     """``({place of the job: its row}, seconds of all workers)``. ``fresh`` remembers what this call
     drew itself: its next round finds that in the store, and it is not reused for that."""
     effort, todo = options.effort, []
-    known = {k: _stored(store, j, effort) for k, j in enumerate(jobs)}
+
+    def within(job, sheets):
+        return job.sheet in sheets or _first_page(job.sheet) in sheets
+
+    named = [not options.only or within(j, options.only) for j in jobs]
+    least = min(EFFORT, key=EFFORT.get)
+    known = {k: _stored(store, j, effort if named[k] else least) for k, j in enumerate(jobs)}
     # equal blocks get the drawing of the one with the longest names; the others have room in it
     for k, job in sorted(enumerate(jobs), key=lambda x: (-sum(_widths(x[1].nets).values()), x[0])):
-        asked = (
-            not options.only or job.sheet in options.only or _first_page(job.sheet) in options.only
-        )
+        asked = named[k] or within(job, options.kept)
         if known[k] is None and asked and _like(job, todo, jobs) is None:
             todo.append(k)
     todo.sort(key=lambda k: -sum(len(n["nodes"]) for n in jobs[k].spec["nets"]))
@@ -338,7 +344,9 @@ def _copy_of(entry: dict, job: _Job) -> dict:
         refs, nets = ({slot: name for name, slot in x.items()} for x in (job.refs, job.nets))
         row["text"] = reworded(row["text"], {r: refs[i] for r, i in entry["refs"].items()},
                                {n: nets[i] for n, i in entry["nets"].items()})  # fmt: skip
-        row["texts"] = []  # they name the parts of the other one, whose row has them
+        names = {n: nets[i] for n, i in entry["nets"].items()}
+        names |= {r: refs[i] for r, i in entry["refs"].items()}
+        row["texts"] = [renamed(t, names) for t in row["texts"]]
     return row
 
 

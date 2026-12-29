@@ -17,7 +17,7 @@ from silkrein.schematic.authoring.block_sheets.circuit import without_paths
 
 from .check import report
 from .division import DivisionError, divided_spec, load, repaired_division
-from .files import put_in_place
+from .files import put_in_place, sheets_before
 
 EFFORTS = ("full", "preview")
 _LISTED = 20
@@ -50,12 +50,16 @@ def compose_sheets(
         made = Path(td)
         got = compose_pages(
             {k: v for k, v in spec.items() if k not in ("clusters", "sheets")}, division, made,
-            project=project_name, options=Options(effort=effort, jobs=jobs, only=only),
+            project=project_name,
+            options=Options(effort=effort, jobs=jobs, only=only,
+                            kept=sheets_before(out, project_name)),
             store=Store(out / f"{project_name}.kicad_mcp.blocks"),
         )  # fmt: skip
         netlist = _netlist(made / f"{project_name}.kicad_sch", got)
         erc = _erc(made / f"{project_name}.kicad_sch", Path(td).with_suffix(".erc.json"))
-        placed = put_in_place(made, out, project_name)
+        there = sorted({got["further_sheets"].get(s["name"], s["name"]) for s in got["sheets"]})
+        wrong = bool(netlist.get("checked")) and not netlist.get("ok")
+        placed = put_in_place(made, out, project_name, there, wrong=wrong)
     adjusted = out / f"{project_name}.sheets.json"
     drawn = divided_spec(spec, division)
     adjusted.write_text(json.dumps(drawn, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -73,9 +77,11 @@ def compose_sheets(
                                                 if len(missing) > _LISTED else []),
         "netlist": netlist,
         "erc": erc,
-        "warnings": [*checked["warnings"], *_file_warnings(placed)],
+        "warnings": [*checked["warnings"], *_unverified(netlist), *_file_warnings(placed)],
         "moves": checked["moves"],
+        "moves_count": checked["moves_count"],
         "names_on_pages": dict(list(shorter.items())[:_LISTED]),
+        "names_on_pages_count": len(shorter),
         "seconds": got["seconds"],
         "next": _next(got, netlist, erc),
     }  # fmt: skip
@@ -177,11 +183,25 @@ def _block(b: dict) -> dict:
     return row
 
 
+def _unverified(netlist: dict) -> list[dict]:
+    count = netlist.get("unverified_pins")
+    if not count:
+        return []
+    return [
+        {
+            "code": "unverified_pins",
+            "message": "the spec wires pins that KiCad's netlist does not have, and ok says "
+            "nothing about them: does the symbol have these pin numbers?",
+            "about": [f"{count} pins"],
+        }
+    ]
+
+
 def _file_warnings(placed: dict) -> list[dict]:
     told = (
         (
             "backed_up",
-            "files that this tool had not written so were copied before it replaced them",
+            "copies of files that were changed by hand, or replaced by a drawing with wrong nets",
         ),
         ("left_over", "sheets of an earlier call that are no longer part of the project"),
     )
@@ -198,7 +218,12 @@ def _next(got, netlist, erc) -> str:
     if any(b["result"] == "not asked for" for b in got["blocks"]):
         return "look at the sheets, then call without 'sheets' for the whole project"
     if not netlist.get("ok"):
-        return "do not use this schematic: its nets are not the spec's, or could not be compared"
+        return (
+            "do not use this schematic: its nets are not the spec's, or could not be compared; "
+            "warnings name the copies of an earlier one"
+        )
+    if not erc.get("checked"):
+        return "ERC did not run (erc.reason): have it run before you rely on the circuit"
     if erc.get("errors"):
         return "read erc.error_list and correct the circuit in the spec"
     return "look at every page once; change the division only where a page reads badly"

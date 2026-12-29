@@ -46,8 +46,9 @@ def compose_sheets(
     position, wire, name and page size. ``build_project`` is for one small sheet and for the board.
 
     ``effort="preview"`` is quick, for looking at a division; ``"full"`` (default) takes about a
-    minute per 100 parts. ``sheets`` draws only those named and keeps the others as they were.
-    Unchanged blocks are kept from the last call, so correcting one is cheap.
+    minute per 100 parts. ``sheets`` draws only those named; the others that the project has stay,
+    and only their changed blocks are drawn. Unchanged blocks are kept from the last call, so
+    correcting one is cheap.
 
     * ``ok`` — every part is drawn and ``netlist`` (KiCad's own) equals the spec's nets.
     * ``erc`` — ``error_list``, ``warning_list`` and the counts of both.

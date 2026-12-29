@@ -31,7 +31,7 @@ class Store:
     def get(self, sign: str, effort: str) -> dict | None:
         """``{"row", "refs", "nets"}`` of a drawing with at least this effort, or ``None``."""
         better = [e for e in EFFORT if EFFORT[e] >= EFFORT[effort]]
-        for e in better:
+        for e in sorted(better, key=EFFORT.get, reverse=True):
             if (got := self.known.get((sign, e))) is not None:
                 return got
             if self.folder is not None:

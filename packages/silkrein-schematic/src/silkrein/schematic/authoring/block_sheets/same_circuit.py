@@ -46,6 +46,14 @@ def signature(spec: dict, ports: dict, net_class: dict) -> tuple[str, dict, dict
     return repr((what, exact)), refs, nets
 
 
+def renamed(said: str, names: dict) -> str:
+    """A finding about one copy as one about another; ``names``: ``{old: new}``."""
+    if not names:
+        return said
+    some = "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True))
+    return re.sub(rf"(?<![\w+-])(?:{some})(?![\w+-])", lambda m: names[m[0]], said)
+
+
 def reworded(text: str, refs: dict, nets: dict) -> str:
     """The sheet of one copy as that of another: only names change."""
     for word in ("label", "hierarchical_label"):

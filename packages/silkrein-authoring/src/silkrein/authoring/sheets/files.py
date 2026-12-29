@@ -12,9 +12,15 @@ from silkrein.core.authoring.board_record import sha256
 RECORD = ".kicad_mcp.sheets.json"  # what compose_sheets wrote last, beside the project
 
 
-def put_in_place(made: Path, out: Path, project: str) -> dict:
+def sheets_before(out: Path, project: str) -> tuple[str, ...]:
+    """The sheets of the spec that the project in ``out`` has from an earlier call."""
+    return tuple(_read(out / f"{project}{RECORD}").get("sheets") or ())
+
+
+def put_in_place(made: Path, out: Path, project: str, sheets=(), *, wrong: bool = False) -> dict:
     """Move the files of ``made`` to ``out``. One that is there and is not as this tool left it is
-    copied to ``<file>.<time>.bak`` first. ``{"backed_up", "left_over"}``: file names."""
+    copied to ``<file>.<time>.bak`` first; with ``wrong`` (the new nets are not the spec's) every
+    drawing that is replaced is. ``{"backed_up", "left_over"}``: file names."""
     record = out / f"{project}{RECORD}"
     known = _read(record).get("files") or {}
     stamp, backed_up, hashes = time.strftime("%Y%m%d-%H%M%S"), [], {}
@@ -26,14 +32,15 @@ def put_in_place(made: Path, out: Path, project: str) -> dict:
         now = sha256(old) if old.is_file() else None
         if now == hashes[new.name]:
             continue
-        if now and not merged and now != known.get(new.name):
+        if now and not merged and (wrong or now != known.get(new.name)):
             backup = _free(out / f"{new.name}.{stamp}.bak")
             shutil.copy2(old, backup)
             backed_up.append(backup.name)
         shutil.copyfile(new, old)
     left = sorted(n for n in known if n not in hashes and (out / n).is_file())
-    record.write_text(json.dumps({"schema": 1, "files": hashes | {n: known[n] for n in left}},
-                                 indent=1), encoding="utf-8")  # fmt: skip
+    files = hashes | {n: known[n] for n in left}
+    said = {"schema": 1, "sheets": list(sheets), "files": files}
+    record.write_text(json.dumps(said, indent=1), encoding="utf-8")
     return {"backed_up": backed_up, "left_over": left}
 
 
