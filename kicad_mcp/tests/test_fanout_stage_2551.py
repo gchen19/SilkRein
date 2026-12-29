@@ -412,6 +412,33 @@ def _krt_ready() -> bool:
 
 @_needs_libs
 @pytest.mark.skipif(not _krt_ready(), reason="pinned KRT checkout or kicad-cli not available")
+@pytest.mark.parametrize(("renamed", "declared", "left_out"), [
+    ({"+3V3": "-SOLAR"}, ["GND"], "-SOLAR"),
+    ({"+3V3": "-12V"}, ["-12V", "GND"], None),
+    ({"+3V3": "-SOLAR", "GND": "-BAT"}, ["-BAT"], "-SOLAR"),
+])
+def test_live_fanout_of_a_board_with_a_dashed_pour(bga_board, tmp_path, renamed, declared,
+                                                    left_out):
+    """#1036: ``--plane-net-layers -SOLAR:In2.Cu`` ended ``bga_fanout`` with status 2."""
+    pcb = tmp_path / "in" / bga_board.name
+    pcb.parent.mkdir()
+    text = bga_board.read_text()
+    for old, new in renamed.items():
+        assert f'"{old}"' in text
+        text = text.replace(f'"{old}"', f'"{new}"')
+    pcb.write_text(text)
+    fanout_stage.stage_design_rules(pcb, rules_from=bga_board)
+    r = fanout_stage.public(fanout_stage.fanout_board(pcb, tmp_path / "out" / pcb.name,
+                                                      verify=False))
+    (part,) = [p for p in r["parts"] if p["kind"] == "area_array"]
+    assert part["ok"] is True, part
+    assert sorted(part["plane_net_layers"]) == declared
+    said = [w for w in r["warnings"] if "not declared to KRT" in w]
+    assert [f"net(s) {left_out} not" in w for w in said] == ([True] if left_out else [])
+
+
+@_needs_libs
+@pytest.mark.skipif(not _krt_ready(), reason="pinned KRT checkout or kicad-cli not available")
 @pytest.mark.parametrize("consent", [False, True])
 def test_live_fanout_of_fixture_a_adds_no_drc_error(bga_board, tmp_path, consent):
     out = tmp_path / "live" / bga_board.name

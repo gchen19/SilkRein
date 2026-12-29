@@ -10,9 +10,12 @@ the live tests below run each one: ``route.py`` (also for ``diagnose_routability
 """
 from __future__ import annotations
 
+import argparse
 import re
+from pathlib import Path
 
 import pytest
+from silkrein.route.autorouter import fanout_stage
 from silkrein.route.autorouter import krt_net_args as na
 from silkrein.route.autorouter.fanout_prepass import (
     _net_id_to_name,
@@ -46,6 +49,41 @@ def test_a_leading_dash_is_kept_from_argparse():
 def test_an_exact_option_refuses_a_dashed_name_among_others():
     with pytest.raises(ValueError, match="-SOLAR"):
         na.exact_flag("--nets", ["GND", "-SOLAR"])
+
+
+def _parsed_plane_plan(plan: dict[str, list[str]]) -> tuple[list[str], dict]:
+    """The stage's own command line, and the plan KRT's ``bga_fanout.py`` reads from it
+    (the same option, matcher and split as its ``main``)."""
+    rules = dict.fromkeys(("track_width", "clearance", "via_size", "via_drill"), 0.2)
+    cmd = fanout_stage._krt_cmd("python", Path("bga_fanout.py"), Path("in"), Path("out"), "U1",
+                                rules, ["F.Cu"], [], plan, "auto", via_in_pad=False)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--nets", "-n", nargs="*")
+    parser.add_argument("--same-net-pad-clearance", type=float)
+    parser.add_argument("--plane-net-layers", nargs="+", default=[])
+    parser._negative_number_matcher = re.compile(r"^-\d")
+    args = parser.parse_args(cmd[cmd.index("--same-net-pad-clearance"):])
+    assert args.nets is None
+    return cmd, {s.split(":", 1)[0]: s.split(":", 1)[1].split(",") for s in args.plane_net_layers}
+
+
+@pytest.mark.parametrize(("plan", "left_out"), [
+    ({"-SOLAR": ["In1.Cu", "In2.Cu"]}, []),
+    ({"-nRST": ["In1.Cu"]}, []),                       # ``-n`` is an option of the script
+    ({"GND": ["In1.Cu"], "-SOLAR": ["In2.Cu"], "+3V3": ["In2.Cu"]}, ["-SOLAR"]),
+    ({"-SOLAR": ["In1.Cu"], "-BAT": ["In2.Cu"]}, ["-BAT"]),
+    ({"GND": ["In1.Cu"], "-12V": ["In2.Cu"]}, []),     # KRT reads dash + digit as a value
+])
+def test_the_ball_grid_fanout_declares_a_dashed_pour_or_names_it(plan, left_out):
+    cmd, read = _parsed_plane_plan(plan)
+    assert read == {n: lys for n, lys in plan.items() if n not in left_out}
+    assert na.plane_net_layers(plan) == (cmd[cmd.index("--same-net-pad-clearance") + 2:], left_out)
+
+
+def test_a_plane_plan_without_dashes_is_passed_as_before():
+    cmd, _ = _parsed_plane_plan({"GND": ["In1.Cu", "In4.Cu"], "+3V3": ["In2.Cu"]})
+    assert cmd[-3:] == ["--plane-net-layers", "GND:In1.Cu,In4.Cu", "+3V3:In2.Cu"]
+    assert "--plane-net-layers" not in _parsed_plane_plan({})[0]
 
 
 # --- real KRT ----------------------------------------------------------------

@@ -20,6 +20,8 @@ script and option                     what it does with a name        function
 ``repair_planes.py --nets``,          exact name, not stripped        :func:`exact_flag`
 ``route_planes.py --gnd-via-net``,
 ``prune_orphan_stubs.py --net``
+``bga_fanout.py --plane-net-layers``  exact name, not stripped,       :func:`plane_net_layers`
+                                      as ``NET:LAYER[,LAYER]``
 ====================================  ==============================  =================
 
 :func:`names` is preferred over a pattern where both work: a name KRT reads as a
@@ -27,6 +29,7 @@ name still means that one net, also when it holds ``[`` or ends another net's pa
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 
 
@@ -52,3 +55,21 @@ def exact_flag(flag: str, nets: list[str]) -> list[str]:
                f"that starts with '-' has to be the only one in the call")
         raise ValueError(msg)
     return [f"{flag}={nets[0]}"]
+
+
+def plane_net_layers(plan: dict[str, list[str]]) -> tuple[list[str], list[str]]:
+    """``bga_fanout.py``'s ``--plane-net-layers`` for ``{net: layers}``, and the nets
+    left out of it.
+
+    A padded or bracketed name parses there and then misses KRT's exact lookup in
+    silence, so a dashed net is declared only when no other net has to be. Leaving a
+    net out is safe: KRT reads the option only to skip the drop via of a ball the
+    coming pour will reach. A name like ``-12V`` needs nothing, since the script takes
+    a dash and a digit for a value."""
+    specs = {n: f"{n}:{','.join(layers)}" for n, layers in plan.items()}
+    dashed = [n for n in specs if re.match(r"-(?!\d)", n)]
+    if not dashed:
+        return (["--plane-net-layers", *specs.values()] if specs else []), []
+    if len(specs) == len(dashed):
+        return [f"--plane-net-layers={specs[dashed[0]]}"], dashed[1:]
+    return ["--plane-net-layers", *[s for n, s in specs.items() if n not in dashed]], dashed
