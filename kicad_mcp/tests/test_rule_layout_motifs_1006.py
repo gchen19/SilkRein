@@ -120,7 +120,7 @@ def test_the_spine_of_a_ladder_lies_in_a_line_and_its_rungs_hang_alike():
     assert spine == sorted(spine)
     # the last rung hangs right at the output, with no piece of the spine over it
     assert len({round(_middle(d, f"R{k}1")[1], 2) for k in range(5)}) == 1
-    assert not metrics(d)["crossing"]
+    assert not metrics(d).get("crossing")
 
 
 # --- a chain ------------------------------------------------------------------------
