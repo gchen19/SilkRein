@@ -48,6 +48,7 @@ from silkrein.parts.footprints.generators import (
 )
 from silkrein.parts.footprints.kicad_builtin import KicadBuiltinBackend
 from silkrein.parts.footprints.land_patterns_ti import (
+    vqfn20_rhl0020a,
     vqfn_hr9_rwl0009a,
     vqfn_hr10_rpa0010a,
     wqfn_fcrlf33_vbd0033a,
@@ -161,6 +162,7 @@ __all__ = [
     "to92",
     "twopad",
     "validate_footprint",
+    "vqfn20_rhl0020a",
     "vqfn_hr10_rpa",
     "vqfn_hr10_rpa0010a",
     "vqfn_hr9_rwl0009a",

@@ -1434,9 +1434,14 @@ def vqfn_rhl0020a(*, name: str = "RHL0020A") -> Footprint:
     (``soic()``) nor a quad (``qfn()``) fits.
 
     Dimensions measured from the golden
-    ``tps61088/footprints/RHL0020A.kicad_mod`` (hand-authored from the TI
-    datasheet outline + land pattern): 3.5×4.5 mm body, column pads
+    ``tps61088/footprints/RHL0020A.kicad_mod``: 3.5×4.5 mm body, column pads
     0.6×0.24, edge pads 0.24×0.6.
+
+    Not TI's land pattern, though that file says so. Drawing 4219071/A has the
+    columns at x=±1.65 and the end pads at y=±2.15, so these lands are 0.15 and
+    0.10 mm nearer the body, and its thermal pad is 2.05 mm wide with two fingers
+    at each end. For a board, use
+    :func:`~silkrein.parts.footprints.land_patterns_ti.vqfn20_rhl0020a`.
     """
     sites = (
         [PadSite("1", -0.75, -2.05, 0.24, 0.6)]    # top edge, left

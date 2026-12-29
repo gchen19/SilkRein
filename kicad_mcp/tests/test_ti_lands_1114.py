@@ -15,7 +15,8 @@ import pytest
 from silkrein.core import sexpr
 from silkrein.core.pad_copper import file_pad_box
 from silkrein.core.pad_rect import parse_at
-from silkrein.parts.footprints import wqfn_fcrlf33_vbd0033a
+from silkrein.parts.footprints import vqfn20_rhl0020a, wqfn_fcrlf33_vbd0033a
+from silkrein.parts.footprints.writer import Pad
 
 from kicad_mcp.authoring import build_pcb
 from kicad_mcp.cli import KiCadCli
@@ -53,16 +54,39 @@ VBD0033A = {
 }
 
 
+#: SLVSE52A "Pin Functions" (page 4): name -> pins.
+TPS61088_PINS = {
+    "VCC": (1,), "EN": (2,), "FSW": (3,), "SW": (4, 5, 6, 7), "BOOT": (8,), "VIN": (9,),
+    "SS": (10,), "NC": (11, 12), "MODE": (13,), "VOUT": (14, 15, 16), "FB": (17,),
+    "COMP": (18,), "ILIM": (19,), "AGND": (20,), "PGND": (21,),
+}
+
+#: Drawing 4219071/A, page 33, as above. Pad 21 is the box around its fingers, whose tips
+#: are level with the ends of pads 1, 10, 11 and 20, and the 0.07 mm of metal under the mask.
+RHL0020A = {
+    "1": (-0.87, -2.45, -0.63, -1.85),
+    "2": (-1.95, -1.87, -1.35, -1.63),
+    "3": (-1.95, -1.37, -1.35, -1.13),
+    "9": (-1.95, 1.63, -1.35, 1.87),
+    "10": (-0.87, 1.85, -0.63, 2.45),
+    "11": (0.63, 1.85, 0.87, 2.45),
+    "12": (1.35, 1.63, 1.95, 1.87),
+    "19": (1.35, -1.87, 1.95, -1.63),
+    "20": (0.63, -2.45, 0.87, -1.85),
+    "21": (-1.095, -2.52, 1.095, 2.52),
+}
+
+
 def _drawn(make, tmp_path) -> dict[str, dict[str, list[Box]]]:
     """Layer -> pad number -> the copper boxes a built file has there."""
     path = tmp_path / "x.kicad_mod"
     make().write(path)
     out: dict[str, dict[str, list[Box]]] = defaultdict(lambda: defaultdict(list))
     for pad in sexpr.find_all(sexpr.load(path), "pad"):
-        box = file_pad_box((0.0, 0.0, 0.0), pad, parse_at(pad)).aabb()
+        extent = file_pad_box((0.0, 0.0, 0.0), pad, parse_at(pad)).aabb()
         layers, = sexpr.find_all(pad, "layers")
         for layer in layers[1:]:
-            out[str(layer)][str(pad[1])].append(box)
+            out[str(layer)][str(pad[1])].append(extent)
     return out
 
 
@@ -70,9 +94,9 @@ def _area(boxes: list[Box]) -> float:
     return sum((r - left) * (b - t) for left, t, r, b in boxes)
 
 
-def _inside(box: Box, outer: Box) -> bool:
-    return (outer[0] <= box[0] and outer[1] <= box[1]
-            and box[2] <= outer[2] and box[3] <= outer[3])
+def _inside(inner: Box, outer: Box, slack: float = 0.0) -> bool:
+    return (outer[0] - slack <= inner[0] and outer[1] - slack <= inner[1]
+            and inner[2] <= outer[2] + slack and inner[3] <= outer[3] + slack)
 
 
 def _numbers(pins: dict[str, tuple[int, ...]]) -> list[str]:
@@ -82,8 +106,8 @@ def _numbers(pins: dict[str, tuple[int, ...]]) -> list[str]:
 def test_vbd0033a_is_where_ti_draws_it(tmp_path):
     copper = _drawn(wqfn_fcrlf33_vbd0033a, tmp_path)["F.Cu"]
     assert sorted(copper) == _numbers(TPS546C25_PINS) == sorted(map(str, range(1, 34)))
-    for number, box in VBD0033A.items():
-        assert copper[number] == [pytest.approx(box, abs=1e-6)], number
+    for number, want in VBD0033A.items():
+        assert copper[number] == [pytest.approx(want, abs=1e-6)], number
 
 
 def test_vbd0033a_comb_is_one_piece_of_sw_metal(tmp_path):
@@ -112,15 +136,47 @@ def test_vbd0033a_paste_has_the_printed_coverage(tmp_path):
     assert round(100 * _area(comb) / _area(drawn["F.Mask"][""])) == 89
 
 
+def test_rhl0020a_is_where_ti_draws_it(tmp_path):
+    copper = _drawn(vqfn20_rhl0020a, tmp_path)["F.Cu"]
+    assert sorted(copper) == _numbers(TPS61088_PINS) == sorted(map(str, range(1, 22)))
+    for number, want in RHL0020A.items():
+        assert copper[number] == [pytest.approx(want, abs=1e-6)], number
+
+
+def test_rhl0020a_thermal_pad_opens_as_drawn(tmp_path):
+    """Pad 21's metal is the page's opening and 0.07 mm more all around, and the stencil
+    page's windows lie in that opening and print 75 % of it."""
+    pad, = (p for p in vqfn20_rhl0020a().of(Pad) if p.number == "21")
+    assert pad.solder_mask_margin == -0.07
+    outline = [(p[0], p[1]) for p in pad.primitives[0].nodes]
+    quarter = ((1.025 + 0.07, 1.525 + 0.07), (0.375 + 0.07, 1.525 + 0.07),
+               (0.375 + 0.07, 2.45 + 0.07), (0.175 - 0.07, 2.45 + 0.07),
+               (0.175 - 0.07, 1.925 + 0.07))
+    assert {(round(x, 6), round(y, 6)) for x, y in outline} == {
+        (round(i * x, 6), round(j * y, 6)) for x, y in quarter for i in (-1, 1) for j in (-1, 1)}
+    enclosed = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1)
+                   in zip(outline, [*outline[1:], outline[0]], strict=True)) / 2
+    assert abs(enclosed) == pytest.approx(2.19 * 3.19 + 2 * (0.89 * 0.4 + 2 * 0.34 * 0.525))
+
+    opening = [(-1.025, -1.525, 1.025, 1.525), (-0.375, -1.925, 0.375, 1.925)]
+    opening += [(x - 0.1, -2.45, x + 0.1, 2.45) for x in (-0.275, 0.275)]
+    windows = _drawn(vqfn20_rhl0020a, tmp_path)["F.Paste"][""]
+    assert all(any(_inside(w, o, slack=1e-6) for o in opening) for w in windows)
+    whole = 2.05 * 3.05 + 2 * (0.75 * 0.4 + 2 * 0.2 * 0.525)
+    assert round(100 * _area(windows) / whole) == 75
+
+
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
-@pytest.mark.parametrize(("make", "pins", "joined"), [
-    (wqfn_fcrlf33_vbd0033a, TPS546C25_PINS, {"SW"}),
+@pytest.mark.parametrize(("make", "pins", "joined", "close"), [
+    (wqfn_fcrlf33_vbd0033a, TPS546C25_PINS, {"SW"}, set()),
+    (vqfn20_rhl0020a, TPS61088_PINS, set(), {"1", "10", "11", "20"}),
 ], ids=lambda v: getattr(v, "__name__", ""))
 def test_kicad_finds_nothing_wrong_with_the_part_alone(
-        tmp_path, monkeypatch, make, pins, joined):
-    """A board with the part on it, its nets named by the pin table: no DRC violation (a
-    short, a mask bridge, a clearance), and the only open nets are the pins nobody has
-    routed; ``joined`` names the nets the land itself must connect."""
+        tmp_path, monkeypatch, make, pins, joined, close):
+    """A board with the part on it, its nets named by the pin table: no short, no mask
+    bridge, and the only open nets are the pins nobody has routed; ``joined`` names the nets
+    the land itself must connect. ``close`` names the pads TI draws nearer to RHL0020A's pad
+    21 than the 0.2 mm a new board asks for: 0.63 - (0.375 + 0.07) = 0.185 mm."""
     lib = tmp_path / "libs" / "Ti1114.pretty"
     lib.mkdir(parents=True)
     make(name="U").write(lib / "U.kicad_mod")
@@ -133,7 +189,10 @@ def test_kicad_finds_nothing_wrong_with_the_part_alone(
               board, place_board=False, center_on_page=False)
     KiCadCli()._run("pcb", "drc", str(board), "--format", "json", "-o", str(report))
     found = json.loads(report.read_text(encoding="utf-8"))
-    assert found["violations"] == []
+    assert all(v["type"] == "clearance" and "actual 0.1850 mm" in v["description"]
+               for v in found["violations"]), found["violations"]
+    near = [{i["description"].split()[1] for i in v["items"]} for v in found["violations"]]
+    assert sorted(near, key=sorted) == sorted(({"21", n} for n in close), key=sorted)
     opens = " ".join(i["description"] for u in found["unconnected_items"] for i in u["items"])
     split = {name for name, numbers in pins.items() if len(numbers) > 1}
     assert {name for name in split if f"[{name}]" in opens} == split - joined
