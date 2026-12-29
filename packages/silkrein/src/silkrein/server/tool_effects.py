@@ -68,7 +68,7 @@ READS = _names("""
 WRITES = _names("""
     analyze_ac_pdn_tool analyze_all_power_rails_tool analyze_pdn_tool antenna_to_touchstone
     check_pinmux check_placement_plan compare_parts compare_solutions design_review
-    download_jlc_parts_snapshot ensure_project_file estimate_reliability export
+    download_jlc_parts_snapshot estimate_reliability export
     export_board_layers_pdf export_fab_package export_pcb_3d export_pin_map
     extract_characteristic_curves extract_datasheet_layout extract_electrical_characteristics
     fetch_datasheet fmea_skeleton install_3d_library openems_antenna_gate
@@ -84,6 +84,7 @@ WRITES = _names("""
 """)
 
 DESIGN = _names("""
+    ensure_project_file
     add_copper_thieving add_part add_teardrops apply_antenna_match apply_layout_rules_tool
     attach_3d_model autoroute build_pcb build_project connect_pins cooperative_route
     delete_tracks design_nfc_coil fanout fetch_footprint generate_antenna_keepout

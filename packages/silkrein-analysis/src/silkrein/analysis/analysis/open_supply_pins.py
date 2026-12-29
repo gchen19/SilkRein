@@ -52,6 +52,11 @@ def check_open_supply_pins(graph: NetGraph) -> dict:
                     "pintype": kind, "net": net,
                     "reason": "on no net, so the part has no power or no return there"
                               if said == NEEDED else "looks like a supply or ground, on no net"})
-    return {"supply_pins": sum(k == "power_in" for of in pins.values() for _p, _n, k, _t in of),
-            "violations": violations, "violation_count": len(violations),
-            "undecided": undecided}
+    typed = sum(k == "power_in" for of in pins.values() for _p, _n, k, _t in of)
+    out = {"supply_pins": typed, "violations": violations,
+           "violation_count": len(violations), "undecided": undecided}
+    if not typed and not violations and not undecided:
+        # nothing was looked at: said, so that an empty list is not read as a pass
+        out |= {"none_found": True,
+                "reason": "no pin on this schematic is typed as a power input"}
+    return out

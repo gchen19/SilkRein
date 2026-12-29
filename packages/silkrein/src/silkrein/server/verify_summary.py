@@ -369,6 +369,8 @@ def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
         "assessed": assessed,
         "not_assessed": by_status[NOT_ASSESSED],
     }
+    if by_status[PARTLY]:
+        out["partly_assessed"] = by_status[PARTLY]
     if by_status[FAILED]:
         out["failed"] = by_status[FAILED]
     return {**out, "checks": checks}

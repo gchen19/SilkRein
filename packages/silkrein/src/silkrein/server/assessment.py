@@ -64,7 +64,8 @@ COUNTED: dict[str, Counted] = {
         ("erc_completeness.checked=false", "erc_completeness.skipped!", "drc.skipped!",
          "drc.parity_skipped!", "bring_up.status=not_assessed", "legibility.status=not_assessed",
          "erc_completeness.project_ignored_checks", "drc.project_ignored_checks",
-         "bring_up.not_assessed", "bring_up.failed", "legibility.not_scored"),
+         "bring_up.not_assessed", "bring_up.partly_assessed", "bring_up.failed",
+         "legibility.not_scored"),
         absent=0),
     "design_review": Counted("checks", ("passed", "with_findings", "partly_assessed"),
                              ("not_assessed", "partly_assessed", "failed", "waived")),
@@ -72,8 +73,10 @@ COUNTED: dict[str, Counted] = {
     "enhanced_erc_report": Counted(
         "pins, power dependencies, bus lines, crystals and address pairs",
         ("enable_tree.control_pins", "cycles.dependencies", "support_pins.support_pins",
-         "i2c_pullups.lines", "open_supply_pins.supply_pins", "usb_c_cc.pins",
-         "crystal_load.crystals", "i2c_addresses.pairs"),
+         "i2c_pullups.lines", "open_supply_pins.supply_pins",
+         # a row that was left undecided was not judged
+         "usb_c_cc.pins", "-usb_c_cc.not_assessed", "crystal_load.crystals",
+         "-crystal_load.not_assessed", "i2c_addresses.pairs", "-i2c_addresses.not_assessed"),
         ("enable_tree.undecided", "enable_tree.waits_for_driver",
          "i2c_pullups.status=not_assessed|partly_assessed", "open_supply_pins.undecided",
          "usb_c_cc.not_assessed", "crystal_load.not_assessed", "i2c_addresses.not_assessed")),

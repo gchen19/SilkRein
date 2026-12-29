@@ -328,6 +328,37 @@ def test_a_part_that_is_there_and_cannot_be_judged_is_a_gap_not_a_clean_verify()
     assert none == {"status": "not_assessed", "reason": "no crystal"}
 
 
+def test_the_counts_do_not_call_an_undecided_row_judged():
+    """One crystal, CL not stated: nothing of it was judged, in either tool's count."""
+    from silkrein.server import assessment
+
+    block = bring_up(Path("b.kicad_sch"), lambda _p: _board())
+    assert "crystal_load" in block["partly_assessed"]
+    said = assessment.assess("verify", {"ok": True, "bring_up": block})
+    assert said["not_judged"] >= 1 and said["verdict"] == "incomplete", said
+
+    crystal = _xtal()
+    assert len(crystal["crystals"]) == len(crystal["not_assessed"]) == 1
+    said = assessment.assess("enhanced_erc_report", {"crystal_load": crystal})
+    assert (said["judged"], said["not_judged"]) == (0, 1), said
+
+
+def test_a_supply_check_that_looked_at_no_pin_says_so():
+    from silkrein.analysis.analysis import check_open_supply_pins
+    from silkrein.analysis.analysis.graph import NetGraph
+    from silkrein.server.command import verdict
+
+    got = check_open_supply_pins(NetGraph(components={}, nets={}))
+    assert got["none_found"] is True and got["reason"]
+    # in a whole report: the block with nothing in it is named, not passed over
+    from kicad_mcp.server import mcp
+    out = asyncio.run(mcp.call_tool("enhanced_erc_report", {"project_path": str(SOLAR)}))
+    whole = json.loads((out[0] if isinstance(out, tuple) else out)[0].text)
+    assert "open_supply_pins" not in verdict.judge("enhanced_erc_report", whole)[1]
+    _word, why, _code = verdict.judge("enhanced_erc_report", {**whole, "open_supply_pins": got})
+    assert "nothing to judge" in why and "open_supply_pins" in why
+
+
 def test_solar_charger_through_the_tool():
     from kicad_mcp.server import mcp
     out = asyncio.run(mcp.call_tool("enhanced_erc_report", {"project_path": str(SOLAR)}))
