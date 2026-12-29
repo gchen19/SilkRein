@@ -3499,9 +3499,9 @@ The same result's `usb_c_cc`, `crystal_load` and `i2c_addresses` (#876), also ro
   of an amplifier with IN+ and IN- exchanged. A comparator is left out by its library or
   description (`skipped`); one in a private library with neither is `not_assessed`.
 - **It follows the wiring, not the gain.** Separate paths from the output to both inputs
-  (Howland pump), a loop through a diode, transistor or other chip, and no loop at all are
-  `not_assessed`. A loop that closes behind a connector is not seen. A dual op-amp needs a
-  symbol with units, or pin names with the channel in them.
+  (Howland pump), a loop through a diode, transistor, resistor network or other chip, and no
+  loop at all are `not_assessed`. A loop that closes behind a connector is not seen. A dual
+  op-amp needs a symbol with units, or pin names with the channel in them.
 - **`decoupling_presence` is per net.** One capacitor to ground anywhere on a rail passes every
   chip on it: it does not see that one of five chips has none of its own, how close the
   capacitor will be, or whether its value suits. `design_review`'s `decoupling` row looks at the

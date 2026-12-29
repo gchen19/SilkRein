@@ -119,6 +119,14 @@ def test_positive_feedback_beside_a_loop_through_a_transistor_is_no_finding():
     assert "goes through Q1" in _one(text)["reason"]
 
 
+def test_feedback_through_a_resistor_network_beside_hysteresis_is_no_finding():
+    """Which pins of RN1 belong together is not known, so the loop to IN- may be there."""
+    text = ("IN: J1.1 R3.1; Y: R3.2 P R4.1; X: M RN1.1 R1.1; GND: R1.2; "
+            "OUT: O RN1.8 R4.2 J1.2; Z: RN1.2 RN1.7")
+    row = _one(text, parts={"RN1": ("10k", "Device:R_Pack04")})
+    assert row["status"] == "not_assessed" and "goes through RN1" in row["reason"]
+
+
 def test_a_part_not_fitted_carries_no_feedback():
     row = _one(CIRCUITS["non-inverting"], parts={"R2": ("DNP", "Device:R")})
     assert row["status"] == "not_assessed" and "no path" in row["reason"]
@@ -131,6 +139,12 @@ def test_a_schmitt_trigger_on_a_comparator_is_left_out_by_name():
     rep = _check(_described(SCHMITT, parts={"U1": ("LMV7271", "Comparator:LMV7271")}))
     assert rep["findings"] == rep["amplifiers"] == [] and rep["none_found"] is True
     assert [s["ref"] for s in rep["skipped"]] == ["U1"]
+    # KiCad keeps the TS881 among the op-amps; a word on use does not make one a comparator
+    for about, status in (("Rail-to-rail 0.9V nanopower comparator", []),
+                          ("Op amp for filters and as a comparator", ["findings"])):
+        rep = _check(_described(SCHMITT, parts={"U1": (
+            "TS881", "Amplifier_Operational:TS881xLx", {"description": about})}))
+        assert [r["status"] for r in rep["amplifiers"]] == status
     # on an op-amp the netlist is that of an amplifier with its inputs exchanged
     assert "Schmitt" in _one(SCHMITT)["message"]
 

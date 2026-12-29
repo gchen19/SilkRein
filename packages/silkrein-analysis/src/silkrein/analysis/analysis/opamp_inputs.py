@@ -16,8 +16,8 @@ what those carry does not come from this output. First only what carries direct 
 * with no direct path at all, a capacitor decides (an integrator).
 
 Not judged, with the reason: separate paths to both inputs (Howland pump, a difference between
-two dividers), a loop through a diode, a transistor or another chip, whose direction depends on
-that part, no loop at all, and a part whose pins do not say which input belongs to which output.
+two dividers), a loop through a diode, a transistor, a resistor network or another chip, which
+depends on that part, no loop at all, and a part whose pins do not say which input belongs to which output.
 
 Two circuits cannot be told from a mistake. **A Schmitt trigger built from an op-amp is the same
 netlist as an amplifier with its inputs exchanged** and is a finding. A comparator is left out by
@@ -105,6 +105,10 @@ def _kind(comp: dict, nodes: list[dict]) -> tuple[str | None, str]:
         # its descriptions name every use of an op-amp, a comparator too
         if transconductance[0].search(text):
             return "other", transconductance[1]
+        # but the library also holds plain comparators: TS881
+        about = str(comp.get("description") or "")
+        if _OTHER[0][0].search(about) and not re.search("amp", about, re.IGNORECASE):
+            return "other", _OTHER[0][1]
         return ("opamp", "") if whole else ("unknown", _UNREADABLE)
     if not whole:
         return None, ""
@@ -206,13 +210,17 @@ class _Circuit:
         return role == "ground" or (role == "power" and any(
             (n.get("pintype") or "").startswith("power_") for n in self.graph.nodes_on(net)))
 
+    def _pack(self, ref: str) -> bool:
+        """More pins than say which one leads to which: a resistor network."""
+        pins = len(self.nodes[ref])
+        return pins != 2 and not (pins == 3 and "potentiometer" in _symbol(
+            self.graph.components.get(ref, {})).lower())
+
     def _across(self, ref: str, net: str, kinds: Iterable[str]) -> set[str]:
         """The far nets of a passive that lets the signal through."""
         comp = self.graph.components.get(ref, {})
         far = {n for _p, n in self.nodes[ref]} - {net}
-        pins = len(self.nodes[ref])
-        pot = pins == 3 and "potentiometer" in _symbol(comp).lower()
-        if _is_dnp(comp) or _passive_kind(comp) not in kinds or not (pins == 2 or pot):
+        if _is_dnp(comp) or _passive_kind(comp) not in kinds or self._pack(ref):
             return set()
         return far
 
@@ -244,14 +252,14 @@ class _Circuit:
         yield from {n for _p, n in self.nodes[ref]} - {net}
 
     def active(self, unit: _Unit, target: str, avoid: str) -> list[str] | None:
-        """The parts that are no passives on a loop to ``target``, or ``None``: the way with
-        the fewest parts."""
+        """The parts ``passive`` does not cross (no passives, or a network of them) on a loop
+        to ``target``, or ``None``: the way with the fewest parts."""
         seen: set[str] = set(unit.outs)
         todo: list[tuple[str, tuple[str, ...]]] = [(n, ()) for n in sorted(unit.outs)]
         for net, via in todo:           # grows while it is read: breadth first
             if net == target:
-                return [r for r in via
-                        if not _passive_kind(self.graph.components.get(r, {}))]
+                return [r for r in via if self._pack(r)
+                        or not _passive_kind(self.graph.components.get(r, {}))]
             for ref in sorted({n["ref"] for n in self.graph.nodes_on(net)}):
                 if ref == unit.ref and len(self.units[ref]) == 1:
                     continue
@@ -305,7 +313,7 @@ def _judge(circuit: _Circuit, unit: _Unit) -> dict:
         pin, parts = next(iter(loops.items()))
         return unknown(f"the loop to {pin} goes through {', '.join(parts)}, and that part "
                        "decides whether it is negative",
-                       f"whether {parts[0]} turns the signal round")
+                       f"what {parts[0]} does to the signal")
     if plus or plus_ac:
         return _wrong("through passive parts")
     return fine(feedback="negative") if minus_ac else unknown(
