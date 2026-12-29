@@ -6,7 +6,6 @@ Rotation 0 and 180 draw one and the same text (KiCad takes the reading direction
 from __future__ import annotations
 
 import pytest
-
 from silkrein.schematic.authoring.sch.obstacle_pool import ObstaclePool, make_wire_obstacle
 from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, WireSeg
 from silkrein.schematic.authoring.sch_gd.label_side_swap import side_swap_candidates
