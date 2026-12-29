@@ -41,6 +41,9 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
+from silkrein.core.drc import UnreadableProjectError, require_readable_project
+from silkrein.core.kicad_files import project_error
+
 from . import run_record
 from .dials import RunDials, ignored_dials
 from .intent import RoutingIntent, ignored, validate_intent
@@ -153,10 +156,11 @@ def _stage_rules(parsed: RoutingIntent, staged: Path, names: list[str],
     """Write the intent's net classes into the staged ``.kicad_pro``:
     ``(applied, ignored per arm)``."""
     pro_path = staged.with_suffix(".kicad_pro")
-    if not pro_path.is_file():
-        return None, {arm: [ignored("*", PRO_TARGET, "no .kicad_pro beside the board to "
+    if not pro_path.is_file() or project_error(pro_path):
+        there = "readable " if pro_path.is_file() else ""
+        return None, {arm: [ignored("*", PRO_TARGET, f"no {there}.kicad_pro beside the board to "
                                     "write net classes into")] for arm in arms}
-    pro = json.loads(pro_path.read_text())
+    pro = json.loads(pro_path.read_bytes())         # bytes: KiCad reads past a byte-order mark
     per_arm: dict[str, list[dict]] = {}
     compiled = None
     for arm in arms:
@@ -302,6 +306,11 @@ def route_with_intent(pcb_path: str, intent, *, route_fn: Callable[..., dict],
         engine = parsed.dials.engine or engine
         best_arms = list(parsed.dials.best_arms or best_arms or []) or None
         route_kw = {**route_kw, **parsed.dials.route_kwargs()}
+    try:
+        require_readable_project(pcb, what="route_with_intent",
+                                 allow_builtin_rules=bool(route_kw.get("allow_builtin_rules")))
+    except UnreadableProjectError as exc:           # #1061: before anything is staged
+        return _refusal("design_rules", exc.code, str(pcb_path), reason=str(exc))
     target = Path(out_pcb) if out_pcb else (
         default_out(str(pcb)) if default_out else pcb.with_suffix(".routed.kicad_pcb"))
     staged = _stage(pcb, target.parent / (target.stem + ".intent_input"))

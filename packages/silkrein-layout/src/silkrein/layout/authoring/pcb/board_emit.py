@@ -47,7 +47,7 @@ from .emit_geom import _copper_layer_names
 from .outline import (
     _DEFAULT_OUTLINE_MARGIN_MM,
     _center_on_page,
-    _compute_pad_bbox,
+    _fitted_bbox,
     emit_board_edges,
 )
 from .sexpr_emit import (
@@ -183,7 +183,8 @@ def build_pcb(
     Parts with missing pad-net assignments land on net 0.
 
     An ``Edge.Cuts`` rectangle is emitted by default around the part pad
-    bbox + ``outline_margin_mm``. This removes the ``invalid_outline`` DRC
+    bbox + ``outline_margin_mm`` (round a courtyard that reaches further,
+    #121). This removes the ``invalid_outline`` DRC
     warning and unblocks downstream operations that need a board outline
     (STEP / GLB export, Phase 5 fab package). Pass ``emit_outline=False``
     to skip it when composing a spec into a larger existing board.
@@ -972,7 +973,8 @@ def _pcb_outline(
     emit_outline,
 ) -> tuple:
     """The Edge.Cuts outline: an explicit polygon, then an explicit size, else the bbox around the
-    parts plus the margin; and the real board-edge rectangle the zone code uses.
+    parts plus the margin, or their courtyards where those reach further; and the real board-edge
+    rectangle the zone code uses.
 
     Extracted verbatim from ``build_pcb`` (SR-1812).
     """
@@ -1001,7 +1003,7 @@ def _pcb_outline(
         outline_bbox = (ox, oy, ox + bw, oy + bh)
         eff_margin = 0.0
     elif emit_outline and circuit.parts:
-        outline_bbox = _compute_pad_bbox(circuit.parts)
+        outline_bbox = _fitted_bbox(circuit.parts, outline_margin_mm)
 
     # The real board edge (the pad-bbox path puts the cut ``eff_margin`` out
     # from the pads). Same arithmetic the zone code and ``outline_bbox_mm`` use.
@@ -1044,6 +1046,13 @@ def _pcb_net_tables(
     for (ref, pad), entry in pad_net.items():
         per_part_pad_nets[ref][pad] = entry
     return net_entries, per_part_pad_nets
+
+
+def placer_warnings(placement_report: dict) -> list[str]:
+    """What the placer says of its own board: a far decoupler (SR-2564) and copper it
+    could not bring in from the board's edge (#120)."""
+    from .placer_edge_guard import edge_warnings
+    return [*far_warnings(placement_report), *edge_warnings(placement_report)]
 
 
 def far_warnings(placement_report: dict) -> list[str]:
@@ -1171,7 +1180,7 @@ def _pcb_place(
                 circuit, refine=refine, constraints=constraints)
         placement_report = dict(_placement.report)
         # SR-2564: a decoupler that landed far from its pin is a warning.
-        warnings_out.extend(far_warnings(placement_report))
+        warnings_out.extend(placer_warnings(placement_report))
         # SR-1899: the placer's own tiered verdict (courtyard overlaps, off-board
         # parts, connector-off-edge) was computed and then dropped here.
         placement_report["board_score"] = _placement.score.to_dict()

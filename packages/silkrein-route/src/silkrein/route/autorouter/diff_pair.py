@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from silkrein.core.cli import KiCadCli
+from silkrein.core.drc import UnreadableProjectError
 from silkrein.core.run_report import no_report_reason, read_report
 
 from . import krt_impedance
@@ -66,6 +67,15 @@ def _sch_root(schematic_dir: Path, stem: str):
     return sheets[0] if len(sheets) == 1 else None
 
 
+def _erc(cli, sch: Path, report: Path):
+    """The ERC run, or, when the schematic's project cannot be read, the refusal in its
+    place (#1061): it carries no report, and the board is still routed."""
+    try:
+        return cli.erc(sch, report_path=report)
+    except UnreadableProjectError as exc:
+        return exc
+
+
 def _erc_violation_count(report) -> int:
     """Total ERC violations in a kicad-cli ERC JSON report (per-sheet form
     ``{"sheets": [{"violations": [...]}]}`` or a flat ``violations`` list)."""
@@ -80,7 +90,8 @@ def _erc_violation_count(report) -> int:
 def _erc_count_delta(before, after) -> dict:
     """``{before_count, after_count, net}`` of two ERC runs, or ``{"checked": False,
     "reason"}`` when either gave no report: no report is not zero violations."""
-    why = no_report_reason(before, "ERC") or no_report_reason(after, "ERC")
+    why = next((str(r) for r in (before, after) if isinstance(r, UnreadableProjectError)), None)
+    why = why or no_report_reason(before, "ERC") or no_report_reason(after, "ERC")
     if why:
         return {"checked": False, "reason": why}
     b, a = (_erc_violation_count(read_report(r)) for r in (before, after))
@@ -202,8 +213,7 @@ def route_diff_pairs(
         if schematic_dir is not None and verify:
             erc_root = _sch_root(Path(schematic_dir).resolve(), pcb.stem)
             if erc_root is not None:
-                erc_before = cli.erc(
-                    erc_root, report_path=workdir / "before.erc.json")
+                erc_before = _erc(cli, erc_root, workdir / "before.erc.json")
             else:
                 erc_warning = (
                     f"schematic_dir has no {pcb.stem}.kicad_sch and is not a "
@@ -282,8 +292,7 @@ def route_diff_pairs(
             # Close the schematic-mutation loop with the ERC delta (the
             # CLAUDE.md contract: ERC for schematic work, DRC for PCB work).
             if erc_root is not None:
-                erc_after = cli.erc(
-                    erc_root, report_path=workdir / "after.erc.json")
+                erc_after = _erc(cli, erc_root, workdir / "after.erc.json")
                 result["erc_delta"] = {"sch": str(erc_root),
                                        **_erc_count_delta(erc_before, erc_after)}
                 result["erc_after"] = read_report(erc_after)

@@ -359,7 +359,8 @@ def _row_part() -> tuple:
 @pytest.mark.parametrize("ring", [0.15, 0.30])
 @pytest.mark.parametrize("profile", PROFILES)
 def test_the_perimeter_fanout_leaves_no_error_beside_a_pin(tmp_path, profile, ring):
-    """One pin 0.152 mm from a dogbone via; one at 0.145, inside the tool's 5 % slack."""
+    """One pin 0.152 mm from a dogbone via; one at 0.145, where the rule is 0.15. The tool
+    once let 5 % of it go and laid that via, to be refused afterwards (#937)."""
     d = 1.0 + 2 * ring
     pcb = write_board(tmp_path / "b.kicad_pcb", profile, {
         "U1": _row_part(), "J1": _pin(12.25 - 0.3 - 0.152 - d, 13.75, ring=ring),
@@ -372,8 +373,8 @@ def test_the_perimeter_fanout_leaves_no_error_beside_a_pin(tmp_path, profile, ri
     refused = got["parts"][0].get("refused_for_hole_room", [])
     assert bool(refused) is any("dogbone(s) of the perimeter" in w for w in got["warnings"])
     if ring == 0.30:
-        assert [(r["net"], r["rule"], r["actual_mm"]) for r in refused] == [
-            ("N3", "clearance", 0.145)]
+        assert refused == []
+        assert got["copper"]["vias"] == 12      # the pad of the refused one gets another place
 
 
 def test_a_refused_dogbone_goes_with_its_stub(tmp_path):
@@ -392,7 +393,7 @@ def test_a_refused_dogbone_goes_with_its_stub(tmp_path):
 def test_the_tool_is_asked_for_the_boards_hole_distance(tmp_path):
     from silkrein.route.autorouter.fanout_hole_room import tool_hole_to_hole_mm
     pcb = write_board(tmp_path / "b.kicad_pcb", "jlcpcb_4layer", {"J1": _pin(15)})
-    assert tool_hole_to_hole_mm(pcb) * 0.95 == pytest.approx(0.5, abs=1e-6)
+    assert tool_hole_to_hole_mm(pcb) == pytest.approx(0.5, abs=1e-6)
     assert fanout_prepass.FanoutResult(ok=True).to_dict().keys().isdisjoint(
         {"refused_for_hole_room"})
 

@@ -207,6 +207,7 @@ _PRUNE_STDOUT = """Loading b.kicad_pcb...
 Safe orphan-stub prune:
   segments on board:   412
   removable stubs:     7  (across 3 net(s))
+  kept, locked:        2
   nets rejected by gate: 2 (prune would have changed reachability)
 
 Removed 7 segment(s) -> out.kicad_pcb
@@ -225,6 +226,7 @@ def test_prune_parses_counts_from_text(tmp_path, monkeypatch):
     assert res.ok
     assert res.stats["segments_total"] == 412
     assert res.stats["removable_stubs"] == 7
+    assert res.stats["locked_kept"] == 2
     assert res.stats["nets_pruned"] == 3
     assert res.stats["nets_rejected"] == 2
     assert res.stats["removed"] == 7

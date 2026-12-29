@@ -222,7 +222,13 @@ def stitch_planes(
 
     ``plane_via_size_mm``/``plane_via_drill_mm`` override the fine-pitch
     escape via; omitted, the tool takes the fab fine-via floor raised to the
-    board's own min via diameter / drill / annular ring (SR-1913).
+    board's own min via diameter / drill / annular ring (SR-1913). Either via may be
+    named by its size alone; one too small for a ring around the board's smallest drill
+    is refused with a reason, and no board is written (#937).
+
+    ``stitch.pads_off_pour`` names the pads no via could tie to their pour, by net
+    (#1056). A net in ``fill_not_known`` was judged by its pour's outline, since its
+    fill could not be worked out.
 
     Returns ``{ok, backend_result, pcb_out, pro_out?, dru_out?, stitch,
     drc_delta?, …}``; the stitched board lands at ``out_pcb`` (default:
@@ -241,7 +247,8 @@ def stitch_planes(
     return _run_plane_tool(
         pcb, out_pcb, "stitched",
         ("pours", "plane_nets", "vias", "traces", "pads_needing_vias",
-         "escaped_pads", "escape_vias", "via_geometry"),
+         "escaped_pads", "escape_vias", "pads_off_pour", "fill_not_known",
+         "via_geometry"),
         lambda b, src, dst: b.stitch_planes(
             src, dst, options=options, timeout_s=timeout_s),
         verify, backend, cli, "stitch")

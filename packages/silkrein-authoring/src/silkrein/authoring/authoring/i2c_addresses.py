@@ -176,8 +176,7 @@ def check_i2c_addresses(graph: NetGraph, *,
                                 and o["bus"] for o in devices):
             rows.append({"net": d["line"][0], "refs": [d["ref"]],
                          **unknown(f"{d['ref']}: {d['basis']}", f"i2c_addresses.{d['ref']}")})
-    out = report("pairs", rows, "no two parts with a data and a clock pin (SDA / SDI, "
-                                "SCL / SCK) on one I2C bus")
+    out = report("pairs", rows, "no two parts on one I2C bus (SDA / SDI, SCL / SCK pins)")
     return {**out, "buses": buses}
 
 

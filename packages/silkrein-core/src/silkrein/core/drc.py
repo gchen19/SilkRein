@@ -38,6 +38,10 @@ Contract
   bare board graded it under the built-in 0.2 mm defaults: a verdict against
   rules nobody chose, shipped behind a warning nobody read, SR-2386).
 
+A ``.kicad_pro`` that is there and cannot be read (cut off, empty, no JSON object) is no
+project either: KiCad grades the board under the same built-in defaults and says nothing.
+It is refused as :class:`UnreadableProjectError` (#1046), whose way out is to restore it.
+
 The way out is to MAKE the project: :func:`kicad_mcp.project_file.ensure_project_file`
 (MCP ``ensure_project_file``) writes the ``.kicad_pro`` beside the board, copied
 from ``rules_from`` or generated from a fab profile, and says what it wrote.
@@ -70,6 +74,7 @@ from typing import TYPE_CHECKING
 
 from . import dru_load
 from .dru_load import DesignRulesError, RulesFileNotLoadedError
+from .kicad_files import KiCadFileError, project_error
 from .legacy_keys import with_old_keys
 from .unrun_check import TOOL_FAILURES, unrun
 
@@ -100,8 +105,17 @@ class DetachedBoardError(DesignRulesError):
     fix = "ensure_project_file(pcb_path, rules_from=... | fab_profile=...)"
 
 
+class UnreadableProjectError(DetachedBoardError):
+    """The board's ``.kicad_pro`` is there and cannot be read (#1046). KiCad would take it
+    for an empty one, so the board is as detached as with none."""
+
+    code = "unreadable_project"
+    fix = ("restore the .kicad_pro named in reason (git, the newest .bak, the last build), or "
+           "move it away and run ensure_project_file(pcb_path, rules_from=... | fab_profile=...)")
+
+
 #: Why a DRC / refill legitimately does not run (SR-3328): no kicad-cli, no file, a
-#: timeout, a truncated report, a board with no project or whose rules file KiCad drops.
+#: timeout, a truncated report, a board with no project, or whose project or rules file KiCad drops.
 #: Anything else is a defect.
 DRC_COULD_NOT_RUN = (*TOOL_FAILURES, DesignRulesError, json.JSONDecodeError)
 
@@ -132,6 +146,8 @@ class DesignRules:
     #: a KiCad 5 board (SR-2296): its netclasses and clearances live in the
     #: ``.kicad_pcb`` itself, and kicad-cli 10 enforces them with no project.
     rules_in_board: bool = False
+    #: why the project beside the board is not in force: it cannot be read (#1046)
+    unreadable: KiCadFileError | None = None
 
     @property
     def builtin(self) -> bool:
@@ -260,6 +276,18 @@ def carry_project(out_pcb: PathLike, origin: PathLike) -> dict:
             "written": [str(p) for p in written]}
 
 
+def _rules_beside(pcb: Path, staged: Sequence[Path] = ()) -> DesignRules:
+    """The rules kicad-cli will grade ``pcb`` under, from the files beside it now. A project
+    that cannot be read is none, and then nothing is said about rules in the board."""
+    project = board_project(pcb)
+    why = project_error(project) if project else None
+    dru = pcb.with_suffix(".kicad_dru")
+    return DesignRules(
+        pcb=pcb, project=None if why else project, dru=dru if dru.is_file() else None,
+        staged=tuple(staged), rules_in_board=project is None and rules_in_board(pcb),
+        unreadable=why)
+
+
 @contextmanager
 def board_design_rules(
     pcb: PathLike,
@@ -281,17 +309,9 @@ def board_design_rules(
         if rules_from is not None:
             staged = stage_design_rules(pcb, rules_from=rules_from)
 
-        project = board_project(pcb)
-        dru_path = pcb.with_suffix(".kicad_dru")
-        rules = DesignRules(
-            pcb=pcb,
-            project=project,
-            dru=dru_path if dru_path.is_file() else None,
-            staged=tuple(staged),
-            rules_in_board=project is None and rules_in_board(pcb),
-        )
+        rules = _rules_beside(pcb, staged)
         if rules.builtin:
-            _no_rules(pcb, rules_from, allow_builtin_rules, what)
+            _no_rules(rules, rules_from, allow_builtin_rules, what)
         yield rules
     finally:
         _unstage(staged)
@@ -323,11 +343,10 @@ def require_design_rules(
     """
     pcb = Path(pcb)
     staged = stage_design_rules(pcb, rules_from=rules_from) if rules_from is not None else []
-    rules = DesignRules(pcb=pcb, project=board_project(pcb),
-                        rules_in_board=board_project(pcb) is None and rules_in_board(pcb))
+    rules = _rules_beside(pcb)
     if rules.builtin:
         try:
-            _no_rules(pcb, rules_from, allow_builtin_rules, what, strict=True)
+            _no_rules(rules, rules_from, allow_builtin_rules, what, strict=True)
         except DetachedBoardError:
             _unstage(staged)            # a lone .kicad_dru helps nobody; leave no trace
             raise
@@ -342,6 +361,16 @@ def require_design_rules(
     return staged
 
 
+def require_readable_project(pcb: PathLike, *, allow_builtin_rules: bool = False,
+                             what: str = "autoroute") -> None:
+    """Refuse a board whose ``.kicad_pro`` is there and cannot be read, before a router's
+    staging step parses it (#1061). ``allow_builtin_rules`` warns instead: the caller then
+    goes on as with no project. A board with none is :func:`require_design_rules`'s to refuse."""
+    rules = _rules_beside(Path(pcb))
+    if rules.unreadable:
+        _no_rules(rules, None, allow_builtin_rules, what)
+
+
 def _unstage(staged: Sequence[Path]) -> None:
     """Remove copies this module made; one already gone is not a failure."""
     for path in staged:
@@ -350,7 +379,7 @@ def _unstage(staged: Sequence[Path]) -> None:
 
 
 def _no_rules(
-    pcb: Path,
+    rules: DesignRules,
     rules_from: RulesSource | None,
     allow_builtin_rules: bool,
     what: str,
@@ -358,13 +387,17 @@ def _no_rules(
     strict: bool = False,
 ) -> None:
     """Refuse (or, with ``allow_builtin_rules``, warn loudly) when no project
-    file governs ``pcb``. ``strict`` is kept for :func:`require_design_rules`'
+    file governs the board. ``strict`` is kept for :func:`require_design_rules`'
     callers; since SR-2410 every path refuses."""
+    pcb, why = rules.pcb, rules.unreadable
     head = (
         f"{what} on {pcb.name}: no design rules — there is no "
         f"{pcb.with_suffix('.kicad_pro').name} beside it"
     )
-    if rules_from is not None:
+    if why:
+        copied = f" (copied from {rules_from})" if why.path in rules.staged else ""
+        head = f"{what} on {pcb.name}: no design rules — {str(why).rstrip('.')}{copied}"
+    elif rules_from is not None:
         where = (str(rules_from) if isinstance(rules_from, (str, Path))
                  else ", ".join(str(p) for p in rules_from))
         head += f" and none at {where}"
@@ -373,6 +406,11 @@ def _no_rules(
         "clearance), which invents violations against rules the board never "
         "declared"
     )
+    if why and not allow_builtin_rules:
+        refusal = (f"{head}. {consequence}. Restore it, or move it away and make a new one "
+                   "with ensure_project_file, or pass allow_builtin_rules=True if built-in "
+                   "defaults are genuinely what you want.")
+        raise UnreadableProjectError(refusal)
     if not allow_builtin_rules:
         refusal = (
             f"{head}. {consequence}. Make the project with ensure_project_file("
@@ -459,6 +497,7 @@ def run_drc(
     Raises:
         DetachedBoardError: no project beside the board, no ``rules_from``, and
             no ``allow_builtin_rules``.
+        UnreadableProjectError: the project is there and cannot be read (#1046).
         RulesFileNotLoadedError: KiCad does not load the ``.kicad_dru`` (#848).
     """
     cli = _resolve_cli(cli)

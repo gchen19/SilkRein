@@ -19,8 +19,9 @@ def sheets_before(out: Path, project: str) -> tuple[str, ...]:
 
 def put_in_place(made: Path, out: Path, project: str, sheets=(), *, wrong: bool = False) -> dict:
     """Move the files of ``made`` to ``out``. One that is there and is not as this tool left it is
-    copied to ``<file>.<time>.bak`` first; with ``wrong`` (the new nets are not the spec's) every
-    drawing that is replaced is. ``{"backed_up", "left_over"}``: file names."""
+    copied to ``<file>.<time>.bak`` first; with ``wrong`` (the new nets are not the spec's,
+    or could not be compared) every drawing that is replaced is. ``{"backed_up", "left_over"}``:
+    file names."""
     record = out / f"{project}{RECORD}"
     known = _read(record).get("files") or {}
     stamp, backed_up, hashes = time.strftime("%Y%m%d-%H%M%S"), [], {}

@@ -42,6 +42,7 @@ from silkrein.core.analysis.pdn_parse import (
     _net_tables,
     zone_copper_polygons,
 )
+from silkrein.core.kicad_files import KiCadFileError
 
 # --- physics constants -----------------------------------------------------
 
@@ -1004,8 +1005,12 @@ def analyze_ac_pdn(
         if stray := sorted(set(given) - found_refs):
             warnings.append(f"{what} for {', '.join(stray)}: not a decoupling cap of "
                             "this rail — ignored")
-    warnings += ac_pdn_inputs.unusual(rail_voltage(pcb_path, rail, None, name_to_id)[0],
-                                      v_ripple_v, f_stop_hz, z_target_points)
+    try:
+        rail_v = rail_voltage(pcb_path, rail, None, name_to_id)[0]
+    except KiCadFileError as exc:       # #1046: only the ripple's size is judged by it
+        rail_v = None
+        warnings.append(f"the rail's voltage is not known: {exc}")
+    warnings += ac_pdn_inputs.unusual(rail_v, v_ripple_v, f_stop_hz, z_target_points)
     board_geo = _board_loop_geometry(pcb_path, pcb, return_ids, rail_id)
     warnings.extend(board_geo["stack"].warnings)
 

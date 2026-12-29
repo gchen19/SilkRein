@@ -286,11 +286,12 @@ def diagnose_routability(
     It sees only the stuck pad's neighbours, not an obstacle further down the corridor.
 
     ``check_stability=True`` probes again under another net order (twice the work): ``stable:
-    false`` = an order effect. Use it before acting on a failure. ``route_nets``: with a poured
-    ground pass ``["*", "!GND"]``. ``confirm_pour="report"`` tries a thin trace
-    (``confirm_width_mm``) through each pour net; ``"require"`` fails a net none joins.
-    ``clearance`` / ``track_width`` default to the ``.kicad_pro`` beside the board, else generic
-    rules (``rules_source``).
+    false`` = an order effect. Use it before acting on a failure. ``stability`` has the orders,
+    runtimes and nets that failed under one only; ``checked: false``: no second verdict, or the same
+    net order twice. ``route_nets``: with a poured ground pass ``["*", "!GND"]``.
+    ``confirm_pour="report"`` tries a thin trace (``confirm_width_mm``) through each pour net;
+    ``"require"`` fails a net none joins. ``clearance`` / ``track_width`` default to the
+    ``.kicad_pro`` beside the board, else generic rules (``rules_source``).
 
     Plane layers are left ROUTABLE here but not in ``autoroute``, so a net reported routable may
     cross a plane (``plane_layers``). Seconds on a small board, minutes on a dense one.
@@ -587,8 +588,9 @@ def stitch_planes(
     ``drc_delta`` verifies (zones refilled first), and ``via_net_check`` that
     KiCad keeps every new via on its net: ``ok`` is false (``via_net_changed``)
     when it does not, which DRC never reports. The ``stitch`` result block
-    reports ``pours``/``plane_nets`` seen and ``vias``/``traces``/
-    ``escaped_pads`` added.
+    reports ``pours``/``plane_nets`` seen, ``vias``/``traces``/
+    ``escaped_pads`` added, and in ``pads_off_pour`` the pads still not tied to
+    their pour, by net.
     """
     return _stitch_planes(
         pcb_path, out_pcb=out_pcb, clearance_mm=clearance_mm,
@@ -699,7 +701,8 @@ def _route_derived(pcb_path: str, out_pcb: str | None, max_rows: int, pre, **kw)
     result = route_with_derived_rules(
         lambda src, dst: autoroute(src, out_pcb=dst, **kw),
         pcb_path, out_pcb or str(default_routed_path(pcb_path)), verify=kw["verify"],
-        engine=kw["engine"], best_arms=kw["best_arms"])
+        engine=kw["engine"], best_arms=kw["best_arms"],
+        allow_builtin_rules=kw["allow_builtin_rules"])
     if result is None:
         return None
     if pre:
