@@ -146,7 +146,9 @@ _CANARIES = {
     # Forced by hand: no selection can reach this one since SR-2842 retired the
     # bootstrap_cap lever. It is still a pick that ships a LETHAL.
     "tps546c25": {"port_labels": True, "bootstrap_cap": True},
-    "tps61235": {"comb_planner": True, "pin_anchor": True},
+    # Was {comb_planner, pin_anchor}, a power glyph on a label, until #914 turned the label.
+    "tps61235": {"pin_anchor": True, "power_glyph_avoid_pierce": True,
+                 "label_outward_justify": True},
 }
 
 

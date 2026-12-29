@@ -951,13 +951,8 @@ def test_s0_lever_no_glyph_pierce_regression_on_vendor_switchers():
     # to an open issue (SR-806's came out when it closed). The staleness assert
     # below makes each declaration bind BOTH ways.
     _DECLARED: dict[str, int] = {
-        # SR-2034: under the flip, refine_glyph_off_label's trade tier re-stubs two
-        # GND glyphs off foreign labels. On the shipped sheet that clears a
-        # power_glyph_on_label LETHAL (score_schematic L 3 -> 2) for these two
-        # pierces; the move is short-free (kicad-cli netlist exact — the gate's
-        # no-new-connection guard, glyph_contacts) and adds nothing else to this
-        # floor lens (HARD 2 -> 4 is exactly these two).
-        "tps546c23": 2,
+        # (tps546c23's 2, SR-2034's trade of a glyph on a foreign label for two pierces, left
+        # with #914: no pierce now, and the shipped sheet's LETHAL findings are the same 2.)
     }
     for fx in ("max38641", "tps546c23", "tps65263",
                "dual_ldo_power_tree", "mcu_decoupling_congestion"):
