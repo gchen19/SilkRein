@@ -5,17 +5,18 @@ at the version `references/KiCadRoutingTools` pins. The few changes its engine n
 topic, in a folder named for the KRT version they fit. Everything else of ours talks to KRT from outside and lives in
 SilkRein.
 
-| patch (0.25.1) | what goes wrong without it |
+| patch (0.25.2) | what goes wrong without it |
 |---|---|
 | `01` route.py is one module | `route.py` loads twice, and the guard against a plane finalize inside a plane finalize reads the wrong copy |
 | `02` nested scope | a repair step's one-net summary replaces the count of the whole run |
-| `03` stop file in every phase | a run at its time limit goes on and is killed without writing its board; a board that is written reports the count of a repair step. The joint plan of 0.25.1, which can take minutes, does not look at the file either |
-| `04` rule minimum at necks and in the plan | tracks near pads and narrowed pairs go below the net's own minimum width; the joint plan lays vias below the net's own via rule |
-| `05` ball-grid escape | pair legs and single-layer escapes graze the part's own balls and count as escaped |
-| `06` no layer sets on copper | a segment on `*.Cu` can be written, and KiCad cannot open that board |
-| `07` soft costs | `route_with_intent` has no way to make a region cost more, in the joint plan or after it. Only the finer grids of the rescue do not weigh it |
+| `03` stop file in every phase | a run at its time limit goes on and is killed without writing its board; a board that is written reports the count of a repair step. The joint plan, which can take minutes, does not look at the file either |
+| `04` via rule in the plan | the joint plan lays vias below the net's own via rule |
+| `05` soft costs | `route_with_intent` has no way to make a region cost more, in the joint plan or after it. Only the finer grids of the rescue do not weigh it |
 
 Each patch brings its own test, which lands in the KRT tree under `tests/`.
+
+KRT 0.25.2 has its own fix for three things that were patches before: the rule minimum at necks, the ball-grid escape
+and the layer sets on copper. Their tests stay, in `kicad_mcp/tests/krt_scripts/`, and run on the KRT in use.
 
 ## Use
 
@@ -38,6 +39,8 @@ script.
 1. In a clean clone of KRT with the old version checked out on a branch, `python -m
    silkrein.route.autorouter.krt_patches commit <clone>` makes one commit per patch.
 2. `git rebase --onto <new tag> <old tag>`. Drop a commit when upstream has the fix: its test then passes without it.
+   A patch that still applies may sit on top of upstream's own fix, so run each patch's test on the plain new tag too,
+   and move a dropped patch's test to `kicad_mcp/tests/krt_scripts/`.
 3. Run the patches' tests and the KRT tests of the files they touch.
 4. `python -m silkrein.route.autorouter.krt_patches export <clone> <new tag> <this folder>/<new version>` writes the new
    series, one file per commit. `<new version>` is what KRT's `VERSION` file says.

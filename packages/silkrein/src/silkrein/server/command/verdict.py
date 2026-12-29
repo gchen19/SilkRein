@@ -26,6 +26,10 @@ EXIT_CODES = {
 
 Verdict = tuple[str, str, int]
 
+#: The block the server adds from this module's reading (:mod:`silkrein.server.assessment`):
+#: not read again here, and left out of the short result, whose first line says the same.
+ASSESSMENT = "assessment"
+
 _GOOD = {"pass", "passed", "clean", "ok", "no_findings", "agree", "clear", "clear pass",
          "match_meets_bar", "bypass_meets_bar"}
 _BAD = {"fail", "failed", "findings", "violation", "violations", "blocked", "over", "clear fail",
@@ -91,7 +95,7 @@ JUDGES_NOTHING = re.compile(
     r"|stitch_planes|sync_board_to_schematic|trace_requirements)$")
 
 
-def _only_does(name: str) -> bool:
+def only_does(name: str) -> bool:
     return bool(JUDGES_NOTHING.match(name)) and name not in _OK_IS_VERDICT
 
 
@@ -104,6 +108,12 @@ def count(value: Any) -> int:
     if isinstance(value, dict):
         return sum(map(count, value.values()))
     return len(value) if isinstance(value, list | tuple | str) else 0
+
+
+def _texts(value: Any) -> list[str]:
+    """What a list of warnings says. Some tools return only how many there are
+    (``check_placement``: ``"warnings": 1``), which says nothing to read (#1012)."""
+    return [str(v) for v in value] if isinstance(value, list | tuple) else []
 
 
 #: The tools that route nets. ``route_feedback`` moves parts and ``route_rf_chain`` draws one line.
@@ -174,7 +184,7 @@ def _unjudged(block: dict) -> list[str]:
                   for sheet, why in (block.get("not_scored") or {}).items()]
 
 
-_WITH_WAIVERS = "PASS WITH WAIVERS"
+WITH_WAIVERS = "PASS WITH WAIVERS"
 
 
 def _accepted(block: dict) -> str:
@@ -224,7 +234,7 @@ def _verify(r: dict) -> Verdict:
         return "FINDINGS", why, FINDINGS
     if gaps:
         return "INCOMPLETE", why.lstrip("; "), GAP
-    return _WITH_WAIVERS if accepted else "CLEAN", why, CLEAN
+    return WITH_WAIVERS if accepted else "CLEAN", why, CLEAN
 
 
 def _review(r: dict) -> Verdict:
@@ -320,7 +330,7 @@ def _packed(r: dict) -> Verdict:
     why = "; ".join(said)
     if errors or r.get("ok") is False or drc.get("verdict") == "fail":
         return "FINDINGS", why, FINDINGS
-    word = {"pass": "CLEAN", PASS_WITH_WAIVERS: _WITH_WAIVERS}.get(drc.get("verdict"))
+    word = {"pass": "CLEAN", PASS_WITH_WAIVERS: WITH_WAIVERS}.get(drc.get("verdict"))
     return (word, why, CLEAN) if word and not skipped else ("INCOMPLETE", why, GAP)
 
 
@@ -339,8 +349,8 @@ def _matched(r: dict) -> Verdict:
     if code == FINDINGS or report.get("all_matched") is False:
         said = "" if code == FINDINGS else "a group is not length matched"
         return "FINDINGS", "; ".join(filter(None, (said, why))), FINDINGS
-    left = report.get("not_checked") or [w for w in report.get("warnings") or ()
-                                         if "not independently verified" in str(w)]
+    left = report.get("not_checked") or [w for w in _texts(report.get("warnings"))
+                                         if "not independently verified" in w]
     if left or report.get("all_matched") is None:
         what = _names(left) if isinstance(left, list | tuple | dict) and left else "no report"
         return "INCOMPLETE", f"{why}; NOT ASSESSED: the length match ({what})", GAP
@@ -553,7 +563,7 @@ def _inside(r: dict, depth: int = 2) -> list[tuple[str, _Read]]:
     """The blocks of a result that judge something, for a result with no verdict of its own."""
     out = []
     for name, block in r.items():
-        if isinstance(block, dict):
+        if isinstance(block, dict) and not block.get("none_found"):
             read = _Read(block)
             if read.judges:
                 out.append((name, read))
@@ -604,7 +614,7 @@ def _with_beside(verdict: Verdict, r: dict) -> Verdict:
 
 
 def _general(name: str, r: dict) -> Verdict:
-    does = _only_does(name)
+    does = only_does(name)
     own = _Read(r, check=not does)
     bad, gaps, judged = own.bad, own.gaps, own.judges
     if not judged and not does:
@@ -620,6 +630,9 @@ def _general(name: str, r: dict) -> Verdict:
                    if isinstance(v, dict) and v.get("trusted") is False]
     judged = judged or (name in _OK_IS_VERDICT and r.get("ok") is True)
     noted = [f"{count(r['warnings'])} warnings"] if count(r.get("warnings")) else []
+    # as in ``verify``: a check for a part this board does not have is named, and is no gap
+    if idle := [k for k, v in r.items() if isinstance(v, dict) and v.get("none_found")]:
+        noted.append(f"nothing to judge: {_names(idle)}")
     if bad:
         return "FINDINGS", "; ".join(bad + gaps + noted), FINDINGS
     if gaps:
@@ -632,7 +645,7 @@ def _general(name: str, r: dict) -> Verdict:
     return "UNJUDGED", f"read the result{said}: it has no plain pass or fail", GAP
 
 
-def _whole(r: dict) -> tuple[dict, bool]:
+def whole_result(r: dict) -> tuple[dict, bool]:
     """The complete result behind a summary (``--max_rows``), which leaves out blocks that hold
     a verdict, and whether this is it."""
     full = r.get("full_report")
@@ -728,10 +741,11 @@ def judge(name: str, result: Any) -> Verdict:
     """``(word, why, exit code)`` for what the tool ``name`` returned."""
     if not isinstance(result, dict):
         return "DONE", "", CLEAN
+    result = {k: v for k, v in result.items() if k != ASSESSMENT}
     refused = _refused(result)
     if refused:
         return refused
-    whole, complete = _whole(result)
+    whole, complete = whole_result(result)
     rule = tool_rules.RULES.get(name, tool_rules.NOTHING)
     stopped = tool_rules.said(rule.stop, whole) or (
         _no_source(whole) if name in ("find_parts_all", "resolve_supply") else [])
@@ -749,11 +763,8 @@ def judge(name: str, result: Any) -> Verdict:
     gaps = tool_rules.said(rule.open, whole)
     gaps += [f"{check} ({reason})" for check, reason in dict.fromkeys(
         _unrun(whole, crashed_only=name in _BLOCKS_READ)) if check not in why]
-    # ``delete_tracks`` says it in a warning only, when kicad-cli is missing;
-    # ``check_placement`` returns ``warnings`` as a count (#1012).
-    warnings = whole.get("warnings")
-    if isinstance(warnings, list | tuple):
-        gaps += [str(w) for w in warnings if str(w).startswith("verify skipped")]
+    # ``delete_tracks`` says it in a warning only, when kicad-cli is missing
+    gaps += [w for w in _texts(whole.get("warnings")) if w.startswith("verify skipped")]
     if not complete:
         gaps.append(f"what --max_rows left out: {_names(result['omitted'])}")
     return _with(word, why, code, wrong, gaps)
@@ -795,12 +806,13 @@ def _judge(name: str, result: dict) -> Verdict:
         said = _changed_board(result, parity_ran=name == "sync_board_to_schematic")
     else:
         said = _general(name, result)
-        if not _only_does(name):
+        if not only_does(name):
             return said
     return said if name in _BLOCKS_READ else _with_beside(said, result)
 
 
-_NOISE = {"$schema", "command", "stdout", "stderr", "returncode", "elapsed_s", "coordinate_units",
+_NOISE = {"$schema", ASSESSMENT, "command", "stdout", "stderr", "returncode", "elapsed_s",
+          "coordinate_units",
           "date", "ignored_checks", "included_severities", "kicad_version", "uuid", "uuid_path",
           "sheet_path", "omitted", "truncated", "full_report", "duplicate_violations"}
 

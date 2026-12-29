@@ -77,14 +77,16 @@ def test_moves_are_reproducible_by_seed_and_stay_inside_the_outline():
     assert tags == {"jitter", "rotate", "swap"}
 
 
-def test_apply_moves_rewrites_only_the_footprint_pose():
+def test_apply_moves_changes_only_the_part_it_moves():
     text = _text()
     out = pp.apply_moves(text, {"C1": {"x": 154.2, "y": 106.0, "rot": 180.0}})
     fps = pp.read_footprints(out)
     assert (fps["C1"]["x"], fps["C1"]["rot"]) == (154.2, 180.0)
     assert fps["C2"] == pp.read_footprints(text)["C2"]
-    pad1 = '(pad "1" smd rect\n\t\t\t(at 0 0)'
+    # C1 went from 90 to 180: its two pads and its text turn by 90, where they are (#1028)
+    pad1 = '(pad "1" smd rect\n\t\t\t(at 0 0'
     assert out.count(pad1) == text.count(pad1)
+    assert out.count("(at 0 0 90)") == 3 and "(at 0 0 90)" not in text
 
 
 def test_legality_is_measured_against_the_inputs_own_errors(monkeypatch):

@@ -292,7 +292,8 @@ def openems_frame_antenna(
     bar_db: float = -6.0, cell_mm: float | None = None, efficiency: bool = True,
     out_dir: str | None = None, preview: bool = False,
 ) -> dict:
-    """Does a phone-style metal-frame antenna cover these bands, and with which tuner state?
+    """Simulate whether a phone-style metal-frame antenna covers these bands, and with which tuner
+    state.
 
     The rim segment between two cuts radiates against the whole chassis. One
     FDTD run per port (feed + each tuner, at most 3; 1-4 min each to 2.7 GHz,
@@ -412,7 +413,8 @@ def _states_override(saved: list | None, given: list | None) -> list[dict]:
 
 def frame_antenna_states(nport_npz: str, tuners: list | None = None,
                          bands: dict | None = None, bar_db: float = -6.0) -> dict:
-    """Which tuner states cover the bands of a frame antenna already solved? No solver, instant.
+    """Find which tuner states cover the bands of a frame antenna already solved. No solver,
+    instant.
 
     ``nport_npz`` is ``files.nport_npz`` of an ``openems_frame_antenna`` run
     with ``out_dir``. ``tuners`` is one entry per solved tuner port, in order:

@@ -1,21 +1,17 @@
 """Routing intent → KiCadRoutingTools soft-cost fields (#142).
 
-KRT already prices a predicted corridor with a soft cost: its global plan
-(``py_router/global_plan.py``) stamps each net's rough route as
-``[layer, gx, gy, cost]`` rows, and ``add_plan_source`` folds them into the
-``ghost_costs`` dict ``merge_track_proximity_costs`` composes — keyed
-``('plan', nid)``, skipping the net being routed (owner exemption), nets
-already routed, and nets with an active ripped-route ghost.
-:func:`compile_intent_krt` turns intent into fields of that same shape, and
-:func:`add_intent_source` is the same fold for them:
+KRT prices soft costs as ``[layer, gx, gy, cost]`` rows in the ``ghost_costs``
+dict its ``merge_track_proximity_costs`` composes. :func:`compile_intent_krt`
+turns intent into regions of that shape, our KRT patch 05
+(``py_router/intent_costs.py``) folds them in, and :func:`add_intent_source`
+is the same fold on this side:
 
 * **corridor** → a region owned by its nets: it costs every OTHER net
   ``cost`` (mm-equivalent per mm, KRT's ``cell_cost`` units once rasterized)
   and is free for its own. KRT's ghost composition is max / sum / soft-cap of
   non-negative costs, so "cheaper for the owners" is expressed the one way it
-  can be: dearer for everyone else. Unlike ``add_plan_source``'s per-net
-  ownership, a corridor's owners are a SET, so two nets sharing a bus corridor
-  are not charged for each other.
+  can be: dearer for everyone else. A corridor's owners are a SET, so two nets
+  sharing a bus corridor are not charged for each other.
 * **soft keep-out** → a region that charges the nets it names (all, if none).
 * **net order** → ``net_order``: the explicit hint, then each net class's nets by
   descending ``priority``.
@@ -215,21 +211,21 @@ def rasterize(region: KrtRegion, *, grid_step_mm: float,
 
 
 def add_intent_source(ghosts: dict | None, compiled: KrtIntent,
-                      rows: dict[int, list], net: str,
-                      routed: set[str] | frozenset = frozenset()) -> dict | None:
+                      rows: dict[int, list], net: str) -> dict | None:
     """Fold the intent's regions into a ``merge_track_proximity_costs`` ghost dict
-    for routing ``net`` — ``add_plan_source``'s contract, keys ``('intent', i)``.
+    for routing ``net``, as KRT's ``intent_costs.add_intent_source`` does; keys
+    ``('intent', i)``.
 
     ``rows`` maps a region's index in ``compiled.regions`` to its rasterized
-    rows. Skips a corridor ``net`` owns (owner exemption) and one whose owners
-    are all routed (their real copper supersedes it), and a keep-out that does
-    not apply to ``net``. Like ``add_plan_source``, an empty result is ``None``."""
+    rows. Skips a corridor ``net`` owns (owner exemption) and a keep-out that
+    does not apply to ``net``. A corridor goes on charging the others once its
+    owners are routed (SR-355). An empty result is ``None``."""
     merged = dict(ghosts) if ghosts else {}
     for i, region in enumerate(compiled.regions):
         if i not in rows:
             continue
         if region.kind == "corridor":
-            if net in region.owners or (region.owners and set(region.owners) <= set(routed)):
+            if net in region.owners:
                 continue
         elif region.applies_to is not None and net not in region.applies_to:
             continue

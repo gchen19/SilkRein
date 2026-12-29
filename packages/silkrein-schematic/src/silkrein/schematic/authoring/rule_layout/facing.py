@@ -149,18 +149,37 @@ def back_price(sv, s, opt):
 def turned_back(sv, s, opt):
     """The price of the wires that have to go round their own header, and of more crossings than
     ``sv.most``: wires that go round it one inside the other are no tangle."""
-    out = MORE * max(0, s.cross - sv.most)
-    for h in sv.names:
-        if h in sv.m.conn:
-            for n, (face, _y) in _level(sv.m, h, opt[h]).items():
-                net = sv.m.busof.get(n, n)
-                far = [
-                    (s.at[r] - s.at[h]) * face
-                    for r in sv.names
-                    if r != h and net in sv.node_nets(r) and n not in opt[r].get("lab", ())
-                ]
-                wired = n not in opt[h].get("lab", ())
-                out += BACK * bool(wired and far and max(far) <= 0)
+    return MORE * max(0, s.cross - sv.most) + BACK * wound(sv, s, opt)
+
+
+def wound(sv, s, opt):
+    """How many wires go round their own header."""
+    return sum(len(goes_round(sv, s, opt, h)) for h in sv.names if h in sv.m.conn)
+
+
+def goes_round(sv, s, opt, h):
+    """``[(side of the pin, nodes)]`` of each wire that has to go round its own header ``h``: none
+    of the nodes it leads to stands in front of the pin."""
+    out = []
+    for n, (face, _y) in _level(sv.m, h, opt[h]).items():
+        net = sv.m.busof.get(n, n)
+        far = [r for r in sv.names
+               if r != h and net in sv.node_nets(r) and n not in opt[r].get("lab", ())]  # fmt: skip
+        wired = n not in opt[h].get("lab", ())
+        if wired and far and max((s.at[r] - s.at[h]) * face for r in far) <= 0:
+            out.append((face, far))
+    return out
+
+
+def ways_to_unwind(sv, s, lay, opt, h):
+    """``[(columns, options)]`` in which the parts that wires go round the header ``h`` to stand in
+    front of it, with its pins in their order from the top or upended."""
+    out, tied = [], goes_round(sv, s, opt, h)
+    for upended in (False, True) if tied else ():
+        new = {**opt, h: {**opt[h], "mir": _turned(opt[h].get("mir"), False, upended)}}
+        for off in (0.5, 1):
+            front = {r: lay[h] + face * off for face, far in tied for r in far}
+            out.append(({**lay, **front}, new))
     return out
 
 

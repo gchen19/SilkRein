@@ -278,7 +278,11 @@ class Model:
             len(q) != 2 or None in (q[0].net, q[1].net) or q[0].net == q[1].net
         ):  # open or shorted: it lies in no path
             return False
-        return q[0].out == (-q[1].out[0], -q[1].out[1])
+        a, b = q
+        if a.out != (-b.out[0], -b.out[1]):
+            return False
+        # pins that look away from each other and stand in one line: SW_Push_45deg has a step
+        return abs((b.at[0] - a.at[0]) * a.out[1] - (b.at[1] - a.at[1]) * a.out[0]) < 0.01
 
     def _one_sided(self, r):
         return len({q.out for q in self.d.pins(r)}) == 1

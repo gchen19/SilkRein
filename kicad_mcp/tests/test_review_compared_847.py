@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -70,6 +71,20 @@ def test_a_schematic_kicad_cannot_read_is_no_comparison(blink):
     row = core.design_review(str(blink))["checks"]["drc"]
     assert row["status"] == "partly_assessed" and row["parity"] is None
     assert "annotated schematic" in row["unlock"]["input"]
+
+
+def test_a_bad_lock_file_in_the_shared_temp_folder_does_not_hide_that(blink, tmp_path, monkeypatch):
+    """#1022: kicad-cli that meets one drops the message that nothing was compared."""
+    version = subprocess.run(["kicad-cli", "version"], capture_output=True, text=True,
+                             check=True, stdin=subprocess.DEVNULL).stdout
+    major_minor = ".".join(version.split(".")[:2])
+    lock = tmp_path / "t/org.kicad.kicad/instances" / f"kicad-cli-{major_minor}"
+    lock.parent.mkdir(parents=True)
+    lock.write_text("")
+    lock.chmod(0o600)                                          # as KiCad's own, half-written
+    for var in ("TMPDIR", "TMP", "TEMP"):
+        monkeypatch.setenv(var, str(tmp_path / "t"))
+    test_a_schematic_kicad_cannot_read_is_no_comparison(blink)
 
 
 def test_an_error_stays_a_finding_when_nothing_was_compared(blink):

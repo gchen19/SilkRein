@@ -156,6 +156,36 @@ sentence naming a tool the active profile withholds is left out. The text is in
 `packages/silkrein/src/silkrein/server/instructions.py`; whether a client shows it to the
 model is the client's choice.
 
+## What a check judged: the `assessment` block (#846)
+
+`ok` means "the call ran" in most tools and "the design passed" in some, and a result with no
+findings looks the same whether forty nets were judged or none. So the result of every checking
+tool has one more key. No other field changes:
+
+```json
+"assessment": {"verdict": "incomplete", "judged": 3, "not_judged": 4, "unit": "ratings",
+               "why": "unassessed: J1, R1, R2, C1"}
+```
+
+| `verdict` | meaning |
+|---|---|
+| `clean` | nothing wrong in the `judged` things; `not_judged` is what that does not cover |
+| `pass_with_waivers` | clean, but for checks a named person accepted |
+| `findings` | something is wrong |
+| `incomplete` | nothing wrong was found, and it is no pass: `why` says what is open |
+| `not_assessed` | there was nothing to judge, or the tool could not |
+
+- It is the verdict of the command line (`docs/command_line.md`) with one rule added: `clean`
+  needs something that was judged. A SPICE worst case with no limits ends with exit code 0
+  there and is `not_assessed` here.
+- `judged` is null when the result does not say. A thing judged in part counts on both sides.
+- `not_judged` counts what the result lists, sometimes in rows and not in `unit`. Zero does not
+  mean that the check covers everything: its docstring says what it cannot see.
+- A refused call (`ok: false` with a reason) has no block. Nor has a tool that does, describes
+  or computes something, such as `build_project` or `export_pin_map`.
+- Where the counts come from is one table, `COUNTED` in `silkrein/server/assessment.py`. A new
+  checking tool without a row fails `tests/test_assessment_846.py`.
+
 ## Result size: `max_rows` on the tools with long lists (#165)
 
 A tool profile cuts what the server sends on every turn; `max_rows` cuts what one call
@@ -165,7 +195,11 @@ form. The default is `0` on every tool but one:
 **`verify` defaults to `max_rows=5`.** A call that does not name the knob gets the summary
 form: 5 rows of each list, `report.counts` for the totals, and in `full_report` the
 `.erc.json` / `.drc.json` files that hold every row. Pass `max_rows=0` for both reports
-complete in the result. It is the one tool whose full report is on disk whatever the
+complete in the result. They are never beside the design (#872): a project with design records
+has them in `<project>.kicad_mcp.records/reports/`, any other in a folder of its own under
+`$SILKREIN_REPORTS_DIR` (default `~/.cache/silkrein/reports`), the last report of each design.
+With `KICAD_MCP_WORKSPACE_ROOT` set, point `SILKREIN_REPORTS_DIR` inside the root if other
+tools are to open them. It is the one tool whose full report is on disk whatever the
 caller asks, and 5 is the cap its size was measured at: 21.6 KB complete, 5.6 KB capped,
 on the 17-part board of `tests/fixtures/payload_165`. Count rows with `counts`
 (`drc.report.counts.unconnected_items.total`) or with the number `truncated` holds for
@@ -226,3 +260,20 @@ bytes. `scripts/measure_tool_payloads.py` measures the five tools on one board, 
 (`max_rows: int = 0`, complete by default) and say what it cuts in the tool's docstring,
 inside the first 2000 characters, which is what a client delivers. A capped default is a
 decision per tool, recorded here and in `test_verify_is_the_only_registered_tool_capped_by_default`.
+
+## What a client is told about a call
+
+* **A refusal is an error.** A call that did no work (a wrong or missing argument, a tool
+  that is not there, a file of the wrong kind, a missing engine) goes out with
+  `isError: true` and a JSON body: `ok: false`, `reason`, and mostly `error_type` and
+  `error`. `did_you_mean` holds the closest names. A check that ran and found something is
+  an answer: `isError` stays false, also where that check says `ok: false`. So does a refusal
+  that brings a table or a block of its own.
+* **Every tool says what it may do**, in its annotations. `readOnlyHint` is true for a tool
+  that changes no file of the project with any arguments. `destructiveHint` is true for one
+  that can write a design or library file, or change the board open in KiCad. Neither is
+  true for a tool that only writes files of its own; `verify` and `design_review` are among
+  these: they leave no report beside the board (#872), but each writes its entry in
+  the project's design record. The table is
+  `silkrein/server/tool_effects.py`; a new tool needs a line in it.
+* **`serverInfo.version`** is SilkRein's release.

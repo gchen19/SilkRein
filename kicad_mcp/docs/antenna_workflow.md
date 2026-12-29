@@ -15,7 +15,7 @@ the server with `KICAD_MCP_TOOL_PROFILE=antenna` for these and the board tools.
 
 | you have | call, in order | what you still do yourself |
 |---|---|---|
-| **a u.FL or cabled antenna** (or any antenna you can measure) | `find_match_network` (does the board have pi slots) → measure a `.s1p` at the antenna-side pad, slots bypassed → `tune_antenna_match(antenna="ant.s1p", bands_hz=…, pcb_path=…, antenna_ref=…)` → `apply_antenna_match(pcb_path, best["values"], antenna_ref=…)` → `ensure_project_file` on the new board → fit, measure again, re-tune with `installed="board"` | the VNA measurement, in the real housing |
+| **a u.FL or cabled antenna** (or any antenna you can measure) | `find_match_network` (does the board have pi slots) → measure a `.s1p` at the antenna-side pad, slots bypassed → `tune_antenna_match(antenna="ant.s1p", bands_hz=…, pcb_path=…, antenna_ref=…)` → `compare_antenna_match` on the same arguments: which parts are in stock, their price, what they lose against ideal, and your own part (§2c) → `apply_antenna_match(pcb_path, <the choice's assignments>, antenna_ref=…)` → `ensure_project_file` on the new board → fit, measure again, re-tune with `installed="board"` | the VNA measurement, in the real housing |
 | **a trace antenna** | `antenna_estimate` on a draft → `openems_synthesize_ifa` → `openems_antenna_gate` (§2). Monopole, slot: `openems_synthesize_antenna` | the first article on a VNA |
 | **one trace antenna for 2.4 and 5 GHz** | `synthesize_dual_band_antenna(out_pcb, board_mm=[30, 50])` → `render_pcb` and look → the `next` call it returns: `openems_antenna_gate` on both bands (§2b) | the first article on a VNA, in its housing |
 | **a flex antenna** | `openems_synthesize_antenna(structure="dipole", substrate="flex", environment=[the wall it sticks to])` → `export_fab_package` with the `flex_2layer` profile | bend, adhesive and cable routing; order long and trim |
@@ -327,6 +327,32 @@ writes: 3 to 5 min a solve, 12 at most, 1 to 8 on the boards tried.
   at -14.9 and -8.5 dB, 40 x 70 mm of 1.6 mm at -18.0 and -8.1 dB. It agreed with EMerge to
   1.3 % in frequency: `design/dual_band_antenna_924.md`. None has been built.
 
+## 2c. From values to parts (#990)
+
+`tune_antenna_match` says "1.5 nH". `compare_antenna_match`, on the same arguments, says what
+that means at the parts counter. Show its `comparison` table and let the owner choose:
+
+| set | what it is | read it for |
+|---|---|---|
+| `ideal` | perfect parts, no pads, no via | how much the parts cost you; `same_values_built` is what those values really do |
+| `buyable.options` | networks of 0402 RF parts in stock at JLCPCB now, no key needed | `parts` (part number, stock, price), `cost`, `tolerance.yield_at_bar`, `versus_ideal` |
+| `own` | the best network around up to three parts you name in `own_parts` | whether the part in the drawer is good enough |
+
+- An own part is `"LQG15HS3N0S02D"`, or `{"mpn": …, "s2p": "part.s2p"}` with the maker's
+  two-port file, or `{"value": "3.3nH", "q": 30, "q_hz": 500e6, "srf_hz": 9e9}` from its
+  datasheet. `slot` pins it to one place; otherwise every place is tried.
+- `basis` on each part is how far to trust it: `measured`, `datasheet`, or `typical`, which is
+  the part's family and not that part. For a match near the bar, get the `.s2p`.
+- `boards` sets the stock asked for and the price tier; the $3 loading fee per part number
+  outweighs the parts below some hundred boards.
+- DigiKey and Mouser offers are added when their keys are set. `display_only: true` marks a
+  result with Mouser data in it: show it, do not save it.
+- `apply_antenna_match(pcb_path, <choice>["assignments"], antenna_ref=…)` writes values and
+  part numbers to the board. The BOM comes from the schematic: set them there too.
+
+What it cannot know is in `LIMITATIONS.md` (`compare_antenna_match`); measured cases in
+`design/compare_antenna_match_990.md`.
+
 ## 3. Reading the result
 
 - `best.control.checks` — read first. `no_dropped_primitives` (the engine
@@ -506,7 +532,8 @@ writes: 3 to 5 min a solve, 12 at most, 1 to 8 on the boards tried.
   SENSITIVE in `detail`, a gate warning) when the two verdicts differ, when
   the antenna-plane |ΔZ(f0)| is over 2.5 Ω, or when a part's SRF is below
   1.5 × the top of the band. On the **gate it is report-only**: `passed` is
-  the ideal grade. The default `"ideal"` adds nothing. Read it at 5 GHz. On r9 wifi5 the gate's −13.51 dB PASS becomes
+  the ideal grade. It is the gate's default since #990 (`"ideal"` drops it), the tuner still
+  picks ideal parts unless asked. Read it at 5 GHz. On r9 wifi5 the gate's −13.51 dB PASS becomes
   −11.99 dB with the parts alone, −9.71 dB with the 0.04 pF pad alone, and
   REFUSED at −7.59 dB with both and the via. Below 2.5 GHz the pads and via
   alone are worth about 4–10 Ω, so most lte_mid matches come out

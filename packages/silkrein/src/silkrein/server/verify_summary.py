@@ -1,8 +1,10 @@
 """The two summary blocks ``verify`` adds to ERC and DRC (#402).
 
-``bring_up`` runs the six board-start checks an agent otherwise has to know
+``bring_up`` runs the ten board-start checks an agent otherwise has to know
 by name (boot straps, boot sequence, power cycles, floating control pins,
-voltage mismatches, BOOT / COMP / SS wiring) on ONE net graph. ``legibility`` counts what
+voltage mismatches, BOOT / COMP / SS wiring, supply pins left open, USB-C CC
+resistors, crystal load capacitors, I2C addresses) on ONE net graph.
+``legibility`` counts what
 ``score_schematic(lens="eyeball")`` calls LETHAL or HARD, on every sheet of the
 project. Both give counts, a few worst rows and the name of the tool that
 returns everything; neither re-derives a verdict of its own.
@@ -116,6 +118,7 @@ class _Board:
             build_power_tree,
         )
         self.graph = NetGraph.from_describe(described)
+        self.rail_voltages = rail_voltages
         annotate(self.graph, rail_voltages)
         self.power = build_power_tree(self.graph)
         self.causality = self.power["causality"]
@@ -258,6 +261,61 @@ def _support_pins(b: _Board) -> dict:
                     suppressed=rep["suppressed_count"])
 
 
+def _wiring_row(rep: dict, rows: str) -> dict:
+    """The row of a ``check_rows`` report; ``rows`` is the name of its list."""
+    unknown = rep["not_assessed"]
+    if rep.get("none_found"):
+        return _not_assessed(rep["reason"])
+    if rep["status"] == NOT_ASSESSED:
+        # The part is there and none of it could be judged: an open question, not "nothing
+        # on this board to look at". ``partly_assessed`` is what the verdict reads as a gap.
+        return {"status": PARTLY, "findings": 0, "looked_at": len(rep[rows]),
+                "undecided": len(unknown),
+                "reason": "; ".join(dict.fromkeys(u["reason"] for u in unknown[:WORST_ROWS]))}
+    out = _verdict(len(rep["findings"]), [
+        _pick(f, "ref", "refs", "pin", "net", "message") for f in rep["findings"]],
+        looked_at=len(rep[rows]))
+    if unknown:
+        out["undecided"] = len(unknown)
+        out["reason"] = "; ".join(dict.fromkeys(u["reason"] for u in unknown[:WORST_ROWS]))
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
+
+
+def _open_supply_pins(b: _Board) -> dict:
+    from silkrein.analysis.analysis import check_open_supply_pins
+    rep = check_open_supply_pins(b.graph)
+    if not rep["supply_pins"] and not rep["undecided"]:
+        return _not_assessed("no pin on this schematic is typed as a power input")
+    rows = [_pick(v, "ref", "pin", "pin_name", "net", "reason") for v in rep["violations"]]
+    out = _verdict(rep["violation_count"], rows, supply_pins=rep["supply_pins"])
+    if unsure := rep["undecided"]:
+        out["undecided"] = len(unsure)
+        out["undecided_pins"] = [f"{u['ref']}.{u['pin']} {u['pin_name']}"
+                                 for u in unsure][:_ROW_NAMES]
+        out["reason"] = (f"{len(unsure)} open pin(s) that may need a supply or ground: check "
+                         "them against the datasheet")
+        if out["status"] == NO_FINDINGS:
+            out["status"] = PARTLY
+    return out
+
+
+def _usb_c_cc(b: _Board) -> dict:
+    from silkrein.analysis.analysis.usb_c_cc import check_usb_c_cc
+    return _wiring_row(check_usb_c_cc(b.graph, rail_voltages=b.rail_voltages), "pins")
+
+
+def _crystal_load(b: _Board) -> dict:
+    from silkrein.analysis.analysis.crystal_load import check_crystal_load
+    return _wiring_row(check_crystal_load(b.graph), "crystals")
+
+
+def _i2c_addresses(b: _Board) -> dict:
+    from silkrein.authoring.authoring.i2c_addresses import check_i2c_addresses
+    return _wiring_row(check_i2c_addresses(b.graph), "pairs")
+
+
 #: check -> (the tool with the full result, the summary of it)
 CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "strap_conflicts": ("check_strap_conflicts_tool", _straps),
@@ -266,6 +324,10 @@ CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "floating_control_pins": ("check_floating_pins", _floating),
     "voltage_mismatches": ("check_voltage_mismatch_tool", _voltage),
     "support_pins": ("enhanced_erc_report", _support_pins),
+    "open_supply_pins": ("enhanced_erc_report", _open_supply_pins),
+    "usb_c_cc": ("enhanced_erc_report", _usb_c_cc),
+    "crystal_load": ("enhanced_erc_report", _crystal_load),
+    "i2c_addresses": ("enhanced_erc_report", _i2c_addresses),
 }
 
 
@@ -307,6 +369,8 @@ def bring_up(sch: Path | None, describe: Callable[[Path], dict], *,
         "assessed": assessed,
         "not_assessed": by_status[NOT_ASSESSED],
     }
+    if by_status[PARTLY]:
+        out["partly_assessed"] = by_status[PARTLY]
     if by_status[FAILED]:
         out["failed"] = by_status[FAILED]
     return {**out, "checks": checks}

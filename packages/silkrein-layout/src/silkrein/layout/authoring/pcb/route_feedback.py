@@ -44,6 +44,7 @@ from ..pcb_writer import CircuitSpec, PartSpec
 from ..recipes.ground_truth_runner import parse_pcb
 from . import footprint_geom as geom
 from .board_net_names import followed_names
+from .quench_board import write_poses
 
 # Probe geometry. The grid is the router's routing resolution (not a fab rule) —
 # pinned for a deterministic, stable accept gate. Clearance + track are the
@@ -358,20 +359,9 @@ def _outline_from_text(text: str, positions: dict) -> tuple[float, float, float,
 
 
 def _set_footprint_at(text: str, ref: str, x: float, y: float, rot: float) -> str:
-    """Rewrite the footprint-position ``(at …)`` of footprint ``ref`` (the first
-    ``(at …)`` in its block; property/pad ``(at …)`` are footprint-local and
-    untouched)."""
-    j = text.find(f'"Reference" "{ref}"')
-    if j < 0:
-        raise KeyError(f"footprint {ref} not found")
-    start = text.rfind("(footprint", 0, j)
-    m = re.search(r"\(at [-\d.]+ [-\d.]+(?: [-\d.]+)?\)", text[start:j])
-    if not m:
-        raise ValueError(f"no footprint (at …) for {ref}")
-    rot_s = f" {rot:g}" if abs(rot) > 1e-9 else ""
-    new_at = f"(at {x:.4f} {y:.4f}{rot_s})"
-    a, b = start + m.start(), start + m.end()
-    return text[:a] + new_at + text[b:]
+    """Footprint ``ref`` at ``(x, y, rot)``. Pad and text positions are footprint-local and
+    stay; their angles are absolute and turn with the part (:func:`write_poses`)."""
+    return write_poses(text, {ref: (x, y, rot)})
 
 
 def _probe_text(text: str, work_dir: Path, tag: str, route_nets,

@@ -60,18 +60,60 @@ def test_these_changes_do_not(scope, path):
 
 @pytest.mark.parametrize(("path", "runs"), [
     ("packages/silkrein-fab/src/silkrein/fab/fab_bundle.py", True),
+    ("packages/silkrein-analysis/src/silkrein/analysis/analysis/power_cycles.py", True),
     ("evals/fixtures/planted_defects/buck_5v_2a/project/buck_5v.kicad_pcb", True),
     ("kicad_mcp/tests/goldens/tool_replay/buck_5v_2a.json", True),
     ("README.md", False),
 ])
 def test_what_can_change_a_recorded_tool_call_runs_the_replay(scope, monkeypatch, path, runs):
-    """#903: and a re-recorded golden runs it without the whole suite."""
+    """#903, and the planted faults with it (#857): a re-recorded golden runs them without
+    the whole suite."""
     monkeypatch.setattr(scope.ci_affected, "changed_files", lambda *_: [path])
     monkeypatch.setattr(scope, "affected", lambda *_: "")
     chosen = scope.scope("base", "head")
     assert chosen is not None
-    assert (scope.REPLAY in chosen) is runs
-    assert (scope.TESTS_DIR.parent / scope.REPLAY).is_file()
+    for test in (scope.REPLAY, scope.PLANTED):
+        assert (test in chosen) is runs
+        assert (scope.TESTS_DIR.parent / test).is_file()
+
+
+AUTHORING = "packages/silkrein-authoring/src/silkrein/authoring/authoring/"
+
+
+@pytest.mark.parametrize("path", [
+    SCH + "rule_layout/channels.py",         # #934: 2 of the engine's test files ran
+    SCH + "rule_layout/__init__.py",
+    SCH + "part_identity/kinds.py",
+    AUTHORING + "rule_sheet_stage.py",
+    AUTHORING + "sheet_layout.py",
+    AUTHORING + "open_supplies.py",
+    AUTHORING + "circuit_erc.py",
+])
+def test_a_rules_engine_change_runs_every_test_of_the_engine(scope, monkeypatch, path):
+    """#1007: also when the import mapping finds none, and without the whole suite."""
+    assert (scope.HERE.parent / path).is_file(), "moved: change RULES_ENGINE with it"
+    monkeypatch.setattr(scope.ci_affected, "changed_files", lambda *_: [path])
+    monkeypatch.setattr(scope, "affected", lambda *_: "")
+    chosen = scope.scope("base", "head")
+    assert chosen is not None
+    patterns = ("rule_layout_*", "rule_sheet_*", "part_identity_*",
+                "sheet_layout_366", "open_supplies_366", "circuit_erc_366")
+    own = {f"tests/{f.name}" for p in patterns for f in scope.TESTS_DIR.glob(f"test_{p}.py")}
+    # Tests of the engine that no name above stands for.
+    own |= {f"tests/test_{n}.py" for n in (
+        "build_status_498", "plain_crossing_966", "build_checks_spec_rules",
+        "stale_lock_rebuild_3357", "sch_pose_keys_404", "build_project_1729_circuit_spec_refusal")}
+    assert len(own) > 30
+    assert own <= set(chosen)
+
+
+@pytest.mark.parametrize("path", [
+    "packages/silkrein-fab/src/silkrein/fab/fab_bundle.py",
+    "design/rule_layout/notes.txt",
+    "experiments/rule_layout/authoring/rule_layout/x.py",
+])
+def test_other_changes_do_not_run_them(scope, path):
+    assert scope.rules_tests([path], scope.test_sources()) == set()
 
 
 def test_tree_wide_checks_are_recognised(scope):

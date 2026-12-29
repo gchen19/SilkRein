@@ -83,7 +83,8 @@ def _r(kind: str, *at: str, tools: set | None = None) -> tuple:
 _SPICE_TOOLS = {"spice_simulate", "spice_sweep_parameter",
                 "spice_monte_carlo", "spice_worst_case"}
 _COMPARE = frozenset({"spice_compare_candidates"})
-_SWEEP_TOOLS = frozenset({"tune_antenna_match", "antenna_to_touchstone"})
+_SWEEP_TOOLS = frozenset({"tune_antenna_match", "compare_antenna_match",
+                          "antenna_to_touchstone"})
 
 # --- the confined arguments ------------------------------------------------
 RULES: dict[str, tuple[Rule, ...]] = {
@@ -102,6 +103,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "comparison_path",            # record_part_selection: a saved comparison read (#597)
         "dxf_path",                   # import_board_outline: a DXF drawing read (#705)
         "plan_path", "placement_plan",   # a .placement.json plan read back (#370)
+        "spec_path",                  # check_sheets / compose_sheets: a spec read (#719)
     )},
     # outputs — every one is a write surface
     **{n: _r(PATH) for n in (
@@ -150,6 +152,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
                    Rule(URL, ("*", "model", "url"), _COMPARE)),
     # a sweep: "<file>.s1p" / a board, or {"path": <file>, "port": n} (#612)
     "antenna": (Rule(PATH, (), _SWEEP_TOOLS), Rule(PATH, ("path",), _SWEEP_TOOLS)),
+    "own_parts": _r(PATH, "*", "s2p"),      # compare_antenna_match: a maker's part file (#990)
     "models": (Rule(PATH, ("*", "lib_path")),       # vendor .lib read
                Rule(URL, ("*", "url"))),            # fetched with urllib
     # library name OR a JSON path
