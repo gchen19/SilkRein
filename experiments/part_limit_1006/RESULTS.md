@@ -208,3 +208,19 @@ the rule layout, and `"rule"` still draws a larger one. The registered run stand
 judge preferred the rule sheet on all 71 pairs, and the owner accepted 6 of the 10 rated at 16-25 parts, before the rules
 made from them. The ERC part of measure 1 did not hold as written; the limit is the owner's decision, not the outcome
 of the protocol.
+
+### The rules made from the third look
+
+On a sheet that goes by name the bare middle of a long wire is cut out, and the header of another board stands with the
+connectors. "Before" is the version the owner saw in the third look.
+
+| circuits | drawn before | drawn now | same sheet | crossings before | crossings now | sheets with more crossings | wire in the changed sheets |
+|---|---|---|---|---|---|---|---|
+| the 20 rated ones | 20 | 20 | 15 | 26 | 26 | none | 6.5 m to 6.0 m |
+| 38 of 16 to 40 parts | 36 | 36 | 22 | 156 | 156 | none | 20.3 m to 18.7 m |
+| 150 of up to 15 parts | 150 | 150 | 135 | 308 | 308 | none | 13.0 m to 12.0 m |
+
+Every netlist is right, no sheet has a new ERC error, and no count of faults rose. The changed rated sheets are lock022,
+057, 069, 070 and 078; lock069 has 17 % less wire on 29 % less paper, lock070 12 % less wire on 23 % less. The owner has
+not seen them yet. Of the 15 small sheets that changed, dev049 did so because of main, not of these rules: it writes the
+names of a differential pair that KiCad named on their wires.
