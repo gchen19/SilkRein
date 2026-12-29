@@ -50,7 +50,7 @@ from silkrein.core.keepout_zone_flags import reopen_areas, shut_areas
 
 from .. import router_settings as _settings
 from .base import AutorouterResult, BackendCapabilities, register_backend
-from .trouting_holes import state_hole_rule
+from .trouting_holes import stage_holes, unstage_holes
 
 #: env var naming a JSON file of extra :class:`RouterSpec` dicts.
 USER_SPECS_ENV = "SILKREIN_ROUTERS"
@@ -561,10 +561,10 @@ def _trouting_prepare(pcb: Path, workdir: Path, options: dict) -> dict:
     are stripped) is left out and listed in ``plane_layers_not_named``: that
     layer goes unpriced, which ``best``'s plane veto still judges.
 
-    ``hole_rule_stated``: the board's hole rule, where Trouting has to be told it
-    (:func:`.trouting_holes.state_hole_rule`, #491). Only on our own copy."""
-    told = state_hole_rule(pcb) if pcb.resolve().parent == workdir.resolve() else None
-    holes = {"hole_rule_stated": told} if told else {}
+    ``hole_rule_told``: the board's hole rule, where Trouting has to be told it
+    (:func:`.trouting_holes.stage_holes`, #491). Only on our own copy."""
+    told = stage_holes(pcb) if pcb.resolve().parent == workdir.resolve() else None
+    holes = {"hole_rule_told": told} if told else {}
     if options.get("allow_plane_layer_routing"):
         return {"plane_layers": "", **holes}
     from .plane_layers import detect_plane_layers, layer_user_names
@@ -577,6 +577,14 @@ def _trouting_prepare(pcb: Path, workdir: Path, options: dict) -> dict:
     if skipped:
         out["plane_layers_not_named"] = skipped
     return {**out, **holes}
+
+
+def _trouting_finish(out: Path, stats: dict) -> None:
+    """Take back what ``_trouting_prepare`` wrote on the pads."""
+    told = (stats.get("prepared") or {}).get("hole_rule_told") or {}
+    if undo := told.pop("undo", None):
+        text, told["pads_restored"] = unstage_holes(out.read_text(errors="replace"), undo)
+        out.write_text(text)
 
 
 # --------------------------------------------------------------------------
@@ -610,7 +618,7 @@ BUILTIN_SPECS: tuple[RouterSpec, ...] = (
               "--no-suggest", "--plane-cost", "1000", "--plane-layers={plane_layers}",
               "--jobs", "{jobs}",
               "--tries", "{tries}", "--max-minutes", "{minutes}"),
-        prepare=_trouting_prepare,
+        prepare=_trouting_prepare, finish=_trouting_finish,
         # SR-3324: writes only at the very end, ~90 s past --max-minutes on
         # solar_charger, and nothing when killed
         deadline_headroom_s=180.0,
