@@ -23,6 +23,7 @@ from silkrein.schematic.authoring.rule_layout import (
     layout,
     search,
     sheet_text,
+    signal_names,
     tangles,
 )
 from silkrein.schematic.authoring.rule_layout.align import over_wire
@@ -568,7 +569,7 @@ def _module(pins, pitch=2.54):
 @pytest.mark.parametrize(("pitch", "close"), [(1.27, {"ANT", "BEL", "CUP"}), (2.54, set())])
 def test_pins_closer_than_a_name_get_no_names(pitch, close):
     model = Model(*_source(_module(["ANT", "BEL", "CUP", "GND"], pitch)))
-    assert tangles._close(model) == close
+    assert signal_names.close_pins(model) == close
 
 
 def test_a_name_at_a_pin_starts_beyond_the_bar_that_runs_past_it():

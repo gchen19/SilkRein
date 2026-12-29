@@ -22,7 +22,7 @@ from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import clock, cost, draw, layout, search, sheet_text
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
-from silkrein.schematic.authoring.rule_layout.cost import _many_tracks, _track_pair
+from silkrein.schematic.authoring.rule_layout.cost import ONE_ROW, _many_tracks, _track_pair
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.page_rows import clear_of
 from silkrein.schematic.authoring.rule_layout.reading import Reading
@@ -574,8 +574,14 @@ def test_the_price_of_many_tracks_is_that_of_every_pair(loops):
                 for a, b in itertools.permutations(nets, 2)}
         order = sorted(nets, key=lambda a, c=price, ns=nets: sum(c[a, b] - c[b, a]
                                                                 for b in ns if b != a))
-        assert _many_tracks(info, nets, loops) == (
-            sum(price[q] for q in itertools.combinations(order, 2)), tuple(order))
+        rough = sum(price[q] for q in itertools.combinations(order, 2))
+        more, tracks = _many_tracks(info, nets, loops)
+        assert sorted(tracks) == sorted(nets)
+        assert more == sum(price[q] for q in itertools.combinations(tracks, 2))
+        if rough < ONE_ROW:
+            assert tracks == tuple(order)
+        else:  # two wires may be on one row: another order is taken where it costs less (#1006)
+            assert more < rough or tracks == tuple(order)
 
 
 def test_what_never_changes_is_priced_once(monkeypatch):
