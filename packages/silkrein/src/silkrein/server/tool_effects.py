@@ -98,7 +98,8 @@ DESIGN = _names("""
     panelize_board patch_route place_board place_by_rules place_to_match_datasheet
     plan_test_points refine_region register_layout_recipe remove_part rename_net repair_planes
     resolve_circuit_footprints rotate_symbol route_diff_pairs route_feedback
-    route_length_matched route_planes route_rf_chain route_through_waypoints route_with_intent
+    route_guide route_in_corridor route_length_matched route_planes route_rf_chain
+    route_through_waypoints route_with_intent
     stitch_planes strip_tracks_and_vias sync_board_to_schematic synthesize_design
     synthesize_dual_band_antenna
 """)

@@ -139,6 +139,8 @@ def without_ignored(rule: Rule, result: dict) -> dict:
 
 
 _ROUTE = Rule(wrong=("netclass_floor_check.below_floor>0",), open=("route_nets_absent>0",))
+_CORRIDOR = Rule(wrong=(*_ROUTE.wrong, "corridor_check.status=findings"),
+                 open=(*_ROUTE.open, "corridor_check.status=not_checked"))
 _BUILD = ("placement.pcb_pose_overridden>0", "fiducials.pattern.shape=insufficient",
           "schematic_sync.synced=false", "draw.entries[].decision=declined", "warnings~^spec: ")
 _SYMBOL = Rule(wrong=("lex_delta.regressed=true",))
@@ -152,6 +154,8 @@ RULES: dict[str, Rule] = {
     # routing
     "autoroute": _ROUTE,
     "route_with_intent": _ROUTE,
+    "route_guide": _CORRIDOR,
+    "route_in_corridor": _CORRIDOR,
     "cooperative_route": Rule(wrong=_ROUTE.wrong, open=_ROUTE.open, ignore=("classification",),
                               stop=("stage=fr_route_failed|fr_bulk_failed",)),
     "route_diff_pairs": Rule(
