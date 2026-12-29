@@ -158,8 +158,11 @@ def _sheets(got: dict, names, root: Path | None) -> list[dict]:
             pages = rendering.render_schematic(root, root.with_suffix(".png"), dpi=110)
         except (rendering.RenderError, RuntimeError, FileNotFoundError) as e:
             pages = {"reason": str(e)}
-        for row, png in zip(rows, pages.get("pages") or (), strict=False):
-            row["png"] = str(png)
+        shown = pages.get("pages") or ()
+        at = {"(top page)": 1} | got["root"]["pages"]  # the top page may order them otherwise
+        for row in rows:
+            if at[row["name"]] <= len(shown):
+                row["png"] = str(shown[at[row["name"]] - 1])
         if "pages" not in pages:
             rows[0]["not_rendered"] = str(pages.get("reason"))
     return rows

@@ -156,13 +156,14 @@ class _Work:
         crossing = {
             n for n, nodes in self.circuit.on.items() if len({at[r] for r, _p in nodes}) > 1
         }
+        self.order = [s["name"] for s in division["sheets"]]
         self.jobs = self._jobs(fine, at, between, crossing)
         self._describe(division, options, crossing)
         self._sign(fine, at, flags)
 
     def _jobs(self, fine, at, between, crossing) -> list[_Job]:
         out, claimed = [], set()
-        for key in _in_sheet_order(self.spec):
+        for key in _in_sheet_order(self.spec, self.order):
             sheet, title = key.split(_SEP)
             sub = _block_spec(_subset_spec_dict_for_sheet(fine, key, at), self.net_class, crossing)
             signals = [n for n in between.get(key, {}) if self.net_class[n][0] == "S"]
@@ -246,9 +247,12 @@ def _with_sheets(spec, sheet_of) -> dict:
     return {**spec, "parts": [{**p, "sheet": sheet_of(p)} for p in spec["parts"]]}
 
 
-def _in_sheet_order(spec) -> list[str]:
-    """The keys of the blocks: sheet by sheet, each in the order of its first part."""
-    sheets = list(dict.fromkeys(p["sheet"] for p in spec["parts"]))
+def _in_sheet_order(spec, order) -> list[str]:
+    """The keys of the blocks: sheet by sheet as the division has them, a further sheet behind the
+    one it belongs to, and the blocks in the order of their first part."""
+    rank = {name: k for k, name in enumerate(order)}
+    sheets = dict.fromkeys(p["sheet"] for p in spec["parts"])
+    sheets = sorted(sheets, key=lambda s: rank.get(s, rank.get(_first_page(s), len(rank))))
     keys = dict.fromkeys((p["sheet"], p["subsystem"]) for p in spec["parts"])
     return [_SEP.join(k) for k in sorted(keys, key=lambda k: sheets.index(k[0]))]
 
@@ -458,7 +462,8 @@ def _root(path, infos, root_uuid, project, power, wired) -> dict:
             "paper": got["paper"],
             "joined_by": "wires",
             "crossings": len(tangle),
+            "pages": got["pages"],
         }
-    paper = named_root(path, infos, root_uuid=root_uuid, project=project, power=power)
-    return {"file": path.name, "paper": paper, "joined_by": "names", "crossings": 0,
+    named = named_root(path, infos, root_uuid=root_uuid, project=project, power=power)
+    return {"file": path.name, **named, "joined_by": "names", "crossings": 0,
             "crossings_if_wired": len(tangle)}  # fmt: skip

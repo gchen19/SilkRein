@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -295,6 +296,34 @@ def test_a_correction_of_a_net_inside_one_block_gives_a_new_drawing(key, value):
     after = _signs(spec)
     assert {t for t in before if before[t] != after[t]} == {"Controller"}
     assert before["Lamp 1"] == before["Lamp 2"], "equal blocks still share one drawing"
+
+
+@pytest.mark.parametrize("wired", [99, -1])
+def test_a_picture_belongs_to_its_sheet_and_the_sheets_keep_their_order(
+        monkeypatch, tmp_path, wired):
+    """The wires of the top page are shorter with the third sheet in the middle, and the first part
+    of the spec is on the second sheet (review of #1058)."""
+    nets = [f"X{i}: J1.{i} J3.{i}\nY{i}: J3.{i + 3} J2.{i}" for i in (1, 2, 3)]
+    spec = written("J2 | b | x8\nJ1 | a | x8\nJ3 | c | x8",
+                   "\n".join([*nets, "GND: J1.8 J2.8 J3.8"]))
+    names = {"J1": "alpha", "J2": "beta", "J3": "gamma"}
+    for p in spec["parts"]:
+        p["sheet"] = names[p["ref"]]
+    spec["sheets"] = [{"name": n, "title": n.title()} for n in names.values()]
+    spec["clusters"] = [{"name": r, "title": f"Block {r}", "parts": [r]} for r in names]
+    real = project.Options
+    monkeypatch.setattr(compose, "Options", lambda **kw: real(**kw, wired=wired))
+    got = compose_sheets(saved(tmp_path, spec), tmp_path / "out", "o", effort="preview")
+    rows = {s["name"]: s for s in got["sheets"]}
+    assert got["ok"] and list(rows) == ["(top page)", "alpha", "beta", "gamma"]
+    assert rows["(top page)"]["joined_by"] == ("wires" if wired > 0 else "names")
+    root = (tmp_path / "out" / "o.kicad_sch").read_text()
+    drawn = re.findall(r'"Sheetname" "(\w+)".*?\(page "(\d+)"', root, re.DOTALL)
+    assert len(drawn) == 3
+    assert {n: f"o_p{page}.png" for n, page in drawn} == {
+        n: Path(rows[n]["png"]).name for n in names.values()}
+    if wired > 0:
+        assert [n for n, _page in drawn] != list(names.values()), "or this shows nothing"
 
 
 def test_two_names_that_differ_by_a_slash_stay_two():

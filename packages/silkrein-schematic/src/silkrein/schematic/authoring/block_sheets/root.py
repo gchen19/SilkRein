@@ -59,10 +59,10 @@ def _said(sub: dict, width: float) -> list[str]:
 
 
 # --- joined by names
-def named_root(path: Path, sheets: list, *, root_uuid: str, project: str, power=()) -> str:
+def named_root(path: Path, sheets: list, *, root_uuid: str, project: str, power=()) -> dict:
     """Write the root with the inputs of each sheet left and the rest right, and at every pin the
-    name of its net as a global label, which is also what gives the net its plain name. Returns the
-    paper."""
+    name of its net as a global label, which is also what gives the net its plain name. Returns
+    ``{"paper", "pages": {sheet: its page}}``."""
     boxes = [_named_box(sub) for sub in order_sub_sheets(sheets)]
     sizes = [
         (b["left"] + b["w"] + b["right"], b["h"] + 12.7 + 2.54 * len(b["said"])) for b in boxes
@@ -83,7 +83,7 @@ def named_root(path: Path, sheets: list, *, root_uuid: str, project: str, power=
         '\t\t\t(page "1")\n\t\t)\n\t)\n\t(embedded_fonts no)\n)\n',
         encoding="utf-8",
     )
-    return paper
+    return {"paper": paper, "pages": {b["sub"]["name"]: k for k, b in enumerate(boxes, 2)}}
 
 
 def _named_box(sub: dict) -> dict:
