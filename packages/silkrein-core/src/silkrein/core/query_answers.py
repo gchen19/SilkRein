@@ -130,7 +130,8 @@ def net_metrics(tracks: list[dict]) -> dict:
 
 
 def net_answer(source: str, net_name: str, *, pads: list[dict], tracks: list[dict],
-               vias: list[dict], zones: list[dict], other: dict[str, int]) -> dict:
+               vias: list[dict], zones: list[dict], other: dict[str, int],
+               copper_pieces: dict) -> dict:
     return {
         "ok": True,
         "source": source,
@@ -142,6 +143,7 @@ def net_answer(source: str, net_name: str, *, pads: list[dict], tracks: list[dic
             "other": sum(other.values()),
         },
         "metrics": net_metrics(tracks),
+        "copper_pieces": copper_pieces,
         "pads": pads,
         "tracks": tracks,
         "vias": vias,

@@ -53,8 +53,14 @@ def describe_net(net_name: str, pcb_path: Optional[str] = None) -> dict:
 
     ``counts`` has the pads, tracks, vias and zones; ``metrics`` the length of all its
     tracks (``track_length_mm``, and by layer) and the narrowest and widest one. The length is
-    the copper drawn, stubs included and vias not. Whether a connection is missing:
-    ``list_unrouted_nets``.
+    the copper drawn, stubs included and vias not.
+
+    ``copper_pieces.count`` is how many separate pieces the net's copper is in: 1 is a net
+    with nothing missing, by KiCad's own rule. ``pieces`` lists the pads on each (the first
+    12, with ``pad_count``). ``count`` is null when it cannot be told, and ``not_decided``
+    says why: a zone with no fill or a stale one, another net's copper touching this one.
+    ``fills_alone`` counts pour islands joined to nothing, which are in no count. For every
+    open net at once, by KiCad's DRC: ``list_unrouted_nets``.
 
     Pads are resolved back to their parent footprint references. ``tracks``
     lists segments and arcs (``kind``; an arc has ``mid_mm``); any other item

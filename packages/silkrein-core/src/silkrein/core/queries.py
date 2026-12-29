@@ -177,6 +177,9 @@ def describe_net(net_name: str, *, pcb_path: Path | str | None = None) -> dict:
     says how many of ``counts.tracks`` are arcs. An item of any other type is
     not dropped: ``other`` counts it under its kipy type name and
     ``counts.other`` is their total.
+
+    ``copper_pieces`` says how many separate pieces of copper the net is in and which
+    pads are on each, or why that is not decided (:mod:`silkrein.core.net_copper`).
     """
     if pcb_path is not None:
         from . import file_queries
@@ -226,7 +229,18 @@ def describe_net(net_name: str, *, pcb_path: Path | str | None = None) -> dict:
             other[kind] = other.get(kind, 0) + 1
 
     return answers.net_answer(LIVE, net_name, pads=pads, tracks=tracks, vias=vias,
-                              zones=zones, other=other)
+                              zones=zones, other=other,
+                              copper_pieces=_live_pieces(board, net_name))
+
+
+def _live_pieces(board, net_name: str) -> dict:
+    """Read from the board's text, as a file's are, so the two cannot disagree."""
+    from . import file_queries
+    from .net_copper import not_decided
+    try:
+        return file_queries.pieces_in_text(board.get_as_string(), net_name)
+    except Exception as exc:  # KiCad busy, or closed since: the rest of the answer stands
+        return not_decided(f"the board's text could not be had from KiCad and read: {exc}")
 
 
 # --- describe_region ---
