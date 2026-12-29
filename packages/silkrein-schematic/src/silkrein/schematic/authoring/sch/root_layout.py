@@ -193,7 +193,7 @@ def choose_paper(extent_w: float, extent_h: float) -> str:
 def plan_root_layout(
     sub_sheets: list[dict], *, lane_count: int = 0, columns: int | None = None,
     band_lanes: int | None = None, row_heights: dict[int, float] | None = None,
-    gutter_extra: float = 0.0,
+    gutter_extra: float = 0.0, row_gap: float = ROW_GAP,
 ) -> dict:
     """Place the (already ordered) sheet boxes on a row-major grid.
 
@@ -208,7 +208,8 @@ def plan_root_layout(
     overrides :func:`columns_for`, ``band_lanes`` is how many nets cross on
     the band above row 0 (default ``lane_count``), ``row_heights`` the least
     height of every box of a row (room for its pins) and ``gutter_extra``
-    width added to each gutter beside the lanes.
+    width added to each gutter beside the lanes. ``row_gap``: more room below each
+    box, for a caption longer than two lines (#719).
     """
     boxes: list[dict] = []
     for sub in sub_sheets:
@@ -245,7 +246,7 @@ def plan_root_layout(
     y = top
     for r in range(nrows):
         row_y.append(y)
-        y += row_h[r] + ROW_GAP
+        y += row_h[r] + row_gap
 
     # The caption may spill into the gutter only when no wire lane runs there.
     overflow = 0.0 if lane_count else BOX_GAP_X - 5.08
@@ -261,7 +262,7 @@ def plan_root_layout(
 
     extent_w = max((b["at"][0] + b["box_w"] for b in boxes), default=ROOT_MARGIN)
     extent_w += gap_x if lane_count and columns is None else 0.0   # lanes right of the last column
-    extent_h = max((b["at"][1] + b["box_h"] + ROW_GAP for b in boxes), default=ROOT_MARGIN)
+    extent_h = max((b["at"][1] + b["box_h"] + row_gap for b in boxes), default=ROOT_MARGIN)
     return {
         "paper": choose_paper(extent_w, extent_h),
         "columns": ncols,

@@ -103,6 +103,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "comparison_path",            # record_part_selection: a saved comparison read (#597)
         "dxf_path",                   # import_board_outline: a DXF drawing read (#705)
         "plan_path", "placement_plan",   # a .placement.json plan read back (#370)
+        "spec_path",                  # check_sheets / compose_sheets: a spec read (#719)
     )},
     # outputs — every one is a write surface
     **{n: _r(PATH) for n in (

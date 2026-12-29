@@ -194,3 +194,6 @@ refuted causes stay in the report. The pipeline is not changed.
 3. At the freeze: two projects are awkward and stay, because the rules of section 2 were fixed first.
    M2 is an autosave copy that the author committed. L has a symbol with four unnumbered pins on
    different nets. Each of the five originals scored zero against itself, twice.
+4. After the results (#1032): the scorer was repaired and frozen again, against rule 6 of section 1. It
+   misread the places in the ERC reports of newer KiCad 10 releases. `RESULTS.md` says what changed, why the
+   published results stand and which part of the proof has not been repeated.

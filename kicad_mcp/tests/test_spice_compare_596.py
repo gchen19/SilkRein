@@ -342,7 +342,8 @@ def test_no_order_across_fidelities_and_none_among_generic_ones():
     assert [e["name"] for e in by[rows.DATASHEET]["order"]] == ["D2", "D1"]
     assert by[rows.DATASHEET]["without_a_figure"] == ["D3"]
     assert by[rows.GENERIC] == {"fidelity": rows.GENERIC, "not_ranked": ["G"],
-                                "why": "a number this figure hangs on was assumed"}
+                                "why": "a number this figure hangs on was assumed, "
+                                       "or the model is a generic one"}
 
 
 def test_figures_closer_than_the_margin_tie_in_any_order():
@@ -366,7 +367,7 @@ def test_a_figure_is_generic_when_a_number_it_hangs_on_was_assumed():
     assert got["droop_v"]["fidelity"] == rows.GENERIC
     assert "crossover_hz" in got["droop_v"]["assumed"]
     assert whole == rows.GENERIC
-    assert rows.with_fidelity(metrics, (None, bench.values))[1] == rows.VENDOR
+    assert rows.with_fidelity(metrics, (rows.VENDOR, bench.values))[1] == rows.VENDOR
 
 
 def test_a_mode_does_not_hang_on_the_other_modes_numbers():

@@ -28,11 +28,12 @@ cluster name on the board too (``cluster_spec``'s docstring, #406) — and a mem
 from __future__ import annotations
 
 import dataclasses
+import re
 from typing import NoReturn
 
 from silkrein.core.authoring.pcb.cluster_spec import ClusterSpec
 
-CLUSTER_KEYS = frozenset({"name", "parts", "sheet", "title", "motif", "anchor"})
+CLUSTER_KEYS = frozenset({"name", "parts", "sheet", "title", "motif", "anchor", "sections"})
 
 
 def _refuse(msg: str) -> NoReturn:
@@ -49,6 +50,20 @@ def _opt_str(c: dict, key: str, i: int) -> str | None:
         msg = f"clusters[{i}].{key} must be a non-empty string, got {val!r}"
         raise ValueError(msg)
     return val
+
+
+def _sections(c: dict, i: int, refs: list[str]) -> dict[str, str]:
+    """``{unit: title}``: a unit is the ref of a member and the letters of its gate."""
+    raw = c.get("sections")
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict) or not all(isinstance(t, str) and t.strip() for t in raw.values()):
+        _refuse(f"clusters[{i}].sections must be an object of unit names and titles")
+    stray = [u for u in raw if not any(re.fullmatch(re.escape(r) + "[A-Z]+", u) for r in refs)]
+    if stray:
+        _refuse(f"clusters[{i}].sections names {stray}; a unit is one of its parts {refs} and the "
+                "letter of the gate, such as 'U1B'")
+    return dict(raw)
 
 
 def _one_cluster(c, i: int, known_refs: set[str], claimed: dict[str, str]) -> ClusterSpec:
@@ -85,7 +100,8 @@ def _one_cluster(c, i: int, known_refs: set[str], claimed: dict[str, str]) -> Cl
         msg = f"clusters[{i}] ({name!r}) anchor {anchor!r} is not one of its parts {refs}"
         raise ValueError(msg)
     return ClusterSpec(name=name, parts=tuple(refs), sheet=_opt_str(c, "sheet", i),
-                       title=_opt_str(c, "title", i), motif=motif, anchor=anchor)
+                       title=_opt_str(c, "title", i), motif=motif, anchor=anchor,
+                       sections=_sections(c, i, refs))
 
 
 def _cluster_sheet(cluster: ClusterSpec, i: int, members: list) -> str | None:

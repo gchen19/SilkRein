@@ -63,6 +63,7 @@ from .placer_constraints import (
     _part_center_half,
     _placement_boxes,
 )
+from .placer_edge_guard import clear_the_edge
 from .placer_envelope_guard import resolve_envelope_overlaps
 from .placer_function_groups import cascade_reseat, function_grouping, snap_followers
 from .placer_global import (
@@ -1288,7 +1289,7 @@ class _CascadePass:
             report["envelope_notes"] = self.envelope_notes
         if self.keepout_report:
             report["footprint_keepouts"] = self.keepout_report    # SR-3528
-        for key in ("function_groups", "decoupler_reseat"):   # #162: only when asked for
+        for key in ("function_groups", "decoupler_reseat", "edge_clearance"):   # #162, #120
             if getattr(self, key, None):
                 report[key] = getattr(self, key)
         if getattr(self, "snap_repairs", None):
@@ -1489,6 +1490,7 @@ def place_board(
                     p.guards()
                     cascade_reseat(p)   # #162: opt-in; before the guard with the last word
                     cascade_guard(p)    # SR-3528: last, on the sides and poses that ship
+                    clear_the_edge(p)   # #120: and then the board's copper-to-edge rule
                     placement, done = _keep_or_fall_back(
                         placement, p.result(), run_cfg, p.expl)
                     if done:

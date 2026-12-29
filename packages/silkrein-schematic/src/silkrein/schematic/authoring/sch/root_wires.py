@@ -36,7 +36,7 @@ from itertools import pairwise, permutations
 
 from .constants import PLACEMENT_GRID, WIRE_GRID
 from .geometry import snap
-from .root_layout import LANE_PITCH, plan_root_layout, split_page_suffix
+from .root_layout import LANE_PITCH, ROW_GAP, plan_root_layout, split_page_suffix
 
 Point = tuple[float, float]
 Segment = tuple[Point, Point]
@@ -236,7 +236,8 @@ def _swap_orders(layout: dict, topo: dict[str, dict], orders: dict) -> tuple[dic
     return orders, best
 
 
-def _plan_one(ordered: list[dict], *, swap: bool, flag_room: float = 0.0) -> dict:
+def _plan_one(ordered: list[dict], *, swap: bool, flag_room: float = 0.0,
+              row_gap: float = ROW_GAP) -> dict:
     ncols = hier_columns(len(ordered))
     grid = [{**sub, "col": i % ncols, "row": i // ncols} for i, sub in enumerate(ordered)]
     topo = _topology(grid, ncols)
@@ -244,6 +245,7 @@ def _plan_one(ordered: list[dict], *, swap: bool, flag_room: float = 0.0) -> dic
     layout = plan_root_layout(
         ordered, lane_count=max((len(v) for v in orders["lanes"].values()), default=0),
         columns=ncols, band_lanes=len(orders["band"]), gutter_extra=flag_room,
+        row_gap=row_gap,
         row_heights={r: row_height(len(nets)) for r, nets in orders["slots"].items()})
     if swap:
         orders, routed = _swap_orders(layout, topo, orders)
@@ -273,12 +275,14 @@ def _order_candidates(ordered: list[dict]):
         yield [sub for block in perm for sub in block]
 
 
-def plan_root_wires(ordered: list[dict], *, flags: bool = False) -> dict:
+def plan_root_wires(ordered: list[dict], *, flags: bool = False,
+                    row_gap: float = ROW_GAP) -> dict:
     """Plan the root for sub-sheets that carry hierarchical pins.
 
     ``ordered`` is :func:`root_layout.order_sub_sheets`'s list; ``flags`` asks
     for a name flag per net (:func:`place_flags`) and widens the gutters to
-    hold one. Returns ``{"layout", "pins", "wires", "junctions", "crossings",
+    hold one; ``row_gap`` as in ``plan_root_layout``. Returns ``{"layout",
+    "pins", "wires", "junctions", "crossings",
     "reordered", "flags"}``:
     ``layout`` as :func:`root_layout.plan_root_layout` returns it (its boxes
     in the order drawn), ``pins[sheet][net] = (side, (x, y))``,
@@ -290,11 +294,11 @@ def plan_root_wires(ordered: list[dict], *, flags: bool = False) -> dict:
     room = (max(flag_length(n) for n in _nets_of(ordered)) + LANE_PITCH) if flags else 0.0
     best_cost, best_order = None, ordered
     for cand in _order_candidates(ordered):
-        plan = _plan_one(cand, swap=False, flag_room=room)
+        plan = _plan_one(cand, swap=False, flag_room=room, row_gap=row_gap)
         cost = sum(len(segs) for segs in plan["wires"].values())
         if best_cost is None or cost < best_cost:
             best_cost, best_order = cost, cand
-    plan = _plan_one(best_order, swap=True, flag_room=room)
+    plan = _plan_one(best_order, swap=True, flag_room=room, row_gap=row_gap)
     plan["reordered"] = [b["name"] for b in best_order] != [b["name"] for b in ordered]
     plan["flags"] = place_flags(plan) if flags else {}
     return plan

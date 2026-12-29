@@ -71,15 +71,17 @@ COUNTED: dict[str, Counted] = {
                              ("not_assessed", "partly_assessed", "failed", "waived")),
     # the schematic
     "enhanced_erc_report": Counted(
-        "pins, power dependencies, bus lines, crystals and address pairs",
+        "pins, power dependencies, bus lines, crystals, address pairs, LEDs and diodes",
         ("enable_tree.control_pins", "cycles.dependencies", "support_pins.support_pins",
          "i2c_pullups.lines", "open_supply_pins.supply_pins",
          # a row that was left undecided was not judged
          "usb_c_cc.pins", "-usb_c_cc.not_assessed", "crystal_load.crystals",
-         "-crystal_load.not_assessed", "i2c_addresses.pairs", "-i2c_addresses.not_assessed"),
+         "-crystal_load.not_assessed", "i2c_addresses.pairs", "-i2c_addresses.not_assessed",
+         "bus_lines.compared", "part_wiring.checked", "-part_wiring.not_assessed"),
         ("enable_tree.undecided", "enable_tree.waits_for_driver",
          "i2c_pullups.status=not_assessed|partly_assessed", "open_supply_pins.undecided",
-         "usb_c_cc.not_assessed", "crystal_load.not_assessed", "i2c_addresses.not_assessed")),
+         "usb_c_cc.not_assessed", "crystal_load.not_assessed", "i2c_addresses.not_assessed",
+         "bus_lines.not_assessed", "part_wiring.not_assessed")),
     "analyze_enable_tree": Counted("control pins", ("control_pins",),
                                    ("undecided", "waits_for_driver")),
     "analyze_power_tree": Counted(
@@ -102,12 +104,19 @@ COUNTED: dict[str, Counted] = {
     "check_pin_voltage_tolerance_tool": Counted(
         "driver and receiver pairs", ("compared",),
         ("not_compared", "not_assessed", "undecided_outputs")),
-    "check_pinmux": Counted("pins", ("mcus[].summary.checked_pins",),
-                            ("mcus[].undetermined", "unchecked")),
+    "check_pinmux": Counted("pins", ("summary.pins_checked",),
+                            # a pin whose net names no signal was read, not judged
+                            ("summary.not_named", "mcus[].undetermined", "unchecked")),
     "check_connector_protection": Counted("external connectors", ("external_count",),
                                           ("ratings_unchecked", "unknown_refs")),
     "score_schematic": Counted("items on the sheet", ("items_scored",)),
     "check_spec": Counted("parts", ("parts",)),
+    "check_sheets": Counted("parts", ("sheets[].blocks[].parts",)),
+    "compose_sheets": Counted(
+        "nets", ("netlist.spec_nets",),
+        ("parts_not_drawn", "netlist.unverified_pins", "netlist.checked=false",
+         "erc.checked=false"),
+        absent=0),
     "check_derating_tool": Counted("ratings", ("assessed",), ("unassessed_count",)),
     "check_isolation_topology_tool": Counted("nets", ("net_domains",), ("unassigned_nets",)),
     # the board

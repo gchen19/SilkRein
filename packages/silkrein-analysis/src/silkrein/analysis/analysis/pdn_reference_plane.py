@@ -8,17 +8,25 @@ import math
 from itertools import pairwise
 from pathlib import Path
 
+import numpy as np
 from silkrein.core.analysis.net_lookup import net_not_found, resolve_net, roll_up
+from silkrein.core.analysis.parsed_copper import (
+    pad_copper,
+    track_copper,
+    via_copper,
+    via_span,
+)
 from silkrein.core.analysis.pdn_parse import (
     _parse_pcb,
     copper_layers_on,
 )
+from silkrein.core.copper_overlap import Blob, lies_in_fill, outside_outline, to_segments
 
 from .pdn_graph import (
     _point_in_poly,
 )
 from .pdn_inputs import check_sample_step
-from .plane_cover import GAP_FLOOR_MM, Poly, PourCopper, layers_beside
+from .plane_cover import GAP_FLOOR_MM, PourCopper, layers_beside
 from .plane_splits import split_crossings
 
 
@@ -30,64 +38,96 @@ def detect_stale_fills(pcb: dict, *, max_report: int = 8) -> list[dict]:
     instance of the SR-651 / SR-662 / SR-664 failure class: clean, plausible output
     about geometry that is not the board.
 
-    The check is what the filler guarantees and an edit breaks: **a fill never
-    contains foreign-net copper.** KiCad carves clearance around every other
-    net, so a foreign track endpoint or pad centre strictly inside a fill means
-    that copper arrived after the fill did.
+    The check is what the filler guarantees and an edit breaks, by the rule
+    :mod:`silkrein.core.copper_overlap` has for it (#1049): **a fill holds no copper of
+    another net**, whether a pad, a via or any part of a track, and **it stays inside its
+    zone's outline**. Same-net copper is exempt: thermal-relief spokes legitimately sit
+    inside the fill. A pour or a drawing in the fill is not looked for, and an edit that
+    leaves neither sign (a track taken away, a wider clearance) cannot be seen.
 
-    Calibration (2026-08-01, measured, not assumed): **zero** hits across the
-    five filled real boards in-tree — solar_charger (43 fills / 1181 tracks /
-    401 pads), both asset-tag antenna boards, and two hand-authored references
-    — and it fires on a single injected foreign segment. Same-net copper is
-    exempt: thermal-relief spokes legitimately sit inside the fill.
+    Calibration (2026-12-29, KiCad 10.0.9): of the 200 boards in-tree one has hits
+    (``via_transition``, whose fill no filler made), and a refill changes it.
 
     Returns a list of ``{kind, net_id, zone_net_id, layer, at}`` rows, capped
-    at ``max_report`` (this is a warning surface, not a census).
+    at ``max_report`` (this is a warning surface, not a census). ``kind`` is ``track``,
+    ``pad`` or ``via``, or ``outline`` for a fill that leaves its outline, whose two net
+    ids are both the zone's. :func:`stale_fill_text` puts a row in words.
     """
+    zones = pcb.get("zones", [])
+    fills = [(z, layer, Blob(poly, solid=True))
+             for z in zones for layer, polys in z.fills.items() for poly in polys if poly]
     rows: list[dict] = []
-    fills = [(z.net_id, layer, Poly(poly, z.net_id, 0))
-             for z in pcb.get("zones", [])
-             for layer, polys in z.fills.items()
-             for poly in polys if poly]
     if not fills:
         return rows
-
-    def _hit(kind, net_id, at, layers) -> bool:
-        for znet, layer, poly in fills:
-            if net_id is None or net_id == znet or layer not in layers:
-                continue
-            if poly.holds(at[0], at[1]):
-                rows.append({"kind": kind, "net_id": net_id,
-                             "zone_net_id": znet, "layer": layer,
-                             "at": (round(at[0], 3), round(at[1], 3))})
-                return True
-        return False
-
-    for t in pcb.get("tracks", []):
+    for kind, item, copper in _copper_items(pcb, sorted({ly for _z, ly, _f in fills})):
+        if len(rows) >= max_report:
+            return rows
+        found = next(((z, layer, fill) for z, layer, fill in fills
+                      if item.net_id not in (None, z.net_id)
+                      and any(lies_in_fill(fill, b) for b in copper.get(layer, ()))), None)
+        if found is not None:
+            zone, layer, fill = found
+            at = _point_in_fill(item, fill) if kind == "track" else (
+                item.world_at if kind == "pad" else item.at)
+            rows.append(_stale_row(kind, item.net_id, zone, layer, at))
+    outlines = {id(z): Blob(z.outline, solid=True) for z in zones if len(z.outline) >= 3}
+    for zone, layer, fill in fills:
         if len(rows) >= max_report:
             break
-        for pt in (t.start, t.end):
-            if _hit("track", t.net_id, pt, (t.layer,)):
-                break
+        if id(zone) in outlines and (at := outside_outline(
+                outlines[id(zone)], fill, zone.smoothing_mm)) is not None:
+            rows.append(_stale_row("outline", zone.net_id, zone, layer, at))
+    return rows
+
+
+def _stale_row(kind: str, net_id: int, zone, layer: str, at) -> dict:
+    return {"kind": kind, "net_id": net_id, "zone_net_id": zone.net_id, "layer": layer,
+            "at": (round(float(at[0]), 3), round(float(at[1]), 3))}
+
+
+def stale_fill_text(row: dict) -> str:
+    """One row of :func:`detect_stale_fills` in words."""
+    pour = f"the net-{row['zone_net_id']} pour on {row['layer']}"
+    if row["kind"] == "outline":
+        return f"{pour} reaches out of its zone's outline at {row['at']}"
+    return f"{row['kind']} of net {row['net_id']} at {row['at']} inside {pour}"
+
+
+def _copper_items(pcb: dict, filled: list[str]):
+    """``(kind, item, {layer: its copper there})`` of every track, pad and via."""
+    order = pcb.get("copper_layers") or filled
+    for t in pcb.get("tracks", []):
+        yield "track", t, {t.layer: track_copper(t)}
     # A through-hole pad names ``*.Cu``, and a repeated number is a pad each time (#659):
     # read as they stand, a pin through a fill with no hole for it went unseen.
-    copper = sorted({layer for _net, layer, _poly in fills})
-    for pad in pcb.get("all_pads") or pcb.get("pads", {}).values():
-        if len(rows) >= max_report:
-            break
-        _hit("pad", pad.net_id, pad.world_at, copper_layers_on(pad.layers, copper))
+    for p in pcb.get("all_pads") or pcb.get("pads", {}).values():
+        yield "pad", p, {ly: pad_copper(p, ly, order) for ly in copper_layers_on(p.layers, filled)}
     # Vias too (SR-712 exporter half). A foreign-net via through a plane sits
-    # in an anti-pad hole in any REAL fill; a fill that contains the via's
-    # centre has no hole there and would short the via to the plane in any
-    # model that trusts it. MEASURED: every ``examples/phase_7c_openems``
-    # board carries a synthetic ``filled_polygon`` equal to its outline
-    # (the authoring emitters write one), so ``via_transition``'s signal via
-    # is "inside" the In1/In2 fills — tracks and pads alone never saw it.
+    # in an anti-pad hole in any REAL fill; a fill that contains the via has no
+    # hole there and would short the via to the plane in any model that trusts
+    # it. MEASURED: every ``examples/phase_7c_openems`` board carries a
+    # synthetic ``filled_polygon`` equal to its outline (the authoring emitters
+    # write one), so ``via_transition``'s signal via is "inside" the In1/In2
+    # fills — tracks and pads alone never saw it.
     for v in pcb.get("vias", []):
-        if len(rows) >= max_report:
-            break
-        _hit("via", v.net_id, v.at, tuple(v.layers))
-    return rows
+        yield "via", v, {ly: via_copper(v, ly, order) for ly in via_span(v, order) or v.layers}
+
+
+def _point_in_fill(track, fill: Blob) -> tuple[float, float]:
+    """Where to look for the track in the fill: an end of it, else the middle of what is
+    inside, else (only its edge is) the point of its centreline nearest to the fill."""
+    ends = np.array([track.start, track.end])
+    if (held := fill.holds(ends)).any():
+        return tuple(ends[held][0])
+    path = np.array(track.path())
+    steps = max(2, min(2000, int(np.hypot(*np.diff(path, axis=0).T).sum() / 0.02)))
+    where = np.linspace(0, len(path) - 1, steps)
+    pts = np.stack([np.interp(where, range(len(path)), path[:, k]) for k in (0, 1)], axis=1)
+    if (held := fill.holds(pts)).any():
+        inside = pts[held]
+        return tuple(inside[len(inside) // 2])
+    off = [to_segments(p[None], fill.p, fill.q).min() for p in pts]
+    return tuple(pts[int(np.argmin(off))])
 
 
 def _reference_ids(reference_nets, name_to_id: dict[str, int]
@@ -226,12 +266,11 @@ def _fill_warnings(pcb: dict, source: str) -> list[str]:
             "Re-fill the board (Edit > Fill All Zones) for an exact answer")
     stale = detect_stale_fills(pcb)
     if stale:
-        where = ", ".join(f"net {s['net_id']} on {s['layer']} at {s['at']}"
-                          for s in stale[:3])
+        where = "; ".join(map(stale_fill_text, stale[:3]))
         out.append(
-            f"STALE FILL: {len(stale)}+ piece(s) of foreign-net copper lie "
-            f"inside a reference pour's filled_polygon ({where}) — the fill "
-            f"predates the routing, so this coverage describes a board that "
+            f"STALE FILL: {len(stale)}+ place(s) where a stored fill "
+            f"(filled_polygon) is not this board's ({where}) — the fill "
+            f"predates the layout, so this coverage describes a board that "
             f"no longer exists. Re-fill before trusting it")
     return out
 

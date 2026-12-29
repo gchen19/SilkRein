@@ -46,7 +46,7 @@ class Candidate:
 
     @property
     def numbers(self) -> Values | None:
-        """The behavioural model's numbers; ``None`` for a vendor model."""
+        """The behavioural model's numbers; ``None`` for a model file."""
         return None if self.model else self.values
 
 
@@ -245,7 +245,8 @@ def _run(bench: Bench, c: Candidate, times: Times, folder: Path, *, timeout_s: f
         _before_the_run(bench, c, times)
         result = _simulate(bench, c, times, folder, timeout_s=timeout_s, backend=backend)
         metrics, waves = _measure(bench, c, times, result)
-        row["metrics"], row["fidelity"] = rows.with_fidelity(metrics, (c.numbers, bench.values))
+        row["metrics"], row["fidelity"] = rows.with_fidelity(
+            metrics, (c.model["fidelity"] if c.model else c.numbers, bench.values))
     except rows.Failed as exc:
         row |= {"status": exc.status, "reasons": exc.reasons}
         c.ruled_out_by = exc.bench
