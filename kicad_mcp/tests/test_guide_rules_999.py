@@ -17,6 +17,8 @@ from silkrein.route.autorouter.hard_corridor import (
 from silkrein.server.tools import routing
 from silkrein.server.tools.routing_guide import route_guide, route_in_corridor
 
+from tests.conftest import require_krt
+
 STRAIGHT = [(10, 10), (22, 10)]
 BEND_90 = [(10, 10), (16, 10), (16, 16)]
 BEND_45 = [(10, 10), (16, 10), (21, 15)]
@@ -194,10 +196,7 @@ def test_route_in_corridor_away_from_the_pads_lays_nothing(tmp_path):
 @needs_cli
 def test_route_guide_keeps_another_net_out_of_the_reserved_strip(tmp_path):
     """KRT charges ``PWR`` to enter the strip reserved for ``SIG``, so it goes round."""
-    from silkrein.route.autorouter.routability_backend import KiCadRoutingToolsBackend
-    ok, why = KiCadRoutingToolsBackend().available()
-    if not ok:
-        pytest.skip(f"KRT unavailable: {why}")
+    require_krt()
     pcb = _board(tmp_path, _pad("A1", (10, 10), 2, "PWR") + _pad("A2", (22, 10), 2, "PWR"),
                  power=(0.2, 0.15))
     crossed = {}
