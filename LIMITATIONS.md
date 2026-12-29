@@ -3493,6 +3493,16 @@ The same result's `usb_c_cc`, `crystal_load` and `i2c_addresses` (#876), also ro
   strap on a resistor or a GPIO is not decided. Two parts on either side of a level
   shifter are on two nets, so a clash between them is not seen and not reported.
 
+`opamp_inputs` (#876), in the same result and the same rows:
+
+- **`opamp_inputs` calls a Schmitt trigger built from an op-amp a finding.** Its netlist is that
+  of an amplifier with IN+ and IN- exchanged. A comparator is left out by its library or
+  description (`skipped`); one in a private library with neither is `not_assessed`.
+- **It follows the wiring, not the gain.** Separate paths from the output to both inputs
+  (Howland pump), a loop through a diode, transistor or other chip, and no loop at all are
+  `not_assessed`. A loop that closes behind a connector is not seen. A dual op-amp needs a
+  symbol with units, or pin names with the channel in them.
+
 ---
 
 ## Connector ESD/EMC coverage check (SR-2590)

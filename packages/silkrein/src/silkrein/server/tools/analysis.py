@@ -349,6 +349,9 @@ def enhanced_erc_report(
     ``i2c_addresses``: two parts at one address on a bus; ``i2c_addresses``
     (``{"U3": 0x76}``, 7-bit) is for a part the built-in table does not know.
 
+    ``opamp_inputs``: does an op-amp's feedback go to IN-, or are its inputs
+    exchanged?
+
     ``enable_tree.control_pins`` and ``cycles.dependencies`` count what those two
     looked at: 0 is no pass.
 
@@ -356,6 +359,7 @@ def enhanced_erc_report(
     """
     from silkrein.analysis.analysis.crystal_load import check_crystal_load
     from silkrein.analysis.analysis.i2c_pullups import check_i2c_pullups
+    from silkrein.analysis.analysis.opamp_inputs import check_opamp_inputs
     from silkrein.analysis.analysis.usb_c_cc import check_usb_c_cc
     from silkrein.authoring.authoring.i2c_addresses import check_i2c_addresses
     g = NetGraph.from_describe(describe_project(project_path))
@@ -385,6 +389,7 @@ def enhanced_erc_report(
         "usb_c_cc": check_usb_c_cc(g, rail_voltages=rail_voltages),
         "crystal_load": check_crystal_load(g, crystals=crystals),
         "i2c_addresses": check_i2c_addresses(g, i2c_addresses=i2c_addresses),
+        "opamp_inputs": check_opamp_inputs(g),
     }
 
 

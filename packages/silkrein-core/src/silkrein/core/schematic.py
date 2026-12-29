@@ -236,6 +236,10 @@ def parse_kicad_netlist_xml(xml_path: Path | str, source: Path | str | None = No
                 p.get("name"): p.get("value") for p in comp.findall("property")
             },
         })
+        units = {u.get("name"): [p.get("num") for p in u.findall("pins/pin")]
+                 for u in comp.findall("units/unit")}
+        if len(units) > 1:              # #876: which pins of a dual op-amp belong together
+            components[-1]["units"] = units
         if roles := pin_roles.get(components[-1]["lib_id"]):        # #743
             components[-1]["pin_roles"] = roles
 
