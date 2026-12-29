@@ -14,8 +14,9 @@ from ..decap_infer import _pin_info
 from ..keepout_field import library_areas
 from ..placement_board import read_footprint
 from .brief import corners
+from .drawn import as_box
 from .problem import COURTYARD_MM, Pad, Part, takes
-from .shapes import Drawn, around
+from .shapes import around
 
 
 @lru_cache(maxsize=512)
@@ -49,11 +50,11 @@ def part_of(spec, net_of=None) -> Part:
     court = geom._drawn_courtyard_bbox(spec.footprint) or geom.emitted_courtyard_local(spec)
     if source := entry.get("library_source_text"):
         took = _shapes(source)
-        box = _box_round(*map(corners, took["solids"]))
+        # the room a hole asks for itself is of the other parts, not of the board
+        box = _box_round(*map(corners, took["bounds"] or took["solids"]))
     else:
         box = geom.courtyard_offset_rect(spec, rot_deg=0.0)
-        copper = [(p.num, r, 0.0) for p, r in zip(pads, lands, strict=True)]
-        took = {"drawn": Drawn([corners(box)], copper, [])}
+        took = {"drawn": as_box(box, pads)}
     rot = spec.pcb_rotation_deg if spec.pcb_rotation_deg is not None else spec.rotation_deg
     return Part(
         spec.ref,

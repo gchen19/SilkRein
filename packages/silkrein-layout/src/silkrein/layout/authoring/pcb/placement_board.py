@@ -175,6 +175,8 @@ class BoardPart:
     drawn_copper_local: Rect | None = None
     # The same on the other side of the board.
     copper_behind_local: Rect | None = None
+    # The shapes of either: ``(layer, polygon)``.
+    copper_art_local: list = field(default_factory=list)
 
     @property
     def courtyard_method(self) -> str:
@@ -524,8 +526,6 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
     crt_uuids: list[str] = []
     crt_nodes: list = []
     body: list[tuple[float, float]] = []
-    copper: list[tuple[float, float]] = []
-    back: list[tuple[float, float]] = []
     for node in fp:
         if not isinstance(node, list):
             continue
@@ -546,9 +546,12 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
         elif tag in _DRAWN and any(ly.endswith((".Fab", ".SilkS")) for ly in _layer_names(node)):
             body.extend(_graphic_points(node))
         elif tag in _DRAWN and any(ly.endswith(".Cu") for ly in _layer_names(node)):
-            behind = f"{'F' if part.side == 'B' else 'B'}.Cu"
-            (back if _layer_names(node) == [behind] else copper).extend(_graphic_points(node))
+            part.copper_art_local += [(ly, p) for ly in _layer_names(node) if ly.endswith(".Cu")
+                                      for p in _art_shapes(node, tag)]
     part.body_local = _bbox(body) if body else None
+    behind = f"{'F' if part.side == 'B' else 'B'}.Cu"
+    back, copper = ([at for ly, p in part.copper_art_local if (ly == behind) is there for at in p]
+                    for there in (True, False))
     part.drawn_copper_local = _bbox(copper) if copper else None
     part.copper_behind_local = _bbox(back) if back else None
     if crt:

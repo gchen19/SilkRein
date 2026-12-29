@@ -104,7 +104,7 @@ def _rule(severity: str, rows: list, **extra) -> dict:
 
 
 # ------------------------------------------------------------------ legality
-def _overlaps(parts, nets, positions, rotations, clearance):
+def _overlaps(parts, nets, positions, rotations, clearance, shapes=None):
     """``(collisions, spacing)`` rows. Candidates are every same-side pair whose
     spacing envelopes overlap OR come within :data:`_NEAR_MM`: the placer's score
     lists a pair only past an AREA floor, and KiCad reports a courtyard overlap
@@ -134,14 +134,15 @@ def _overlaps(parts, nets, positions, rotations, clearance):
                 if hit.get(k) is not None:
                     row[k] = hit[k]
             collisions.append(row)
-        elif area[(a, b)] > OVERLAP_EPS_MM2:
+        elif area[(a, b)] > OVERLAP_EPS_MM2 and (shapes is None or not shapes.apart(a, b)):
             spacing.append(row)
     return collisions, spacing
 
 
-def _off_outline(parts, outline_bbox, outline_polygon, cutouts=()) -> tuple[list, list]:
+def _off_outline(parts, outline_bbox, outline_polygon, cutouts=(),
+                 shapes=None) -> tuple[list, list]:
     from .outline_fit import check_outline_fit
-    fit = check_outline_fit(parts, outline_bbox, outline_polygon, cutouts)
+    fit = check_outline_fit(parts, outline_bbox, outline_polygon, cutouts, shapes)
     errors, warns = [], []
     for row in fit.get("parts") or []:
         keep = {k: row[k] for k in ("ref", "finding", "pads_off_board", "pads_over_edge",
@@ -393,13 +394,13 @@ def _keep_together(circuit, parts, positions, rotations) -> list:
 # ---------------------------------------------------------------- the checker
 def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
                      outline_requested: bool = False, constraints=None,
-                     clearance=None) -> dict:
+                     clearance=None, shapes=None) -> dict:
     """Every rule in the module docstring on ``circuit`` (a parsed, pin-bound
     :class:`CircuitSpec` whose parts carry their board poses).
 
     Returns ``{ok, errors, warnings, verdict_basis, rules: {name: {severity,
     count, rows}}, measured: {crystals, companions, connectors}}``. ``ok`` is
-    ``errors == 0``. ``measured`` lists what was measured and passed too, so a
+    ``errors == 0``. ``shapes`` as in :func:`.board_score.score_board`. ``measured`` lists what was measured and passed too, so a
     rule that found nothing can be told from a rule that had nothing to look at.
     """
     parts = _unique(circuit.parts)
@@ -408,13 +409,13 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     rules: dict[str, dict] = {}
     stacks = [{"refs": g, "at": [_r(v) for v in positions[g[0]]]} for g in find_stacks(parts)]
     rules["stacked"] = _rule("error", stacks)
-    collisions, spacing = _overlaps(parts, nets, positions, rotations, clearance)
+    collisions, spacing = _overlaps(parts, nets, positions, rotations, clearance, shapes)
     rules["collisions"] = _rule("error", collisions)
     rules["spacing"] = _rule("warning", spacing)
     if outline_requested:
         off_err, off_warn = _off_outline(
             parts, outline_bbox, outline_polygon,
-            [c.polygon for c in getattr(circuit.board, "cutouts", None) or ()])
+            [c.polygon for c in getattr(circuit.board, "cutouts", None) or ()], shapes)
         rules["off_outline"] = _rule("error", off_err)
         rules["courtyard_over_edge"] = _rule("warning", off_warn)
     rules["constraints"] = _rule("error", _constraint_rows(
@@ -432,8 +433,9 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     errors = sum(r["count"] for r in rules.values() if r["severity"] == "error")
     warnings = sum(r["count"] for r in rules.values() if r["severity"] == "warning")
     return {"ok": errors == 0, "errors": errors, "warnings": warnings,
-            "verdict_basis": "placer spacing envelope (pads + drawn courtyard + 0.25 mm); "
-                             "check_placement on the emitted board is the legality authority",
+            "verdict_basis": ("placer spacing envelope (pads + drawn courtyard + 0.25 mm); "
+                              if shapes is None else "courtyards, holes and copper as drawn; ")
+                             + "check_placement on the emitted board is the legality authority",
             "rules": rules,
             "measured": {"decouplers": decaps, "crystals": xtal, "companions": comp,
                          "connectors": conns}}

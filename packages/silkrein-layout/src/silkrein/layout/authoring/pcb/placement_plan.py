@@ -121,10 +121,11 @@ def _outline(bp) -> tuple[dict, bool]:
 
 
 def plan_from_board_plan(bp, out_path, *, rules: bool = True, clearance=None,
-                         anchor_refs=frozenset(), overridden=()) -> dict:
+                         anchor_refs=frozenset(), overridden=(), shapes=None) -> dict:
     """The plan dict for a :class:`board_emit._BoardPlan` (module docstring).
     ``overridden``: parts whose ``.constraints.json`` entry the spec's ``placement``
-    block won over, when no placer ran to report them (#162)."""
+    block won over, when no placer ran to report them (#162). ``shapes``: for the parts of such
+    a spec, :func:`.floorplan.verdict.by_shape`; read from the plan when it has the block."""
     out_path = Path(out_path)
     sidecar = _sidecar(out_path)
     lost = (bp.placement_report or {}).get("constraints_overridden") or overridden
@@ -152,9 +153,11 @@ def plan_from_board_plan(bp, out_path, *, rules: bool = True, clearance=None,
         if clearance is None:
             from . import clearance_rules
             clearance = clearance_rules.for_board(out_path, bp.circuit)
+        from .floorplan.verdict import by_shape
         verdict = check_plan_rules(
             bp.circuit, outline_bbox=bp.outline_bbox, outline_polygon=bp.outline_polygon,
-            outline_requested=requested, constraints=sidecar, clearance=clearance)
+            outline_requested=requested, constraints=sidecar, clearance=clearance,
+            shapes=shapes or by_shape(bp.circuit))
         plan["rules"] = verdict["rules"]
         plan["measured"] = verdict["measured"]
         plan["verdict_basis"] = verdict["verdict_basis"]
@@ -243,12 +246,14 @@ def check_placement_plan(spec: dict, plan: dict, out_path, **build_pcb_kwargs) -
     posed, applied = apply_placement_plan(spec, plan)
     kw = dict(build_pcb_kwargs, place_board=False)
     bp = plan_board(posed, out_path, **kw)
-    rows, overridden = None, ()
+    rows, overridden, shapes = None, (), None
     if spec.get("placement") is not None:  # #162: the poses changed, the constraints did not
         from .floorplan.from_circuit import brief_warnings, rows_at
+        from .floorplan.verdict import by_shape
         circuit = dataclasses.replace(bp.circuit, placement=spec["placement"])
         rows, overridden = rows_at(circuit, _sidecar(Path(out_path)))
-    out = plan_from_board_plan(bp, out_path, overridden=overridden)
+        shapes = by_shape(circuit)
+    out = plan_from_board_plan(bp, out_path, overridden=overridden, shapes=shapes)
     old = plan.get("parts") or {}
     for ref, row in out["parts"].items():
         if ref in old and old[ref].get("source"):

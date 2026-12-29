@@ -275,9 +275,7 @@ def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPla
     declared = {p.ref: str(p.decouples) for p in parts if p.decouples}
     got = solve(problem, brief, declared=declared, variant=brief.variant)
     box = problem.rect
-    placed = Placed(
-        circuit.parts, got.positions, got.rotations, got.report["overlaps"], brief.fixed
-    )
+    placed = Placed(circuit, got.positions, got.rotations, got.report["overlaps"])
     score = score_board(
         circuit.parts,
         got.positions,

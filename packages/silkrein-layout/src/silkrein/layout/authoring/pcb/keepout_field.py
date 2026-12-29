@@ -278,16 +278,15 @@ class KeepoutField:
             if part is None:
                 continue
             side = "B" if back_refs and ref in back_refs else side_of(part)
-            rects = None
+            rect = None
             for ob in obstacles:
                 if ob.owner == ref or side not in ob.sides:
                     continue
-                if rects is None:
-                    rects = [geom.courtyard_rect_world(
+                if rect is None and shapes is None:
+                    rect = geom.courtyard_rect_world(
                         part, at=positions[ref],
                         rot_deg=rotations.get(ref, part.rotation_deg))
-                    ] if shapes is None else shapes.rects(ref)
-                depth = max(depth_in(rect, ob) for rect in rects)
+                depth = depth_in(rect, ob) if shapes is None else shapes.depth_in(ref, ob)
                 if depth > 0.0 and (ob.kind != HOLE or _on_hole(
                         part, positions[ref], rotations.get(ref, part.rotation_deg), ob.box)):
                     rows.append({"ref": ref, "keepout": ob.name,

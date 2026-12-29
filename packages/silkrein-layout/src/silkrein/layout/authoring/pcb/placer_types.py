@@ -540,5 +540,6 @@ class BoardPlacement:
                 ))
             else:
                 new_parts.append(p)
-        return replace(circuit, parts=new_parts, placement=None)
+        return replace(circuit, parts=new_parts, placement=None,
+                       by_shape=circuit.by_shape or circuit.placement is not None)
 

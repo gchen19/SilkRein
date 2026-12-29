@@ -223,7 +223,7 @@ def board_hpwl(parts, positions, rotations, nets) -> float:
 
 
 def _footprints_in_keepout(parts, positions, rotations, back_refs,
-                           keepouts: KeepoutField | None) -> list[Violation]:
+                           keepouts: KeepoutField | None, shapes=None) -> list[Violation]:
     """SR-3528 — the parts inside a rule area that bars footprints on their side."""
     field_ = keepouts if keepouts is not None else KeepoutField(parts)
     if not field_:
@@ -232,7 +232,7 @@ def _footprints_in_keepout(parts, positions, rotations, back_refs,
         {p.ref: p for p in parts},
         {p.ref: _resolve_position(p, positions) for p in parts},
         {p.ref: _resolve_rotation(p, rotations) for p in parts},
-        back_refs=back_refs)
+        back_refs=back_refs, shapes=shapes)
     return [Violation(kind="footprint_in_keepout",
                       refs=[r["ref"]] + ([r["keepout_of"]] if r["keepout_of"] else []),
                       detail=(describe(r) if r.get("kind") else
@@ -316,7 +316,7 @@ def score_board(
     (``footprints_in_keepout``, counted with the courtyard tier).
 
     ``shapes`` (#162): the :class:`~.floorplan.verdict.Placed` of a circuit placed by its real
-    shapes, which are then what is off the board or overlaps, instead of the boxes.
+    shapes, which are then what is off the board, in a keepout or too near, not the boxes.
 
     Tiers:
 
@@ -362,9 +362,8 @@ def score_board(
             b = plist[j]
             if sides is not None and sides.apart(a.ref, b.ref):
                 continue
-            area = footprint_geom.aabb_overlap_area(ra, rects[b.ref])
-            if area > 0.0 and shapes is not None and shapes.apart(a.ref, b.ref):
-                continue
+            area = (footprint_geom.aabb_overlap_area(ra, rects[b.ref]) if shapes is None
+                    else shapes.overlap(a.ref, b.ref, 2 * OVERLAP_EPS_MM2))
             if area > OVERLAP_EPS_MM2:
                 if a.ref in locked and b.ref in locked:
                     constraint_viol.append(Violation(
@@ -528,7 +527,7 @@ def score_board(
         off_board_parts=off_board,
         keepout_violations=keepout,
         footprints_in_keepout=_footprints_in_keepout(
-            parts, positions, rotations, back_refs, keepouts),
+            parts, positions, rotations, back_refs, keepouts, shapes),
     )
     score.hpwl = board_hpwl(parts, positions, rotations, nets)
     return score

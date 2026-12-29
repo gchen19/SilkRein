@@ -464,6 +464,7 @@ class Annealer:
     def _repair(self):
         """Move every part that still overlaps or sticks out to the cheapest legal place nearby."""
         s = self.s
+        moves, seen = 0, {}
         for _round in range(4):
             bad = {r for a, b, _ in s.overlaps() for r in (a, b)} | set(s.off_board())
             ids = sorted(
@@ -473,9 +474,15 @@ class Annealer:
             if not ids:
                 return
             for i in ids:
-                self._settle(i)
+                if seen.get(i) == moves:
+                    continue  # nothing has moved since it found no better place
+                if self._settle(i):
+                    moves += 1
+                else:
+                    seen[i] = moves
 
-    def _settle(self, i):
+    def _settle(self, i) -> bool:
+        """Whether it found a better place for part ``i``, and moved it there."""
         s = self.s
         x0, y0, x1, y1 = self.problem.rect
         x, y, rot = *s.at[i].tolist(), s.rot[i]
@@ -503,6 +510,7 @@ class Annealer:
                 best, pose = delta, p
         if pose:
             s.try_move({i: pose})
+        return pose is not None
 
 
 def _some(tries) -> list:

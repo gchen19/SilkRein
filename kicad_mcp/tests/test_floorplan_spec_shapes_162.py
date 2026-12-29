@@ -3,18 +3,32 @@ shape its footprint draws, not in one box with room for its reference."""
 
 from __future__ import annotations
 
+import json
 import math
+import subprocess
+import time
 
 import pytest
 from silkrein.layout.authoring.pcb.board_emit import build_pcb
-from silkrein.layout.authoring.pcb.floorplan.brief import BriefError
+from silkrein.layout.authoring.pcb.board_placer import place_board
+from silkrein.layout.authoring.pcb.floorplan.brief import Brief, BriefError
+from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
 from silkrein.layout.authoring.pcb.floorplan.spec_part import part_of
 from silkrein.layout.authoring.pcb.floorplan.verdict import Placed, by_shape
 from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+from silkrein.layout.authoring.pcb.placement_plan import check_placement_plan, plan_placement
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
 LAND = '(pad "{}" smd {} (at {} {}) (size {} {}) (layers "F.Cu" "F.Mask" "F.Paste"))'
 LEAD = '(pad "{}" thru_hole circle (at {} 0) (size 1.6 1.6) (drill 0.8) (layers "*.Cu" "*.Mask"))'
+TURNED = '(pad "{}" smd rect (at {} 0 45) (size 2 2) (layers "F.Cu" "F.Mask"))'
+UNDER = '(pad "{}" smd rect (at {} 0) (size 2 2) (layers "B.Cu" "B.Mask"))'
+ASKS = '(pad "{}" smd rect (at {} 0) (size 2 2) (layers "F.Cu" "F.Mask") (clearance 1.5))'
+SCREW = (
+    '(pad "1" np_thru_hole circle (at 0 0) (size 2.7 2.7) (drill 2.7) (layers "*.Cu" "*.Mask")'
+    " (clearance 3))"
+)
+LINE = '(fp_line (start -1 {0}) (end 1 {0}) (stroke (width 1) (type solid)) (layer "F.Cu"))'
 PEG = '(pad "" np_thru_hole circle (at {} {}) (size 2 2) (drill 2) (layers "*.Cu" "*.Mask"))'
 RECT = '(fp_rect (start {} {}) (end {} {}) (stroke (width 0.05) (type solid)) (layer "F.CrtYd"))'
 ROUND = '(fp_circle (center 0 0) (end {} 0) (stroke (width 0.05) (type solid)) (layer "F.CrtYd"))'
@@ -31,6 +45,18 @@ FOOTPRINTS = {
     # a test point that draws no courtyard, its land round or square
     "Dot": [LAND.format(1, "circle", 0, 0, 2, 2)],
     "Square": [LAND.format(1, "rect", 0, 0, 2, 2)],
+    "Askew": [TURNED.format(1, 0)],
+    "Under": [UNDER.format(1, 0)],
+    "Asks": [ASKS.format(1, 0)],
+    # a screw hole that asks for room for its head, as KiCad's library has them
+    "Screw": [SCREW, RECT.format(-1.6, -1.6, 1.6, 1.6)],
+    "Art": [LAND.format(1, "rect", 0, 0, 1, 1), LINE.format(2.5), RECT.format(-2, -1, 2, 1)],
+    # a clip on the back that is wider than the part on the front
+    "Clip": [
+        *(LAND.format(1, "rect", 0, 0, 1, 1), RECT.format(-2, -1, 2, 1)),
+        RECT.format(-2, -3, 2, 3).replace("F.CrtYd", "B.CrtYd"),
+    ],
+    "Lead": [LEAD.format(1, 0), RECT.format(-1, -1, 1, 1)],
     "Chip": [
         LAND.format(1, "rect", -0.8, 0, 0.8, 0.9),
         LAND.format(2, "rect", 0.8, 0, 0.8, 0.9),
@@ -66,6 +92,19 @@ def build(raw, tmp_path):
     return build_pcb(raw, tmp_path / "b.kicad_pcb", place_board=True)
 
 
+def between_parts(board) -> list[str]:
+    """What KiCad says of two parts, whatever the rules of the board are."""
+    out = board.with_suffix(".json")
+    subprocess.run(
+        ["kicad-cli", "pcb", "drc", "--format", "json", "--severity-error", "-o", out, board],
+        check=True,
+        capture_output=True,
+    )
+    kinds = {"courtyards_overlap", "shorting_items", "hole_clearance", "clearance"}
+    kinds |= {"pth_inside_courtyard", "npth_inside_courtyard"}
+    return [v["type"] for v in json.loads(out.read_text())["violations"] if v["type"] in kinds]
+
+
 def one(name):
     nets = [{"name": "A", "nodes": [["X1", "1"]]}]
     raw = {"parts": [{"ref": "X1", "value": "x", "footprint": f"T:{name}"}], "nets": nets}
@@ -83,7 +122,7 @@ def test_a_hole_without_a_number_is_part_of_the_part():
     plug = one("Pegged")
     assert {p.num for p in plug.pads} == {"1", "2"}
     assert any(r[1] <= 5 and r[3] >= 7 for r in plug.solids)
-    assert plug.drawn.drills == [(-1, 5, 1, 7)]
+    assert [d.box for d in plug.drawn.drills] == [(-1, 5, 1, 7)]
 
 
 def test_nothing_is_placed_on_a_hole_without_a_number(tmp_path):
@@ -120,15 +159,37 @@ def test_fixed_round_parts_whose_boxes_overlap_are_taken_and_legal(tmp_path):
         ({"C1": "Square", "C2": "Square"}, {"A": "C1.1 C2.1"}, (11.8, 11.8), None),
         # round lands whose boxes overlap at the corners alone
         ({"C1": "Dot", "C2": "Dot"}, {"A": "C1.1", "B": "C2.1"}, (11.8, 11.8), None),
+        # courtyards on the back; a lead in one
+        ({"C1": "Clip", "C2": "Clip"}, {"A": "C1.1 C2.1"}, (10, 14), "courtyards"),
+        ({"C1": "Clip", "C2": "Lead"}, {"A": "C1.1 C2.1"}, (10, 12.5), "a hole in a courtyard"),
+        # KiCad reports two courtyards from 0.01 mm on
+        ({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1 C2.1"}, (10, 11.49), "overlap by 0.01"),
+        ({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1 C2.1"}, (10, 11.495), None),
+        # nearer to a hole, and to a pad that asks for it, than KiCad allows
+        ({"C1": "Pegged", "C2": "Square"}, {"A": "C1.1 C2.1"}, (10, 18.1), "its clearance"),
+        ({"C1": "Pegged", "C2": "Square"}, {"A": "C1.1 C2.1"}, (10, 18.3), None),
+        ({"C1": "Asks", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (13.4, 10), "its clearance"),
+        ({"C1": "Asks", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (13.6, 10), None),
+        # copper drawn as a line, by its width
+        ({"C1": "Art", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (10, 13.9), "copper"),
+        # a land that lies askew is smaller than its box; copper on the back meets none in front
+        ({"C1": "Askew", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (12, 12), None),
+        ({"C1": "Askew", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (12, 10), "copper"),
+        ({"C1": "Under", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (10, 10), None),
     ],
 )
 def test_fixed_parts_are_refused_where_kicad_reports_them(tmp_path, parts, nets, at, said):
     raw = spec(parts, nets, {"C1": (10, 10), "C2": at})
-    if said is None:
+    if said:
+        with pytest.raises(BriefError, match=said):
+            build(raw, tmp_path)
+        del raw["placement"]
+        for p, there in zip(raw["parts"], ((10, 10), at), strict=True):
+            p["pcb_at_mm"] = list(there)
+        build_pcb(raw, tmp_path / "b.kicad_pcb", place_board=False)
+    else:
         assert build(raw, tmp_path)["ok"] is True
-        return
-    with pytest.raises(BriefError, match=said):
-        build(raw, tmp_path)
+    assert bool(between_parts(tmp_path / "b.kicad_pcb")) is bool(said)
 
 
 def test_a_keepout_and_a_slanted_edge_are_judged_by_the_shape(tmp_path):
@@ -148,18 +209,103 @@ def test_a_keepout_and_a_slanted_edge_are_judged_by_the_shape(tmp_path):
 
 
 def test_a_pair_the_placer_could_not_part_is_not_apart():
-    raw = spec({"C1": "Can", "C2": "Can"}, {"A": "C1.1 C2.1"}, {})
-    parts = parse_spec(raw).parts
+    circuit = parse_spec(spec({"C1": "Can", "C2": "Can"}, {"A": "C1.1 C2.1"}, {}))
     at = {"C1": (10, 10), "C2": (18, 18)}
-    assert Placed(parts, at).apart("C1", "C2")
-    assert not Placed(parts, at, overlaps=[("C2", "C1", 0.1)]).apart("C1", "C2")
-    # two the user fixed are looked at
-    assert Placed(parts, at, locked=("C1", "C2")).apart("C1", "C2")
-    assert not Placed(parts, {**at, "C2": (17, 17)}, locked=("C1", "C2")).apart("C1", "C2")
+    assert Placed(circuit, at).overlap("C1", "C2") == 0
+    assert Placed(circuit, at, stuck=[("C2", "C1", 0.1)]).overlap("C1", "C2") == pytest.approx(4)
+    assert Placed(circuit, {**at, "C2": (17, 17)}).overlap("C1", "C2") == pytest.approx(9)
 
 
-def test_only_a_board_the_floorplan_placed_is_judged_by_shape():
-    circuit = parse_spec(spec({"C1": "Can"}, {"A": "C1.1"}, {}))
-    assert by_shape(circuit, None) is None
-    assert by_shape(circuit, {"strategy": "cascade"}) is None
-    assert by_shape(circuit, {"strategy": "floorplan"}) is not None
+def test_only_a_board_with_a_block_is_judged_by_shape():
+    raw = spec({"C1": "Can"}, {"A": "C1.1"}, {})
+    circuit = parse_spec(raw)
+    assert by_shape(circuit) is not None
+    done = place_board(circuit).apply_to(circuit)
+    assert done.placement is None and by_shape(done) is not None
+    del raw["placement"]
+    circuit = parse_spec(raw)
+    assert by_shape(circuit) is None and by_shape(place_board(circuit).apply_to(circuit)) is None
+
+
+def test_a_clearance_rule_of_the_board_is_held_against_fixed_parts(tmp_path):
+    raw = spec(
+        {"C1": "Square", "C2": "Square"},
+        {"A": "C1.1", "B": "C2.1"},
+        {"C1": (10, 10), "C2": (12.47, 10)},
+        board={"design_rules": {"default_clearance_mm": 0.5}},
+    )
+    got = build(raw, tmp_path)["placement"]
+    assert got["legal"] is False
+    assert got["locked_collisions"][0]["kind"] == "pads_clearance"
+    raw["placement"]["fixed"]["C2"]["at_mm"] = [12.51, 10]
+    assert build(raw, tmp_path)["placement"]["legal"] is True
+
+
+def test_no_lead_is_placed_in_a_courtyard_of_the_back(tmp_path):
+    parts = {"J1": "Clip", "C1": "Lead", "C2": "Lead"}
+    raw = spec(parts, {"A": "J1.1 C1.1 C2.1"}, {"J1": (5, 5)}, (10, 14))
+    assert build(raw, tmp_path)["placement"]["legal"] is True
+    assert not between_parts(tmp_path / "b.kicad_pcb")
+
+
+def test_the_room_a_hole_asks_for_is_of_the_parts_and_not_of_the_board(tmp_path):
+    """A screw's 3 mm may hang over the edge, a keepout and a region."""
+    bar = {"name": "k", "rect_mm": [5, 0, 6, 6.5], "footprints": "not_allowed"}
+    raw = spec(
+        {"H1": "Screw", "C1": "Chip", "C2": "Chip"},
+        {"A": "C1.1 C2.1"},
+        {},
+        (30, 6.5),
+        board={"keepouts": [bar]},
+        keepouts=[{"rect_mm": [4, 0, 5, 6.5]}],
+        regions=[{"refs": ["H1"], "rect_mm": [0, 0, 4, 6.5]}],
+    )
+    got = build(raw, tmp_path)
+    assert got["placement"]["legal"] is True and got["outline_fit"]["ok"] is True
+    assert all(r["met"] for r in got["placement"]["constraints"])
+    assert not between_parts(tmp_path / "b.kicad_pcb")
+
+
+def test_the_tool_and_the_plan_judge_as_the_build_does(tmp_path):
+    from kicad_mcp.server import place_board as tool
+
+    bar = {"name": "k", "rect_mm": [7, 7, 8, 8], "footprints": "not_allowed"}
+    raw = spec(
+        {"C1": "Can", "C2": "Can"},
+        {"A": "C1.1 C2.1"},
+        {"C1": (5, 5), "C2": (12, 12)},
+        (17, 17),
+        board={"keepouts": [bar]},
+    )
+    # the bar is in the corner of both boxes, and 0.2 mm inside neither can
+    bar["rect_mm"] = [8.7, 8.7, 9.2, 9.2]
+    raw["placement"]["fixed"]["C2"]["at_mm"] = [12.9, 12.9]
+    raw["board"]["size_mm"] = [18, 18]
+    got = build(raw, tmp_path)
+    assert got["placement"]["legal"] is True and got["outline_fit"]["ok"] is True
+    assert got["placement"]["locked_off_board_parts"] == []
+    assert not got["placement"]["board_score"]["violations"].get("footprints_in_keepout")
+    told = tool(raw, str(tmp_path / "t.kicad_pcb"))
+    assert told["legality"]["legal"] is True and told["outline_fit"]["ok"] is True
+    assert not [w for w in told.get("warnings", []) if "C1" in w or "C2" in w]
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)
+    again = check_placement_plan(raw, plan, tmp_path / "b.kicad_pcb")
+    for one_of in (plan, again):
+        assert one_of["rules"]["spacing"]["count"] == 0
+        assert one_of["rules"]["courtyard_over_edge"]["count"] == 0
+
+
+def test_a_catalog_part_is_the_box_it_is_written_with():
+    raw = {"parts": [{"ref": "R1", "value": "x", "footprint": "0603"}], "nets": []}
+    chip = part_of(parse_spec(raw, strict=False).parts[0])
+    assert chip.solids == [chip.box] and chip.drawn.box == pytest.approx(chip.box)
+
+
+def test_many_fixed_parts_are_checked_in_no_time(tmp_path):
+    parts = {f"C{n}": "Pegged" for n in range(120)}
+    at = {f"C{n}": (5 + 6 * (n % 12), 5 + 10 * (n // 12)) for n in range(120)}
+    circuit = parse_spec(spec(parts, {"A": "C1.1 C2.1"}, at, (100, 120)))
+    problem = problem_from_circuit(circuit)
+    start = time.process_time()
+    Brief.from_dict(circuit.placement).check(problem)
+    assert time.process_time() - start < 3

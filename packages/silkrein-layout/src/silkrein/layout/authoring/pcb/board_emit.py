@@ -424,7 +424,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
         )
         outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon,
                                         [c.polygon for c in board.cutouts],
-                                        shapes=by_shape(circuit, placement_report))
+                                        shapes=by_shape(circuit))
         if placement_report is not None:
             # The legalizer keeps every movable part inside a requested outline,
             # so parts that do not fit come back stacked, not off the board.
@@ -1214,11 +1214,13 @@ def _pcb_place(
         from . import clearance_rules as _clr
         _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
                   else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
+        from .floorplan.verdict import by_shape
+        _shapes = by_shape(circuit)
         _legal, _legal_warn = placement_legality(
             _placement.score, outline_requested=_asked,
             parts=circuit.parts, nets=_nets, outline=_outline,
             locked_refs=_placement.report.get("locked_anchors") or (),
-            clearance=_rules)
+            clearance=_rules, shapes=_shapes)
         # #162: nor is it legal with a part the floorplan left off the board
         placement_report.update(
             _legal, legal=_legal["legal"] and not placement_report.get("off_board"))
@@ -1228,12 +1230,10 @@ def _pcb_place(
         # board-level such area is emitted where the spec put it and the placer
         # kept parts out of it there: a recentre (below) would move the parts and
         # not the area, so it pins the coordinates like an explicit outline.
-        from .floorplan.verdict import by_shape
         from .placer_keepouts import emit_keepout_verdict
-        _area_pinned = emit_keepout_verdict(placement_report, circuit, warnings_out,
-                                            by_shape(circuit, placement_report))
+        _area_pinned = emit_keepout_verdict(placement_report, circuit, warnings_out, _shapes)
         label_placement_notes(placement_report["board_score"], _placement.score,
-                              circuit.parts, _nets, _outline, _rules)
+                              circuit.parts, _nets, _outline, _rules, _shapes)
         # Centre the placer's floorplan on the sheet (default on) — the cascade
         # lands the board near the top-left origin, which plots badly. A rigid
         # translation preserves all relative geometry. Skip when the board

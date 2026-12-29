@@ -605,6 +605,8 @@ class CircuitSpec:
     # #162: the placement brief (fixed parts, edges, regions, distances). ``None`` ⇒ the
     # cascade placer; an object, even an empty one ⇒ the constraint-driven floorplan.
     placement: dict | None = None
+    # #162: placed by that brief, which is done with: its parts are judged in their drawn shape.
+    by_shape: bool = False
     # SR-748: the domain-pair insulation table (working voltage, MOOP/MOPP
     # level, pollution degree, material group, altitude per pair). The safety
     # analog of ``impedance_targets``: Layer 2 (SR-749) checks barrier ratings

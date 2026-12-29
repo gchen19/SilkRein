@@ -14,8 +14,8 @@ from silkrein.layout.authoring.pcb.floorplan.brief import (
     BriefError,
     corners,
     corners_at,
-    way_out,
 )
+from silkrein.layout.authoring.pcb.floorplan.drawn import Shape, gap, rect
 from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
 from silkrein.layout.authoring.pcb.floorplan.intents import Netlist, all_links, switch_nodes
 from silkrein.layout.authoring.pcb.placement_board import read_placed_board
@@ -310,11 +310,16 @@ def test_parts_fixed_at_an_angle_are_judged_as_they_lie(tmp_path):
         build(amplifier({"fixed": closer}), tmp_path)
 
 
-def test_the_way_out_of_a_rectangle():
-    box = corners((0, 0, 10, 4))
-    assert way_out(box, corners((4.9, -5, 5.1, 9))) == pytest.approx(5.1)
-    assert way_out(box, corners((10, 0, 12, 4))) == 0
-    assert way_out(box, corners((8, 1, 9, 2))) == pytest.approx(2)
+def test_how_far_shapes_are_apart_or_in_each_other():
+    box = rect((0, 0, 10, 4))
+    assert gap(box, rect((4.9, -5, 5.1, 9))) == pytest.approx(-5.1)
+    assert gap(box, rect((10, 0, 12, 4))) == pytest.approx(0)
+    assert gap(box, rect((8, 1, 9, 2))) == pytest.approx(-2)
+    assert gap(box, rect((13, 8, 14, 9))) == pytest.approx(5)
+    # a round pad, an oval one across another, two in line
+    assert gap(box, Shape([(13, 8)], 1)) == pytest.approx(4)
+    assert gap(Shape([(-3, 0), (3, 0)], 1), Shape([(0, -3), (0, 3)], 1)) == pytest.approx(-5)
+    assert gap(Shape([(0, 0), (2, 0)], 1), Shape([(5, 0), (9, 0)], 1)) == pytest.approx(1)
 
 
 def test_a_thin_keepout_is_kept_clear(tmp_path):

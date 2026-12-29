@@ -11,6 +11,7 @@ from ..footprint_geom import _rotate2
 from ..mating_side import contacts_of, side_of, turn_along, turn_outward
 from ..placement_board import PlacedBoard, read_placed_board
 from . import shapes
+from .drawn import Drawn, as_drawn
 
 _GROUND = re.compile(
     r"(?i)(?:^|[/_])(?:[a-z]{0,4}gnd[a-z]*\d?|ground|vssa?|0v|earth|chassis|shield)(?:$|[^a-z])"
@@ -77,7 +78,7 @@ class Part:
     #: The copper itself, for its distance to the edge; ``None``: the pads.
     copper: list[tuple[float, float, float, float]] | None = None
     #: What KiCad compares of two parts; ``None``: the body, or the box.
-    drawn: shapes.Drawn | None = None
+    drawn: Drawn | None = None
 
     def __post_init__(self):
         if self.solids is None:
@@ -92,7 +93,7 @@ class Part:
     @property
     def taken(self) -> float:
         """The area it takes of its side: less than its box, for a round one."""
-        return shapes.covered(self.solids)
+        return shapes.covered(self.bounds)
 
     @property
     def prefix(self) -> str:
@@ -293,8 +294,12 @@ def takes(bp, pads, gap: float = GAP_MM) -> dict:
         tails.append(bp.copper_behind_local)
     behind = bp.courtyard_by_side.get("F" if bp.side == "B" else "B") or []
     art = [bp.drawn_copper_local] if bp.drawn_copper_local is not None else []
-    bare = [_land(q, 0.0) for q in pads]
-    drawn = bp.courtyard_by_side.get(bp.side) or bp.courtyard_pieces_local or []
+    # a hole without a ring is no copper: the board may end nearer to it
+    bare = [
+        _land(q, 0.0)
+        for q, was in zip(pads, bp.pads, strict=True)
+        if was.kind != "np_thru_hole" or max(was.local_size) > was.drill_mm
+    ]
     return {
         "solids": _solids(bp, pads, room),
         "bounds": _solids(bp, pads, [gap] * len(pads)) if max(room, default=0.0) > gap else None,
@@ -303,21 +308,8 @@ def takes(bp, pads, gap: float = GAP_MM) -> dict:
             *shapes.blocks(tails),
             *(shapes.cover([list(map(tuple, p)) for p in behind]) if behind else []),
         ],
-        "drawn": shapes.Drawn(
-            [list(map(tuple, p)) for p in drawn],
-            [
-                *((q.num, r, q.radius) for q, r in zip(bp.pads, bare, strict=True)),
-                *(("", r, 0.0) for r in art),
-            ],
-            [_drill(q) for q in bp.pads if q.drill_mm > 0],
-        ),
+        "drawn": as_drawn(bp),
     }
-
-
-def _drill(q) -> shapes.Rect:
-    (x, y), (a, b) = q.local_at, map(abs, q.slot_local)
-    r = q.drill_mm / 2 - math.hypot(a, b)
-    return x - a - r, y - b - r, x + a + r, y + b + r
 
 
 def _solids(bp, pads, room) -> list[shapes.Rect]:

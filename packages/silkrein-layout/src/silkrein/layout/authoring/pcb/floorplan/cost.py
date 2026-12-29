@@ -18,10 +18,11 @@ import numpy as np
 
 from ..footprint_geom import _rotate2
 from ..placement_board import _strip
-from .brief import MET_MM, corners, corners_at, keepout_name, way_out
+from .brief import MET_MM, corners, corners_at, keepout_name, standing
+from .drawn import Shape, gap, rect
 from .edges import RASTER, Edge, Map
 from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
-from .shapes import turned
+from .shapes import covered, turned
 from .problem import COURTYARD_MM, GAP_MM
 
 W = {
@@ -153,7 +154,9 @@ class State:
         )
         self.barred = any(p.bars or p.bars_behind for p in self.parts)
         # a courtyard on the back of a front part: two of those meet there as well
-        self.backed = any(_sticks_out(p.tails, p.box) for p in self.parts)
+        self.backed = any(
+            covered([*p.solids, *p.tails]) > covered(p.solids) + 1e-3 for p in self.parts
+        )
         keep = [corners(_there(k["rect_mm"], problem)) for k in brief.keepouts]
         sides = {s: Forbidden(problem, keep, s) for s in sorted({p.side for p in self.parts})}
         self.forbidden = [sides[p.side] for p in self.parts]
@@ -305,7 +308,7 @@ class State:
             for ref in row["refs"]:
                 i = self.index[ref]
                 self.rules.append(
-                    ({i}, f"region: {ref}", lambda i=i, r=r: _outside(self.rects[i], r))
+                    ({i}, f"region: {ref}", lambda i=i, r=r: _outside(self._box(i), r))
                 )
         for key, field, sign in (("near", "max_mm", 1), ("apart", "min_mm", -1)):
             for row in getattr(self.brief, key):
@@ -638,27 +641,35 @@ class State:
             for mm in [fn()]
         ]
 
-    def _outlines(self, i):
-        """The corners of all that part ``i`` takes of its own side, turned as it is."""
+    def _box(self, i):
+        """The box of part ``i``; of a fixed one, without the room a part to be placed gets."""
+        p = self.parts[i]
+        if p.drawn is None or p.ref not in self.brief.fixed:
+            return self.rects[i]
+        return p.drawn.box_at((*self.at[i].tolist(), self.rot[i]))
+
+    def _outlines(self, i) -> list[Shape]:
+        """All that part ``i`` takes of its own side, turned as it is."""
         p, at, rot = self.parts[i], self.at[i].tolist(), self.rot[i]
-        if p.solids == [p.box]:
-            return [corners_at(p, at, rot, p.ref in self.brief.fixed)]
-        return [corners_at(replace(p, box=one), at, rot) for one in p.solids]
+        if p.ref in self.brief.fixed:
+            return standing(p, (*at, rot))
+        return [Shape(corners_at(replace(p, box=one), at, rot)) for one in p.bounds]
 
     def keepout_rows(self, but=()) -> list[dict]:
         """One row for each keepout of the brief; ``but`` names parts taken as they are."""
         out = []
         for row in self.brief.keepouts:
-            there = corners(_there(row["rect_mm"], self.problem))
+            there = rect(_there(row["rect_mm"], self.problem))
             deep = max(
                 (
-                    way_out(one, there)
+                    -gap(one, there)
                     for i, p in enumerate(self.parts)
                     if p.ref not in but
                     for one in self._outlines(i)
                 ),
                 default=0.0,
             )
+            deep = max(deep, 0.0)
             out.append(
                 {
                     "constraint": keepout_name(row),
@@ -695,13 +706,6 @@ class _Shapes:
         for one in rects[1:]:
             deep = np.maximum(deep, np.minimum(*_into(self.at, one)))
         return np.maximum.reduceat(deep, self.start) if self.many else deep
-
-
-def _sticks_out(rects, box) -> bool:
-    return any(
-        r[0] < box[0] - 1e-6 or r[1] < box[1] - 1e-6 or r[2] > box[2] + 1e-6 or r[3] > box[3] + 1e-6
-        for r in rects
-    )
 
 
 def _turned(box, rot: float):

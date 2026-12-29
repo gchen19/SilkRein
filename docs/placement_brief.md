@@ -42,7 +42,7 @@ without `max_dist_mm`, a rotation without a position, `lock: false`, `side`, `or
 (`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors you say nothing about go to an edge, unless one of your rules cannot be kept there or no edge has room.
 
 **What cannot hold is refused before anything is placed**, with every reason in one message: a key
-no entry has (`why` and keys that start with `_` are free), an unknown part or pad, two fixed parts that overlap, a region, a board or an edge too small for its parts, two
+no entry has (`why` and keys that start with `_` are free), an unknown part or pad, two fixed parts that KiCad would report (courtyards or copper of two nets in each other, a courtyard on a hole), a region, a board or an edge too small for its parts, two
 fixed parts further apart than their `near` limit, a fixed part in a keepout.
 
 **What was asked is answered row by row** in `result["placement"]["constraints"]`: the constraint,
@@ -68,6 +68,9 @@ Resistors, capacitors, inductors, diodes, ferrite beads and LEDs with two pins e
 where that costs little. It may add a crossing or a few tenths of a mm to a connection; it never makes a placement
 illegal, breaks a rule or takes a part past a distance limit it was within. `fixed` puts a row where you want it.
 
-Not covered: parts on the back of the board, heights, and a row or a spacing you ask for. A part is a solid
-rectangle to the placer, so a footprint that is a whole board (header pins round the rim, parts inside) is
-refused as too big.
+A part from a KiCad library takes the room of the courtyard it draws, round or stepped as it is, and of its pads
+and holes, also a locating hole outside the courtyard. `legal`, the outline and the keepouts are judged by the same shapes. No room
+is kept for the reference text; the build moves it where it can. A footprint of the built-in catalog is a rectangle.
+
+Not covered: parts on the back of the board, heights, and a row or a spacing you ask for. A courtyard is full: a
+footprint that is a whole board (header pins round the rim, parts inside) is refused as too big when it draws one round all of it.

@@ -429,25 +429,27 @@ def place_board(
     # rules ``kicad-cli pcb drc`` will use — the project file the emit wrote
     # (or found) beside the board.
     from silkrein.layout.authoring.pcb import clearance_rules as _clr
+    from silkrein.layout.authoring.pcb.floorplan.verdict import by_shape
     from silkrein.layout.authoring.pcb.outline_fit import (
         label_placement_notes,
         outline_verdict_for_placement,
     )
     _rules = _clr.for_board(res["path"], placed)
+    _shapes = by_shape(placed)       # #162: placed by its real shapes
     _poly = placed.board.outline_polygon if placed.board is not None else None
     _holes = [c.polygon for c in placed.board.cutouts] if placed.board is not None else []
     out["legality"] = outline_verdict_for_placement(
         res, result.score, placed.parts, placed.nets, _poly,
-        result.report.get("locked_anchors") or (), clearance=_rules, cutouts=_holes)
+        result.report.get("locked_anchors") or (), clearance=_rules, cutouts=_holes, shapes=_shapes)
     if result.report.get("off_board"):       # #162: as build_pcb judges it
         out["legality"]["legal"] = False
     _fit = res.get("outline_fit")
     label_placement_notes(
         out["board_score"], result.score, placed.parts, placed.nets,
-        None if _fit is None else (tuple(_fit["outline_mm"]), _poly, _holes), _rules)
+        None if _fit is None else (tuple(_fit["outline_mm"]), _poly, _holes), _rules, _shapes)
     # SR-3528: a part left in a rule area that bars footprints is not legal.
     from silkrein.layout.authoring.pcb.placer_keepouts import placement_keepout_verdict
-    _in_area = placement_keepout_verdict(out["legality"], placed)
+    _in_area = placement_keepout_verdict(out["legality"], placed, _shapes)
     # #120: copper the placer could not bring in from the board's edge is said too.
     from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
     from silkrein.layout.authoring.pcb.placer_edge_guard import edge_warnings
