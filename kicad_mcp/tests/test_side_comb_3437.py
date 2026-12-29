@@ -20,6 +20,7 @@ from silkrein.schematic.authoring.sch_gd import pin_pose as pp
 from silkrein.schematic.authoring.sch_gd import side_comb as sc
 from silkrein.schematic.authoring.sch_gd.verification import golden
 
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 from tests._withheld_data import require_spec
 
 _TIP_X = 100.0

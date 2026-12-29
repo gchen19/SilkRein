@@ -27,6 +27,7 @@ import pytest
 from kicad_mcp.authoring.sch_gd.verification import golden
 from tests import _lever_ledger as L
 from tests import _withheld_data
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 # Measured: 18 instances across 11 fixtures.
@@ -166,10 +167,9 @@ def test_detector_and_primitive_agree_corpus_wide():
 #
 # `ships` is NOT implied by any other column, and that is the point of
 # recording it. The lever ships on four fixtures since SR-3138 (two before it).
-# tps56a37 gets it through the lever's own fold accept on the
-# `{decap_anchor, pin_anchor}` seed (SR-3369; until then SR-2035 shipped the same
-# combo by weighing the candidate the guard had declined on candidate-frame
-# overlay alone). tps61235, lmr33630 and tps7h4012 get it through the SR-599
+# tps56a37 gets it through the lever's own fold accept (SR-3369; until then SR-2035
+# shipped the same combo by weighing the candidate the guard had declined on
+# candidate-frame overlay alone). tps61235, lmr33630 and tps7h4012 get it through the SR-599
 # rescue rung keyed on `divider_as_floaters`, after selection
 # (`test_rescue_fb_divider.py` holds tps7h4012's). tps7h4012's fold is not
 # re-run here (cost); its `{decap_anchor, pin_anchor}` event is ACCEPT since
@@ -205,18 +205,17 @@ LEDGER = {
     # before gives the same on the corrected spec. The pose never ships here.
     "regulator_with_fb_and_indicator":
                  _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 9),  (1, 3)),  False),
-    # SR-2873: eyeball {fb_divider} (0,9) -> (0,8) — SR-2827 (a glyph's stub run
-    # back along its pin) took a `wire_along_own_pin` HARD off the pose.
-    # #942: eyeball {fb_divider} (2,3) -> (1,3), #129's re-tier; the {} sheet is
-    # byte-identical. Two things moved on the pose's sheet (rendered, both builds):
-    # C3's GND PWR_FLAG leaves AGND's glyph for C3's own GND stub, so
-    # `unnamed_wire_over_power_glyph` (LETHAL) and `wire_through_own_power_body`
-    # (HARD) go, and C1's value caption now sits on the FB tap: `label_over_annotation`
-    # (HARD) 0 -> 1. Left: `label_struck_by_own_wire` x2 and the LETHAL
-    # `wire_through_body`, the tap drawn through R4 (the SR-3138 note below). That is
-    # a real fault of the LONE pose, counted here and not approved: GUARD declines
-    # it, and the shipped combo's sheet draws the tap clear of R4.
-    "tps56a37":  _R(((3, 2), (1, 1)),  L.GUARD,      ((0, 5),  (1, 3)),  True),
+    # #942: every number re-measured on the symbol this repository makes
+    # (`tests/_tps56a37_assets.py`); this row and its fold had only ever been read on a
+    # vendor symbol the public checkout lacks. Vendor readings: selector (3,2) -> (1,1)
+    # GUARD, eyeball (0,5) -> (1,3), the last from #129's re-tier, (2,3) before it. The
+    # GEOMETRY moves them, not the pin types: the vendor body with these types reads the
+    # same eyeball pair. Our body is 2.54 mm narrower.
+    # Rendered, both arms bad: {} draws FB through U1's body (`wire_through_body` x2) and
+    # over a VIN flag; the pose alone draws BOOT through U1 (x2) and still its tap
+    # through R4 (x1, the SR-3138 note below). Real faults of the LONE sheets, counted
+    # and not approved: neither ships. The shipped combo has no LETHAL, its tap clear of R4.
+    "tps56a37":  _R(((2, 0), (7, 0)),  L.NO_GAIN,    ((3, 5),  (4, 3)),  True),
     # SR-3535 (``same_ink.COUNT_ON_DRAWN_LINE`` on): eyeball {fb_divider} (0,12) ->
     # (0,13). One more `label_struck_by_own_wire` and `label_on_connector_strip`;
     # the `split_wire_crossing` and `label_crossed_by_foreign_wire` it carried go.
@@ -331,23 +330,15 @@ FOLD = {
         _E(L.NO_TRIGGER, ("decap_anchor", "lane_arbiter", "pin_anchor"),
            (0, 0), None),
     ), False),
-    # SR-3369: the `{decap_anchor, pin_anchor}` seed's event GUARD -> ACCEPT.
-    # (1,0)->(0,0) was declined on candidate-frame overlay alone (2 -> 4; final
-    # frame 0 -> 0), so the lever's own accept now ships the combo SR-2035 used
-    # to recover from the declined candidates. The other seed's GUARD stays:
-    # HARD rises there too, and the lens re-judges only a sole-overlay decline.
-    # SR-3535: the fold now asks seven questions, five of them on seeds that
-    # carry `port_labels`, and the `{decap_anchor, pin_anchor, port_labels}`
-    # seed ACCEPTs (1,1) -> (0,1).
-    # The `{decap_anchor, pin_anchor}` ACCEPT that ships the lever stands.
+    # #942: re-measured on the symbol this repository makes (see the LEDGER row). Six
+    # questions, four ACCEPTs, and the returned combo still carries the lever.
     "tps56a37": ((
-        _E(L.NO_TRIGGER, ("decap_anchor", "port_labels"), (0, 0), None),
-        _E(L.GUARD, ("port_labels",), (3, 2), (1, 1)),
-        _E(L.GUARD, ("align_decaps", "port_labels"), (3, 2), (1, 1)),
-        _E(L.GUARD, ("joint_power_annotation", "port_labels"), (3, 2), (1, 1)),
-        _E(L.GUARD, ("connection_aware_orient", "port_labels"), (2, 0), (1, 1)),
-        _E(L.ACCEPT, ("decap_anchor", "pin_anchor", "port_labels"), (1, 1), (0, 1)),
-        _E(L.ACCEPT, ("decap_anchor", "pin_anchor"), (1, 0), (0, 0)),
+        _E(L.NO_GAIN, ("cap_caption_decrowd", "port_labels"), (2, 0), (7, 0)),
+        _E(L.ACCEPT, ("decap_anchor",), (0, 1), (0, 0)),
+        _E(L.ACCEPT, ("align_decaps", "decap_anchor"), (0, 1), (0, 0)),
+        _E(L.NO_GAIN, ("connection_aware_orient", "port_labels"), (2, 0), (5, 0)),
+        _E(L.ACCEPT, ("cap_caption_decrowd", "pin_anchor", "port_labels"), (4, 1), (0, 0)),
+        _E(L.ACCEPT, ("pin_anchor",), (4, 1), (0, 0)),
     ), True),
     # Never asked past the trigger, not in the registry's combo, and it SHIPS
     # the lever: the SR-599 rescue rung adds it after selection.
@@ -451,9 +442,10 @@ def test_what_the_real_fold_asks_of_the_lever(fx):
     """`select_lever_combo_registry` itself, with the lever swapped for a
     recording proxy — the questions it was asked, and whether it was picked.
 
-    tps56a37 and tps61235 cite vendor symbols the public repository leaves out
-    (SR-3571); without them every build fails and the fold, which treats a
-    failed build as "no candidate", asks nothing — so the test skips there."""
+    A spec that cites a vendor symbol the public repository leaves out (SR-3571)
+    fails every build, and the fold, which treats a failed build as "no candidate",
+    asks nothing — so the test skips there. No FOLD row does today: tps61235's symbol
+    (#445) and tps56a37's (#942) are ones this repository makes."""
     _withheld_data.require_spec(golden.load_spec(fx))
     events, combo = L.fold_events(fx, "fb_divider")
     assert (events, bool(combo.get("fb_divider"))) == FOLD[fx], (

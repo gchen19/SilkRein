@@ -36,6 +36,7 @@ from kicad_mcp.authoring.sch_gd.selection import (
     _design_is_small,
 )
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 
 # The SR-630 report's fixtures: four where the fast tier diverged, plus
 # ``tps56a37`` as the CONTROL — it passed before the fix and must still pass

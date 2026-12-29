@@ -37,7 +37,10 @@ example** — the first HotRod part and the first plain high-current buck. See
   `generate_part` validator's overlap warning is a **rotation-blind false
   positive**, worth fixing separately). Caveat: pad 8 (VIN custom polygon)
   degrades to a tiny catalog size — fidelity TODO.
-- `symbols/TPS56A37RPAR.kicad_sym` — LCSC/EasyEDA symbol (pins 1-10).
+- `symbols/TPS56A37RPAR.kicad_sym` — this repository's own symbol, written by
+  `tests/_tps56a37_assets.py`: pin numbers, names and types from TI SLVSHC9
+  (January 2024) Table 4-1 "Pin Functions", page 3; body and pin positions from our
+  layout code. It replaced an LCSC/EasyEDA symbol, which `good_placement.*` still embed.
 - `good_placement.*` — the scaffold project (generated).
 - Recipe: `kicad_mcp/authoring/recipes/library/tps56a37.json` (DRAFT, provenance-tagged).
 

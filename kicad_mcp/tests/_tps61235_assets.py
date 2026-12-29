@@ -79,7 +79,7 @@ class AssetError(RuntimeError):
 
     def __init__(self, step: str, why: object) -> None:
         what = {"footprint": "RWL0009A was not upgraded to the current format",
-                "symbol": "TPS61235PRWLR symbol does not read as the writer writes it"}[step]
+                "symbol": "the symbol does not read as the writer writes it"}[step]
         super().__init__(f"{what}: {why}")
 
 
@@ -107,8 +107,9 @@ def symbol():
 
 
 @contextlib.contextmanager
-def symbol_findable() -> Iterator[None]:
-    """Resolve ``TPS61235PRWLR:TPS61235PRWLR`` from this repository for the block.
+def symbol_findable(root: Path = DATASET) -> Iterator[None]:
+    """Resolve ``TPS61235PRWLR:TPS61235PRWLR`` from this repository for the block
+    (or, given another ``root``, the symbols that folder holds).
 
     A spec that cites the symbol by library id finds it only where a symbol
     root has it, and neither KiCad nor CI installs it (#621, #667). This puts the
@@ -118,7 +119,7 @@ def symbol_findable() -> Iterator[None]:
 
     roots = symbol_lib._fixed_stock_library_roots
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(symbol_lib, "_fixed_stock_library_roots", lambda: [DATASET, *roots()])
+        mp.setattr(symbol_lib, "_fixed_stock_library_roots", lambda: [root, *roots()])
         yield
 
 
