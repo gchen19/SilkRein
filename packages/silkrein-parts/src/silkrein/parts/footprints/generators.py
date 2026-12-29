@@ -38,10 +38,11 @@ tiers:
 
 3. **Deliberately internal**: :func:`land_pattern` / :class:`PadSite` (the
    low-level primitive the others build on) and the hard-coded one-off
-   footprints :func:`vqfn_hr10_rpa`, :func:`wqfn_fcrlf33`,
-   :func:`qfn18_udcf`, :func:`vqfn_rhl0020a` — those are specific real parts
-   with irregular pad maps, not families; they take no meaningful parameters.
-   ``land_patterns_ti.py`` holds more of them, read off TI's drawings (#445).
+   footprints :func:`wqfn_fcrlf33`, :func:`qfn18_udcf`,
+   :func:`vqfn_rhl0020a` — those are specific real parts with irregular pad
+   maps, not families; they take no meaningful parameters.
+   ``land_patterns_ti.py`` holds more of them, read off TI's drawings (#445);
+   :func:`vqfn_hr10_rpa` is another name for one of those.
 """
 from __future__ import annotations
 
@@ -1308,67 +1309,27 @@ def _row(
     ]
 
 
-# The four irregular-package builders below are parameterized from their
+def vqfn_hr10_rpa(*, name: str = "VQFN-HR-10_RPA") -> Footprint:
+    """TI VQFN-HR-10 RPA0010A, the TPS56A37's package: another name for
+    :func:`~silkrein.parts.footprints.land_patterns_ti.vqfn_hr10_rpa0010a`, which
+    is made from TI's drawing and says where each dimension is printed.
+
+    Turned as TI's board layout page draws it, pin 1 top left. Until this name was
+    pointed there it drew the package a quarter turn counter-clockwise from that
+    page (pins 1-4 along the bottom), so a part laid out on the earlier land needs
+    90 degrees more in its rotation.
+    """
+    from silkrein.parts.footprints.land_patterns_ti import vqfn_hr10_rpa0010a
+
+    return vqfn_hr10_rpa0010a(name=name)
+
+
+# The three irregular-package builders that follow are parameterized from their
 # golden reference `.kicad_mod` files under
 # tests/datasets/hand_authored_references/ (measured off the goldens — the
-# honest source for a "generator reproduces golden" bar; the goldens
-# themselves trace to the TI/ADI datasheet land patterns or the LCSC
-# vendor conversion, see each docstring). All coordinates in mm, KiCad
+# honest source for a "generator reproduces golden" bar; where each golden
+# comes from is in its builder's docstring). All coordinates in mm, KiCad
 # screen coords (+y down).
-
-
-def vqfn_hr10_rpa(*, name: str = "VQFN-HR-10_RPA") -> Footprint:
-    """TI VQFN-HR-10 "HotRod" (RPA0010A) — TPS56A37 and friends.
-
-    Irregular per-pad sites: a 4-pin 0.5 mm-pitch control row on the bottom
-    edge, three small corner pads, two large power bars (SW pin 6, VIN pin
-    9) that run INTO the package interior, and a comb-shaped heat-relief
-    PGND pad (pin 8, emitted as a KiCad custom pad with the polygon outline).
-    Not a quad ring — ``qfn()`` rejects pincount=10 and couldn't place these
-    sites anyway.
-
-    Dimensions measured from the golden
-    ``tps56a37/footprints/VQFN-HR-10_TPS56A37.kicad_mod`` (LCSC C22392669,
-    easyeda2kicad conversion of the TI RPA package): 3.0×3.0 mm body,
-    0.25×0.6 mm control pads at y=1.32, power-bar extents 1.7×0.25 (SW) and
-    2.1×0.4 (VIN), pin-8 comb polygon vertices copied verbatim.
-    """
-    # Pin-8 heat-relief comb, pad-local coords (anchor at -0.65, -1.32):
-    # a full-width bar at the +y side with five teeth reaching -y on the
-    # right-hand 1.3 mm. Vertices verbatim from the golden's gr_poly.
-    pin8_comb = (
-        (1.025195, 0.084988), (1.025195, -0.485089),
-        (0.775183, -0.485089), (0.775183, 0.084988),
-        (0.525069, 0.084988), (0.525069, -0.485089),
-        (0.275031, -0.485089), (0.275031, 0.084988),
-        (0.025197, 0.084988), (0.025197, -0.485089),
-        (-0.224815, -0.485089), (-0.224815, 0.084988),
-        (-1.049985, 0.084988), (-1.049985, 0.484988),
-        (1.049985, 0.484988), (1.049985, 0.084988),
-    )
-    sites = _row([1, 2, 3, 4], x0=-0.75, y0=1.32, dx=0.5, size_x=0.25, size_y=0.6)
-    sites += [
-        PadSite("5", 1.40, 0.85, 0.6, 0.25),
-        PadSite("6", 0.85, -0.45, 1.7, 0.25),     # SW power bar
-        PadSite("7", 1.40, -0.95, 0.6, 0.25),
-        PadSite(
-            "8", -0.65, -1.32, 0.005, 0.005,      # PGND heat-relief comb
-            poly_pts_mm=pin8_comb,
-        ),
-        PadSite("9", -0.65, 0.13, 2.1, 0.4),      # VIN power bar
-        PadSite("10", -1.40, 0.85, 0.6, 0.25),
-    ]
-    return land_pattern(
-        name=name, pad_sites=sites,
-        body_length_mm=3.0, body_width_mm=3.0,
-        pin1_marker_xy_mm=(-1.05, 1.76),          # golden's silk dot position
-        description=(
-            "TI VQFN-HR-10 (RPA0010A) HotRod land pattern — TPS56A37. "
-            "Explicit pad sites incl. SW/VIN power bars and PGND "
-            "heat-relief comb (custom pad)."
-        ),
-        tags="VQFN-HR HotRod 10 TI RPA",
-    )
 
 
 def wqfn_fcrlf33(*, name: str = "WQFN-FCRLF-33") -> Footprint:
