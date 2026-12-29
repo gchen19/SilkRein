@@ -139,7 +139,8 @@ def _pad_rect_world(pad, at, rot, copper=None):
     return (min(xs), min(ys), max(xs), max(ys)), (at[0] + cx, at[1] + cy)
 
 
-def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=()) -> dict:
+def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=(),
+                      shapes=None) -> dict:
     """Compare every part's pads and courtyard with a requested board outline.
 
     ``outline_rect`` is ``(x0, y0, x1, y1)`` — the ``size_mm`` box, or a
@@ -153,7 +154,8 @@ def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=()) -> 
     into with its centre on the board is ``pad_over_edge``. The bbox overhang is what the
     ``*_mm`` numbers report, so a polygon-only finding has empty ``sides``.
     ``cutouts`` are the polygons of the holes milled through the board (#705): a pad
-    or courtyard over one is off the board in the same way.
+    or courtyard over one is off the board in the same way. ``shapes`` as in
+    :func:`.board_score.score_board`.
 
     Returns::
 
@@ -215,9 +217,12 @@ def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=()) -> 
             for s, v in _overhang(rect, outline).items():
                 sides[s] = max(sides.get(s, 0.0), v)
                 pad_reach = max(pad_reach, v)
-        crt = geom.courtyard_rect_world(part, at=(bx, by), rot_deg=rot)
-        crt_over = _overhang(crt, outline)
-        crt_out = bool(crt_over) or not _rect_inside(crt)
+        if shapes is None:
+            crt = [geom.courtyard_rect_world(part, at=(bx, by), rot_deg=rot)]
+        else:                                                                # #162
+            crt = shapes.rects(part.ref)
+        crt_over = _overhang(crt[0] if shapes is None else shapes.box(part.ref), outline)
+        crt_out = bool(crt_over) or not all(map(_rect_inside, crt))
         if not (off or over or crt_out):
             continue
         for s, v in crt_over.items():

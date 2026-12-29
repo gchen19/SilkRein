@@ -21,6 +21,7 @@ from ..placement_board import _strip
 from .brief import MET_MM, corners, corners_at, keepout_name, way_out
 from .edges import RASTER, Edge, Map
 from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
+from .shapes import turned
 from .problem import COURTYARD_MM, GAP_MM
 
 W = {
@@ -704,11 +705,7 @@ def _sticks_out(rects, box) -> bool:
 
 
 def _turned(box, rot: float):
-    x0, y0, x1, y1 = box
-    c = [_rotate2(x, y, rot) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-    return np.round(
-        [min(a for a, _ in c), min(b for _, b in c), max(a for a, _ in c), max(b for _, b in c)], 4
-    )
+    return np.array(turned(box, rot))
 
 
 def _into(boxes, box):

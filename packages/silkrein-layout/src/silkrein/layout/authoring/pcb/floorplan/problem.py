@@ -76,6 +76,8 @@ class Part:
     bounds: list[tuple[float, float, float, float]] | None = None
     #: The copper itself, for its distance to the edge; ``None``: the pads.
     copper: list[tuple[float, float, float, float]] | None = None
+    #: What KiCad compares of two parts; ``None``: the body, or the box.
+    drawn: shapes.Drawn | None = None
 
     def __post_init__(self):
         if self.solids is None:
@@ -86,6 +88,11 @@ class Part:
             self.bounds = self.solids
         if self.copper is None:
             self.copper = [_land(q, 0.0) for q in self.pads]
+
+    @property
+    def taken(self) -> float:
+        """The area it takes of its side: less than its box, for a round one."""
+        return min(self.area, sum(map(shapes.area, self.solids)))
 
     @property
     def prefix(self) -> str:
@@ -251,14 +258,7 @@ def _read(ref, bp, keepouts, values, pins) -> Part:
         )
         for q in bp.pads
     ]
-    # a hole may ask for more room than any rule of the board, a screw's head for one: of the
-    # other parts, not of the edge
-    room = [max(GAP_MM, q.own_clearance_mm or 0.0) for q in bp.pads]
-    solids = _solids(bp, pads, room)
-    tails = [_land(q, more) for q, more in zip(pads, room, strict=True) if q.through]
-    if bp.copper_behind_local is not None:
-        tails.append(bp.copper_behind_local)
-    behind = bp.courtyard_by_side.get(there) or []
+    took = takes(bp, pads)
     bars = [
         [bp.to_local(*at) for k in keepouts if k.bars_footprints_on(side) for at in k.outline]
         for side in (here, there)
@@ -267,22 +267,57 @@ def _read(ref, bp, keepouts, values, pins) -> Part:
         ref,
         bp.footprint,
         pads,
-        shapes.around([p for r in solids for p in ((r[0], r[1]), (r[2], r[3]))]),
+        _hull(took["solids"]),
         tuple(bp.at),
         bp.rot % 360.0,
         bp.side,
         values.get(ref, ""),
         bars=shapes.around(bars[0]) if bars[0] else None,
         bars_behind=shapes.around(bars[1]) if bars[1] else None,
-        solids=solids,
-        bounds=_solids(bp, pads, [GAP_MM] * len(pads)) if max(room, default=0.0) > GAP_MM else None,
-        copper=[_land(q, 0.0) for q in pads]
-        + ([bp.drawn_copper_local] if bp.drawn_copper_local is not None else []),
-        tails=[
+        **took,
+    )
+
+
+def takes(bp, pads, gap: float = GAP_MM) -> dict:
+    """What a part, read from a board or from a library, takes of each side: the shapes of a
+    :class:`Part`. ``gap``: the room round a pad its courtyard does not cover."""
+    # a hole may ask for more room than any rule of the board, a screw's head for one: of the
+    # other parts, not of the edge
+    room = [max(gap, q.own_clearance_mm or 0.0) for q in bp.pads]
+    tails = [
+        _land(q, max(GAP_MM, was.own_clearance_mm or 0.0))
+        for q, was in zip(pads, bp.pads, strict=True)
+        if q.through
+    ]
+    if bp.copper_behind_local is not None:
+        tails.append(bp.copper_behind_local)
+    behind = bp.courtyard_by_side.get("F" if bp.side == "B" else "B") or []
+    art = [bp.drawn_copper_local] if bp.drawn_copper_local is not None else []
+    bare = [_land(q, 0.0) for q in pads]
+    drawn = bp.courtyard_by_side.get(bp.side) or bp.courtyard_pieces_local or []
+    return {
+        "solids": _solids(bp, pads, room),
+        "bounds": _solids(bp, pads, [gap] * len(pads)) if max(room, default=0.0) > gap else None,
+        "copper": bare + art,
+        "tails": [
             *shapes.blocks(tails),
             *(shapes.cover([list(map(tuple, p)) for p in behind]) if behind else []),
         ],
-    )
+        "drawn": shapes.Drawn(
+            [list(map(tuple, p)) for p in drawn],
+            [
+                *((q.num, r, q.radius) for q, r in zip(bp.pads, bare, strict=True)),
+                *(("", r, 0.0) for r in art),
+            ],
+            [_drill(q) for q in bp.pads if q.drill_mm > 0],
+        ),
+    }
+
+
+def _drill(q) -> shapes.Rect:
+    (x, y), (a, b) = q.local_at, map(abs, q.slot_local)
+    r = q.drill_mm / 2 - math.hypot(a, b)
+    return x - a - r, y - b - r, x + a + r, y + b + r
 
 
 def _solids(bp, pads, room) -> list[shapes.Rect]:

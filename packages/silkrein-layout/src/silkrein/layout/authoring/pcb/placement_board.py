@@ -570,6 +570,12 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
     return part
 
 
+def read_footprint(source: str) -> BoardPart:
+    """A library footprint (the text of its ``.kicad_mod``) as a placed part is read, at the
+    origin and not turned."""
+    return _read_part(sexpr.loads(source), {}, {}, "")
+
+
 def _is_emitted_envelope(ref: str, crt_uuids: list[str]) -> bool:
     """SR-2085: is this footprint's only ``*.CrtYd`` graphic the rectangle the
     catalog emitter writes (:func:`sexpr_emit._courtyard_block`)? That one is

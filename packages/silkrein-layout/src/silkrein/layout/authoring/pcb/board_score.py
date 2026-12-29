@@ -275,6 +275,7 @@ def score_board(
     relative_anchors: dict[str, tuple[str, str, float]] | None = None,
     back_refs: frozenset[str] | set[str] | None = None,
     keepouts: KeepoutField | None = None,
+    shapes=None,
 ) -> BoardScore:
     """Score a board placement into tiered violations + HPWL.
 
@@ -314,6 +315,9 @@ def score_board(
     area that bars its side is a ``footprint_in_keepout``
     (``footprints_in_keepout``, counted with the courtyard tier).
 
+    ``shapes`` (#162): the :class:`~.floorplan.verdict.Placed` of a circuit placed by its real
+    shapes, which are then what is off the board or overlaps, instead of the boxes.
+
     Tiers:
 
     - **constraint_violations**: locked/locked courtyard overlap, a locked part
@@ -344,7 +348,7 @@ def score_board(
             part,
             at=_resolve_position(part, positions),
             rot_deg=_resolve_rotation(part, rotations),
-        )
+        ) if shapes is None else shapes.box(part.ref)
 
     # Tier 0 — pairwise courtyard overlaps. A locked/locked pair is an
     # infeasible user constraint (neither can move): it is hoisted to the
@@ -359,6 +363,8 @@ def score_board(
             if sides is not None and sides.apart(a.ref, b.ref):
                 continue
             area = footprint_geom.aabb_overlap_area(ra, rects[b.ref])
+            if area > 0.0 and shapes is not None and shapes.apart(a.ref, b.ref):
+                continue
             if area > OVERLAP_EPS_MM2:
                 if a.ref in locked and b.ref in locked:
                     constraint_viol.append(Violation(

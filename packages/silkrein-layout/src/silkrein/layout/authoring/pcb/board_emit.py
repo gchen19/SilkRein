@@ -415,6 +415,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
     outline_fit = None
     if board is not None and (board.size_mm is not None
                               or board.outline_polygon is not None):
+        from .floorplan.verdict import by_shape
         from .outline_fit import (
             apply_placement_verdict,
             check_outline_fit,
@@ -422,7 +423,8 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             with_no_connect_nets,
         )
         outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon,
-                                        [c.polygon for c in board.cutouts])
+                                        [c.polygon for c in board.cutouts],
+                                        shapes=by_shape(circuit, placement_report))
         if placement_report is not None:
             # The legalizer keeps every movable part inside a requested outline,
             # so parts that do not fit come back stacked, not off the board.
@@ -1226,8 +1228,10 @@ def _pcb_place(
         # board-level such area is emitted where the spec put it and the placer
         # kept parts out of it there: a recentre (below) would move the parts and
         # not the area, so it pins the coordinates like an explicit outline.
+        from .floorplan.verdict import by_shape
         from .placer_keepouts import emit_keepout_verdict
-        _area_pinned = emit_keepout_verdict(placement_report, circuit, warnings_out)
+        _area_pinned = emit_keepout_verdict(placement_report, circuit, warnings_out,
+                                            by_shape(circuit, placement_report))
         label_placement_notes(placement_report["board_score"], _placement.score,
                               circuit.parts, _nets, _outline, _rules)
         # Centre the placer's floorplan on the sheet (default on) — the cascade

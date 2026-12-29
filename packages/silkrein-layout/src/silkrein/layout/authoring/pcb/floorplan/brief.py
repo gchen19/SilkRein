@@ -20,6 +20,7 @@ import math
 from dataclasses import dataclass, field
 from itertools import pairwise
 
+from . import shapes
 from .problem import length_along
 
 #: A distance broken by no more than this is met: positions are kept to 0.01 mm.
@@ -264,7 +265,7 @@ def _room(brief, problem, hold) -> list[str]:
             turn = f.get("rotation_deg", part.rot) if f else None
             if ref not in hold and not fits(part, row["rect_mm"] if f else on_board, turn):
                 bad.append(f"region {row.get('why') or row['rect_mm']}: {ref} does not fit in it")
-        area = sum(problem.by_ref[r].area for r in set(row["refs"]))
+        area = sum(problem.by_ref[r].taken for r in set(row["refs"]))
         if area > (x1 - x0) * (y1 - y0):
             bad.append(
                 f"region {row.get('why') or row['rect_mm']}: its parts need {area:.0f} mm2, "
@@ -277,11 +278,11 @@ def _on_board(part, brief, problem) -> float:
     """The area ``part`` takes of the board: a part to be placed, all; a fixed one, its inside."""
     f = brief.fixed.get(part.ref)
     if f is None:
-        return part.area
+        return part.taken
     x0, y0, x1, y1 = problem.rect
     a, b, c, d = _box_at(part, f["at_mm"], f.get("rotation_deg", part.rot), True)
     inside = max(0.0, min(c, x1 - x0) - max(a, 0.0)) * max(0.0, min(d, y1 - y0) - max(b, 0.0))
-    return min(inside, part.area)
+    return min(inside, part.taken)
 
 
 def _box_at(part, at, rot, bare=False):
@@ -301,7 +302,7 @@ def _fixed_clash(brief, problem) -> list[str]:
         for b in refs[i + 1 :]:
             if problem.by_ref[a].side != problem.by_ref[b].side:
                 continue
-            deep = way_out(boxes[a], boxes[b])
+            deep = _deep(problem.by_ref[a], brief.fixed[a], problem.by_ref[b], brief.fixed[b])
             if deep > 0.01:
                 bad.append(f"fixed: {a} and {b} overlap by {deep:.2f} mm")
     for row in brief.keepouts:
@@ -319,6 +320,16 @@ def _fixed_clash(brief, problem) -> list[str]:
                     f"(limit {row['max_mm']:g})"
                 )
     return bad
+
+
+def _deep(a, at_a, b, at_b) -> float:
+    """How far two fixed parts are in each other: what KiCad would report, where the footprints
+    say what they draw. People build boards whose parts' boxes overlap."""
+    p, q = ((*f["at_mm"], f.get("rotation_deg", x.rot)) for x, f in ((a, at_a), (b, at_b)))
+    if a.drawn is not None and b.drawn is not None:
+        nets = [{pad.num: pad.net for pad in x.pads} for x in (a, b)]
+        return shapes.clash(a.drawn, p, b.drawn, q, nets=nets)
+    return way_out(corners_at(a, p[:2], p[2], True), corners_at(b, q[:2], q[2], True))
 
 
 def _ends(problem, brief, name: str) -> list[tuple[float, float]]:
