@@ -757,7 +757,8 @@ def check_placement(
         then false: read ``errors``.
     * ``ratsnest``: ``{crossings, length_mm, excluded_nets, warn_above_crossings, warning,
       advisory}``. Only a flag for a gross mess: it does NOT predict the routed result, so do not
-      optimise it. Below ``advisory.warn_above`` lower is not better.
+      optimise it. ``advisory``,
+      ``ratsnest_crossings_per_edge``: below its ``warn_above`` lower is not better.
 
     Reads emitted boards and boards saved by KiCad 10. ``ok: False`` with a ``reason`` when it
     cannot be read.
