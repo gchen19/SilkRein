@@ -38,6 +38,7 @@ import pytest
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification.invariants import load_spec, shipped_lex
 from tests import _withheld_data
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 from tests.util.rebind import rebind_everywhere
 
@@ -369,7 +370,7 @@ def _scored_lex(fx: str, combo: dict):
     """``shipped_lex`` of ``fx``, or the emit's own error when it cannot score.
 
     ``shipped_lex`` returns None on ANY failure, so a fixture whose vendor symbol
-    this checkout does not redistribute (bq25622, tps25810, tps56a37, tps61235 cite
+    this checkout does not redistribute (bq25622, tps25810 cite
     Ultra Librarian exports, THIRD_PARTY_NOTICES.md) read as "could not score".
     Re-emitting raises the ``SymbolNotFound``, which ``conftest`` turns into a skip
     where the file is withheld (#131); any other cause fails with its traceback."""
@@ -902,7 +903,9 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # line on their own pin rows, the column past them. SOFT 4 -> 2; the two
     # cosmetics are captions beside the longer runs. PG no longer crosses R2's lead.
     # #443: (2, 12) -> (2, 11), the strip caption repair.
-    "tps56a37": (1, 7),   # #78: (2, 11) -> (1, 7), BOOT - C5 - SW drawn
+    # #78: (2, 11) -> (1, 7), BOOT - C5 - SW drawn. #942: (1, 7) -> (1, 5) on the symbol
+    # this repository makes, with the combo re-selected on it.
+    "tps56a37": (1, 5),
     "tps59124": (3, 52),
     # SR-1552: 2 cosmetic -> SOFT strip. SR-1429 on the merge with SR-1709 (2026-09-21):
     # (4, 11) -> (6, 10), a SELECTION move, re-recorded after the selector was

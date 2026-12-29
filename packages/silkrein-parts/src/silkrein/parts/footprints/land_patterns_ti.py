@@ -82,3 +82,98 @@ def vqfn_hr9_rwl0009a(*, name: str = "RWL0009A") -> Footprint:
             node.solder_mask_margin = -RWL0009A_MASK_INSET_MM
             node.solder_paste_margin = -RWL0009A_MASK_INSET_MM
     return fp
+
+
+#: Non-solder-mask-defined lands of RPA0010A: the mask opening is drawn "0.07 MIN
+#: ALL AROUND" outside the metal.
+RPA0010A_MASK_MARGIN_MM = 0.07
+
+#: ``(number, x, y, size_x, size_y)`` of every rectangular copper land of RPA0010A,
+#: in mm, KiCad screen coordinates (+y down), origin at the package centre (both "PKG"
+#: centre lines), turned as TI draws the board: pin 1 top left, seen from above.
+#: The board page prints the bars' offsets as (0.21) and (0.95); the outline page
+#: gives the same two as 0.205 and 0.945, which are used here.
+RPA0010A_LANDS: tuple[tuple[str, float, float, float, float], ...] = (
+    # Left column: (1.4) from the centre, 7X (0.6) x 8X (0.25), 5X (0.5) pitch. The
+    # column's height is not dimensioned; it is drawn centred on the package.
+    ("1", -1.4, -0.75, 0.6, 0.25),
+    ("2", -1.4, -0.25, 0.6, 0.25),
+    ("3", -1.4, 0.25, 0.6, 0.25),
+    ("4", -1.4, 0.75, 0.6, 0.25),
+    # Corner lands: rows (2.8) apart; 2X (0.93) left of centre, (0.87) right of it.
+    ("5", -0.93, 1.4, 0.25, 0.6),
+    ("7", 0.87, 1.4, 0.25, 0.6),
+    ("10", -0.93, -1.4, 0.25, 0.6),
+    # SW bar: (0.37) right of centre, (0.25) x (1.7), its middle (0.85) below centre.
+    ("6", 0.37, 0.85, 0.25, 1.7),
+    # PGND bar: 0.205 left of centre, 2X (0.4) x 2X (2.1), middle 2X (0.65) above it.
+    ("9", -0.205, -0.65, 0.4, 2.1),
+)
+
+#: VIN, pad 8: a bar like pad 9's, 0.945 right of centre, with three fingers of
+#: (0.56) x 3X (0.25) whose middles are (1.42) right of centre, on pad 1-3's rows.
+RPA0010A_VIN_BAR = (0.945, -0.65, 0.4, 2.1)
+RPA0010A_VIN_FINGER_ROWS_MM = (-0.75, -0.25, 0.25)
+RPA0010A_VIN_FINGER_HEIGHT_MM = 0.25
+RPA0010A_VIN_FINGER_TIP_MM = 1.42 + 0.56 / 2
+
+#: ``(x, y, size_x, size_y)`` of the paste windows on pads 9 and 6, from the EXAMPLE
+#: STENCIL DESIGN page: two of (0.95) on pad 9, (1.15) apart, two of (0.75) on pad 6,
+#: (0.95) apart, each pair filling its land end to end ("89% PRINTED COVERAGE BY AREA").
+RPA0010A_PASTE: tuple[tuple[float, float, float, float], ...] = (
+    (-0.205, -1.225, 0.4, 0.95),
+    (-0.205, -0.075, 0.4, 0.95),
+    (0.37, 0.375, 0.25, 0.75),
+    (0.37, 1.325, 0.25, 0.75),
+)
+
+
+def _rpa0010a_vin_site() -> PadSite:
+    """Pad 8 as one custom land: the outline of the bar and its fingers, on a round
+    anchor as wide as the bar, so the anchor adds no copper."""
+    x, y, w, h = RPA0010A_VIN_BAR
+    left, right, top, bottom = x - w / 2, x + w / 2, y - h / 2, y + h / 2
+    half = RPA0010A_VIN_FINGER_HEIGHT_MM / 2
+    outline = [(left, top), (right, top)]
+    for row in RPA0010A_VIN_FINGER_ROWS_MM:
+        tip = RPA0010A_VIN_FINGER_TIP_MM
+        outline += [(right, row - half), (tip, row - half), (tip, row + half), (right, row + half)]
+    outline += [(right, bottom), (left, bottom)]
+    local = tuple((round(px - x, 6), round(py - y, 6)) for px, py in outline)
+    return PadSite("8", x, y, w, w, poly_pts_mm=local)
+
+
+def vqfn_hr10_rpa0010a(*, name: str = "RPA0010A") -> Footprint:
+    """TI VQFN-HR-10 RPA0010A (3 x 3 mm, 1 mm max), the TPS56A37's package.
+
+    Source: TI SLVSHC9 (January 2024), section 10, drawing 4224047/A 01/2018: pages
+    "PACKAGE OUTLINE", "EXAMPLE BOARD LAYOUT" and "EXAMPLE STENCIL DESIGN" (PDF pages
+    26 to 28). Each constant above names the dimension it came from.
+
+    There is no exposed pad: pins 6 (SW), 8 (VIN) and 9 (PGND) are power bars that run
+    under the body. All lands are non-solder-mask-defined and carry the drawing's
+    0.07 mm mask margin. Pads 6 and 9 take the stencil page's two windows each,
+    on unnumbered paste pads; every other land is printed whole. Not reproduced: the
+    (R0.05) corners, drawn square here.
+    """
+    bars = {"6", "9"}
+    sites = [PadSite(n, x, y, w, h,
+                     layers=("F.Cu", "F.Mask") if n in bars else PadSite.layers)
+             for n, x, y, w, h in RPA0010A_LANDS]
+    fp = land_pattern(
+        name=name, pad_sites=[*sites, _rpa0010a_vin_site()],
+        body_length_mm=3.0, body_width_mm=3.0,
+        pin1_marker_xy_mm=(-1.75, -1.3),
+        description=(
+            "TI VQFN-HR-10 (RPA0010A) land pattern, TPS56A37. From TI SLVSHC9 drawing "
+            "4224047/A, example board layout and stencil design. Power bars SW 6, "
+            "PGND 9 and VIN 8 (with three fingers)."
+        ),
+        tags="VQFN-HR HotRod 10 TI RPA0010A TPS56A37",
+    )
+    for node in fp.of(Pad):
+        node.solder_mask_margin = RPA0010A_MASK_MARGIN_MM
+    for x, y, w, h in RPA0010A_PASTE:
+        fp.append(Pad(number="", type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
+                      at=[x, y], size=[w, h], layers=["F.Paste"]))
+    return fp
