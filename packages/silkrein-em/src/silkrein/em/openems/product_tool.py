@@ -185,8 +185,8 @@ def openems_antenna_in_product(
     band_hz: list | None = None, s11_max_db: float = -10.0, port: dict | None = None,
     cell_mm: float | None = None,
 ) -> dict:
-    """What the housing, battery, screen or hand do to an antenna: the board
-    solved bare and in each case, with the shift in frequency, band and efficiency.
+    """Simulate what the housing, battery, screen or hand do to an antenna: the board solved bare
+    and in each case, with the shift in frequency, band and efficiency.
 
     ``cases``: ``[{"name", "bodies": [...]}]`` and/or ``[{"name", "enclosure":
     <check_enclosure_fit spec>, "material": "pc_abs", "wall_mm": 2,
@@ -282,8 +282,8 @@ def openems_antenna_isolation(
     pcb_path: str, antennas: list, bodies: list | None = None,
     cell_mm: float | None = None,
 ) -> dict:
-    """How much two or more antennas on one board hear each other: isolation,
-    envelope correlation (ECC) and each one's efficiency with the others present.
+    """Simulate how much two or more antennas on one board hear each other: isolation, envelope
+    correlation (ECC) and each one's efficiency with the others present.
 
     ``antennas``: ``[{"name", "ref": "AE1" or "port": {...}, "band_hz": [lo,
     hi]}, ...]``, 2 to 4. ``ref`` finds the port the board carries; ``port`` is

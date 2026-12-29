@@ -30,8 +30,8 @@ def calculate_land_pattern(
     lead_form: Literal["gull_wing", "no_lead", "chip", "j_lead"] | None = None,
     density: Literal["A", "B", "C"] = "B",
 ) -> dict:
-    """IPC-7351B pads from a package drawing's min / max figures. Writes nothing: pass
-    the returned ``package`` and ``dimensions`` to ``generate_footprint``.
+    """Calculate IPC-7351B pads from a package drawing's min / max figures. Writes nothing: pass the
+    returned ``package`` and ``dimensions`` to ``generate_footprint``.
 
     Use it when the datasheet prints no recommended land pattern; prefer that
     pattern, or a stock footprint (``search_kicad_library``), when there is one.
@@ -76,7 +76,7 @@ def generate_footprint(
     description: str = "",
     tags: str = "",
 ) -> dict:
-    """Footprint of a package from ``dimensions`` in mm, checked before it is written.
+    """Generate a package's footprint from ``dimensions`` in mm, checked before it is written.
 
     For BGA and DIP use ``generate_footprint_bga`` / ``_dip``. X runs left to right,
     Y down; every package needs ``body_x_mm``, ``body_y_mm`` and:

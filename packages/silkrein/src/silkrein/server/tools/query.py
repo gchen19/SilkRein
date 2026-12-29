@@ -80,7 +80,7 @@ def describe_region(x_mm: float, y_mm: float, w_mm: float, h_mm: float,
 
 @mcp.tool()
 def board_summary(run_drc: bool = True, pcb_path: Optional[str] = None) -> dict:
-    """Headline dims, stackup, counts, and DRC summary of a board.
+    """Summarize a board's dimensions, stackup, counts, and DRC.
 
     Pass ``pcb_path`` to read a ``.kicad_pcb`` file; without it the board open in KiCad is
     read. ``source`` says which: ``file`` | ``live``. A file needs KiCad for the DRC only,
@@ -98,35 +98,29 @@ def board_summary(run_drc: bool = True, pcb_path: Optional[str] = None) -> dict:
 
 @mcp.tool()
 def describe_circuit(spec: dict) -> dict:
-    """Validate a circuit spec and report parts + nets + coverage warnings.
+    """Validate a circuit spec and report its parts, nets and coverage warnings.
 
     ``spec`` schema:
       ``{"parts": [{"ref", "value", "footprint", "at_mm"?: [x, y],
       "rotation_deg"?, "pcb_at_mm"?: [x, y], "pcb_rotation_deg"?, "layer"?}, ...],
       "nets": [{"name", "nodes": [[ref, pad], ...]}, ...]}``
 
-    **Where parts go.** ``at_mm`` and ``rotation_deg`` seed the place on a searched
-    sheet. Changing either can redraw the schematic, which is the slow part of a build.
-    ``pcb_at_mm`` and ``pcb_rotation_deg`` place the footprint on the board. They never
-    change the schematic. Where a ``pcb_`` field is absent, the board uses ``at_mm`` /
-    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins
-    the sheet holds exactly (``schematic_pins``), or the build refuses.
-    To move or turn a footprint, set the ``pcb_`` fields. Example: ``{"ref": "U1", ...,
-    "pcb_rotation_deg": 90}`` turns U1's footprint 90° on the board and leaves the sheet
-    as it was.
-    With ``place_board=True`` the board placer holds a part at its ``pcb_at_mm``, turned
-    to ``pcb_rotation_deg``, and places the other parts around it; a part with only
-    ``pcb_rotation_deg`` keeps that rotation at a point the placer picks. A layout recipe
-    or ``<name>.constraints.json`` entry for the same part wins; a pose not kept is named
-    in the warnings. ``place_board=False`` emits the spec's positions as given.
-    With ``place_board`` unset, a part that has its own position is emitted where the spec
-    put it, ``pcb_`` fields included. Parts stacked on one point go to the placer.
+    **Where parts go.** ``at_mm`` / ``rotation_deg`` seed the place on a searched sheet; changing
+    one can redraw the schematic, the slow part of a build. ``pcb_at_mm`` / ``pcb_rotation_deg``
+    place the footprint and never change the schematic; where absent, the board uses ``at_mm`` /
+    ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins the sheet
+    holds exactly (``schematic_pins``), or the build refuses. ``{"ref": "U1", ...,
+    "pcb_rotation_deg": 90}`` turns U1's footprint and leaves the sheet as it was.
+    ``place_board=True`` holds a part at its ``pcb_at_mm`` / ``pcb_rotation_deg`` and places the
+    others round it; a layout recipe or ``<name>.constraints.json`` entry wins, and a pose not kept
+    is in the warnings. ``place_board=False`` emits the positions as given. Unset, a part with its
+    own position stays there. Parts stacked on one point go to the placer.
 
-    Supported passive footprints: ``"01005"``, ``"0201"``, ``"0402"``,
-    ``"0603"``, ``"0805"``, ``"1206"`` — call ``list_passive_packages`` for
-    the live menu with pad geometry and area.
-    Returns ``floating_pads`` (not assigned to any net) and ``conflicting_pads``
-    (assigned to more than one net) so the agent can sanity-check before build.
+    Passive footprints: ``"01005"``, ``"0201"``, ``"0402"``, ``"0603"``, ``"0805"``, ``"1206"``
+    (``list_passive_packages`` has pads and areas).
+
+    Returns ``floating_pads`` (on no net) and ``conflicting_pads`` (on more than one).
+    ``check_spec`` checks far more before a build.
     """
     return _describe_circuit(spec)
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 __all__ = ["openems_emit_chip_antenna_board"]
 
 
+# Decisions behind it: #352
 def openems_emit_chip_antenna_board(
     mpn: str,
     out_pcb: str,
@@ -26,9 +27,10 @@ def openems_emit_chip_antenna_board(
     solder_mask: dict | bool | None = None,
     fab_profile: str | None = None,
 ) -> dict:
-    """Issue #352 — write a 2-layer ``.kicad_pcb`` holding a catalog CHIP
-    antenna (``find_antennas``) in its vendor EVB arrangement, for
-    ``openems_chip_antenna_check`` to grade. No solver; ~1 s.
+    """Emit a 2-layer ``.kicad_pcb`` with a catalog CHIP antenna in its vendor evaluation-board
+    arrangement.
+
+    From ``find_antennas``, for ``openems_chip_antenna_check`` to grade. No solver; ~1 s.
 
     The board: the chip (ref ``AE1``) in a copperpour keepout, a 50 Ω feed, a
     tee matching chain and a GND pour on both layers with ``gnd_vias``

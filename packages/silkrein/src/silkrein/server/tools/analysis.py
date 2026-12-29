@@ -43,9 +43,8 @@ def analyze_power_tree(
     electrical_characteristics_dir: str | None = None,
     ambient_c: float = 50.0,
 ) -> dict:
-    """Extract the power distribution tree from the schematic and check each
-    regulator against its load (rated output current, dropout, dissipation) and
-    its feedback divider against the rail's voltage.
+    """Extract the schematic's power tree and check each regulator's load, dropout, heat and
+    feedback divider.
 
     Returns ``rails``, ``regulators``, external ``sources``, a mermaid
     ``flowchart TD``, and ``rail_budget``: ``{status, regulators, findings,
@@ -152,6 +151,7 @@ def check_floating_pins(project_path: str) -> dict:
             "control_pins": verify_summary.control_pins(g, et)}
 
 
+# Decisions behind it: SR-385
 @mcp.tool()
 def check_strap_conflicts_tool(project_path: str) -> dict:
     """Lint MCU boot-strap nets for conflicts a symbol library cannot see.
@@ -162,11 +162,10 @@ def check_strap_conflicts_tool(project_path: str) -> dict:
     QSPI_SS/BOOTSEL node are reported separately as suppressed — deliberate
     strapping, not conflicts.
 
-    A strap at the level that stops a normal boot (``strap_wrong_level``) or at
-    none (``strap_floating``) is a finding for STM32 BOOT0, ESP32 / S3 / C3 and
-    RP2040. ``straps`` gives each pin's ``level``, ``set_by`` and ``status``;
-    ``undecided`` ones are counted, not passed. Strap pins resolve by pin NAME (the SR-385
-    boot_strap role, plus value-gated vendor tables), so boards whose symbols
+    A strap at the level that stops a normal boot (``strap_wrong_level``) or at none
+    (``strap_floating``) is a finding for STM32 BOOT0, ESP32 / S3 / C3 and RP2040. ``straps`` gives
+    each pin's ``level``, ``set_by`` and ``status``; ``undecided`` ones are counted, not passed.
+    Strap pins resolve by pin NAME (plus vendor tables for known parts), so boards whose symbols
     carry no pin names produce no findings.
     """
     g = NetGraph.from_describe(describe_project(project_path))
@@ -193,20 +192,19 @@ def derive_boot_sequence_tool(project_path: str) -> dict:
     return seq
 
 
+# Decisions behind it: #258
 @mcp.tool()
 def verify_boot_sequence_tool(project_path: str, proposed_sequence: list,
                               allow_partial: bool = False) -> dict:
     """Verify a proposed boot timeline against the causality graph.
 
-    ``proposed_sequence`` is a list of ``{"step": int, "nodes": [...]}`` entries.
-    ``ok`` needs every prerequisite strictly earlier, every name known, and
-    (#258) every node of the derived boot tree placed once: ``coverage`` lists
-    ``missing`` nodes, ``unknown`` names (not in the schematic: a typo) and
-    ``unknown_to_graph`` ones (in the schematic, missed by the derived tree).
-    A malformed entry, a node listed twice, an empty sequence and a cyclic
-    tree (``cycles`` names the members) are violations, never ok.
-    ``allow_partial=True`` lets omitted nodes through for a deliberate
-    prefix check; the result then says ``partial: true`` / ``complete: false``.
+    ``proposed_sequence`` is a list of ``{"step": int, "nodes": [...]}`` entries. ``ok`` needs every
+    prerequisite strictly earlier, every name known, and every node of the derived boot tree placed
+    once: ``coverage`` lists ``missing`` nodes, ``unknown`` names (not in the schematic: a typo) and
+    ``unknown_to_graph`` ones (in the schematic, missed by the derived tree). A malformed entry, a
+    node listed twice, an empty sequence and a cyclic tree (``cycles`` names the members) are
+    violations, never ok. ``allow_partial=True`` lets omitted nodes through for a deliberate prefix
+    check; the result then says ``partial: true`` / ``complete: false``.
     """
     g = NetGraph.from_describe(describe_project(project_path))
     annotate(g)
@@ -261,6 +259,7 @@ def check_voltage_mismatch_tool(
             **rail_voltage_report(g.nets, rail_voltages)}
 
 
+# Decisions behind it: SR-3177
 @mcp.tool()
 def check_pin_voltage_tolerance_tool(
     project_path: str,
@@ -286,9 +285,8 @@ def check_pin_voltage_tolerance_tool(
     ``rail_voltages`` (``{"VBAT": 7.4, "+VSYS": 8.4}``) replaces the voltage read
     from a net's name; ``rail_voltages.unmatched`` lists names of no net.
 
-    ``pin_limits_dir`` is an optional directory of ``kicad_mcp.pin_limits/1``
-    datasheet tables (one per MPN, SR-3177); a part found there gets its
-    abs-max limits instead of the structural rail+10% guess.
+    ``pin_limits_dir`` is an optional directory of ``kicad_mcp.pin_limits/1`` datasheet tables (one
+    per MPN); a part found there gets its abs-max limits instead of the structural rail+10% guess.
 
     Ground and power-output pins are not checked: ``skipped_by_class`` names each.
     ``undecided_outputs`` are outputs by name only: if one is really an input,
@@ -324,7 +322,7 @@ def enhanced_erc_report(
     i2c_bus_capacitance_pf: float | dict | None = None,
     rail_voltages: dict | None = None,
 ) -> dict:
-    """Run all Phase 13a analyses and return a bundled report.
+    """Run every power, enable, strap and voltage-domain check and return one bundled report.
 
     Includes power tree, enable tree, cycle check, mermaid diagrams, and
     ``i2c_pullups``: is each SDA / SCL line's pull-up small enough for the
@@ -372,6 +370,7 @@ def enhanced_erc_report(
     }
 
 
+# Decisions behind it: SR-592, SR-617
 @mcp.tool()
 def analyze_thermal_tool(
     pcb_path: str,
@@ -386,41 +385,28 @@ def analyze_thermal_tool(
     vias_filled: bool = False,
     max_junction_c: float | None = None,
 ) -> dict:
-    """SR-592 — steady-state thermal analysis of a board.
+    """Analyze a board's steady-state temperatures, part by part.
 
-    ``dissipation`` maps a part reference to either its power in watts
-    (``{"U1": 1.2}``) or a dict
-    ``{"power_w", "theta_jc_k_w", "pad", "datasheet_pdf", "package", "part"}``.
-    ``theta_jc_k_w`` is the part's junction-to-case resistance from its
-    datasheet — **without it the reported temperature is the thermal-pad
-    temperature, not the junction temperature**, and the result says so.
+    **Ranking-grade (±25 %):** compare options with it, do not quote its absolute theta-JA.
 
-    Or pass ``datasheet_pdf`` (SR-617): the figure is read from the PDF's
-    thermal table, preferring ``theta_jc_bottom`` (the exposed pad). Name
-    ``package`` ("SOIC" or "DBV"), and ``part`` (the order code) if the PDF
-    covers several devices: packages that differ give no figure otherwise. An
-    explicit ``theta_jc_k_w`` always wins. ``theta_jc_source`` says which value
-    was used and how confidently. A datasheet with only ``theta_ja`` (it
-    contains its own JEDEC board) gives no figure: the part is reported as a
-    pad temperature with a warning.
+    ``dissipation``: watts per reference (``{"U1": 1.2}``) or ``{"power_w", "theta_jc_k_w", "pad",
+    "datasheet_pdf", "package", "part"}``. **Without the junction-to-case figure ``theta_jc_k_w``
+    you get the thermal pad's temperature, not the junction's**, and the result says so.
 
-    Each part is solved over the board's real layer stack with the copper on
-    ITS OWN nets, where it lies (pads, tracks, filled pours: ``own_copper``),
-    and the vias under its pad. Other parts' power is a board-wide bulk rise.
-    Copper weights: the board stackup unless ``outer_cu_um`` / ``inner_cu_um``.
+    ``datasheet_pdf`` reads that figure from the PDF, preferring ``theta_jc_bottom``. Name
+    ``package`` ("SOIC", "DBV"), and ``part`` (the order code) if it covers several devices, else
+    packages that differ give none. An explicit ``theta_jc_k_w`` wins; ``theta_jc_source`` says what
+    was used. A PDF with only ``theta_ja`` gives none.
 
-    A part with about no such copper within 10 mm has ``status:
-    "not_assessed"``, no temperature and a ``reason``: pour copper first.
+    Each part is solved over the board's stack with the copper of ITS OWN nets (``own_copper``) and
+    the vias under its pad; other parts add a board-wide rise. A part with about no such copper
+    within 10 mm is ``status: "not_assessed"``: pour copper first. Copper weights: the stackup's
+    unless ``outer_cu_um`` / ``inner_cu_um``.
 
-    Returns per-part ``theta_ja_k_w`` / ``t_junction_c`` / ``n_thermal_vias``
-    hottest-first, ``stack``, ``convection`` and ``warnings``; with
-    ``max_junction_c`` also ``margin_k`` / ``within_budget`` and
-    ``all_within_budget`` (null when a part was not assessed, or only its pad
-    temperature is known and that is under the limit: ``not_checked``).
-
-    Model is **ranking-grade** (±25 % band; validated against an analytic
-    flux-tube solution and driftpin's ``thermal_composite_wall``). Compare
-    options with it; do not quote its absolute theta-JA.
+    Returns, hottest first, ``theta_ja_k_w`` / ``t_junction_c`` / ``n_thermal_vias`` per part,
+    ``stack``, ``convection``, ``warnings``; with ``max_junction_c`` also ``margin_k`` /
+    ``within_budget`` and ``all_within_budget`` (null when a part was not assessed, or only its pad
+    is known and is under the limit: ``not_checked``).
     """
     from silkrein.analysis.analysis.thermal import analyze_thermal
     from silkrein.parts.datasheets.thermal_table import extract_thermal_data
@@ -433,6 +419,7 @@ def analyze_thermal_tool(
     )
 
 
+# Decisions behind it: SR-617
 @mcp.tool()
 def extract_chip_thermal_data_tool(
     pdf_path: str,
@@ -440,7 +427,7 @@ def extract_chip_thermal_data_tool(
     package_hint: str | None = None,
     jedec_cross_check_pad_mm: list | None = None,
 ) -> dict:
-    """Issue SR-617 — harvest a chip's thermal resistances from its datasheet PDF.
+    """Extract a chip's thermal resistances from its datasheet PDF.
 
     Text parsing of the thermal table (`pdftotext -layout`), not a model call.
     Reads TI (one value column per package), ADI/Maxim (prose rows) and ST
@@ -489,6 +476,7 @@ def extract_chip_thermal_data_tool(
     return out
 
 
+# Decisions behind it: SR-592
 @mcp.tool()
 def rank_thermal_via_arrays_tool(
     pad_size_mm: list,
@@ -504,7 +492,7 @@ def rank_thermal_via_arrays_tool(
     theta_jc_k_w: float = 0.0,
     h_conv: float | None = None,
 ) -> dict:
-    """Issue SR-592 — rank thermal via arrays under an exposed pad.
+    """Rank thermal via arrays under an exposed pad.
 
     Answers the layout question directly: *how many vias is this pad worth?*
     Sweeps ``via_counts`` (default ``[0, 4, 9, 16, 25, 36, 49]``) and returns
@@ -538,22 +526,21 @@ def rank_thermal_via_arrays_tool(
     )
 
 
+# Decisions behind it: SR-749, SR-748, SR-747
 @mcp.tool()
 def check_isolation_topology_tool(spec: dict) -> dict:
-    """SR-749 — verify a circuit spec's isolation-domain topology BEFORE geometry.
+    """Check a circuit spec's isolation-domain topology BEFORE geometry.
 
-    For a spec that declares isolation domains (SR-748: per-part/per-net
-    ``isolation_domain`` tags, an ``isolation.pairs`` insulation table, and
-    ``isolation_rating`` on barrier parts), checks that no galvanic path
-    connects two domains except through a declared barrier part, and that
-    each crossing barrier's rated insulation (MOOP/MOPP + working voltage,
-    r.m.s. and peak on one basis) and its stated ``creepage_mm`` /
-    ``clearance_mm`` cover what the pair needs. A distance the rating does not
-    state is a warning.
+    For a spec that declares isolation domains (per-part/per-net ``isolation_domain`` tags, an
+    ``isolation.pairs`` insulation table, and ``isolation_rating`` on barrier parts), checks that no
+    galvanic path connects two domains except through a declared barrier part, and that each
+    crossing barrier's rated insulation (MOOP/MOPP + working voltage, r.m.s. and peak on one basis)
+    and its stated ``creepage_mm`` / ``clearance_mm`` cover what the pair needs. A distance the
+    rating does not state is a warning.
 
-    This is the fatal-error tier of the safety-spacing family (SR-747): an
-    accidental domain bridge cannot be fixed by any amount of creepage or
-    clearance. Run it at schematic stage, before placement or routing.
+    This is the fatal-error tier of the safety-spacing family: an accidental domain bridge cannot be
+    fixed by any amount of creepage or clearance. Run it at schematic stage, before placement or
+    routing.
 
     Returns ``{checked, ok, domains, net_domains, unassigned_nets,
     barrier_parts, crossings, violations, counts}`` — full lists, not just
@@ -569,18 +556,18 @@ def check_isolation_topology_tool(spec: dict) -> dict:
     return check_isolation(circuit)
 
 
+# Decisions behind it: SR-750, SR-748
 @mcp.tool()
 def derive_isolation_rules_tool(spec: dict,
                                 standard: str = "iec60601-1") -> dict:
-    """SR-750 — required creepage/clearance per isolation domain pair, as DRC rules.
+    """Derive the required creepage / clearance per isolation domain pair, as DRC rules.
 
-    Reads the spec's SR-748 domain-pair table (working voltage, MOOP/MOPP level,
-    pollution degree, material group, altitude) through ``standard``'s spacing
-    tables, realizes each domain as an ``ISO_<DOMAIN>`` net class, and returns
-    the netclass-conditioned ``clearance`` + ``creepage`` rules ready for the
-    project ``.kicad_dru``. ``build_project`` emits these automatically for any
-    domain-declaring spec; this tool is the standalone preview — "what will the
-    board be held to, and where did the number come from".
+    Reads the spec's domain-pair table (working voltage, MOOP/MOPP level, pollution degree, material
+    group, altitude) through ``standard``'s spacing tables, realizes each domain as an
+    ``ISO_<DOMAIN>`` net class, and returns the netclass-conditioned ``clearance`` + ``creepage``
+    rules ready for the project ``.kicad_dru``. ``build_project`` emits these automatically for any
+    domain-declaring spec; this tool is the standalone preview — "what will the board be held to,
+    and where did the number come from".
 
     KiCad ≥ 9 computes creepage natively, slots and cut-outs included, so
     ``kicad-cli pcb drc`` is the enforcement, not us. Bare-board assumption: no
@@ -613,48 +600,37 @@ def derive_isolation_rules_tool(spec: dict,
     return out
 
 
+# Decisions behind it: SR-750
 @mcp.tool()
 @records.keeps_constraints
 def plan_isolation_layout(spec: dict, standard: str = "iec60601-1",
                           axis: str = "x",
                           board_size_mm: list | None = None,
                           constraints_out: str | None = None) -> dict:
-    """Turn isolation spacing into a FLOORPLAN, or refuse with a slot proposal.
+    """Plan a board FLOORPLAN that holds the isolation spacing, or refuse with a slot proposal.
 
-    SR-750 derives the creepage/clearance per domain pair and writes
-    ``.kicad_dru`` rules a post-route DRC enforces. This is the feed-forward
-    half: one region per domain, separated by **barrier corridors** as wide as
-    the derived creepage, with barrier parts (optocouplers, transformers)
-    pinned across the corridor of the pair they bridge.
+    One region per domain, separated by **barrier corridors** as wide as the creepage that
+    ``derive_isolation_rules_tool`` derives, with the barrier parts (optocouplers, transformers)
+    pinned across them.
 
-    ⚠ Provenance: the IEC 60601-1 distances are reproduced from vendor
-    application notes, **not hand-read from the paywalled standard**.
-    Engineering aids, not certified dimensions.
+    ⚠ The IEC 60601-1 distances come from vendor application notes, **not the paywalled standard**:
+    engineering aids, not certified dimensions.
 
-    * **Two domains** — a 1-D split along ``axis``; ``plan.corridor``.
-    * **Three or more** (mains / SELV / patient) — a region TREE:
-      ``plan.corridors`` has one entry per boundary, each at ITS pair's
-      creepage; ``plan.tree`` is the chosen rooting; ``plan.barrier_poses``
-      pins each barrier (position + rotation, its pads facing their own
-      domain). A pair no barrier bridges is kept non-adjacent when the outline
-      allows. A 3-cycle of barriers is a T-junction
-      (``plan.tree["junctions"]``). Refuses by name: a chordless ring of four
-      or more, a barrier touching three domains.
+    * **Two domains**: a split along ``axis``; ``plan.corridor``.
+    * **Three or more** (mains / SELV / patient): a region tree. ``plan.corridors`` has one per
+      boundary, each at ITS pair's creepage; ``plan.barrier_poses`` places each barrier, its pads
+      facing their own domain. Pairs with no barrier are kept apart if the outline allows. Refuses
+      by name: a ring of four or more, a barrier touching three domains.
 
-    ``board_size_mm`` (``[w, h]``) overrides the spec's outline, which is
-    REQUIRED: an inferred one grows to fit anything.
+    ``board_size_mm`` (``[w, h]``) overrides the spec's outline; one of the two is REQUIRED.
 
-    ``constraints_out``: write the plan as a ``.constraints.json`` sidecar.
-    Name it ``<board stem>.constraints.json`` beside the ``out_path`` you give
-    ``place_board`` and the placer honours it. Then gate the placed
-    board with DRC: the ``iso_*`` rules are per pair.
+    ``constraints_out``: writes the plan. Name it ``<board stem>.constraints.json`` beside the
+    ``out_path`` of ``place_board`` and the placer keeps to it; then run DRC, which has the
+    ``iso_*`` rules.
 
-    When the outline cannot hold the regions plus corridors — or a barrier
-    package is narrower than the creepage it must span — returns ``{ok: false,
-    error, proposals, detail}`` with **creepage-slot proposals** (a routed slot
-    ≥ 1 mm interrupts the surface path; KiCad credits the detour). Reported,
-    never applied: apply deliberately with
-    ``authoring.isolation_layout.emit_creepage_slots``.
+    If the regions and corridors do not fit, or a barrier package is narrower than its creepage:
+    ``{ok: false, error, proposals, detail}`` with **creepage-slot proposals** (a routed slot ≥ 1
+    mm), reported, never applied (``authoring.isolation_layout.emit_creepage_slots`` does).
 
     Returns ``{ok, plan, constraints[, constraints_path]}``.
     """
@@ -704,26 +680,18 @@ def check_derating_tool(
     spec: dict,
     profile: str = "commercial-80",
 ) -> dict:
-    """Component derating / worst-case margin pass over a circuit spec.
+    """Check that each component runs inside its own ratings, with margin.
 
-    ``check_pin_voltage_tolerance_tool`` asks "is this *interconnect* level
-    legal?". This asks the other question a design review starts from: **is each
-    component operated inside its own ratings, with margin?** It is the classic
-    silently-wrong-until-temperature class, and the input an IEC 60601
-    single-fault analysis needs.
+    **Read ``assessed`` and ``unassessed_count`` beside the result:** a part with no usable rating
+    is never passed, it is in ``unassessed`` with the reason, so a clean report may only mean no
+    data. For net voltages against pin limits use ``check_pin_voltage_tolerance_tool``.
 
-    Four checks, over the parsed spec plus each part's declared ``ratings``:
-
-    * ``voltage`` — the potential across the part vs its rated working voltage
-      at the profile's factor. A 6.3 V part on a 5 V rail passes plain (79 %)
-      and fails an 80 % profile — the *margin*, not the bit, is the finding.
-    * ``cap_dc_bias`` — a class-II ceramic (X5R/X7R/…) loses capacitance under
-      DC bias; a 10 µF 0603 X5R near its rating can measure ~3 µF, and filter
-      or decoupling math that ignores it is silently wrong. Class-I (C0G/NP0)
-      is reported stable, never flagged.
-    * ``resistor_power`` — V²/R vs rated power at the profile's factor.
-    * ``divider_tolerance`` — worst-case output error of a feedback divider
-      from both resistors' tolerances.
+    * ``voltage``: voltage across the part against its rating times the profile's factor (6.3 V on a
+      5 V rail is 79 %: it fails a stricter profile).
+    * ``cap_dc_bias``: capacitance an X5R / X7R part loses under bias (10 µF in 0603 can measure ~3
+      µF). C0G / NP0 is never flagged.
+    * ``resistor_power``: V²/R against rated power times the factor.
+    * ``divider_tolerance``: worst-case output error of a feedback divider.
 
     Declare ratings per part in the spec::
 
@@ -732,18 +700,12 @@ def check_derating_tool(
         {"ref": "R1", "value": "10k", "footprint": "0402",
          "ratings": {"power_w": 0.0625, "tolerance_pct": 1.0}}
 
-    ``profile`` is ``"none"`` (ratings at face value), ``"commercial-80"``
-    (default: 80 % voltage, 50 % power) or ``"automotive-60"``.
+    ``profile``: ``"none"`` (as rated), ``"commercial-80"`` (default: 80 % voltage, 50 % power) or
+    ``"automotive-60"``.
 
-    **A part with no usable rating is never silently passed** — it lands in
-    ``unassessed`` with the reason, and the summary reports ``assessed`` and
-    ``unassessed_count`` side by side. Read both: a clean report that got clean
-    by having no data is the failure mode this check exists to prevent.
-
-    Returns ``{profile, error_count, warning_count, assessed, unassessed_count,
-    findings, unassessed}`` — findings worst-margin-first, each with ``ref``,
-    ``check``, ``stress``, ``rating``, ``derated_limit``, ``margin``,
-    ``severity``, ``detail``.
+    Returns ``{profile, error_count, warning_count, assessed, unassessed_count, findings,
+    unassessed}``; findings, worst margin first: ``ref``, ``check``, ``stress``, ``rating``,
+    ``derated_limit``, ``margin``, ``severity``, ``detail``.
     """
     from silkrein.analysis.analysis.derating import PROFILES, check_derating
     from silkrein.layout.authoring.pcb_writer import parse_spec as _parse
