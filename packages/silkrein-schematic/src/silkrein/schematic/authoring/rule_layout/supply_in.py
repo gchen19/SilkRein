@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 _IN = re.compile(r"V?IN\d*|VI\d*")
+_OUT = re.compile(r"V?OUT\d*|VO\d*")
 _UNFED = re.compile(r"(?:RF|RF_Filter|Power_Protection|Filter):")  # may have no supply pin at all
 #: Pins of these types are signals, whatever else is not known of them.
 _SIGNALS = frozenset({
@@ -17,8 +18,12 @@ _SIGNALS = frozenset({
 })  # fmt: skip
 
 
+def _bare(pin):
+    return re.sub(r"[~{}\s]", "", pin.name).upper()
+
+
 def _called_in(pin):
-    return pin.role == "input" and bool(_IN.fullmatch(re.sub(r"[~{}\s]", "", pin.name).upper()))
+    return pin.role == "input" and bool(_IN.fullmatch(_bare(pin)))
 
 
 def _may_feed(pin, is_supply):
@@ -45,3 +50,16 @@ def feeds_the_chip(part, pin, is_supply):
         and all(is_supply(p.net or "") for p in pins if _called_in(p))
         and not any(_may_feed(p, is_supply) for p in pins if not _called_in(p))
     )
+
+
+def passes_on(part, pin, is_supply):
+    """Does ``part`` turn a supply into the rail at its output ``pin``? It does with an input on a
+    supply. The ``VIN`` of a load switch reads as a supply pin, as the ``VDD`` of any chip does, so
+    there the names and the types of both pins have to say it: a chip may bring out an inner supply
+    for no more than its own capacitor."""
+    fed = [p for p in part.pins.values() if is_supply(p.net or "")]
+    return any(p.role == "input" for p in fed) or (
+        pin.type == "power_out" and bool(_OUT.fullmatch(_bare(pin)))
+        and any(p.role == "supply" and p.type == "power_in" and p.net != pin.net
+                and _IN.fullmatch(_bare(p)) for p in fed)
+    )  # fmt: skip

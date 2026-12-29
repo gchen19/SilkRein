@@ -31,7 +31,7 @@ from .net_use import left_open, net_uses, with_uses
 from .rail_names import is_supply_name
 from .sheet import Drawing
 from .stacked import with_stacked
-from .supply_in import feeds_the_chip
+from .supply_in import feeds_the_chip, passes_on
 from .unnamed import box_pads, fits_pads, guess_stands, usual_symbol
 from .values import CHIPS, REGULATORS, value_num
 
@@ -131,13 +131,12 @@ class Reading:
         part, role = self.parts[ref], self.role(ref, pad)
         if part.kind in REGULATORS:
             return role in ("output", "switch", "bootstrap")
-        pins = part.pins.values()
         return (
             part.kind == "ic"
             and role == "output"
             and (part.pins[pad].type == "power_out"
                  or bool(re.match(r"V_?OUT", (part.pins[pad].net or "").upper())))
-            and any(p.role == "input" and self._is_supply(p.net or "") for p in pins)
+            and passes_on(part, part.pins[pad], self._is_supply)
         )
 
     def name(self, ref, pad):
