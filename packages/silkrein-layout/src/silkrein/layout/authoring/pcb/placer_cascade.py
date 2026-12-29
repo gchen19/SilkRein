@@ -499,7 +499,6 @@ class _CascadePass:
     #: SR-3528 — the rule areas that bar footprints (None: the circuit has none),
     #: and what the snap stage and the final guard had to do about them.
     keepouts = keepout_report = None
-    edge_report = None          #: #120, set when copper was too near the edge
     #: #634 — ``Packings.pack``, the interior pack of the board being made.
     pack = None
 
@@ -1289,9 +1288,7 @@ class _CascadePass:
             report["envelope_notes"] = self.envelope_notes
         if self.keepout_report:
             report["footprint_keepouts"] = self.keepout_report    # SR-3528
-        if self.edge_report:
-            report["edge_clearance"] = self.edge_report           # #120
-        for key in ("function_groups", "decoupler_reseat"):   # #162: only when asked for
+        for key in ("function_groups", "decoupler_reseat", "edge_clearance"):   # #162, #120
             if getattr(self, key, None):
                 report[key] = getattr(self, key)
         if getattr(self, "snap_repairs", None):

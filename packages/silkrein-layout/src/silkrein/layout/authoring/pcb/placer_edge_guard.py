@@ -257,11 +257,11 @@ class _EdgeGuard:
 
 
 def clear_the_edge(p) -> None:
-    """The cascade's call, after every pass that can move a part. ``p.edge_report`` is
+    """The cascade's call, after every pass that can move a part. ``p.edge_clearance`` is
     set when something was too near the edge: ``{"rule_mm", "moved": {ref: [dx, dy]},
     "cleared": [refs], "unresolved": [{"ref", "copper_to_edge_mm", "why"}]}``."""
     if p.expl is not None:
-        p.edge_report = _EdgeGuard(p).run()
+        p.edge_clearance = _EdgeGuard(p).run()
 
 
 def edge_warnings(placement_report: dict) -> list[str]:
