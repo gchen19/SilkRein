@@ -1,0 +1,357 @@
+"""A spec's ``placement`` block: place the circuit by the brief instead of the cascade.
+
+Everything a project already says about where parts go is read into the one brief, so all of it is
+solved together and reported together: the block itself, ``pcb_at_mm`` and the
+``.constraints.json`` sidecar (poses, edges, regions, ``relative_to``), a part's ``edge``,
+``placement_prefs.keep_together`` and the board's keepouts, cutouts and holes.
+"""
+
+from __future__ import annotations
+
+from dataclasses import fields, replace
+
+from silkrein.parts.authoring.pcb.spec_parse import footprint_parts
+
+from .. import footprint_geom as geom
+from ..board_features import _board_keepout_layers
+from ..board_score import score_board
+from ..board_walls import circle_outline
+from ..decap_infer import _pin_info
+from ..decap_supply import guessed_pairs, unresolved, with_supply_pins
+from ..explicit_pose_hold import hold_explicit_poses
+from ..keepout_field import library_areas
+from ..placer_constraints import _edge_connector_constraints
+from ..placer_types import BoardPlacement, BoardPlacerConfig
+from .brief import EDGES, Brief, BriefError, corners, fits
+from .problem import Pad, Part, Problem, is_ground
+from .solve import Annealer, solve
+
+
+def problem_from_circuit(circuit) -> Problem:
+    board = circuit.board
+    if board is None or (board.size_mm is None and board.outline_polygon is None):
+        raise BriefError(["a placement block needs board.size_mm or board.outline_polygon"])
+    back = sorted(p.ref for p in circuit.parts if p.layer == "B.Cu")
+    if back:
+        raise BriefError(
+            [f"a placement block places the front side only; on B.Cu: {', '.join(back)}"]
+        )
+    if board.outline_polygon is not None:
+        outline = [tuple(p) for p in board.outline_polygon]
+    else:
+        (x, y), (w, h) = board.origin_mm, board.size_mm
+        outline = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+    net_of = {(str(r), str(num)): n.name for n in circuit.nets for r, num in n.nodes}
+    keep = [
+        corners(k.rect_mm)
+        for k in board.keepouts
+        if k.footprints != "allowed" and "F.Cu" in _board_keepout_layers(k, board.layers)
+    ]
+    keep += [
+        circle_outline(m.at_mm, max(m.diameter_mm + 0.5, m.blocked_diameter_mm))
+        for m in board.mounting_holes
+    ]
+    rules = board.design_rules
+    pitch = (getattr(rules, "min_track_width_mm", None) or 0.2) + (
+        getattr(rules, "min_clearance_mm", None) or 0.2
+    )
+    return Problem(
+        [_part(p, net_of) for p in circuit.parts],
+        outline,
+        [list(c.polygon) for c in board.cutouts],
+        keep,
+        frozenset(n.name for n in circuit.nets if is_ground(n.name)),
+        board.layers,
+        track_pitch=max(0.25, pitch),
+    )
+
+
+def _part(spec, net_of) -> Part:
+    through = geom._is_through_hole(geom.catalog_entry(spec))
+    pads = []
+    # every land, so that a tab with its lead's number counts where it is
+    for name_or_number, (x, y), (w, h) in geom.catalog_entry(spec)["pads"]:
+        num = str(name_or_number)
+        kind, name = _pin_info(spec.symbol or "", num)
+        pads.append(Pad(num, net_of.get((spec.ref, num), ""), x, y, w, h, through, kind, name))
+    rot = spec.pcb_rotation_deg if spec.pcb_rotation_deg is not None else spec.rotation_deg
+    return Part(
+        spec.ref,
+        spec.footprint,
+        pads,
+        geom.courtyard_offset_rect(spec, rot_deg=0.0),
+        tuple(spec.pcb_at_mm or (0.0, 0.0)),
+        float(rot) % 360,
+        "F",
+        str(spec.value or ""),
+        _box_round(
+            corners(
+                geom._drawn_courtyard_bbox(spec.footprint) or geom.emitted_courtyard_local(spec)
+            ),
+            *(corners((p.x - p.w / 2, p.y - p.h / 2, p.x + p.w / 2, p.y + p.h / 2)) for p in pads),
+        ),
+        _box_round(*(a.outline for a in library_areas(spec.footprint) if "F" in a.sides)),
+    )
+
+
+def _box_round(*shapes) -> tuple[float, float, float, float] | None:
+    """The box round every point of the shapes."""
+    points = [at for shape in shapes for at in shape]
+    if not points:
+        return None
+    xs, ys = zip(*points, strict=True)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def whole_brief(circuit, constraints, problem) -> tuple[Brief, dict[str, str]]:
+    """The block, plus what the spec and the sidecar say that the block does not contradict;
+    and ``{part: what was dropped}`` where it does: the block wins."""
+    own = Brief.from_dict(circuit.placement)
+    if bad := own._names(problem):
+        raise BriefError(bad)
+    x0, y0 = problem.rect[:2]
+    fixed, edges, regions, near = {}, {}, [], []
+    for ref, c in _edge_connector_constraints(circuit).items():
+        edges[ref] = c.edge
+    for ref, c in sorted((constraints.fixed if constraints is not None else {}).items()):
+        if ref not in problem.by_ref:  # :func:`not_applied` says so
+            continue
+        if c.x_mm is not None and c.y_mm is not None:
+            fixed[ref] = {"at_mm": [c.x_mm - x0, c.y_mm - y0]}
+            if c.rotation_deg is not None:
+                fixed[ref]["rotation_deg"] = c.rotation_deg
+        elif c.edge:
+            edges[ref] = c.edge
+        if c.region:
+            a, b, d, e = c.region
+            regions.append(
+                {"refs": [ref], "rect_mm": [a - x0, b - y0, d - x0, e - y0], "why": c.reason or ""}
+            )
+        if c.relative_to in problem.by_ref and c.max_dist_mm:
+            pin = f"{c.relative_to}.{c.relative_pin}" if c.relative_pin else c.relative_to
+            # as the board score measures it: from the nearest pad, not the part's origin
+            near.append({"a": f"{ref}.*", "b": pin, "max_mm": c.max_dist_mm})
+    lost: dict[str, str] = {}
+    said = {*own.fixed, *own.edges}
+    told = {r: row["rect_mm"] for row in own.regions for r in row["refs"]}
+    size = problem.rect[2] - x0, problem.rect[3] - y0
+    for ref in [r for r in fixed if r in said or not _holds(told.get(r), fixed[r]["at_mm"])]:
+        lost[ref] = "position"
+        del fixed[ref]
+    edges = {r: v for r, v in edges.items() if r not in fixed}
+    for ref in [r for r in edges if r in said or not _touches(told.get(r), edges[r], size)]:
+        if own.edges.get(ref) != edges[ref]:
+            lost[ref] = f"edge {edges[ref]}"
+        del edges[ref]
+    kept = []
+    for row in regions:
+        (ref,), rect = row["refs"], Brief(regions=[row]).regions[0]["rect_mm"]
+        ok = _holds(rect, own.fixed[ref]["at_mm"]) if ref in own.fixed else True
+        ok = ok and _touches(rect, own.edges.get(ref), size)
+        if ok and ref in told:
+            a, b = rect, told[ref]
+            both = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+            ok = both[0] < both[2] and both[1] < both[3] and fits(problem.by_ref[ref], both)
+        if ok:
+            kept.append(row)
+        else:
+            lost[ref] = "region"
+    pairs = {_pair(row) for row in own.near}
+    for row in [r for r in near if _pair(r) in pairs]:
+        near.remove(row)
+        lost[row["a"].partition(".")[0]] = f"distance to {row['b']}"
+    prefs = circuit.placement_prefs
+    together = [{"refs": list(g)} for g in (prefs.keep_together if prefs else ())]
+    return replace(
+        own,
+        fixed={**fixed, **own.fixed},
+        edges={**edges, **own.edges},
+        regions=[*kept, *own.regions],
+        near=[*near, *own.near],
+        group=[*together, *own.group],
+    ), lost
+
+
+def _pair(row) -> frozenset:
+    return frozenset(row[k].removesuffix(".*") for k in "ab")
+
+
+def _holds(rect, at) -> bool:
+    """Whether ``at`` is in ``rect``; without a rectangle there is nothing to contradict."""
+    return rect is None or (rect[0] <= at[0] <= rect[2] and rect[1] <= at[1] <= rect[3])
+
+
+def _touches(rect, edge, size) -> bool:
+    """Whether a part at ``edge`` can be inside ``rect``: the two come within a millimetre."""
+    if rect is None or edge not in EDGES:
+        return True
+    gap = {
+        "left": rect[0],
+        "top": rect[1],
+        "right": size[0] - rect[2],
+        "bottom": size[1] - rect[3],
+    }
+    return gap[edge] <= 1.0
+
+
+#: Sidecar fields a brief has no place for, with the value that asks for nothing.
+_NO_PLACE = {
+    "layer": "F.Cu",
+    "side": "near",
+    "orient": False,
+    "face_pad": None,
+    "relative_pin2": None,
+    "face_pad2": None,
+    "relative_order": 0,
+    "side_hint": None,
+}
+
+
+def not_applied(constraints, brief, problem) -> list[str]:
+    """What the ``.constraints.json`` sidecar and the layout recipes say that the brief has no
+    place for."""
+    out, hints = [], []
+    for ref, c in sorted((constraints.fixed if constraints is not None else {}).items()):
+        if (c.reason or "").startswith(("recipe: ", "datasheet: ")):
+            hints.append(ref)
+            continue
+        posed = c.x_mm is not None and c.y_mm is not None
+        if ref not in problem.by_ref:
+            if posed or c.edge or c.region or c.relative_to:
+                out.append(f"{ref}: there is no such part")
+            continue
+        if c.relative_to and c.relative_to not in problem.by_ref:
+            out.append(f"{ref}: relative_to {c.relative_to}, there is no such part")
+        if c.edge and not posed and c.edge_pos is not None:
+            out.append(f"{ref}: edge_pos {c.edge_pos:g} (the part slides along the {c.edge} edge)")
+        if c.relative_to and not c.max_dist_mm:
+            out.append(f"{ref}: relative_to {c.relative_to} without max_dist_mm")
+        if c.relative_to and c.relative_offset_mm is not None:
+            out.append(f"{ref}: relative_offset_mm")
+        at = brief.fixed.get(ref)
+        turned = at and at.get("rotation_deg", problem.by_ref[ref].rot) % 360 == (
+            (c.rotation_deg or 0) % 360
+        )
+        if c.rotation_deg is not None and not posed and not turned:
+            out.append(f"{ref}: rotation_deg without a position")
+        if (posed or c.edge) and not c.lock:
+            out.append(f"{ref}: lock false (it is held where it is given)")
+        out += [
+            f"{ref}: {name} {value}"
+            for name, plain in _NO_PLACE.items()
+            if (value := getattr(c, name)) and value != plain
+        ]
+    if hints:
+        out.append(f"layout recipe: on which side of its chip it wants {', '.join(hints)}")
+    return out
+
+
+def brief_warnings(report: dict) -> list[str]:
+    """The build warnings of a board placed by a brief: what it asked for and did not get."""
+    broken = [r for r in report.get("constraints") or () if not r["met"]]
+    left = report.get("constraints_not_applied") or ()
+    unused = report.get("options_not_used") or ()
+    out = []
+    if report.get("off_board"):
+        refs = ", ".join(report["off_board"])
+        out.append(f"PLACEMENT IS NOT LEGAL - no room on the board, or too near its edge: {refs}")
+    if broken:
+        rows = "; ".join(f"{r['constraint']} (by {r['broken_by_mm']:g} mm)" for r in broken)
+        out.append(f"placement constraints not met: {rows}")
+    if left:
+        rows = "; ".join(left)
+        out.append(f"constraints the placement block does not apply: {rows}")
+    if unused:
+        out.append(f"placer options the placement block has no use for: {', '.join(unused)}")
+    return out
+
+
+def _not_used(circuit, config, others) -> list[str]:
+    """The cascade's options that somebody set, and that mean nothing here."""
+    plain, prefs = BoardPlacerConfig(), circuit.placement_prefs
+    out = [
+        f.name
+        for f in fields(plain)
+        if config is not None and getattr(config, f.name) != getattr(plain, f.name)
+    ]
+    out += [k for k, v in others.items() if v and k not in out]
+    names = ("density", "silk_room", "group_by", "reseat_decouplers")
+    out += [f"placement_prefs.{k}" for k in names if prefs is not None and getattr(prefs, k)]
+    return out + (["board.backside_decouplers"] if circuit.board.backside_decouplers else [])
+
+
+def _measure_decouplers(report, circuit, got, config) -> None:
+    """The cascade's own report on the capacitors (#1011, SR-2564), which the build's warnings
+    and its docs promise whichever placer ran."""
+    from ..placer_cascade import annotate_decoupler_distances
+
+    parts, nets = circuit.parts, circuit.nets
+    told = {p.ref for p in parts if p.decouples}
+    chosen = {
+        r["part"]: r["pin"]
+        for r in report["links"]
+        if r["kind"] == "decoupling" and r["part"] not in told
+    }
+    report["decouples_inferred"] = dict(sorted(chosen.items()))
+    report["decouples_guessed"] = guessed_pairs(chosen, parts, nets)
+    parts = [replace(p, decouples=chosen.get(p.ref, p.decouples)) for p in parts]
+    report["decouplers_snapped"] = sorted(p.ref for p in parts if p.decouples)
+    annotate_decoupler_distances(report, parts, got.positions, got.rotations, nets, (), config)
+
+
+def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPlacement:
+    """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block. ``others``
+    are its other options, which mean nothing here and are named when they are given."""
+    circuit = replace(circuit, parts=footprint_parts(circuit.parts))
+    # ``build_pcb`` has done this already; the ``place_board`` tool has not
+    constraints, _ = hold_explicit_poses(
+        circuit, place_board=True, extra_constraints=constraints, out_path=""
+    )
+    problem = problem_from_circuit(circuit)
+    brief, lost = whole_brief(circuit, constraints, problem)
+    parts, resolved = with_supply_pins(circuit.parts, circuit.nets)
+    declared = {p.ref: str(p.decouples) for p in parts if p.decouples}
+    got = solve(problem, brief, declared=declared, variant=brief.variant)
+    box = problem.rect
+    score = score_board(
+        circuit.parts,
+        got.positions,
+        got.rotations,
+        box,
+        nets=circuit.nets,
+        locked_refs=frozenset(brief.fixed),
+    )
+    report = {
+        "strategy": "floorplan",
+        "locked_anchors": sorted(brief.fixed),
+        "constraints_not_applied": [
+            *(f"{r}: {what} (the block says otherwise)" for r, what in sorted(lost.items())),
+            *not_applied(constraints, brief, problem),
+        ],
+        "constraints_overridden": sorted(lost),
+        "options_not_used": _not_used(circuit, config, others),
+        **got.report,
+        "decouples_resolved": resolved,
+        "decouples_unresolved": unresolved(parts, resolved),
+    }
+    _measure_decouplers(report, replace(circuit, parts=parts), got, config or BoardPlacerConfig())
+    return BoardPlacement(got.positions, got.rotations, box, score, report)
+
+
+def rows_at(circuit, constraints=None) -> tuple[list[dict], list[str]]:
+    """The constraint rows of a circuit's block for the poses its parts have now, and the parts
+    whose other constraints the block overrides: a placement plan somebody has edited is asked
+    again, not placed again."""
+    circuit = replace(circuit, parts=footprint_parts(circuit.parts))
+    problem = problem_from_circuit(circuit)
+    brief, lost = whole_brief(circuit, constraints, problem)
+    run = Annealer(problem, brief, edge_parts="")
+    poses = {
+        run.s.index[p.ref]: (*p.pcb_at_mm, float(p.pcb_rotation_deg or 0) % 360)
+        for p in circuit.parts
+        if p.pcb_at_mm
+    }
+    run.s.held = set(range(run.s.n))
+    if poses:
+        run.s.try_move(poses)
+    return run.rows(), sorted(lost)

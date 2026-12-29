@@ -130,6 +130,8 @@ def _recipe_placer(opts: _BuildOptions, compiled, circuit) -> tuple[object, dict
     # forced on top moves the parts out from under that copper and breaks the
     # route — the phase19-merge regression this gate fixes.)
     _intent_objective_report = None
+    if circuit.placement is not None:      # #162: its placer has no such objective
+        place_considerations = place_intent = False
     if placer is None and place_considerations and compiled.bound:
         # Fine-arrangement path: optimise the GATE's placement scorer directly
         # (un-anchored) + the coarse re-side move. Built only for ICs whose

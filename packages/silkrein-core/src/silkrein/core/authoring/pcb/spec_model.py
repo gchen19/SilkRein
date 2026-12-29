@@ -602,6 +602,9 @@ class CircuitSpec:
     # keep-together groups). ``None`` ⇒ the historical silent placement,
     # byte-identical.
     placement_prefs: Optional[PlacementPrefs] = None
+    # #162: the placement brief (fixed parts, edges, regions, distances). ``None`` ⇒ the
+    # cascade placer; an object, even an empty one ⇒ the constraint-driven floorplan.
+    placement: dict | None = None
     # SR-748: the domain-pair insulation table (working voltage, MOOP/MOPP
     # level, pollution degree, material group, altitude per pair). The safety
     # analog of ``impedance_targets``: Layer 2 (SR-749) checks barrier ratings
