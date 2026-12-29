@@ -57,7 +57,8 @@ from silkrein.core.run_report import (
 )
 from silkrein.route.autorouter.routability import KiCadRoutingToolsBackend
 
-from .route_feedback import _outline_from_text, _set_footprint_at
+from .quench_board import write_poses
+from .route_feedback import _outline_from_text
 
 _FP_RE = re.compile(r'\(footprint "([^"]*)"(.*?)\n\t\)\n', re.DOTALL)
 _REF_RE = re.compile(r'\(property "Reference" "([^"]+)"')
@@ -197,9 +198,9 @@ def propose(fps: dict[str, dict], movable: list[str], rng: random.Random, *,
 
 
 def apply_moves(text: str, moves: dict[str, dict]) -> str:
-    for r, m in moves.items():
-        text = _set_footprint_at(text, r, m["x"], m["y"], m["rot"])
-    return text
+    """The board with each part of ``moves`` at its new pose, its pads and texts turned
+    with it (#1028)."""
+    return write_poses(text, {r: (m["x"], m["y"], m["rot"]) for r, m in moves.items()})
 
 
 # --------------------------------------------------------------------------

@@ -421,4 +421,4 @@ def test_both_tool_docstrings_warn_in_the_head_and_did_not_grow():
         late = [i for i, c in enumerate(doc) if c == "⚠" and i >= 2000]
         assert not late, (fn.__name__, late)
         assert len(doc) <= ceiling, (fn.__name__, len(doc))
-        assert "SR-2192" in doc and "coverage" in doc
+        assert "coverage" in doc

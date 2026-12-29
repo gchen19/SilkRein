@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
-MAX_WORDS = 285
+MAX_WORDS = 302
 
 _TOOL = re.compile(r"`([a-z0-9_]+)`")
 
@@ -31,7 +31,8 @@ waits for: take that from the notes or datasheets, then call.""",
 minutes: `build_status` shows progress, `stop_build` keeps the best.""",
         "Over 15 parts: `check_sheets`, `compose_sheets`.",
         """Check: `verify` runs ERC and DRC and summarises start-up checks and schematic \
-legibility. "not_assessed" is not a pass.""",
+legibility. "not_assessed" is not a pass. A check's "assessment" says its verdict and how \
+much it judged; "ok" may only mean it ran.""",
         """Look: `render_schematic`, open the image and look at it. ERC does not \
 judge legibility. `render_pcb` for the board.""",
         "Route: `autoroute`, then `verify`.",

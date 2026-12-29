@@ -737,6 +737,8 @@
    "wall_mm": {"default": 2.0, "type": "number"}
   },
   "enhanced_erc_report": {
+   "crystals": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
+   "i2c_addresses": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "i2c_bus_capacitance_pf": {"anyOf": [{"type": "number"}, {"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "i2c_bus_speed_hz": {"anyOf": [{"type": "number"}, {"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "project_path": {"required": true, "type": "string"},

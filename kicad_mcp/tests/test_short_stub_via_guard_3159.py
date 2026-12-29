@@ -183,7 +183,7 @@ def test_the_tool_returns_the_refusal_and_its_description_says_so():
         "synthesize_distributed_element"]
     assert len(tool.description) <= 2000            # the client cuts at 2048 (SR-2196)
     text = " ".join(tool.description.split())
-    for word in (ERROR, "recommendation", "SR-3159"):
+    for word in (ERROR, "recommendation"):
         assert word in text, word
     refused = server.synthesize_distributed_element(_req(THICK, 2.4e9))
     assert refused == synthesize_distributed_element(_req(THICK, 2.4e9))

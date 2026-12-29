@@ -449,7 +449,7 @@ def test_the_mcp_tool_forwards_and_its_docstring_head_carries_the_framing(monkey
     assert seen["reference_nets"] == ("GND", "AGND") and seen["nr_timesteps"] == 777
     assert seen["loss_tangent"] == "geometry" and seen["copper_conductivity_s_per_m"] == 5.8e7
     head = srv.openems_chip_antenna_check.__doc__[:2048]
-    for needle in ("COMPARATIVE", "SR-2223", "delta_vs_evb", "un-tuned", "REFUSES"):
+    for needle in ("COMPARATIVE", "delta_vs_evb", "un-tuned", "REFUSES"):
         assert needle in head, needle
     assert "openems_chip_antenna_check" in [f.__name__ for f in srv._TOOLS]
 

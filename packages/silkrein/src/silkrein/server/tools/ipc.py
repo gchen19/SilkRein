@@ -199,8 +199,8 @@ def ipc_delete_via(via_id: str, run_drc: bool = True, batched: bool = False) -> 
 
 @mcp.tool()
 def ipc_begin_batch(label: str = "batch", run_drc: bool = True) -> dict:
-    """Open a batch transaction — subsequent mutations with ``batched=True``
-    stage into a single kipy commit and skip per-call DRC.
+    """Open a batch: later mutations with ``batched=True`` go into one kipy commit and skip per-call
+    DRC.
 
     ``run_drc`` controls whether a "before" DRC snapshot is taken for the
     aggregate delta that ``ipc_end_batch`` produces. Only one batch may be
@@ -211,8 +211,9 @@ def ipc_begin_batch(label: str = "batch", run_drc: bool = True) -> dict:
 
 @mcp.tool()
 def ipc_end_batch(run_drc: bool = True) -> dict:
-    """Push the active batch's commit and return per-op echoes + aggregate DRC delta
-    (graded after a zone refill; ``moved`` = same violation, new position or value)."""
+    """Commit the active batch and return each operation's echo and one DRC delta.
+
+    Graded after a zone refill; ``moved`` = same violation, new position or value."""
     return ipc.end_batch(run_drc=run_drc)
 
 

@@ -125,6 +125,21 @@ def find_symbol_file(
                           what="symbol id")
 
 
+def list_symbol_names(
+    lib_name: str, stock_library_root: Path | str | None = None,
+) -> list[str]:
+    """The names of the symbols in library ``lib_name``, sorted; ``[]`` when there is no
+    such library (or no KiCad) here."""
+    try:
+        path = _locate_library(lib_name, stock_library_root)
+    except SymbolNotFound:
+        return []
+    if path.is_dir():
+        return sorted(f.stem for f in path.glob("*.kicad_sym"))
+    # A unit is ``(symbol "R_0_1"`` inside its symbol, one level deeper.
+    return sorted(re.findall(r'^(?:\t| {2})\(symbol\s+"([^"]+)"', path.read_text(), re.MULTILINE))
+
+
 def extract_symbol_block(
     lib_id: str,
     stock_library_root: Optional[Path | str] = None,

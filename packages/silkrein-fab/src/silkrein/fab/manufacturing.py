@@ -796,9 +796,9 @@ def export_fab_package(
     report also says how far that vendor's format was checked.
 
     ``pos_variants=["jlcpcb"]`` (#707) adds ``pick_and_place.jlcpcb.csv`` (and
-    the panel's) in JLCPCB's columns. ``FabPackage.pos_reports`` has the rotation
-    offsets applied and names every footprint without a sourced one, which is
-    written at KiCad's angle and warned about. Gerbers, drill and placement are
+    the panel's) in JLCPCB's columns. ``FabPackage.pos_reports`` has the parts
+    moved to their middle and the rotation offsets applied, and names footprints
+    with none (KiCad's angle, with a warning). Gerbers, drill and placement are
     all on the page origin, whatever drill/place origin the board sets.
 
     The vendor variants' ``Manufacturer`` / ``Mfr Part Number`` / ``LCSC
@@ -1122,8 +1122,9 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
         "Pick-and-place CSV with X/Y/rotation/layer per component. "
         "mm units, page origin like the gerbers and drill files. "
         "pick_and_place.<vendor>.csv is the same parts in that vendor's "
-        "columns; manifest.json's `pos_reports` names the footprints whose "
-        "rotation has no sourced offset. Parts the schematic marks DNP or "
+        "columns, with X/Y at the middle of a through-hole part's pads; "
+        "manifest.json's `pos_reports` names the parts moved there and the "
+        "footprints whose rotation has no sourced offset. Parts the schematic marks DNP or "
         "excludes from the BOM are excluded — the same parts the vendor BOMs "
         "leave out; manifest.json's `dnp_reconcile` names any "
         "the board's own footprint flags disagreed on."

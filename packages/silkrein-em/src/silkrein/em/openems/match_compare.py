@@ -364,7 +364,7 @@ def compare_antenna_match(
     z0_ohm: float = 50.0,
     seed: int = 1,
 ) -> dict:
-    """An antenna match three ways: ideal, made of parts in stock now, and with your parts.
+    """Compare an antenna match three ways: ideal, made of parts in stock now, and with your parts.
 
     Use it to choose: ``tune_antenna_match`` gives values, this gives part numbers,
     stock, price and what each choice gives up against ideal. No solver; some seconds,

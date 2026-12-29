@@ -528,6 +528,9 @@ def _call(name, args):
 def test_mcp_seam_returns_the_library_result(tmp_path):
     spec, pcb = _fixture("ufbga81_stm32u073_hdi", tmp_path)
     res = _call("report_bga_escape", {"pcb_path": str(pcb), "fab_profile": "jlcpcb_hdi_6layer"})
+    # the server adds how much was judged (#846)
+    assert res.pop("assessment") == {"verdict": "clean", "judged": 1, "not_judged": 0,
+                                     "unit": "area arrays"}
     assert res == report_bga_escape(pcb, fab_profile="jlcpcb_hdi_6layer")
     assert res["fab_profile_source"] == "argument"
     assert res["parts"][0]["verdict"] == "needs_via_in_pad"      # SR-2565: was blocked
@@ -540,6 +543,8 @@ def test_mcp_seam_returns_the_library_result(tmp_path):
 def test_mcp_seam_table_mode_and_refusals(tmp_path):
     res = _call("report_bga_escape", {"pitch_mm": 0.8, "pad_mm": 0.32,
                                       "fab_profile": "jlcpcb_4layer"})
+    # a table of pitches is no board: nothing in it can be called clean (#846)
+    assert res.pop("assessment")["verdict"] == "incomplete"
     assert res == escape_table([(0.8, 0.32)], ["jlcpcb_4layer"])
     assert [r["rules_at"] for r in res["rows"]] == ["defaults", "floors"]
     assert not res["rows"][0]["dogbone"]["fits"]

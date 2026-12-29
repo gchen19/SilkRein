@@ -562,6 +562,6 @@ def cascade_reseat(p) -> None:
     p.decoupler_reseat = reseat_far_decouplers(
         p.parts, p.positions, p.rotations, p.circuit.nets, outline=p.outline,
         cfg=p.cfg, pinned=pinned, back=p.backside_refs or (),
-        inferred=frozenset(p.decouples_inferred or ()),
+        inferred=frozenset(p.decouples_inferred or ()) | frozenset(p.decouples_resolved or ()),
         regions={ref: rect for ref, (rect, _half) in (p.regions or {}).items()},
         rings={order["hub"]: order["escape_mm"]} if order.get("escape_mm") else None)
