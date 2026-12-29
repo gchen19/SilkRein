@@ -30,12 +30,13 @@ from .counts import crossing
 from .net_use import is_auto_name
 from .paint import draw_solution, tidy
 from .sheet import Drawing
-from .signal_names import names_for, signals
+from .signal_names import behind, names_for, renamed, signals
 from .split_nets import real
 
 CROSSINGS = 10  # a sheet with so many is hard to follow
 LONG_WIRES = 4  # and one with so many long wires between chips and connectors
 LONG = 100.0  # millimetres of wire that make one long
+NOT_SHORT = 50.0  # and on a sheet that goes by name anyway
 CROSSED = 3  # wires that cross one, and it is hard to follow by itself
 SHARE = 0.25  # of the effort of the first search goes into the one with names
 ROUNDS = 3
@@ -48,29 +49,30 @@ TANGLED = 40
 
 class NamesWantedError(Exception):
     """``nets``: the signals that are to go by name; ``names``: ``{net: name}`` for those of them
-    that have none. A net of ``nets`` has its new name already."""
+    that have none. A net of ``nets`` has its new name already. The sheet is read again, as one that
+    goes by name (:mod:`.by_name`)."""
 
     def __init__(self, nets, names):
         super().__init__("signals without a name are to go by name")
-        self.nets, self.names = _renamed(nets, names), names
+        self.nets, self.names = renamed(nets, names), names
 
 
-def _renamed(nets, names):
-    return frozenset(names.get(real(n), real(n)) + n[len(real(n)):] for n in nets)
+def short_search(task):
+    """The arrangement a search of a second or two finds, ``None`` when there is no time."""
+    return None if task.ended() else first(replace(task, max_evals=min(SHORT, task.max_evals)))
 
 
-def at_once(task):
+def at_once(task, best):
     """``(nets, names)`` as in :class:`NamesWantedError` for a sheet that a short search leaves in a
-    tangle; nothing for any other."""
-    if task.ended():
+    tangle, the arrangement ``best``; nothing for any other."""
+    if best is None:
         return frozenset(), {}
-    best = first(replace(task, max_evals=min(SHORT, task.max_evals)))
     wires, crossings = _wires(best)
     if crossings < TANGLED or task.stop.why:
         return frozenset(), {}
     nets = _to_name(best, wires, crossings, task.cut | best.m.at_pins)
     names = names_for(best.m, {n for n in nets if is_auto_name(real(n))})
-    return _renamed(nets, names), names
+    return renamed(nets, names), names
 
 
 def by_name(task, best):
@@ -81,7 +83,8 @@ def by_name(task, best):
         nets = _to_name(best, wires, crossings, task.cut | best.m.at_pins)
         if not nets or task.ended():
             break
-        if fresh := {n for n in nets if is_auto_name(real(n))}:
+        fresh = {n for n in nets if is_auto_name(real(n))}
+        if fresh or best.m.reading.alone is None:  # the first names change more than their wires
             raise NamesWantedError(best.named | nets, names_for(best.m, fresh))
         price = sum(name_price(best.m, n, r) for n in nets for r in signals(best.m)[n])
         got = again(task, best, best.named | nets, SHARE, -2 * price)
@@ -96,8 +99,12 @@ def _to_name(a, wires, crossings, done):
     name already."""
     on = {n: rs for n, rs in signals(a.m).items()
           if n in wires and n not in a.named and real(n) not in done}
+    named = a.m.reading.alone is not None
     long = {n for n in on if wires[n][0] > LONG}
-    if crossings < CROSSINGS and len(long) < LONG_WIRES:
+    if named:  # its resistor may stand at either end
+        half = behind(a.m, on)
+        long = {n for n in on if wires[n][0] + wires.get(half.get(n), (0,))[0] > NOT_SHORT}
+    if not named and crossings < CROSSINGS and len(long) < LONG_WIRES:
         return frozenset()
     hard = long | {n for n in on if wires[n][1] >= CROSSED}
     bundles = defaultdict(set)

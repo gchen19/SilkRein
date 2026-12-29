@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import itertools
 import math
 from collections import defaultdict
 
@@ -11,16 +12,19 @@ from .arrange import Found, NoDrawing, Task, sheet_spec
 from .board_names import name_board_nets
 from .bus_names import name_buses
 from .buses import draw_buses, own_names
+from .by_name import areas, of_connectors, on_names
 from .captions import captions, crowded, text_fault_list, text_faults
 from .clock import OutOfTimeError
 from .connectivity import netcheck
 from .copies import as_copies, stage_of
 from .cost import track_spread
 from .counts import metrics
-from .digital import NamesWantedError, at_once, stay_named
+from .digital import NamesWantedError, at_once, short_search, stay_named
+from .folds import folds, in_one_column, shifts
 from .hanging import hang
 from .header_names import join_facing, name_pins
 from .kinks import straighten
+from .legend import legend, remarks_of
 from .long_rails import split_long_rails
 from .loops import drop_idle, idle_nets
 from .model import Model
@@ -29,7 +33,7 @@ from .net_names import name_author_nets
 from .notes import notes
 from .open_back import step_back
 from .oscillator_near import draw_near
-from .page_rows import GAP, LEFT, ROW_GAP, TOP, clear_of, in_rows
+from .page_rows import GAP, LEFT, ROW_GAP, TOP, clear_of, in_rows, room_of
 from .paint import draw_bank, draw_solution, drop_loose, tidy
 from .rails import rails
 from .regions import regions
@@ -71,10 +75,15 @@ def lay_out(reading, source, max_evals=MAX_EVALS, stop=None, accept=None):
     if not told <= reading.told or not bare <= reading.bare:
         reading = reading.with_names(names, told, bare)
         source = reading.source
-    nets, names = at_once(Task(reading, source, max_evals, stop, frozenset(reading.told)))
+    task = Task(reading, source, max_evals, stop, frozenset(reading.told))
+    short = short_search(task)
+    nets, names = at_once(task, short)
+    if turns := folds(short) if short else ():
+        reading = reading.with_names({}, folds=turns)
+        source = reading.source
     while True:
-        if names:
-            reading = reading.with_names(names)
+        if nets:
+            reading, nets = on_names(reading, nets, names, Model)
             source = reading.source
         try:
             return _tried(_Tries(reading, source, max_evals, stop, nets), stop, accept)
@@ -276,8 +285,9 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     _finish(d, m, b, busy, plain, a.named, row_of)
     told = stay_named(m, cut | a.named)
     wired = wire_named(d, m, told)
+    beside, under = remarks_of(d, m.source)
     left = {
-        "notes_left": notes(d, m.source, m.reading),
+        "notes_left": notes(d, m.source, m.reading, beside),
         "regions_left": regions(d, m.source),
     }
     if split_long_rails(d, m, Scene, lambda d: marks_down(d, m)):
@@ -289,10 +299,14 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     clear_sources(d, Scene)
     if off_the_names(d, Scene, _fault_count):
         tidy(d)
+    homeless = {t for t, _refs in beside} & {*left["notes_left"]}  # no room beside their parts
+    left["notes_left"] = [t for t in left["notes_left"] if t not in homeless]
+    under += sorted(homeless)
+    legend(d, m.source, under)
     said = {
         **left,
         "evals": a.evals,
-        "cut": sorted((cut | set(map(real, a.named))) - wired),
+        "cut": sorted((cut | reading.folds | set(map(real, a.named))) - wired),
         "told": told,
         "at_pins": in_pieces(d, set(map(real, m.at_pins))),
     }
@@ -303,13 +317,8 @@ def _place(d, m, b, svs, sols, busy):
     """Draw the groups side by side, the largest first but for a lone supply connector, which is
     an input and stands far left; the bank of capacitors comes last. Where one row of them would
     need a larger page they stand in several (:mod:`.page_rows`). ``{part: its row}``."""
-    columns = _in_order(m, _channels(d, m, sols)) if sols else []
-    items = [*columns, None] if m.bank else columns
-    quiet = [c is not None and _only_supplies(m, c) for c in items]
-    stage = [c is not None and _stage(m, c) for c in items]
-    tied = {i for i in range(1, len(items))
-            if (quiet[i] and quiet[i - 1]) or (stage[i] and stage[i] == stage[i - 1])}  # fmt: skip
-    rows = in_rows([_size(c, m, svs, sols) for c in items], tied)
+    items, rows = _on_rows(d, m, svs, sols)
+    apart = 1 if m.reading.alone is None else GAP
     taken, top, row_of = [], TOP, {}
     for k, row in enumerate(rows):
         groups = [items[i] for i in row if items[i]]
@@ -318,9 +327,9 @@ def _place(d, m, b, svs, sols, busy):
         x, mid = LEFT, round(top + tall / 2)
         for c in groups:
             placed, boxes = _at_middle(c, svs, sols, mid, top if c[0] is lead else None)
-            x = clear_of(taken, x, boxes[:1], boxes[1:])
-            for sv, s, at in placed:
-                draw_solution(d, sv, s, x, at, busy)
+            x = clear_of(taken, x, boxes[:1], boxes[1:], apart)
+            for (sv, s, at), dx in zip(placed, shifts(m, c), strict=True):
+                draw_solution(d, sv, s, x + dx, at, busy)
             taken += _moved(boxes, x)
             x = math.ceil(max(x + s.box[2] - s.box[0] for s in c)) + GAP
         if items[row[-1]] is None:
@@ -331,6 +340,25 @@ def _place(d, m, b, svs, sols, busy):
     return row_of
 
 
+def _on_rows(d, m, svs, sols):
+    """``(columns, [[index, ...], ...])``: what stands in each row. The areas of a sheet that goes
+    by name have their groups below or beside each other, whichever takes the smaller page."""
+    best = None
+    for how in itertools.product((True, False), repeat=2 if m.reading.alone is not None else 0):
+        columns, side = _in_order(m, _channels(d, m, sols), *how) if sols else ([], set())
+        items = [*columns, None] if m.bank else columns
+        quiet = [c is not None and _only_supplies(m, c) for c in items]
+        stage = [c is not None and _stage(m, c) for c in items]
+        tied = {i for i in range(1, len(items))
+                if (quiet[i] and quiet[i - 1]) or (stage[i] and stage[i] == stage[i - 1])
+                or i in side}  # fmt: skip
+        sizes = [_size(c, m, svs, sols) for c in items]
+        rows = in_rows(sizes, tied)
+        if best is None or room_of(sizes, rows) < best[0]:
+            best = room_of(sizes, rows), items, rows
+    return best[1:]
+
+
 def _only_supplies(m, column):
     """Is there no signal on this group: the supply unit of a gate, a regulator, a mounting
     hole? Several of them in a row belong together."""
@@ -338,13 +366,24 @@ def _only_supplies(m, column):
     return all(m.c(n) in ("P", "G") for (r, _pad), n in m.d.net_of.items() if r in refs)
 
 
-def _in_order(m, columns):
-    """The connectors that stand alone, the main group, the others, and last the copied stages."""
+def _in_order(m, columns, plugs_below=True, switches_below=True):
+    """``(columns, those that belong beside the one before)``: the connectors that stand alone, the
+    main group, the others, and last the copied stages. On a sheet that goes by name all
+    connectors and all switches have an area each (:func:`.by_name.areas`)."""
+    tallest = max(map(_tall, columns))
+    plugs, switches, columns = areas(
+        m, columns, lambda c, kind: _tall(c) <= tallest
+        and (plugs_below if kind == "plug" else switches_below))  # fmt: skip
+    if not columns:
+        columns, plugs, switches = [*plugs, *switches], [], []
     copies = [c for c in columns if _stage(m, c)]
     main, *rest = [c for c in columns if c not in copies] or copies
     first = [c for c in rest if set(c[0].at) <= set(m.conn)]
     others = [c for c in rest if c not in first]
-    return [*first, main, *others, *(copies if main not in copies else ())]
+    rest = [*first, main, *others, *(copies if main not in copies else ())]
+    side = {*range(1, len(plugs)), *range(len(plugs) + len(rest) + 1,
+                                          len(plugs) + len(rest) + len(switches))}  # fmt: skip
+    return [*plugs, *rest, *switches], side
 
 
 def _stage(m, column):
@@ -354,12 +393,15 @@ def _stage(m, column):
 
 
 def _at_middle(c, svs, sols, mid, top=None):
-    """``([(solver, solution, row)], boxes)`` of a column of alike groups round the line ``mid``, or
-    from ``top`` down: first the box of the column, then the ones of its outer wires."""
-    step = math.ceil(_tall(c[:1])) + GAP
-    y0, y1 = c[0].box[1], c[0].box[3] + step * (len(c) - 1)
+    """``([(solver, solution, row)], boxes)`` of a column of groups round the line ``mid``, or from
+    ``top`` down: first the box of the column, then the ones of its outer wires."""
+    y0 = c[0].box[1]
+    y1 = y0 + _tall(c)
     y = round(mid - (y0 + y1) / 2 if top is None else top - y0)
-    placed = [(svs[sols.index(s)], s, y + k * step) for k, s in enumerate(c)]
+    placed, below = [], 0
+    for s in c:  # their boxes begin at different heights
+        placed.append((svs[sols.index(s)], s, y + below + math.ceil(y0 - s.box[1])))
+        below += math.ceil(_tall([s])) + GAP
     return placed, [(0, y + y0, max(s.box[2] for s in c), y + y1), *_outer(placed)]
 
 
@@ -396,9 +438,9 @@ def _moved(boxes, x):
 
 
 def _tall(column):
-    """The height of alike groups, one below the other."""
-    tall = column[0].box[3] - column[0].box[1]
-    return (math.ceil(tall) + GAP) * (len(column) - 1) + tall
+    """The height of groups one below the other. Each stands on a whole grid step."""
+    *above, last = [s.box[3] - s.box[1] for s in column]
+    return sum(math.ceil(tall) + GAP for tall in above) + last
 
 
 def _channels(d, m, sols):
@@ -421,13 +463,13 @@ def _channels(d, m, sols):
             out.append(column := [])
         column.append(s)
         known |= {(k, alike): column for k in figures}
-    return out
+    return in_one_column(m, out)
 
 
 def _finish(d, m, b, busy, plain, named, row_of):
     """What is drawn once every part has its place: buses, names, rails, and straight rows."""
     drop_loose(d)
-    join_facing(d, named, Scene)
+    join_facing(d, {n for n in named if n not in of_connectors(m)}, Scene)
     tidy(d)
     name_halves(d, Scene)
     draw_buses(d, busy, m)

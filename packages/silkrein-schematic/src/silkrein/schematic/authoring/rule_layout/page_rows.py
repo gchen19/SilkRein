@@ -20,15 +20,16 @@ AROUND = 6  # what names and symbols add round the whole drawing
 PAGES = ("A4", "A3", "A2", "A1")
 
 
-def clear_of(taken, x, boxes, wires=()):
+def clear_of(taken, x, boxes, wires=(), apart=1):
     """``x``, or how much further right something has to start so that neither its ``boxes`` nor
     the ``wires`` beside them run into what is ``taken`` or touch it: the edge of a box may be the
-    end of a name, and that of what is taken a wire. The boxes give their left edge only."""
+    end of a name, and that of what is taken a wire. The boxes give their left edge only. ``apart``:
+    how many grid steps there are between the two at least."""
     out = x
     for x0, y0, _x1, y1 in [*boxes, *wires]:
         for _a, b, c, e in taken:
-            if y0 < e and b < y1 and x0 + x <= c:
-                out = max(out, math.ceil(c - x0) + 1)
+            if y0 < e and b < y1 and x0 + x <= c + apart - 1:
+                out = max(out, math.ceil(c - x0) + apart)
     return out
 
 
@@ -51,10 +52,30 @@ def in_rows(sizes, tied=()):
     return [list(range(len(sizes)))]
 
 
+def width_of(page):
+    """The room for groups across a page, in grid steps."""
+    return _usable(page)[0]
+
+
+def room_of(sizes, rows):
+    """``(number of the smallest page that holds the rows, their area)``."""
+    page = next((k for k, p in enumerate(PAGES) if _fits(sizes, rows, *_usable(p))
+                 and _long(sizes, rows) <= _usable(p)[0]), len(PAGES))  # fmt: skip
+    return page, _long(sizes, rows) * _high(sizes, rows)
+
+
+def _high(sizes, rows):
+    return sum(max(sizes[i][1] for i in r) for r in rows) + ROW_GAP * (len(rows) - 1)
+
+
+def _long(sizes, rows):
+    return max(sum(sizes[i][0] for i in r) + GAP * (len(r) - 1) for r in rows)
+
+
 def _fits(sizes, rows, wide, tall):
     """Do the rows go on a page of this room? Several also keep off the title block: the last one
     ends before it, or they all end above it."""
-    high = sum(max(sizes[i][1] for i in r) for r in rows) + ROW_GAP * (len(rows) - 1)
+    high = _high(sizes, rows)
     if len(rows) < 2:
         return high <= tall
     ends = [sum(sizes[i][0] for i in r) + GAP * (len(r) - 1) for r in rows]

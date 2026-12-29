@@ -75,7 +75,7 @@ KEYS: dict[str, frozenset[str]] = {
         width_mm width pad_width_mm taper_len_mm netclass pair zdiff zdiff_ohm z_diff
         z_diff_ohm gap_mm solve max_uncoupled_mm max_skew_mm"""),
     "metadata": _keys("title date rev company comments"),
-    "annotations[]": _keys("text at_mm rotation_deg style size_mm font_size_mm"),
+    "annotations[]": _keys("text at_mm about rotation_deg style size_mm font_size_mm"),
     "placement_prefs": _keys("""density silk_room edge_connectors keep_together group_by
         reseat_decouplers"""),
     "isolation": _keys("pairs"),

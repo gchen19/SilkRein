@@ -25,13 +25,17 @@ def signals(m):
     """``{net: parts}`` of the digital signals. Each runs between chips and connectors, a chip among
     them, or back to its own chip, and touches no other part than two-pin ones. One that a resistor
     in its way cuts in two goes by the name of the one half; the other half stays a wire. So does
-    one with a pin that has no room for a name."""
+    one with a pin that has no room for a name. On a sheet that goes by name (:mod:`.by_name`) the
+    signals between a controller and an optocoupler or a relay, and those between two connectors,
+    are among them."""
     ends = {n: {r for r, _p in on if r in m.dev} for n, on in m.nodes_of.items()}
+    apart = isolators(m)
+    driven = apart if m.reading.alone is not None else set()
     clocked = {n for o in m.osc.values() for n in o.nets + o.pins}
     open_to = {
         n: on for n, on in ends.items()
         if m.c(n) == "S" and on and n not in m.busof and n not in m.buses and n not in clocked
-        and all(_end(m, r) for r in on)
+        and all(r in driven or _end(m, r) for r in on)
         and not any(m.reading.role(*q) in ("feedback", "ground") for q in m.nodes_of[n])
     }  # fmt: skip
     out = {n: on for n, on in open_to.items() if len(on) > 1 or _comes_back(m, n)}
@@ -40,10 +44,19 @@ def signals(m):
             half = min((a, b), key=lambda n: (is_auto_name(real(n)), not ends[n] & _plugs(m), n))
             out[half] = open_to[a] | open_to[b]
     held = wired_whole(m, out) | {real(n) for n in close_pins(m)}
+    plugs = _plugs(m) if m.reading.alone is not None else set()
     return {
         n: frozenset(on) for n, on in out.items()
-        if real(n) not in held and any(m.d.kinds.get(r) in LOGIC for r in on)
-    }
+        if real(n) not in held
+        and (on <= plugs or any(m.d.kinds.get(r) in LOGIC for r in on - apart))
+    }  # fmt: skip
+
+
+def behind(m, nets):
+    """``{signal: its other half}`` for those of ``nets`` that a resistor cuts in two."""
+    return {n: k for r, a, b in m.S if m.kind[r] == "R" for n, k in ((a, b), (b, a))
+            if n in nets and k not in nets and m.c(k) == "S"
+            and any(q in m.dev for q, _p in m.nodes_of[k])}  # fmt: skip
 
 
 def close_pins(m):
@@ -76,11 +89,21 @@ def _plugs(m):
 def _end(m, ref):
     """Is this a part that digital signals run to by name: a connector, a push button of more than
     two pins, or a chip that is no sensor of a few pins and no optocoupler?"""
-    part, kind = m.d.parts[ref], m.d.kinds.get(ref)
+    kind = m.d.kinds.get(ref)
     if kind in PLUGS or kind == "switch":
         return True
-    return kind in LOGIC and len(m.d.pins(ref)) > SENSOR \
-        and not any(_ISOLATOR.search(s or "") for s in (part.symbol, part.value))
+    return kind in LOGIC and len(m.d.pins(ref)) > SENSOR and ref not in isolators(m)
+
+
+def isolators(m):
+    """The optocouplers and relays."""
+    return {r for r in m.dev
+            if any(_ISOLATOR.search(s or "") for s in (m.d.parts[r].symbol, m.d.parts[r].value))}
+
+
+def renamed(nets, names):
+    """The nets with the ``{net: name}`` that some of them got."""
+    return frozenset(names.get(real(n), real(n)) + n[len(real(n)):] for n in nets)
 
 
 def names_for(m, nets):

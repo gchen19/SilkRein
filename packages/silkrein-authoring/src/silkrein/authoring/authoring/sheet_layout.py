@@ -49,9 +49,9 @@ def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
         if spec.get(key):
             return f"the spec has a {key!r} block, which only the search engine reads"
     styled = [str(n.get("name")) for n in spec.get("nets") or () if isinstance(n, Mapping)
-              and (n.get("net_style") not in (None, "auto") or n.get("show_purpose"))]
+              and n.get("net_style") not in (None, "auto")]
     if styled:
-        return f"the spec says how {_some(styled)} is drawn (net_style / show_purpose)"
+        return f"the spec says how {_some(styled)} is drawn (net_style)"
     count = len({str(p.get("ref")) for p in parts})
     if asked == "auto" and count > MAX_PARTS:
         return f"the sheet has {count} parts; the rule layout draws up to {MAX_PARTS}"

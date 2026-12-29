@@ -17,7 +17,7 @@ from .equal_boxes import equals
 from .net_use import is_auto_name
 from .signal_names import LOGIC, names_for
 from .split_nets import real
-from .values import REGULATORS
+from .values import PLUGS, REGULATORS
 
 COPIES = 3  # stages or links from which on the figure is copied
 
@@ -48,7 +48,7 @@ def _hung(m, parts):
     out, todo = set(parts), list(parts)
     while todo:
         own = {n for n in _nets(m, todo.pop()) if m.c(n) == "S"}
-        more = {q for n in own if {q for q, _p in m.nodes_of[n]} <= {*m.two}
+        more = {q for n in own if {q for q, _p in m.nodes_of[n]} <= {*m.two, *parts}
                 for q, _p in m.nodes_of[n]} - out  # fmt: skip
         out |= more
         todo += more
@@ -81,8 +81,9 @@ def _cascade(m):
 def as_copies(m):
     """What the reading has to know of the figures: ``(names for the signals nobody named, all the
     signals that go by name, the supply pins that no rail leads to)``. The signals are those that a
-    controller drives a stage with, and the bits of a ladder."""
-    signals, bare = set(m.ladder_bits), _cascade(m)
+    controller drives a stage with, the bits of a ladder, and its output to a connector ("schematic
+    writers often copy the motif and connect with netlabel")."""
+    signals, bare = m.ladder_bits | ladder_outputs(m), _cascade(m)
     for group in stages(m):
         mine = _parts(m, group)
         for (r, p), n in m.d.net_of.items():
@@ -99,9 +100,16 @@ def as_copies(m):
     return names, told, bare
 
 
+def ladder_outputs(m):
+    """The nets where a ladder ends at a connector."""
+    plugs = {r for r in m.dev if m.d.kinds.get(r) in PLUGS}
+    return {taps[-1] for taps in m.ladders if {r for r, _p in m.nodes_of[taps[-1]]} & plugs}
+
+
 def blocks(m):
     """``{part: figure}``: each stage and each chip of a chain has its supplies for itself, and so
-    has each regulator of a cascade, with what hangs on its output."""
+    has each regulator of a cascade, with what hangs on its output, and each connector that
+    stands for itself, with what hangs on its signals."""
     out = {r: f"stage {at}" for r, at in stage_of(m).items()}
     out |= {r: f"link {r}" for row in m.chains for r in row}
     for r in {r for r, _p in m.reading.bare if r in m.conv}:
@@ -109,6 +117,8 @@ def blocks(m):
         hung = {q for n in gives for q, _p in m.nodes_of[n] if q in m.two}
         out |= dict.fromkeys(_hung(m, hung), f"supply {r}")
         out[r] = f"supply {r}"
+    for r in sorted(m.reading.alone or ()):
+        out |= dict.fromkeys(_hung(m, {r}), f"connector {r}")
     return out
 
 

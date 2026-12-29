@@ -206,9 +206,10 @@ Our reading, not the owner's words:
   The search with names then gets a third of the effort, as every later try does: on 14 circuits the crossings stayed the same or
   fell on all but one (3 to 5).
 - **Digital** is a signal between chips and connectors, a controller or another chip of more than four pins among them. A signal
-  on a transistor, a relay, an amplifier, a regulator, an optocoupler, a crystal or a sensor of a few pins stays wired.
+  on a transistor, a relay, an amplifier, a regulator, a crystal or a sensor of a few pins stays wired. (An optocoupler was in
+  this list until the second look, below.)
 - A signal nobody named gets the name of the pin it is there for, with its part: `U2_RESET`. That is the one kind of name the
-  layout makes up. It does not write notes.
+  layout makes up. It does not write notes of its own.
 - A stage is the transistor with every two-pin part and connector that hangs on it. A copy has its own supply symbols, and the
   signal that a controller drives it with goes by name. Two equal stages, two linked chips, two regulators or a ladder of
   three taps are drawn as before.
@@ -217,3 +218,27 @@ Our reading, not the owner's words:
 
 Two faults were found on the same sheets and are now refused: a wire that runs over the drawn line of a pin of another net,
 because it looks joined to it, and a sheet with more than 150 crossings, which goes back to the search engine.
+
+### The second look (2026-12-29, #1006)
+
+The owner looked again at the 13 sheets not accepted at first, as the rules above draw them: 7 accept, 6 small edits. Where
+the two looks differ, this one counts.
+
+| the owner's words | the rule |
+|---|---|
+| "arrange connectors in 1 area so a review can know of all connectors by viewing 1 section"; "connectors can be in their own space, and don't need to be wired together -e.g. the gnd and 3.3v" | On a sheet that goes by name the connectors stand in one area on the left, each with its own supply symbols, and no wire joins two of them (`by_name.py`) |
+| "The same goes for SWDIO/CLK - those can be reduced to netlabels"; "The USB digital wires need not to use wire to connect"; "connector blocks can be expressed by connections to net labels" | On such a sheet every digital signal of a connector goes by name, also through a series resistor (`by_name.py`, `digital.py`) |
+| "wiring of digital pins to the optocoupler can be removed and replaced with netlabel, and the actuation element block can be its own motif" | So does a signal between a controller and an optocoupler or a relay (`signal_names.py`) |
+| "the nice polish would be to group those together" (buttons) | The switches of such a sheet stand in one area (`by_name.py`) |
+| "instead of a 1x9, it would be 1 row of 5 and 1 row of 4" | A chain that is wider than an A3 page stands in the fewest rows that fit, the first ones the longer (`folds.py`) |
+| "You may even consider exposing Vout as a netlabel instead of a direct wire to the connector" | The output of a ladder reaches its connector by name; the ladder itself stays wired (`copies.py`, `pulls.py`) |
+| "Annotations are helpful to express what flipping each digital IO would do - consider adding a look up table"; "add notes - otherwise the viewer is asked why the circuit exists" | What the spec says is drawn: a table "Signals" of the nets with `purpose` and `show_purpose`, and `annotations` that stand beside the parts they are `about` or under the drawing (`legend.py`) |
+
+Our reading, not the owner's words:
+
+- **A sheet that goes by name** is one that is hard to follow as defined above. A sheet that is easy to follow keeps its wires
+  between connectors and to optocouplers, so no accepted sheet changed.
+- On such a sheet a wire between a chip and a connector is long from 50 mm on, not 100.
+- The groups of an area stand below or beside each other, whichever takes the smaller page.
+- The layout never makes up a note. The texts have to come from whoever writes the spec: a circuit without them is drawn
+  without them.

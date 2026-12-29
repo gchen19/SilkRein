@@ -113,6 +113,15 @@ def _hide_pin_numbers_in_blocks(blocks: list, libs: set) -> list:
     return out
 
 
+def _under(about, bodies: dict, everything) -> tuple[float, float]:
+    """Where a note without a place of its own starts: under the parts it is ``about``, else
+    under the whole drawing."""
+    boxes = [bodies[r] for r in about if r in bodies] or list(everything)
+    if not boxes:
+        return 20.0, 20.0
+    return min(b[0] for b in boxes), max(b[3] for b in boxes) + 5.08
+
+
 def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
                            geometry=None, title_bboxes=()) -> list:
     """SR-685: emit the spec's free-text ``annotations`` as ``(text …)`` /
@@ -180,9 +189,8 @@ def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
 
     # Obstacle set, all in the emitted frame. Bodies carry no pin extent — a
     # caption grazing a 2.54 mm pin stub is fine, and legacy allows it too.
-    obstacles: list[tuple[float, float, float, float]] = [
-        bb for ref, p in parts.items() if (bb := _body(ref, p)) is not None
-    ]
+    bodies = {ref: bb for ref, p in parts.items() if (bb := _body(ref, p)) is not None}
+    obstacles: list[tuple[float, float, float, float]] = list(bodies.values())
     if geometry is not None:
         try:
             obstacles += [_pwr_glyph_bbox(ps) for ps in geometry.power_symbols]
@@ -194,7 +202,8 @@ def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
     pw, ph = _PAGE_DIMS.get(paper, _PAGE_DIMS["A4"])
     out: list = []
     for i, ann in enumerate(anns):
-        anchor = (float(ann.at_mm[0]), float(ann.at_mm[1]), float(ann.rotation_deg))
+        at = ann.at_mm or _under(ann.about, bodies, obstacles)
+        anchor = (float(at[0]), float(at[1]), float(ann.rotation_deg))
         explicit = (None if ann.style == "note"
                     else (float(ann.size_mm[0]), float(ann.size_mm[1])))
         shifted = collision_shift_annotation(

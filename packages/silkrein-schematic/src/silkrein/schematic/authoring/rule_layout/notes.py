@@ -388,9 +388,10 @@ def _num(r):
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", r)]
 
 
-def notes(d, spec, reading):
-    """Write the notes. Returns the texts that found no room."""
-    todo = []  # (text, refs it is about)
+def notes(d, spec, reading, said=()):
+    """Write the notes, and what the author ``said`` of some parts, ``[(text, parts)]``. Returns
+    the texts that found no room."""
+    todo = [*said]  # (text, refs it is about)
     by = defaultdict(list)
     for what, caps in _bypass(d, spec, reading).items():
         by[what.split(" pin ")[0]].append((what, caps))

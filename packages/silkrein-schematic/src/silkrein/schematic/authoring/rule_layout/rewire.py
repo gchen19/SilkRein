@@ -18,6 +18,7 @@ from collections import defaultdict
 
 from .board_names import name_board_nets
 from .buses import BUS_MIN, no_member
+from .by_name import of_connectors
 from .captions import captions, text_faults
 from .connectivity import netcheck
 from .counts import crossing, metrics
@@ -123,10 +124,11 @@ def named_bundles(d, m):
 
 def _bundles(d, m):
     """``[(nets that names alone join, is most of their bundle wired?)]``, those between the
-    same parts together, a single net first."""
+    same parts together, a single net first. The turn of a chain is always worth its wire."""
     named, wired = defaultdict(list), defaultdict(int)
     loose = joined_by_name(d, m)
     stay = m.at_pins | {n for _pair, ns in named_bundles(d, m) for n in ns}
+    stay |= of_connectors(m)
     for n in sorted({n for n in d.net_of.values() if m.c(n) == "S"} - stay):
         ends = frozenset(r for r, _p in m.nodes_of[n] if r in m.dev)
         if n in loose:
@@ -134,7 +136,8 @@ def _bundles(d, m):
         else:
             wired[ends] += 1
     order = sorted(named, key=lambda k: (len(named[k]), named[k]))
-    return [(named[k], len(k) > 1 and wired[k] > len(named[k])) for k in order]
+    return [(named[k], (len(k) > 1 and wired[k] > len(named[k])) or m.reading.folds >= {*named[k]})
+            for k in order]  # fmt: skip
 
 
 def _pins(d, net):
