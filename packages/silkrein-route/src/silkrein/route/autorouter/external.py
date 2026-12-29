@@ -399,7 +399,7 @@ class ExternalPcbBackend(_ExternalBase):
             shut = shut_areas(inp)           # this router reads the zone, not the rule
             run, stats = self._run(inp, out, work, options, timeout_s)
             reopen_areas(out, shut)
-            if self.spec.finish and out.exists():
+            if self.spec.finish:
                 self.spec.finish(out, stats)
             if nets:
                 stats["nets_arg_ignored"] = list(nets)
@@ -580,9 +580,11 @@ def _trouting_prepare(pcb: Path, workdir: Path, options: dict) -> dict:
 
 
 def _trouting_finish(out: Path, stats: dict) -> None:
-    """Take back what ``_trouting_prepare`` wrote on the pads."""
+    """Take back what ``_trouting_prepare`` wrote on the pads; with no board written, only
+    drop the notes for it from the report."""
     told = (stats.get("prepared") or {}).get("hole_rule_told") or {}
-    if undo := told.pop("undo", None):
+    undo = told.pop("undo", None)
+    if undo and out.exists():
         text, told["pads_restored"] = unstage_holes(out.read_text(errors="replace"), undo)
         out.write_text(text)
 

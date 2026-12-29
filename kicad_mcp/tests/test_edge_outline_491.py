@@ -23,6 +23,7 @@ from silkrein.route.autorouter.edge_outline import (
     clear_point,
     edge_distance,
     outline_ring,
+    pad_polygon,
 )
 
 # 0018's own boundary: an L whose inner step is cut by a 45 degree chamfer.
@@ -56,6 +57,10 @@ def _in_convex(poly, x, y) -> bool:
     s = [(bx - ax) * (y - ay) - (by - ay) * (x - ax)
          for (ax, ay), (bx, by) in zip(p, [*p[1:], p[0]], strict=True)]
     return all(v >= -1e-9 for v in s) or all(v <= 1e-9 for v in s)
+
+
+def _box(name, x0, y0, x1, y1):
+    return name, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
 def _samples(ring, step):
@@ -114,7 +119,7 @@ def test_the_dsn_of_a_chamfered_board_gets_a_wall():
 def test_a_pad_on_a_slanted_edge_keeps_its_window():
     ring = outline_ring(ADAPTER)
     mid = ((46.99 + 43.942) / 2 - 0.3, (42.291 + 45.339) / 2 - 0.3)
-    box = ("J1-1", mid[0] - 0.2, mid[1] - 0.2, mid[0] + 0.2, mid[1] + 0.2)
+    box = _box("J1-1", mid[0] - 0.2, mid[1] - 0.2, mid[0] + 0.2, mid[1] + 0.2)
     areas, spared = band_areas(ring, 0.355, 0.505, 0.35, [box])
     assert spared == ["J1-1"]
     assert not any(_in_convex(a["polygon"], *mid) for a in areas)
@@ -125,7 +130,7 @@ def test_a_pad_on_a_slanted_edge_keeps_its_window():
 def test_a_pad_far_behind_the_edges_line_opens_nothing():
     """A pad in the other arm of an L is past the notch edge's line, not near the edge."""
     ring = outline_ring(NOTCHED)
-    arm = ("U1-1", 17.0, 5.0, 17.5, 5.5)
+    arm = _box("U1-1", 17.0, 5.0, 17.5, 5.5)
     assert band_areas(ring, 0.355, 0.505, 0.35, [arm]) == band_areas(ring, 0.355, 0.505, 0.35, [])
 
 
@@ -302,9 +307,9 @@ def test_the_spot_found_is_the_nearest_one_there_is(points):
 def test_a_pad_well_inside_the_board_opens_no_window_in_a_slanted_wall():
     ring = outline_ring([(0, 0), (30, 0), (30, 10), (20, 10), (15, 20), (0, 20)])
     whole, _ = band_areas(ring, 0.355, 0.505, 0.35, [])
-    for pad in [("EP", 16, 4, 21, 9), ("EP", 12, 3, 21, 9)]:
+    for pad in [_box("EP", 16, 4, 21, 9), _box("EP", 12, 3, 21, 9)]:
         assert band_areas(ring, 0.355, 0.505, 0.35, [pad]) == (whole, [])
-    _, spared = band_areas(ring, 0.355, 0.505, 0.35, [("EP", 16, 4, 21, 9.6)])
+    _, spared = band_areas(ring, 0.355, 0.505, 0.35, [_box("EP", 16, 4, 21, 9.6)])
     assert spared == ["EP"]                                # 0.4 mm from an edge does
 
 
@@ -313,3 +318,63 @@ def test_an_outline_that_runs_back_along_itself_is_reported():
     assert outline_ring(spur) is None
     ek = edge_keepout_areas_from_dsn(_dsn(spur), 0.5)
     assert not ek["applied"] and ek["reason"]
+
+
+# --- pads by their own shape, and boards that are not alone in the file ------------------
+
+@pytest.mark.parametrize(("off", "spared"), [(2.0, []), (0.6, []), (0.4, ["J5"])])
+@pytest.mark.parametrize("r", [0.0, 0.5])
+def test_a_pad_turned_along_a_slanted_edge_counts_by_its_copper(off, spared, r):
+    """4 x 1 mm, parallel to the chamfer from (30, 0) to (50, 20). The box around it has an
+    empty corner on the chamfer; ``r`` 0.5 is the same pad with round ends."""
+    ring = outline_ring([(0, 0), (30, 0), (50, 20), (50, 40), (0, 40)])
+    u = 1 / math.sqrt(2)
+    mid = (40 - (off + 0.5) * u, 10 + (off + 0.5) * u)
+    discs = [(mid[0] + (s - t) * u, mid[1] + (s + t) * u, r)
+             for s in (r - 2, 2 - r) for t in {r - 0.5, 0.5 - r}]
+    whole, _ = band_areas(ring, 0.355, 0.505, 0.35, [])
+    areas, near = band_areas(ring, 0.355, 0.505, 0.35, [("J5", pad_polygon(discs))])
+    assert near == spared and (areas == whole) == (not spared)
+
+
+@pytest.mark.parametrize("discs", [
+    [(1, 2, 0.5)], [(1, 2, 0.5), (4, 2, 0.5)], [(0, 0, 0), (3, 0, 0), (3, 1, 0), (0, 1, 0)],
+    [(2, 2, 0)], [(0, 0, 0), (3, 1, 0)]])
+def test_the_polygon_of_a_pad_holds_its_discs_and_little_more(discs):
+    from silkrein.route.autorouter.edge_outline import _from_polygon
+    poly = pad_polygon(discs)
+    for x, y, r in discs:
+        for k in range(36):
+            c, s = math.cos(math.pi * k / 18), math.sin(math.pi * k / 18)
+            assert _from_polygon(poly, x + r * c, y + r * s) < 1e-6
+    over = min(x - r for x, _, r in discs) - min(x for x, _ in poly)
+    assert -1e-9 <= over <= 0.02 * max(r for *_, r in discs) + 1e-9
+
+
+def _with_paths(dsn, *boxes) -> str:
+    """``dsn`` with these boxes as boundary paths ahead of its own, as KiCad writes an
+    island in a cut-out."""
+    more = "".join("(path pcb 0  " + "  ".join(
+        f"{x * 1000:.0f} {-y * 1000:.0f}" for x, y in
+        ((x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0))) + ")\n      "
+        for x0, y0, x1, y1 in boxes)
+    return dsn.replace("(path pcb", more + "(path pcb", 1)
+
+
+@pytest.mark.parametrize("island", [(19, 10.5, 19.6, 11.5), (12, 10.2, 28, 11.8)])
+def test_an_island_written_first_is_not_taken_for_the_board(island):
+    ek = edge_keepout_areas_from_dsn(_with_paths(_slot_dsn(10, 10, 30, 12), island), 0.5)
+    assert ek["applied"] and ek["outline_mm"] == pytest.approx((0, 0, 40, 30))
+    polys = [a["polygon"] for a in ek["areas"]]
+    assert any(_in_convex(p, 0.1, 5) for p in polys) and any(_in_convex(p, 20, 9.8) for p in polys)
+
+
+@pytest.mark.parametrize("at", [(60, 15), (20, 45), (-20, 15), (20, -9)])
+def test_a_pad_parked_beside_the_board_opens_nothing(at):
+    """Or one on the second board of the file."""
+    from silkrein.route.autorouter.edge_keepout import _rect_band_areas
+    pad = ("J3-1", at[0] - 1, at[1] - 1, at[0] + 1, at[1] + 1)
+    args = ((0, 0, 40, 30), 0.355, 0.505, 0.35)
+    assert _rect_band_areas(*args, [pad]) == _rect_band_areas(*args, [])
+    # half over the edge is a castellation, and keeps its window
+    assert _rect_band_areas(*args, [("J3-1", 39, 14, 41, 16)])[1] == ["J3-1"]

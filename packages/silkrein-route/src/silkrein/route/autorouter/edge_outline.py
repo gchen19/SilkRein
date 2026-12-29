@@ -26,6 +26,7 @@ OCTAGON_SLACK_MM = 0.05
 CHORD_ERROR_MM = 0.005
 
 _EPS = 1e-9
+_COS16 = math.cos(math.pi / 16)
 
 
 def outline_ring(pts) -> list[tuple[float, float]] | None:
@@ -242,13 +243,37 @@ def _within(corners, axis: int, lo: float, hi: float) -> list[tuple[float, float
     return corners
 
 
+def pad_polygon(discs) -> list[tuple[float, float]]:
+    """The convex shape around a pad's ``(x, y, radius)`` discs, each as a 16-sided figure
+    around it, so at most 2 % of the radius too large."""
+    pts = {(x + r / _COS16 * math.cos(math.pi * k / 8), y + r / _COS16 * math.sin(math.pi * k / 8))
+           for x, y, r in discs for k in range(16 if r > 0 else 1)}
+    out: list[tuple[float, float]] = []
+    for run in (sorted(pts), sorted(pts, reverse=True)):
+        start = len(out)
+        for p in run:
+            while len(out) - start > 1 and _cross(out[-2], out[-1], p) <= 0:
+                out.pop()
+            out.append(p)
+        out.pop()
+    return out or list(pts)
+
+
+def _from_polygon(poly, x: float, y: float) -> float:
+    """From a point to a convex polygon; 0 inside it."""
+    if len(poly) < 2:
+        return math.dist(poly[0], (x, y))
+    d, within = edge_distance([poly], x, y)
+    return 0.0 if within else d
+
+
 def band_areas(ring, band: float, halo: float, gap: float,
                pads) -> tuple[list[dict], list[str]]:
     """``(areas, spared)`` — ``{name, polygon}`` keep-outs that cover the board within
     ``band`` of its edge, and the pads that opened a window in them.
 
-    ``pads`` are ``(name, x0, y0, x1, y1)``. One that comes within ``halo`` of an edge
-    is inside the wall or in violation against it, so it opens a window along that edge
+    ``pads`` are ``(name, polygon)`` (:func:`pad_polygon`). One that comes within ``halo``
+    of an edge is inside the wall or in violation against it, so it opens a window along that edge
     of the extent of the part that is that near, plus ``gap`` either way."""
     areas: list[dict] = []
     spared: set[str] = set()
@@ -257,12 +282,16 @@ def band_areas(ring, band: float, halo: float, gap: float,
     for a, b in ed:
         length = math.dist(a, b)
         normals.append((-(b[1] - a[1]) / length, (b[0] - a[0]) / length))
-    boxes = [(name, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]) for name, x0, y0, x1, y1 in pads]
+    boxed = [(name, poly, (*map(min, zip(*poly, strict=True)), *map(max, zip(*poly, strict=True))))
+             for name, poly in pads]
     for i, (a, b) in enumerate(ed):
         length, (nx, ny) = math.dist(a, b), normals[i]
         ux, uy = ny, -nx
         windows = []
-        for name, corners in boxes:
+        for name, corners, (x0, y0, x1, y1) in boxed:
+            if x0 > max(a[0], b[0]) + halo or x1 < min(a[0], b[0]) - halo \
+                    or y0 > max(a[1], b[1]) + halo or y1 < min(a[1], b[1]) - halo:
+                continue
             pad = [((x - a[0]) * ux + (y - a[1]) * uy, (x - a[0]) * nx + (y - a[1]) * ny)
                    for x, y in corners]
             near = _within(_within(pad, 1, 0.0, halo - _EPS), 0, _EPS - halo, length + halo - _EPS)
@@ -281,8 +310,7 @@ def band_areas(ring, band: float, halo: float, gap: float,
                     (p[0] + nx * band, p[1] + ny * band), p]})
         prev, nxt = normals[i], normals[(i + 1) % len(ed)]
         if prev[0] * nxt[1] - prev[1] * nxt[0] < -1e-9 and not any(
-                x0 - halo < b[0] < x1 + halo and y0 - halo < b[1] < y1 + halo
-                for _, x0, y0, x1, y1 in pads):
+                _from_polygon(poly, *b) < halo for _, poly, _ in boxed):
             areas.extend({"name": f"edge_clearance_{i}_{len(areas) + k}", "polygon": poly}
                          for k, poly in enumerate(_wedge(b, prev, nxt, band)))
     return areas, sorted(spared)

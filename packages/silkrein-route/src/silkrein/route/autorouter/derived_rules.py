@@ -34,7 +34,6 @@ router known to do neither is named in the result's ``not_held``.
 """
 from __future__ import annotations
 
-import fnmatch
 import json
 import math
 import re
@@ -77,8 +76,8 @@ def _value(text: str, begin: int, end: int) -> float | None:
 
 
 def _string(text: str, begin: int, end: int) -> str | None:
-    m = re.search(r'"((?:[^"\\]|\\.)*)"\s*\)$', text[begin:end])
-    return m.group(1) if m else None
+    m = re.search(r'(?:"((?:[^"\\]|\\.)*)"|\s([^\s()"]+))\s*\)$', text[begin:end])
+    return m[m.lastindex] if m else None
 
 
 @dataclass
@@ -111,26 +110,36 @@ class DerivedRules:
                 "via_classes": self.via_classes}
 
 
+def _in_pattern(net: str, pattern: str) -> bool:
+    """KiCad reads a net-class pattern as a wildcard and as a regular expression. Its
+    wildcards are ``*`` and ``?`` only: ``D[0]`` names that net."""
+    if re.fullmatch(re.escape(pattern).replace(r"\*", ".*").replace(r"\?", "."), net):
+        return True
+    try:
+        return re.fullmatch(pattern, net) is not None
+    except re.error:
+        return False
+
+
 def class_clearance_of(pro: dict | None):
-    """``net name -> its net class's clearance (mm)`` from a ``.kicad_pro``."""
+    """``net name -> its clearance (mm)`` from a ``.kicad_pro``, as KiCad 10 works it out
+    (measured, #491): a net is in every class that names it or has a pattern for it, and the
+    first by ``priority`` (none counts as -1), then by name, to state a clearance gives it.
+    Else ``Default`` does, which is one of a net's classes only where the project says so."""
     settings = (pro or {}).get("net_settings") or {}
-    classes = {c.get("name"): float(c.get("clearance") or 0.0)
-               for c in settings.get("classes") or []}
-    default = classes.get("Default", 0.0)
+    classes = {str(c.get("name")): c for c in settings.get("classes") or []}
+    default = float((classes.get("Default") or {}).get("clearance") or 0.0)
+    ranked = sorted(classes, key=lambda name: (classes[name].get("priority", -1), name))
+    stated = [(name, float(classes[name]["clearance"])) for name in ranked
+              if classes[name].get("clearance") is not None]
     assigned = settings.get("netclass_assignments") or {}
     patterns = settings.get("netclass_patterns") or []
 
     def lookup(net: str) -> float:
-        names = assigned.get(net)
-        if isinstance(names, str):
-            names = [names]
-        for name in names or []:
-            if name in classes:
-                return classes[name]
-        for p in patterns:
-            if fnmatch.fnmatchcase(net, p.get("pattern", "")) and p.get("netclass") in classes:
-                return classes[p["netclass"]]
-        return default
+        named = assigned.get(net) or []
+        names = {*([named] if isinstance(named, str) else named),
+                 *(p.get("netclass") for p in patterns if _in_pattern(net, p.get("pattern", "")))}
+        return next((clearance for name, clearance in stated if name in names), default)
     return lookup
 
 

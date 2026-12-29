@@ -34,7 +34,14 @@ from silkrein.core.authoring.pad_holes import (
     read_drilled_pads,
 )
 
-from .derived_rules import _ceil_um10, _children, _read_footprint, _read_pad, class_clearance_of
+from .derived_rules import (
+    _ceil_um10,
+    _children,
+    _read_footprint,
+    _read_pad,
+    _string,
+    class_clearance_of,
+)
 
 RULE_NAME = "silkrein: board hole clearance (#491)"
 
@@ -66,14 +73,33 @@ def _figures(pro: dict) -> tuple[float, float]:
             max(least, float(rules.get("min_clearance") or 0.0)))
 
 
-def _covering_clearance(pad: DrilledPad, hole_mm: float) -> float:
+def _covering_clearance(shapes: list[DrilledPad], hole_mm: float) -> float:
     """The clearance from the pad's copper that is ``hole_mm`` from its hole everywhere,
-    looking every 15 degrees around both ends of the hole."""
-    reach = pad.hole.r + hole_mm
-    around = ((cx + reach * math.cos(math.radians(d)), cy + reach * math.sin(math.radians(d)))
-              for cx, cy in {pad.hole.a, pad.hole.b} for d in range(0, 360, 15))
-    return max((pad.copper_gap(x, y) for x, y in around
-                if pad.hole.gap(x, y) >= hole_mm - 1e-6), default=0.0)
+    looking every 15 degrees around both ends of the hole. ``shapes`` is the pad once for
+    each shape its copper has on some layer."""
+    hole = shapes[0].hole
+    reach = hole.r + hole_mm
+    around = [(cx + reach * math.cos(math.radians(d)), cy + reach * math.sin(math.radians(d)))
+              for cx, cy in {hole.a, hole.b} for d in range(0, 360, 15)]
+    return max((pad.copper_gap(x, y) for pad in shapes for x, y in around
+                if hole.gap(x, y) >= hole_mm - 1e-6), default=0.0)
+
+
+#: What a layer of a ``(padstack …)`` states of its own copper.
+_SHAPE = ("size", "roundrect_rratio", "chamfer_ratio", "chamfer")
+
+
+def _layer_shapes(pad: list) -> list:
+    """A pad node, and again with the shape of each layer its padstack lists."""
+    def said(node) -> str:
+        return str(node[0]) if isinstance(node, list) and node else ""
+    out = [pad]
+    for layer in sexpr.first(pad, "padstack") or []:
+        shape = sexpr.first(layer, "shape") if said(layer) == "layer" else None
+        if shape and sexpr.first(layer, "size"):
+            out.append([*pad[:3], shape[1], *(n for n in pad[4:] if said(n) not in _SHAPE),
+                        *(n for n in layer if said(n) in _SHAPE)])
+    return out
 
 
 def _rewrite(path: Path, text: str) -> None:
@@ -99,7 +125,8 @@ def stage_holes(pcb: Path) -> dict | None:
     if head and _ROUTING.search(read):
         least = min([least, *(float(v) * _UNIT_MM[u or "mm"] for v, u in _CLEARANCE.findall(read))])
         pads = sorted({p["name"] for p in _pads(pcb.read_text(errors="replace"))
-                       if p["bare_inside"] or _covering_clearance(p["hole"], hole) > least + 1e-6})
+                       if p["bare_inside"] or _covering_clearance(p["holes"], hole)
+                       > min(least, p["own"] or p["fp"] or least) + 1e-6})
         if not pads:
             return None
         rule = f'\n(rule "{RULE_NAME}" (constraint hole_clearance (min {hole:g}mm)))\n'
@@ -127,11 +154,12 @@ def _pads(text: str):
                 continue
             on = [h for h in ("remove_unused_layers", "keep_end_layers")
                   if h in spans and not re.search(r"\bno\b", text[slice(*spans[h])])]
-            hole = read_drilled_pads(
-                sexpr.loads(f'(kicad_pcb (footprint "x" {at} {text[pb:pe]}))'), ref or "?")
-            if hole:
+            doc = sexpr.loads(f'(kicad_pcb (footprint "x" {at} {text[pb:pe]}))')
+            doc[1][-1:] = _layer_shapes(doc[1][-1])
+            holes = read_drilled_pads(doc, ref or "?")
+            if holes:
                 yield {**_read_pad(text, pb), "fp": fp_clr, "span": (pb, pe), "spans": spans,
-                       "hole": hole[0], "name": hole[0].name,
+                       "holes": holes, "name": holes[0].name,
                        "bare_inside": bool(on) and on[0] != "keep_end_layers"
                        and (inner or len(on) == 1)}
 
@@ -144,7 +172,7 @@ def _stage_pads(text: str, pro: dict, hole_mm: float, least: float) -> tuple[str
         was: dict[str, str] = {}
         # KiCad: a pad's own clearance beats its footprint's beats its net class
         have = max(pad["own"] or pad["fp"] or class_clr(pad["net"] or ""), least)
-        need = _covering_clearance(pad["hole"], hole_mm)
+        need = _covering_clearance(pad["holes"], hole_mm)
         end = pad["span"][1] - 1
         if need > have + 1e-6:
             b, e = pad["own_span"] or (end, end)
@@ -153,15 +181,21 @@ def _stage_pads(text: str, pro: dict, hole_mm: float, least: float) -> tuple[str
         if pad["bare_inside"]:
             spans = [pad["spans"][h] for h in ("remove_unused_layers", "keep_end_layers")
                      if h in pad["spans"]]
+            if zones := pad["spans"].get("zone_layer_connections"):     # gone on saving
+                was["zone_layer_connections"] = text[slice(*zones)]
             was["remove_unused_layers"] = " ".join(text[b:e] for b, e in spans)
             edits += [(b, e, "" if i else "(remove_unused_layers no)")
                       for i, (b, e) in enumerate(spans)]
         if not was:
             continue
-        name = pad["uuid"]
-        if not name:                            # an old file: KiCad would make one up on saving
-            name = str(uuid.uuid4())
-            edits.append((end, end, f'(uuid "{name}")'))
+        b, e = pad["spans"].get("uuid") or pad["spans"].get("tstamp") or (end, end)
+        name = _string(text, b, e) if b < e else None
+        if not name or text.count(name) > 1:
+            # an old file has no name for it, and a copied footprint repeats its pads'
+            if name:
+                was["uuid"] = f'(uuid "{name}")'
+            name = str(uuid.uuid5(uuid.NAMESPACE_OID, f"{pad['name']} {len(undo)}"))
+            edits.append((b, e, f'(uuid "{name}")'))
         undo[name] = {"name": pad["name"], "was": was}
     for b, e, new in sorted(edits, reverse=True):
         text = text[:b] + new + text[e:]

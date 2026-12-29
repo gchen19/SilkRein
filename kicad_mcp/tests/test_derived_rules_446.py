@@ -7,6 +7,7 @@ import json
 import shutil
 from pathlib import Path
 
+import pytest
 from silkrein.route.autorouter import derived_rules as dr
 from silkrein.route.autorouter.derived_rules_stage import (
     not_held_by,
@@ -133,6 +134,32 @@ def test_class_clearance_lookup_assignments_beat_patterns():
     look = dr.class_clearance_of(pro)
     assert look("B (x)") == 0.15 and look("Bus") == 0.3 and look("A") == 0.15
     assert dr.class_clearance_of(None)("A") == 0.0
+
+
+@pytest.mark.parametrize(("net", "clearance"), [
+    ("HV1", 0.8),           # in both classes: the lower priority number wins
+    ("V1", 0.2), ("hv1", 0.2),
+    ("D[0]", 0.4),          # a bus net: the wildcard has no character sets
+    ("D0", 0.4),            # and as a regular expression the pattern means this one
+    ("D2", 0.15),
+    ("PWR", 0.15),          # its class states no clearance
+    ("A", 0.15),
+    ("X1", 0.2),            # in Default by name, which its priority puts last
+])
+def test_class_clearance_lookup_reads_patterns_and_priorities_as_kicad_does(net, clearance):
+    """Each figure is what ``pad.GetOwnClearance`` of KiCad 10.0.9 says for this project."""
+    look = dr.class_clearance_of({"net_settings": {
+        "classes": [{"name": "Default", "clearance": 0.15, "priority": 2 ** 31 - 1},
+                    {"name": "LV", "clearance": 0.2, "priority": 1},
+                    {"name": "HV", "clearance": 0.8, "priority": 0},
+                    {"name": "bus", "clearance": 0.4, "priority": 2},
+                    {"name": "bare", "priority": 0}],
+        "netclass_assignments": {"PWR": ["bare"], "X1": ["Default"]},
+        "netclass_patterns": [{"netclass": "LV", "pattern": "*1"},
+                              {"netclass": "HV", "pattern": "HV.+"},
+                              {"netclass": "bus", "pattern": "D[0]"},
+                              {"netclass": "bus", "pattern": "("}]}})
+    assert look(net) == clearance
 
 
 def _project(tmp_path: Path, text: str) -> Path:

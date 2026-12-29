@@ -108,6 +108,62 @@ def test_a_plated_hole_without_a_ring_gets_the_clearance_that_covers_it(tmp_path
     assert n == 1 and re.sub(r'\(uuid "[^"]*"\)', "", text) == before
 
 
+@pytest.mark.parametrize("state", ['(uuid "a1")', "(uuid a1)", "(tstamp a1)"])
+def test_the_pad_keeps_its_id_in_any_dialect(tmp_path, state):
+    pcb = _board(tmp_path, more=" " + state)
+    told = stage_holes(pcb)
+    saved = pcb.read_text().replace(state, '(uuid "a1")')       # as KiCad writes each of them
+    text, n = unstage_holes(saved, told["undo"])
+    assert n == 1 and '(uuid "a1")' in text and "(clearance" not in text
+
+
+def test_a_copied_pad_with_the_same_id_keeps_its_own_clearance(tmp_path):
+    pcb = _board(tmp_path, more=' (uuid "a1")')
+    text = pcb.read_text()
+    i, j = text.index('\t(footprint "t:H"'), text.index('\t(footprint "t:A"')
+    copy = text[i:j].replace('"H1"', '"H2"').replace('(uuid "a1")', '(clearance 0.8) (uuid "a1")')
+    pcb.write_text(text[:j] + copy + text[j:])
+    before = pcb.read_text()
+    told = stage_holes(pcb)
+    assert told["pads"] == ["H1.1"] and pcb.read_text().count("(clearance 0.8)") == 1
+    assert unstage_holes(pcb.read_text(), told["undo"]) == (before, 1)
+
+
+_HV = {"name": "HV", "clearance": 0.8, "priority": 0}
+_LV = {"name": "LV", "clearance": 0.2, "priority": 1}
+
+
+@pytest.mark.parametrize("settings", [
+    {"classes": [_HV], "netclass_patterns": [{"netclass": "HV", "pattern": "HV.+"}]},
+    {"classes": [_LV, _HV], "netclass_patterns": [{"netclass": "LV", "pattern": "*1"},
+                                                  {"netclass": "HV", "pattern": "HV*"}]},
+    {"classes": [_LV, _HV], "netclass_assignments": {"HV1": ["LV", "HV"]}},
+    {"classes": [{"name": "HV", "priority": 0}], "default": 0.5,        # states none: Default's
+     "netclass_assignments": {"HV1": ["HV"]}},
+])
+@pytest.mark.parametrize("net", ['(net 2 "HV1")', "(net 2 HV1)", '(net "HV1")'])
+def test_a_net_that_asks_for_more_is_never_told_less(tmp_path, settings, net):
+    """A pad's own clearance beats its class. Read as 0.2 mm the pad got 0.25 mm, and the
+    track ran 0.275 mm from a net whose class asks 0.8 mm."""
+    pcb = _board(tmp_path, more=" " + net)
+    pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+    ns, given = pro["net_settings"], dict(settings)
+    ns["classes"][0]["clearance"] = given.pop("default", 0.2)
+    ns["classes"].append({"name": "FINE", "clearance": 0.1, "priority": 5})
+    ns["classes"] += given.pop("classes")
+    ns.update(given)
+    pcb.with_suffix(".kicad_pro").write_text(json.dumps(pro))
+    assert stage_holes(pcb) is None
+
+
+def test_a_smaller_ring_on_an_inner_layer_counts(tmp_path):
+    stack = (' (padstack (mode front_inner_back) (layer "Inner" (shape circle) (size {0} {0}))'
+             ' (layer "B.Cu" (shape circle) (size 5 5)))')
+    for inner, told in ((3, ["H1.1"]), (4, None)):
+        got = stage_holes(_board(tmp_path, size=5, more=stack.format(inner), inner=True))
+        assert (got and got["pads"]) == told
+
+
 def test_a_pads_own_clearance_is_only_raised_and_comes_back(tmp_path):
     pcb = _board(tmp_path, more=' (clearance 0.21) (uuid "a1")')
     told = stage_holes(pcb)
@@ -124,6 +180,11 @@ def test_a_pad_without_inner_copper_gets_it_back_for_the_route(tmp_path):
     told = stage_holes(pcb)
     assert "(remove_unused_layers no)" in _h1(pcb) and "keep_end_layers" not in _h1(pcb)
     assert UNUSED in unstage_holes(pcb.read_text(), told["undo"])[0]
+    # KiCad drops the layers a zone joins the pad on when it saves the staged pad
+    joined = ' (zone_layer_connections "In1.Cu")'
+    pcb = _board(tmp_path, inner=True, **{**wide, "more": wide["more"] + joined})
+    undo = stage_holes(pcb)["undo"]
+    assert joined.strip() in unstage_holes(pcb.read_text().replace(joined, ""), undo)[0]
     assert stage_holes(_board(tmp_path, **wide)) is None        # two layers, both kept
 
 
@@ -150,6 +211,12 @@ def test_a_board_with_routing_rules_is_given_the_rule_before_its_own(tmp_path, o
     text = _dru(pcb)
     assert "(constraint hole_clearance (min 0.25mm))" in text and pcb.read_text() == before
     assert text.index("\n(version 1)") < text.index(RULE_NAME) < text.index('"mine"')
+
+
+def test_beside_routing_rules_a_pads_own_low_clearance_counts(tmp_path):
+    dru, low = '(version 1)\n(rule "w" (constraint track_width (min 0.2mm)))\n', " (clearance 0.05)"
+    assert stage_holes(_board(tmp_path, dru=dru, size=3.2)) is None
+    assert stage_holes(_board(tmp_path, dru=dru, size=3.2, more=low))["how"] == "rule"
 
 
 def test_a_rule_that_lowers_the_clearance_makes_more_rings_thin(tmp_path):
@@ -182,6 +249,10 @@ def test_the_adapter_tells_it_on_its_copy_and_takes_it_back(tmp_path):
     assert staged.read_text() == before
     assert stats["prepared"]["hole_rule_told"] == {
         "mm": 0.25, "pads": ["H1.1"], "how": "pad clearance", "pads_restored": 1}
+    # no board came out: the report still loses the table of what to put back
+    stats = {"prepared": external._trouting_prepare(staged, work, {})}
+    external._trouting_finish(work / "none.kicad_pcb", stats)
+    assert set(stats["prepared"]["hole_rule_told"]) == {"mm", "pads", "how"}
     # never beside a board that is not the router's own copy
     theirs = _board(tmp_path)
     assert "hole_rule_told" not in external._trouting_prepare(theirs, work, {})
