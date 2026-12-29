@@ -9,7 +9,7 @@ from collections import Counter
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import digital, draw, layout, search, tangles
+from silkrein.schematic.authoring.rule_layout import draw, layout, search, tangles
 from silkrein.schematic.authoring.rule_layout.arrange import Task
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.copies import as_copies, blocks, chains, stages

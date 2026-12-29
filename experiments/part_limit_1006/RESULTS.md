@@ -160,3 +160,26 @@ This is no measure 3: the rules were made from these very sheets, and the owner 
 | lock070 | 31 | redraw | small edits | "better. connector blocks can be expressed by connections to net labels to reduce the amount of wire as well." |
 | lock071 | 31 | redraw | accept | "much cleaner and more understandable of a motif. You may even consider exposing Vout as a netlabel instead of a direct wire to the connector; schematic writers often copy the motif and connect with netlabel." |
 | lock078 | 33 | redraw | small edits | "button motif is ok - the nice polish would be to group those together. The USB digital wires need not to use wire to connect - netlabel connections are acceptable." |
+
+### The rules made from the second look
+
+Connectors in one area and never joined to each other on a sheet that goes by name, their digital signals by name, an
+optocoupler driven by name, buttons together, the output of a ladder by name, a chain in rows where one row needs a
+larger page, and the notes and purposes of the spec drawn on the sheet. "Before" is the version of the second look.
+
+| circuits | drawn before | drawn now | same sheet | crossings before | crossings now | sheets with more crossings |
+|---|---|---|---|---|---|---|
+| 150 of up to 15 parts | 150 | 150 | 128 | 309 | 308 | dev094 (3 to 4), dev104 (5 to 7), dev118 (9 to 13), dev129 (8 to 16) |
+| the 20 rated ones | 20 | 20 | 12 | 34 | 26 | none |
+| 38 of 16 to 40 parts | 36 | 36 | 19 | 164 | 156 | big001 (28 to 31), big009 and big036 (3 to 6), big020 (0 to 2), five with one more |
+
+Every netlist is right and no sheet has a new ERC error. big006 and big037 are declined as before. The seven sheets
+accepted at first are unchanged. The owner has not rated the nine that changed yet.
+
+A long rail is no longer split where a wire would run through the new name: a text with something on it counts as three
+crossings there too. That changed 3 of the 150 sheets. Wires through a name and through a supply symbol went from 3 each
+to none, for 9 crossings more (299 to 308).
+
+Known and left: big009 is a sheet of wires, so its fan connectors still share +12v and PWM by wire. big036 has its +5V
+as a long wire, because the first drawing with clean texts is taken. The pass that places captions last may put one
+right beside a name (16MHz at HSE_OUT on lock069).
