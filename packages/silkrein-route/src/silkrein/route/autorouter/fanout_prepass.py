@@ -48,6 +48,7 @@ from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
 from silkrein.core.keepout_zone_flags import reopen_areas, shut_areas, shut_copy
 
+from . import krt_net_args
 from . import krt_tools as _krt_tools
 from .dsn_si import FixedVia, FixedWire
 from .fanout_hole_room import keep_with_room, tool_hole_to_hole_mm
@@ -298,12 +299,12 @@ def generate_fanout(
             "--via-size", str(via_size), "--via-drill", str(via_drill),
             "--stub-width", str(stub_width), "--clearance", str(clearance),
             "--hole-to-hole-clearance", str(tool_hole_to_hole_mm(pcb)),
-            "--exclude-nets", *exclude,
+            "--exclude-nets", *krt_net_args.names(exclude),
         ]
         if components:
             cmd += ["--components", *components]
         if nets:
-            cmd += ["--nets", *nets]
+            cmd += ["--nets", *krt_net_args.names(nets)]
         if retry:
             cmd.append("--retry")
         try:
