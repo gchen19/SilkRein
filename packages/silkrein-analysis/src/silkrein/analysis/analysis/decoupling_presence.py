@@ -8,7 +8,9 @@ for five chips passes here.
 A net is judged when a pin typed ``power_in`` of a chip is on it and it is no ground. The pin
 decides, not the name of the net. A capacitor counts when it is fitted, is not below
 ``SMALLEST_F`` (this check's own limit: a smaller one is an RF bypass or a filter) and its other
-side is a ground, or another supply or ground pin of a part on the net (V+ to V- of an op-amp).
+side is a ground, or the opposite supply of a part on the net (V+ to V- of an op-amp). One
+between two positive supplies does not. A network or feedthrough part does not say which pins
+belong together: ``not_assessed``, like a series resistor whose value cannot be read.
 One behind a series ferrite bead or a resistor of at most ``SERIES_MAX_OHM`` (also this check's
 own) counts too, and ``via`` names what is between: a filter with no capacitor on the chip's side
 of the ferrite is weaker than none, but which is which is a question for its datasheet.
@@ -47,6 +49,8 @@ SMALLEST_F = 1e-9
 SERIES_MAX_OHM = 10.0
 
 _GROUND_PIN = re.compile(r"[ADPES]?GND\w*|VSS\w*|EP(?:AD)?|PAD|V-|VEE|0V")
+#: The negative supply of a part, by the names in KiCad's libraries.
+_NEGATIVE_PIN = re.compile(r"-V?\w*|V\w*-|-\d+V|VEE\w*|VNEG|SUPPLY-")
 _SUPPLY_PIN = re.compile(r"[ADP]?V(?:CC|DD|IN|S|M|BAT)(?:IO|A|\d*)|V\+|[+]V[S]?")
 #: Not supplies in the sense of this check, whatever type their symbol gives them.
 _NOT_A_SUPPLY = re.compile(r"(?:P?SW|LX|PH(?:ASE)?|BOOT|BST|C?B(?:OO)?ST|HB|VB|CB)\d*")
@@ -98,10 +102,19 @@ class _Supplies:
         """Whether ``far`` is where a decoupling capacitor on ``net`` may go."""
         if self.is_ground(far):
             return True
-        parts = {n["ref"] for n in self.graph.nodes_on(net)} & self.chips
-        return any(n["ref"] in parts and (
-            (n.get("pintype") or "").startswith("power_in")
-            or _GROUND_PIN.fullmatch(bare_pin_name(n))) for n in self.graph.nodes_on(far))
+        #: chip -> whether it has a negative supply or ground pin on ``net``
+        below: dict[str, bool] = {}
+        for n in self.graph.nodes_on(net):
+            if n["ref"] in self.chips:
+                below[n["ref"]] = below.get(n["ref"], False) or self._is_low(n)
+        return any(n["ref"] in below and (self._is_low(n) or (
+            below[n["ref"]] and (n.get("pintype") or "").startswith("power_in")))
+            for n in self.graph.nodes_on(far))
+
+    @staticmethod
+    def _is_low(node: dict) -> bool:
+        name = bare_pin_name(node)
+        return bool(_GROUND_PIN.fullmatch(name) or _NEGATIVE_PIN.fullmatch(name))
 
     def capacitors(self, net: str) -> tuple[list[str], list[str], list[str]]:
         """``(those that count, not fitted, with a far side that is not known)``."""
@@ -111,34 +124,40 @@ class _Supplies:
             if _passive_kind(comp) != "C":
                 continue
             far, farads = _far_net(self.graph, ref, net), _farads(comp.get("value"))
-            if far is None or (farads is not None and farads < SMALLEST_F):
+            if farads is not None and farads < SMALLEST_F:
                 continue
-            if not self._returns(net, far):
+            if far is None:
+                if len(self.graph.pins_of(ref)) > 2 and not _is_dnp(comp):
+                    lost.append(ref)
+            elif not self._returns(net, far):
                 if net_role(self.graph, far) != "power":
                     lost.append(ref)
             else:
                 (absent if _is_dnp(comp) else good).append(ref)
         return good, absent, lost
 
-    def series(self, net: str) -> list[tuple[str, str]]:
-        """``[(part, far net)]`` behind a ferrite bead or a small resistor."""
+    def series(self, net: str) -> list[tuple[str, str, bool]]:
+        """``[(part, far net, sure)]`` behind a ferrite bead or a small resistor; not sure
+        where the value of the resistor cannot be read (``10mR``)."""
         out = []
         for ref in sorted({n["ref"] for n in self.graph.nodes_on(net)}):
             comp = self.graph.components.get(ref, {})
             kind, far = _passive_kind(comp), _far_net(self.graph, ref, net)
             ohm = _ohms(comp.get("value")) if kind == "R" else None
-            small = kind == "FB" or (ohm is not None and ohm <= SERIES_MAX_OHM)
+            small = kind == "FB" or (kind == "R" and (ohm is None or ohm <= SERIES_MAX_OHM))
             if small and far and not _is_dnp(comp) and not self.is_ground(far):
-                out.append((ref, far))
-        return out
+                out.append((ref, far, kind == "FB" or ohm is not None))
+        return sorted(out, key=lambda row: not row[2])
 
     def judge(self, net: str) -> dict:
         good, absent, lost = self.capacitors(net)
         if good:
             return fine(capacitors=good)
-        for part, far in self.series(net):
+        for part, far, sure in self.series(net):
             if behind := self.capacitors(far)[0]:
-                return fine(capacitors=behind, via=part)
+                return fine(capacitors=behind, via=part) if sure else unknown(
+                    f"{', '.join(behind)} is behind {part}, whose value cannot be read",
+                    f"the resistance of {part}")
         refs = sorted({n["ref"] for n in self.nets[net]})
         if lost:
             return unknown(f"{', '.join(lost)} is on this net, and its other side is not known "

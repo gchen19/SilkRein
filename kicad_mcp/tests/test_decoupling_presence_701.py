@@ -96,6 +96,30 @@ def test_a_capacitor_between_the_two_supplies_of_an_op_amp(neutral):
     assert len(_check(neutral=neutral, add=add, C5=None)["findings"]) == 2
 
 
+@BOTH
+def test_a_capacitor_between_two_positive_supplies_does_not_count(neutral):
+    add = {"VX": "U4.7.V+.power_in C5.1 J1.3", "VY": "U4.8.VDDIO.power_in C5.2 J1.4",
+           "GND": "U4.4.V-.power_in"}
+    assert _row(_check(neutral=neutral, add=add), "U4.7")["status"] != "no_findings"
+
+
+@pytest.mark.parametrize("names", ["V+ V-", "+VS -VS", "VCC VEE", "V+ VA-"])
+def test_the_two_supplies_of_an_amplifier_by_other_names(names):
+    high, low = names.split()
+    rep = _check(add={"VP": f"U4.7.{high}.power_in C5.1", "VN": f"U4.4.{low}.power_in C5.2"})
+    assert rep["status"] == "no_findings" and len(rep["supplies"]) == 4
+
+
+@pytest.mark.parametrize(("part", "add", "values"), [
+    ("C8", {"VX": "U4.7.V+.power_in C8.1 C8.2 J1.4", "GND": "U4.4.V-.power_in C8.7 C8.8"}, {}),
+    ("R1", {"VX": "U4.7.V+.power_in R1.1", "+3V3": "R1.2", "GND": "U4.4.V-.power_in"},
+     {"R1": "10mR"}),
+], ids=["capacitor_network", "unread_shunt"])
+def test_a_part_that_cannot_be_read_is_no_finding(part, add, values):
+    row = _row(_check(add=add, **values), "U4.7")
+    assert row["status"] == "not_assessed" and part in row["reason"] and row["needs"]
+
+
 def test_what_cannot_be_told_is_said():
     module = _check(add={"VMOD": "U3.2.VDD.power_in J1.3"})
     assert module["status"] == "partly_assessed" and "module" in module["not_assessed"][0]["reason"]
