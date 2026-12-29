@@ -22,7 +22,7 @@ from silkrein.core.board_route_rules import (
 )
 from silkrein.core.dru_load import unmatched_names
 from silkrein.layout.authoring import declared_net_rules, isolation_rules
-from silkrein.layout.authoring.pcb.auto_net_follow import followed_rules
+from silkrein.layout.authoring.pcb.auto_net_follow import follow_in_sidecars, followed_rules
 from silkrein.route.autorouter.fanout_prepass import keepout_disallowed_nets
 
 NAMES = ['P"Q', "O'NET", "A\\B", "A\\\"B'C", '"', "/sheet/D+"]
@@ -103,6 +103,24 @@ def test_a_followed_net_with_a_quote_is_renamed_in_the_rule():
     rules = followed_rules(EMITTERS["impedance"]('A/P"Q'),
                            [{"spec_net": 'A/P"Q', "board_net": 'A{slash}P"Q'}])
     assert sexpr.first(sexpr.loads(rules[0]), "condition")[1] == "A.NetName == 'A{slash}P\"Q'"
+
+
+@pytest.mark.parametrize("new", ['Net-(J1-1"A)', "Net-(J1-A')", 'Net-(J1-\\"é)'])
+def test_a_plain_net_followed_to_a_name_with_a_quote_is_escaped_in_both_sidecars(tmp_path, new):
+    """KiCad's own name for a net holds the pin's name, so the new name can hold a
+    quote the old one did not."""
+    old = "Net-(J1-Pad1)"
+    pcb = tmp_path / "b.kicad_pcb"
+    pcb.with_suffix(".kicad_pro").write_text(json.dumps({"assignments": {old: ["PWR"]}}))
+    pcb.with_suffix(".kicad_dru").write_text(EMITTERS["impedance"](old)[0])
+    follow_in_sidecars(pcb, [{"spec_net": old, "board_net": new}])
+    assert json.loads(pcb.with_suffix(".kicad_pro").read_text(encoding="utf-8")) == {
+        "assignments": {new: ["PWR"]}}
+    # the rule keeps its title; its condition is the one a build writes for ``new``
+    assert impedance_rules_from_dru(pcb.with_suffix(".kicad_dru"))[0].net == new
+    rule = sexpr.loads(pcb.with_suffix(".kicad_dru").read_text(encoding="utf-8"))
+    assert sexpr.first(rule, "condition") == sexpr.first(
+        sexpr.loads(EMITTERS["impedance"](new)[0]), "condition")
 
 
 # --- KiCad's own reading ------------------------------------------------------
