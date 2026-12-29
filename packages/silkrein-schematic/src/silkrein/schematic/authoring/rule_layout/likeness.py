@@ -76,6 +76,8 @@ def _grown(m, hubs, twins, taken):
             at = {x: hs for x, hs in at.items() if hs}
             if not one_each(at, hubs):
                 continue
+            if any(len(hs) > 1 for hs in at.values()):
+                return ()  # a part between two of the groups: they are no channels
             for x, (h,) in at.items():
                 parts[h].append(x)
                 own[h] |= _signals(m, x)
