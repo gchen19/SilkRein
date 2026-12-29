@@ -19,6 +19,7 @@ from kicad_mcp.authoring.sch_gd.layer1_geometry.foreign_wire import (
     segment_is_foreign_wire_contact,
 )
 from kicad_mcp.authoring.sch_gd.serialize import _seg_foreign_contact
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 
 
 def _resolver(wires, pin_net=None, pin_tips=None):

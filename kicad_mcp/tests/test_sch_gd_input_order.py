@@ -26,6 +26,7 @@ import pytest
 from kicad_mcp.authoring.sch_gd.spec_canon import canonicalize_spec_order
 from kicad_mcp.authoring.sch_gd.verification import golden as gh
 from kicad_mcp.authoring.sch_gd.verification.invariants import load_spec
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 
 ALL_FIXTURES = gh.list_fixtures()
 

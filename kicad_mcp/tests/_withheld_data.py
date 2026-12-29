@@ -64,11 +64,14 @@ WITHHELD: tuple[str, ...] = (
 #: Files under a ``WITHHELD`` glob that this repository makes itself and ships
 #: (#445): the TPS61235P footprint and symbol, written by
 #: ``tests/_tps61235_assets.py`` from TI's datasheet in place of the
-#: UltraLibrarian export the glob was written for. A test that cannot read one
-#: of them fails; it is never skipped as withheld.
+#: UltraLibrarian export the glob was written for, and (#942) the TPS56A37
+#: symbol and footprint, written by ``tests/_tps56a37_assets.py`` in place of LCSC
+#: ones. A test that cannot read one of them fails; it is never skipped as withheld.
 GENERATED: tuple[str, ...] = (
     "kicad_mcp/tests/datasets/phase17_tps61235/TPS61235PRWLR.kicad_sym",
     "kicad_mcp/tests/datasets/phase17_tps61235/footprints.pretty/RWL0009A.kicad_mod",
+    "kicad_mcp/tests/datasets/hand_authored_references/tps56a37/symbols/TPS56A37RPAR.kicad_sym",
+    "kicad_mcp/tests/datasets/hand_authored_references/tps56a37/footprints/VQFN-HR-10_TPS56A37.kicad_mod",
 )
 
 
@@ -121,10 +124,6 @@ WITHHELD_NAMES: dict[str, str] = {
         "solar_charger/ul_TPS61235PRWLR/KiCADv6/footprints.pretty/RWL0009A.kicad_mod",
     "TPS25810RVCR":
         "kicad_mcp/tests/datasets/phase17_tps25810/TPS25810RVCR.kicad_sym",
-    "TPS56A37RPAR":
-        "kicad_mcp/tests/datasets/hand_authored_references/tps56a37/symbols/TPS56A37RPAR.kicad_sym",
-    "VQFN-HR-10_TPS56A37":
-        "kicad_mcp/tests/datasets/hand_authored_references/tps56a37/footprints/VQFN-HR-10_TPS56A37.kicad_mod",
     "WQFN-HR18__RYK_TEX":
         "kicad_mcp/tests/datasets/phase17_bq25622/footprints.pretty/WQFN-HR18__RYK_TEX.kicad_mod",
 }

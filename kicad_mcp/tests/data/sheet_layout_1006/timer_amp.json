@@ -1,0 +1,32 @@
+{"parts": [
+  {"ref": "J1", "value": "5V IN", "symbol": "Connector_Generic:Conn_01x02", "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical", "role": "connector"},
+  {"ref": "C1", "value": "10uF", "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0805_2012Metric"},
+  {"ref": "U1", "value": "MCP1700-2502E/TT", "symbol": "Regulator_Linear:MCP1700x-250xxTT", "footprint": "Package_TO_SOT_SMD:SOT-23"},
+  {"ref": "C2", "value": "1uF", "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0603_1608Metric"},
+  {"ref": "C3", "value": "1uF", "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0603_1608Metric"},
+  {"ref": "U2", "value": "LMC555", "symbol": "Timer:LMC555xM", "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"},
+  {"ref": "C4", "value": "100nF", "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0603_1608Metric", "role": "decoupling"},
+  {"ref": "C5", "value": "10nF", "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0603_1608Metric"},
+  {"ref": "R1", "value": "68.1k", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0603_1608Metric"},
+  {"ref": "R2", "value": "4.02k", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0603_1608Metric"},
+  {"ref": "C6", "value": "100nF", "symbol": "Device:C", "footprint": "Capacitor_SMD:C_1206_3216Metric"},
+  {"ref": "U3", "value": "TLV9001IDBVR", "symbol": "Amplifier_Operational:MCP6001-OT", "footprint": "Package_TO_SOT_SMD:SOT-23-5"},
+  {"ref": "C7", "value": "100nF", "symbol": "Device:C", "footprint": "Capacitor_SMD:C_0603_1608Metric", "role": "decoupling"},
+  {"ref": "R3", "value": "10k", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0603_1608Metric"},
+  {"ref": "R4", "value": "10k", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0603_1608Metric"},
+  {"ref": "R5", "value": "100", "symbol": "Device:R", "footprint": "Resistor_SMD:R_0603_1608Metric"},
+  {"ref": "J2", "value": "OUT", "symbol": "Connector_Generic:Conn_01x02", "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical", "role": "connector"}
+ ],
+ "nets": [
+  {"name": "+5V", "nodes": [["J1", "1"], ["C1", "1"], ["U1", "3"], ["C2", "1"], ["U3", "5"], ["C7", "1"]]},
+  {"name": "+2V5", "nodes": [["U1", "2"], ["C3", "1"], ["U2", "8"], ["U2", "4"], ["C4", "1"]]},
+  {"name": "GND", "nodes": [["J1", "2"], ["C1", "2"], ["U1", "1"], ["C2", "2"], ["C3", "2"], ["U2", "1"], ["C4", "2"], ["C5", "2"], ["C6", "2"], ["U3", "2"], ["C7", "2"], ["R4", "2"], ["J2", "2"]]},
+  {"name": "SQ_2V5", "nodes": [["U2", "3"], ["R1", "1"], ["U3", "3"]]},
+  {"name": "RT", "nodes": [["R1", "2"], ["R2", "1"]]},
+  {"name": "TIMING", "nodes": [["R2", "2"], ["C6", "1"], ["U2", "2"], ["U2", "6"]]},
+  {"name": "CV", "nodes": [["U2", "5"], ["C5", "1"]]},
+  {"name": "FB", "nodes": [["U3", "4"], ["R3", "2"], ["R4", "1"]]},
+  {"name": "AMP_OUT", "nodes": [["U3", "1"], ["R3", "1"], ["R5", "1"]]},
+  {"name": "VOUT", "nodes": [["R5", "2"], ["J2", "1"]]}
+ ],
+ "board": {"size_mm": [42, 26]}}

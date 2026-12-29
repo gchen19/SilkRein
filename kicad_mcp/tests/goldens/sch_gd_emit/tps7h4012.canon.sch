@@ -2706,7 +2706,7 @@
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 163.8300 55.8800 0)
+		(at 166.3700 55.8800 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2715,11 +2715,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 166.8300 55.8800 0)
+			(at 169.3700 55.8800 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 163.8300 52.3240 0)
+			(at 166.3700 52.3240 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))

@@ -560,7 +560,7 @@ def build_project(
     * With an outline, ``outline_fit``: pads off it or placed parts colliding make ``ok`` False.
 
     **Schematic.**
-    * ``sheet_layout``: ``"auto"`` draws a sheet of up to 15 parts by drafting rules if the spec has
+    * ``sheet_layout``: ``"auto"`` draws a sheet of up to 18 parts by drafting rules if the spec has
       no ``sch_`` pose, else by search; ``"rule"`` / ``"search"`` force it.
     * ``engine``: ``"auto"`` = ``"sch_gd"``; ``"legacy"`` raises.
     * ``schematic=False``: board only (.kicad_pro, .kicad_pcb, .kicad_dru), spec's net names; parts

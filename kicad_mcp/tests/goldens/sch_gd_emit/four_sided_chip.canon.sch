@@ -1538,9 +1538,14 @@
 			)
 		)
 	)
+	(wire
+		(pts (xy 135.8900 109.2200) (xy 140.9700 109.2200))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 158.7500 97.7900 0)
+		(at 168.9100 114.3000 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1549,11 +1554,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_VCC"
-			(at 158.7500 100.7900 0)
+			(at 168.9100 117.3000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "VCC"
-			(at 158.7500 94.2340 0)
+			(at 165.3540 114.3000 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1565,12 +1570,6 @@
 				)
 			)
 		)
-	)
-	(junction
-		(at 158.7500 97.7900)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:VCC")
@@ -1629,7 +1628,7 @@
 		)
 	)
 	(wire
-		(pts (xy 135.8900 109.2200) (xy 140.9700 109.2200))
+		(pts (xy 140.9700 83.8200) (xy 140.9700 86.3600))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1662,7 +1661,7 @@
 		)
 	)
 	(wire
-		(pts (xy 140.9700 83.8200) (xy 140.9700 86.3600))
+		(pts (xy 140.9700 106.6800) (xy 140.9700 109.2200))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1695,7 +1694,7 @@
 		)
 	)
 	(wire
-		(pts (xy 140.9700 106.6800) (xy 140.9700 109.2200))
+		(pts (xy 143.5100 76.2000) (xy 143.5100 86.3600))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1726,11 +1725,6 @@
 				)
 			)
 		)
-	)
-	(wire
-		(pts (xy 143.5100 76.2000) (xy 143.5100 86.3600))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
 	)
 	(wire
 		(pts (xy 143.5100 76.2000) (xy 152.4000 76.2000))
@@ -1784,6 +1778,11 @@
 	)
 	(wire
 		(pts (xy 166.3700 97.7900) (xy 168.9100 97.7900))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 168.9100 114.3000) (xy 171.4500 114.3000))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)

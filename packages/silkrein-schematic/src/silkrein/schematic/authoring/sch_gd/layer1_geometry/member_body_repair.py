@@ -12,7 +12,9 @@ This pass runs AFTER every wire-hygiene pass and touches only the runs that
 still carry that defect, so a sheet without one is byte-identical:
 
 1. a detour clear of every body, foreign pin and other wire, from a grid A*
-   whose window covers the blocking body (the hygiene fan's window cannot);
+   whose window covers the blocking body (the hygiene fan's window cannot). It
+   keeps off each foreign pin's whole drawn line, however long (#913): nothing
+   after this pass takes a wire off a pin, and ``score`` does not count one;
 2. failing that, the RUN (not the whole net) becomes two net labels, one at
    each end, which rejoin the net by name — ERC-clean and netlist-exact.
 
@@ -26,6 +28,7 @@ from collections.abc import Callable
 
 from .. import work_bound
 from ..ir import Geometry, LabelGlyph, WireSeg
+from .foreign_pin_line import foreign_pin_lines, pin_line_boxes, touches_pin_line
 from .maze_router import (
     _MAZE_GRID_MM,
     _maze_blocked,
@@ -235,13 +238,16 @@ def _repair_run(geometry: Geometry, net: str, run: list[_XY], cut: list[str], *,
     snap_wires, snap_labels = list(geometry.wires), list(geometry.labels)
     bodies = list(ref_bboxes.values())
     foreign_tips = [xy for key, xy in pin_tips.items() if key not in own]
+    pin_lines = foreign_pin_lines(pin_tips, own, ref_bboxes, pin_outward)
     other = [(w.a, w.b) for w in rest]
     a, b = run[0], run[-1]
     pts = _detour(a, b, blocking=[ref_bboxes[r] for r in cut],
-                  obstacles=maze_obstacles(bodies, foreign_tips, pin_outward),
+                  obstacles=[*maze_obstacles(bodies, foreign_tips, pin_outward),
+                             *pin_line_boxes(pin_lines)],
                   foreign_segs=[(w.a, w.b, w.net) for w in rest],
                   esc_a=pin_outward.get(_k(a)), esc_b=pin_outward.get(_k(b)))
-    if pts is not None and _polyline_clean(pts, bodies, foreign_tips, pin_tol, other):
+    if (pts is not None and _polyline_clean(pts, bodies, foreign_tips, pin_tol, other)
+            and not touches_pin_line(pts, pin_lines)):
         geometry.wires[:] = rest + [WireSeg(a=pts[i], b=pts[i + 1], net=net)
                                     for i in range(len(pts) - 1)]
         if gate.accept():

@@ -619,14 +619,14 @@ def _run_once(
         handled_parts=handled_parts, nodes=nodes, _user_posed=_user_posed
     )
 
-    (ref_bboxes, part_sheet, part_sub, ref_nets, small_2pin, decap_refs,
+    (ref_bboxes, part_sub, ref_nets, small_2pin, decap_refs,
      pin_tips, circuit) = _stage_declash_seed(
         opts, parts=parts, diag=diag, catalog=catalog, circuit=circuit, pin_xy=pin_xy,
         _mu_alias=_mu_alias
     )
 
     net_render, net_wire_pins = _stage_classify_nets(
-        opts, circuit=circuit, handled_nets=handled_nets, part_sheet=part_sheet, part_sub=part_sub,
+        opts, circuit=circuit, handled_nets=handled_nets, part_sub=part_sub,
         merged_coupled=merged_coupled, cm_moved=cm_moved, mcr_merged=mcr_merged,
         ref_bboxes=ref_bboxes, pin_xy=pin_xy, diag=diag, template_label_nets=template_label_nets
     )

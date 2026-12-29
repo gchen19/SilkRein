@@ -2082,7 +2082,7 @@
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 160.0200 111.7600 0)
+		(at 154.9400 111.7600 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2091,11 +2091,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 163.0200 111.7600 0)
+			(at 157.9400 111.7600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 160.0200 108.2040 0)
+			(at 151.3840 111.7600 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -2107,12 +2107,6 @@
 				)
 			)
 		)
-	)
-	(junction
-		(at 151.1300 76.2000)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -2564,7 +2558,7 @@
 		(uuid "<UUID>")
 	)
 	(junction
-		(at 160.0200 111.7600)
+		(at 151.1300 76.2000)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "<UUID>")

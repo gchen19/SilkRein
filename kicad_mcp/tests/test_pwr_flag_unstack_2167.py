@@ -106,19 +106,18 @@ def test_same_net_wire_through_the_side_blocks_it():
 
 
 def test_boot_strap_pullup_ships_the_flag_off_the_arrow():
-    """End to end on the corpus fixture the issue names: the +3V3 glyph and its
-    flag still share one anchor (one node: ERC unchanged), but the flag no longer
-    points the way the arrow does."""
+    """End to end on the corpus fixture the issue names: the +3V3 flag no longer
+    stands on the arrow. Turned on the shared anchor by SR-2167; on its own piece
+    of the net since #915."""
     from kicad_mcp.authoring.sch_gd.verification import golden as gh
     txt = (gh.GOLDEN_DIR / "boot_strap_pullup.canon.sch").read_text()
     pat = re.compile(r'\(lib_id "(power:[^"]+)"\)\s*\(at ([-\d.]+) ([-\d.]+) (\d+)\)')
     syms = pat.findall(txt)
     flags = [(x, y, int(r)) for lib, x, y, r in syms if lib == "power:PWR_FLAG"]
     rails = [(x, y, int(r)) for lib, x, y, r in syms if lib == "power:+3V3"]
-    stacked = [(f, g) for f in flags for g in rails if f[:2] == g[:2]]
-    assert stacked, "the +3V3 flag no longer shares the glyph's anchor"
-    for f, g in stacked:
-        assert not flag_overprints_glyph("power:+3V3", g[2], f[2]), (f, g)
+    assert flags
+    assert rails
+    assert not {f[:2] for f in flags} & {g[:2] for g in rails}
 
 
 def test_own_value_text_beside_a_lateral_pin_blocks_that_side():
