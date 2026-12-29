@@ -51,6 +51,8 @@ SERIES_MAX_OHM = 10.0
 _GROUND_PIN = re.compile(r"[ADPES]?GND\w*|VSS\w*|EP(?:AD)?|PAD|V-|VEE|0V")
 #: The negative supply of a part, by the names in KiCad's libraries.
 _NEGATIVE_PIN = re.compile(r"-V?\w*|V\w*-|-\d+V|VEE\w*|VNEG|SUPPLY-")
+#: pin types that are a signal whatever the pin is called
+_SIGNAL_PIN_TYPES = frozenset({"input", "output", "bidirectional", "tri_state"})
 _SUPPLY_PIN = re.compile(r"[ADP]?V(?:CC|DD|IN|S|M|BAT)(?:IO|A|\d*)|V\+|[+]V[S]?")
 #: Not supplies in the sense of this check, whatever type their symbol gives them.
 _NOT_A_SUPPLY = re.compile(r"(?:P?SW|LX|PH(?:ASE)?|BOOT|BST|C?B(?:OO)?ST|HB|VB|CB)\d*")
@@ -114,7 +116,11 @@ class _Supplies:
     @staticmethod
     def _is_low(node: dict) -> bool:
         name = bare_pin_name(node)
-        return bool(_GROUND_PIN.fullmatch(name) or _NEGATIVE_PIN.fullmatch(name))
+        if _GROUND_PIN.fullmatch(name):
+            return True
+        # ``-``, ``-IN`` and ``VIN-`` are signal inputs with a negative supply's spelling
+        return bool(_NEGATIVE_PIN.fullmatch(name)) and (
+            node.get("pintype") or "") not in _SIGNAL_PIN_TYPES
 
     def capacitors(self, net: str) -> tuple[list[str], list[str], list[str]]:
         """``(those that count, not fitted, with a far side that is not known)``."""

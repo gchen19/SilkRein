@@ -103,6 +103,13 @@ def test_a_capacitor_between_two_positive_supplies_does_not_count(neutral):
     assert _row(_check(neutral=neutral, add=add), "U4.7")["status"] != "no_findings"
 
 
+@pytest.mark.parametrize("name", ["-", "-IN", "VIN-"])
+def test_a_capacitor_to_an_inverting_input_does_not_count(name):
+    add = {"VX": "U4.7.V+.power_in C5.1 J1.3", "FB": f"U4.2.{name}.input C5.2 J1.4",
+           "GND": "U4.4.V-.power_in"}
+    assert _row(_check(add=add), "U4.7")["status"] != "no_findings"
+
+
 @pytest.mark.parametrize("names", ["V+ V-", "+VS -VS", "VCC VEE", "V+ VA-"])
 def test_the_two_supplies_of_an_amplifier_by_other_names(names):
     high, low = names.split()
