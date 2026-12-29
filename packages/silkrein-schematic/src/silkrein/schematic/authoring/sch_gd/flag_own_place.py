@@ -40,6 +40,10 @@ from .rail_value_slot import _NC_HALF, pin_number_ink
 #: this a reader no longer sees which mark the flag belongs to.
 REACH_MM = 12.7
 
+#: Space between a flag's keep-out box and a wire of another net (mm): a diamond whose
+#: corner touches that wire reads as joined to it.
+_FOREIGN_GAP_MM = 0.25
+
 #: What a candidate costs beside its distance: a new wire, and a flag that does not stand
 #: upright, are each worth a short walk to avoid.
 _STUB_COST_MM = 1.27
@@ -57,6 +61,14 @@ def _way(lib, rot) -> tuple[float, float]:
 
 def _apart(p, q) -> float:
     return abs(p[0] - q[0]) + abs(p[1] - q[1])
+
+
+def _beside_foreign(box, foreign) -> bool:
+    """Does a wire of another net run through ``box`` or closer to it than the gap?"""
+    gap = _FOREIGN_GAP_MM
+    return any(min(a[0], b[0]) < box[2] + gap and max(a[0], b[0]) > box[0] - gap
+               and min(a[1], b[1]) < box[3] + gap and max(a[1], b[1]) > box[1] - gap
+               for a, b in foreign)
 
 
 def _marks(geometry) -> tuple[set, dict]:
@@ -120,6 +132,26 @@ def _texts(sc, parts, catalog, geometry, fields, hidden_numbers) -> list:
             *pin_number_ink(parts, catalog, hidden_numbers), *crosses]
 
 
+def callout_boxes(elements) -> list:
+    """The boxes of the sheet's group titles and notes, from the elements as written: a
+    ``(text_box …)`` whole, its empty part included, as the sheet's checks read it. A title
+    the shipped sheet leaves out counts too, so that every frame puts the flag in one place."""
+    from silkrein.core import sexpr
+
+    from ..sch.text_layout import annotation_text_bbox
+    out = []
+    for element in elements:
+        node = sexpr.loads(element)
+        x, y = (float(v) for v in sexpr.first(node, "at")[1:3])
+        size = sexpr.first(node, "size")
+        if size is not None:
+            out.append((x, y, x + float(size[1]), y + float(size[2])))
+        else:
+            font = sexpr.first(sexpr.first(sexpr.first(node, "effects"), "font"), "size")
+            out.append(annotation_text_bbox(str(node[1]), (x, y), font_size_mm=float(font[1])))
+    return out
+
+
 def own_place(ps, sc: dict, sym, points, moved, geometry, *, named=False):
     """``(point, rotation, keep-out box, stub)`` of a place of its own for ``ps``'s flag, or
     ``None`` when nothing in reach of any mark of the net is clear.
@@ -143,22 +175,24 @@ def own_place(ps, sc: dict, sym, points, moved, geometry, *, named=False):
             if stub and not _stub_clears(stub, sc, moved):
                 continue
             box = clear(p, r, strict, (stub,) if stub else ())
-            if box is not None:
+            if box is not None and not _beside_foreign(box, sc["foreign"]):
                 return p, r, box, list(stub)
     return None
 
 
 def place_flag(ps, glyph_lib: str, sym, glyph_rot: int, parts: dict, catalog, geometry, *,
-               points=(), moved: list, fields=None, hidden_numbers=frozenset()):
+               points=(), moved: list, fields=None, hidden_numbers=frozenset(),
+               callouts=()):
     """``(anchor, rotation, stub)`` of the driver flag of rail glyph ``ps`` at ``sym``: a place
     of its own, and only when there is none the shared anchor, as
     :func:`.pwr_flag_unstack.place_coincident_flag` turns or moves it there. ``moved`` (grown
     in place) and ``fields`` are that function's ``taken`` and ``fields``; ``hidden_numbers``
-    are the symbols whose pin numbers the sheet hides."""
+    are the symbols whose pin numbers the sheet hides, ``callouts`` the :func:`callout_boxes`."""
     from ..sch.label_geometry import bboxes_for_power_symbol_rotations
 
     sc = _scene(ps, glyph_lib, sym, glyph_rot, parts, catalog, geometry)
     sc["texts"] = _texts(sc, parts, catalog, geometry, fields, hidden_numbers)
+    sc["boxes"] = [*sc["boxes"], *callouts]
     hit = own_place(ps, sc, sym, points, moved, geometry)
     if hit is not None:
         p, r, box, stub = hit
@@ -195,12 +229,14 @@ def shares_a_label(ps, sym, geometry) -> bool:
 
 
 def place_named_flag(ps, sym, rot: int, parts: dict, catalog, geometry, *,
-                     points=(), moved: list, fields=None, hidden_numbers=frozenset()):
+                     points=(), moved: list, fields=None, hidden_numbers=frozenset(),
+                     callouts=()):
     """:func:`place_flag` for a flag at ``sym`` that :func:`shares_a_label`; with no place of
     its own it stays as it is."""
     sc = _scene(ps, PWR_FLAG, sym, rot, parts, catalog, geometry)
     sc["anchor_boxes"] = sc["anchor_boxes"][1:]     # the first is the flag that is leaving
     sc["texts"] = _texts(sc, parts, catalog, geometry, fields, hidden_numbers)
+    sc["boxes"] = [*sc["boxes"], *callouts]
     hit = own_place(ps, sc, sym, points, moved, geometry, named=True)
     if hit is None:
         return sym, rot, []

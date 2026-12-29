@@ -2,6 +2,7 @@
 when the net has no room."""
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import replace
 
@@ -11,14 +12,18 @@ from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw, sheet_text
 from silkrein.schematic.authoring.rule_layout import flags as rule_flags
 from silkrein.schematic.authoring.rule_layout.scene import Scene
+from silkrein.schematic.authoring.sch.bbox_touch import overlap_area
+from silkrein.schematic.authoring.sch.label_geometry import bboxes_for_power_symbol_rotations
 from silkrein.schematic.authoring.sch_gd.flag_own_place import (
     REACH_MM,
+    callout_boxes,
     place_flag,
     place_named_flag,
     ridden_glyph,
     shares_a_label,
 )
 from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, PowerSym, WireSeg
+from silkrein.schematic.authoring.sch_gd.ship_guard import shipped_diag_lex
 from silkrein.schematic.authoring.sch_gd.verification import golden
 
 A = (100.33, 100.33)
@@ -92,6 +97,40 @@ def test_with_no_room_at_its_own_glyph_the_flag_stands_beside_another():
     assert 0 < _apart(at, far) <= REACH_MM
 
 
+def test_a_flag_does_not_touch_a_wire_of_another_net():
+    """max38641: a diamond whose corner met the switch node's wire read as joined to it."""
+    ps, end = _rail(), (A[0] + 5.08, A[1])
+    wires = [WireSeg(a=A, b=end, net="+3V3")]
+    at, rot, _stub = _place(ps, _geometry(wires, [ps]), points=[A, end])
+    assert (at, rot) == (end, 0)
+    corner = bboxes_for_power_symbol_rotations("+3V3", end, lib_id=FLAG)[0][2]
+    beside = WireSeg(a=(corner, A[1] - 5.08), b=(corner, A[1] - 1.27), net="SW")
+    assert _place(ps, _geometry([*wires, beside], [ps]), points=[A, end])[:2] != (end, 0)
+
+
+def test_a_flag_stays_off_titles_and_notes():
+    """diff_pair_mirror: the flag stood in the title strip of its group."""
+    ps, end = _rail(), (A[0] + 5.08, A[1])
+    geometry = _geometry([WireSeg(a=A, b=end, net="+3V3")], [ps])
+    title = f'(text_box "driver" (at {A[0] - 9} {A[1] - 6}) (size 24 4))'
+    note = f'(text "read me" (at {end[0]} {end[1] - 2} 0) (effects (font (size 1.27 1.27))))'
+    for element in (title, note):
+        assert _place(ps, geometry, points=[A, end])[:2] == (end, 0)
+        boxes = callout_boxes([element])
+        at, rot, _stub = _place(ps, geometry, points=[A, end], callouts=boxes)
+        flag = bboxes_for_power_symbol_rotations("+3V3", at, lib_id=FLAG)[rot]
+        assert overlap_area(flag, boxes[0]) == 0
+        assert (at, rot) != (end, 0)
+
+
+def test_the_guard_reads_no_worse_sheet_for_a_moved_flag():
+    """The selector's last check reads the sheet as shipped, so a flag drawn onto something
+    changes the pick, not just the flag."""
+    for name in ("diff_pair_mirror", "max38641"):
+        combo = json.loads((golden.GOLDEN_DIR / f"{name}.combo.json").read_text())["combo"]
+        assert shipped_diag_lex(golden.load_spec(name), combo)[:2] == (0, 0), name
+
+
 def test_a_flag_that_names_nothing_leaves_the_label():
     ps = PowerSym(at=A, net="VIN_LIN", sym_at=A, outward=(-1.0, 0.0), lib=FLAG)
     geometry = _geometry(symbols=[ps], labels=[LabelGlyph(at=A, net="VIN_LIN")])
@@ -114,7 +153,7 @@ def test_a_flag_handed_to_another_glyph_counts_as_sharing_its_anchor():
 
 
 #: Recorded before this change and not re-recorded with it: their project symbols are not here.
-_NOT_RERECORDED = {"bq25622", "ltm4644", "tps25810", "tps56a37", "tps61235"}
+_NOT_RERECORDED = {"bq25622", "ltm4644", "tps25810", "tps56a37"}
 
 
 def test_no_recorded_sheet_has_a_flag_on_another_mark():

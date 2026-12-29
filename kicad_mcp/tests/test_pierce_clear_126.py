@@ -75,7 +75,7 @@ def _combo(fixture: str) -> dict:
         return {}
 
 
-def _emit(fixture: str, *, pierce_clear: bool, combo: dict | None = None) -> str:
+def _emit(fixture: str, *, pierce_clear: bool, combo: dict | None = None, **rungs) -> str:
     """Emit at the RECORDED production combo, with the actor explicitly on/off.
 
     Mirrors ``golden.emit_fixed`` (same ``SERIALIZE_KW``) so arm B is exactly the
@@ -109,7 +109,7 @@ def _emit(fixture: str, *, pierce_clear: bool, combo: dict | None = None) -> str
     res.geometry.pierce_clear = pierce_clear
     kw = {k: v for k, v in golden.SERIALIZE_KW.items() if k != "pierce_clear"}
     return serialize(res.geometry, res.parts, res.catalog,
-                     pierce_clear=pierce_clear, **kw)
+                     pierce_clear=pierce_clear, **kw, **rungs)
 
 
 def _sheet(fixture: str, text: str) -> Path:
@@ -171,7 +171,8 @@ def test_enrolled_at_the_ship_frame():
     """
     fx = "indicator_not_anchored"
     assert golden.SERIALIZE_KW.get("pierce_clear") is True
-    assert golden.emit_fixed(fx, _combo(fx)) == _emit(fx, pierce_clear=True)
+    assert golden.emit_fixed(fx, _combo(fx)) == _emit(
+        fx, pierce_clear=True, turn_stacked_flags=True)     # #915 moves this sheet's flag
 
 
 def test_internal_scoring_frame_keeps_the_flag_off():

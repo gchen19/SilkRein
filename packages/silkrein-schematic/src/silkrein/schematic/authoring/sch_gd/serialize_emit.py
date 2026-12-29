@@ -30,7 +30,13 @@ from ..sch.emit import (
 from ..sch.multi_unit_instances import real_ref_of
 from ..sch.power_symbols import emit_power_symbol, power_symbol_for
 from ..sch.uuids import deterministic_uuid
-from .flag_own_place import place_flag, place_named_flag, ridden_glyph, shares_a_label
+from .flag_own_place import (
+    callout_boxes,
+    place_flag,
+    place_named_flag,
+    ridden_glyph,
+    shares_a_label,
+)
 from .glyph_reface import repair_glyph_drawn_into_own_body
 from .ir import Geometry
 from .pwr_flag_unstack import _on_segment
@@ -258,6 +264,7 @@ class _SerializePass:
         self._pin_tips = None
         self._field_boxes = None
         self._numbers_hidden = None
+        self._callouts: list = []       # #915: every title and note, drawn or withheld
 
     def _part_field_boxes(self):
         """Boxes of every visible part field (Reference, Value, ...) as already
@@ -494,6 +501,7 @@ class _SerializePass:
                     rect, text = emit_subsystem_box(
                         name, bbox, seed=name, text=self.subsystem_titles.get(name))
                     lines.append(rect)
+                    self._callouts.append(text)
                     if name not in untitled:
                         lines.append(text)
             except Exception:
@@ -563,9 +571,11 @@ class _SerializePass:
         # never moves the circuit; it only yields to it. A callout is cosmetic, so a
         # failure in the collision walk must never block emission of the sheet.
         with _suppress(Exception):
-            lines.extend(_spec_annotation_lines(
+            notes = _spec_annotation_lines(
                 annotations, parts, catalog, paper,
-                geometry=geometry, title_bboxes=title_bboxes))
+                geometry=geometry, title_bboxes=title_bboxes)
+            lines.extend(notes)
+            self._callouts.extend(notes)
         self.ann_overrides = ann_overrides
 
     def emit_parts(self):
@@ -726,7 +736,8 @@ class _SerializePass:
         return place_flag(
             ps, getattr(ps, "lib", None) or lib, sym, rot, self.parts, self.catalog, geometry,
             points=self._node_points(ps, sym), moved=self._relocated,
-            fields=self._part_field_boxes, hidden_numbers=self._hidden_numbers())
+            fields=self._part_field_boxes, hidden_numbers=self._hidden_numbers(),
+            callouts=callout_boxes(self._callouts))
 
     def _flag_off_label(self, ps, sym, rot):
         """#915: ``(anchor, rotation)`` for a flag that is its net's only symbol, off the
@@ -737,7 +748,8 @@ class _SerializePass:
         sym, rot, stub = place_named_flag(
             ps, sym, rot, self.parts, self.catalog, self.geometry,
             points=self._node_points(ps, sym, seeds), moved=self._relocated,
-            fields=self._part_field_boxes, hidden_numbers=self._hidden_numbers())
+            fields=self._part_field_boxes, hidden_numbers=self._hidden_numbers(),
+            callouts=callout_boxes(self._callouts))
         self._emit_flag_stub(ps.net, stub)
         return sym, rot
 

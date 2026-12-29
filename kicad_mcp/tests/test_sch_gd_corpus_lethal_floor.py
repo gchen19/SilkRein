@@ -629,17 +629,17 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # back up the pin (wire_along_own_pin HARD gone); the corner it turns at now
     # meets the PVIN5 label from the side, and the label pass re-justifies it:
     # one label_on_connector_strip SOFT. Declared trade, eyeballed; SR-2822.
-    "adp5052": (5, 21),  # SR-2368: (7, 21) -> (4, 21), scored on the shipped sheet
-    "ams1117": (0, 2),  # SR-2104: -1 cosmetic, zero-length port-label stub no longer drawn
+    "adp5052": (5, 20),  # SR-2368: (7, 21) -> (4, 21), scored on the shipped sheet
+    "ams1117": (0, 1),  # SR-2104: -1 cosmetic, zero-length port-label stub no longer drawn
     "back_to_back_fet": (0, 5),  # #443: (0, 7) -> (0, 5), the strip caption repair
     "bias_string": (0, 1),  # SR-2368: (0, 1) -> (0, 1), scored on the shipped sheet
     "bjt_current_mirror": (0, 1),  # SR-1742: -2 cosmetic, fields drawn beside their part
     # SR-2840: soft 3 -> 0, read through the own-pin-tip reader lens (same sheet)
     "boot_strap_button": (0, 0),
     # SR-2840: soft 3 -> 0, read through the own-pin-tip reader lens (same sheet)
-    "boot_strap_pulldown": (0, 1),
+    "boot_strap_pulldown": (0, 0),
     # SR-2840: soft 3 -> 0, read through the own-pin-tip reader lens (same sheet)
-    "boot_strap_pullup": (0, 1),
+    "boot_strap_pullup": (0, 0),
     # SR-1742: 11/11 -> 11/14 is a SELECTION move, not an emit regression. With
     # R1's Value drawn on the side it was written for (it used to run back
     # across R1, into the SCL port label: a selector-frame label_over_annotation
@@ -662,7 +662,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-2142: (8, 12) -> (8, 8), same row-start change as bq25622.
     # SR-2840: soft 8 -> 1, read through the own-pin-tip reader lens (same sheet)
     "bq25622_charger": (1, 8),
-    "bus_with_third_consumer": (0, 3),
+    "bus_with_third_consumer": (0, 1),
     "common_source_amp": (0, 1),
     "compensation_network": (0, 0),
     # SR-1813: both crystal_* rows are now DORMANT — the fixtures joined
@@ -672,31 +672,31 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # lower; the committed numbers are kept as recorded so that deleting the
     # carrier entry when SR-1947 lands restores a ratchet, rather than leaving
     # the rows to be reinvented.
-    "crystal_damping_r": (0, 1),
+    "crystal_damping_r": (0, 0),
     "crystal_load_caps": (0, 0),  # SR-2353: 100nF value moved off U1 pin-1 lead
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
     "crystal_lse_32k": (0, 1),  # SR-2368: (4, 2) -> (4, 1), scored on the shipped sheet
     "crystal_rotated": (0, 2),  # SR-1742: -4 cosmetic, fields drawn beside their part
     "current_source": (0, 1),
     # SR-2840: soft 13 -> 6, read through the own-pin-tip reader lens (same sheet)
-    "debug_header_bdm26": (6, 4),  # SR-2369: 2 cosmetic grazes were float-noise bbox touches
+    "debug_header_bdm26": (6, 2),  # SR-2369: 2 cosmetic grazes were float-noise bbox touches
     # SR-2840: soft 14 -> 4, read through the own-pin-tip reader lens (same sheet)
     "debug_header_cortex10": (4, 2),
     # SR-2840: soft 6 -> 2, read through the own-pin-tip reader lens (same sheet)
-    "debug_header_updi3": (2, 3),
-    "diff_pair_mirror": (0, 6),
+    "debug_header_updi3": (2, 2),
+    "diff_pair_mirror": (0, 5),
     "dual_ic_star_ground": (0, 0),
     # #366: KiCad's LDO symbols for the two strips: 1 HARD and 6 cosmetic gone, 3 soft new —
     # VDD_3V3 on the pin names VO and VI, which a strip does not print, and a wire at VI.
     # (3, 1) was read on the combo recorded for the strips. The engine picks another one for
     # these symbols (the golden follows now): one graze more, and the captions stand apart.
     "dual_ldo_power_tree": (3, 2),
-    "ferrite_bead_pi": (0, 2),  # SR-2368: (0, 3) -> (0, 2), scored on the shipped sheet
-    "flasher_astable": (0, 4),  # SR-1742: -1 cosmetic, fields drawn beside their part
+    "ferrite_bead_pi": (0, 1),  # SR-2368: (0, 3) -> (0, 2), scored on the shipped sheet
+    "flasher_astable": (0, 3),  # SR-1742: -1 cosmetic, fields drawn beside their part
     # SR-1534-SR-1536: the VCC flag's bbox text zone over C1 re-tiered to a graze.
     # SR-2352: (0, 3) -> (0, 2), C3 rail-up beside pin 10 (re-measured on the
     # merge with main 00f2c798).
-    "four_sided_chip": (0, 2),
+    "four_sided_chip": (0, 1),
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
     "hysteresis_comparator": (0, 2),
     # SR-3166: (0, 6) -> (1, 3). R1 is seated at the SDA pin and SDA is a wire:
@@ -708,13 +708,13 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # `same_net_power_symbol_overlap` come, `structural_pin_label` goes; the ink
     # lens loses its `label_crossed_by_foreign_wire` SOFT (2 -> 1). Judge: head,
     # both orders.
-    "i2c_bidir_ports": (1, 7),
+    "i2c_bidir_ports": (1, 5),
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
     "i2c_pullup_pair": (0, 0),
     "indicator_not_anchored": (0, 2),
     # SR-2840: soft 12 -> 6, read through the own-pin-tip reader lens (same sheet)
-    "instrumentation_amp": (6, 4),  # SR-2382: (12, 6) -> (12, 4), supply flags turned sideways
-    "lc_output_filter": (0, 2),
+    "instrumentation_amp": (6, 3),  # SR-2382: (12, 6) -> (12, 4), supply flags turned sideways
+    "lc_output_filter": (0, 1),
     # SR-2840: soft 3 -> 0, read through the own-pin-tip reader lens (same sheet)
     "ldo_3v3_board": (0, 2),
     # SR-1742: -2 cosmetic, fields drawn beside their part; SR-2104: -2, zero-length
@@ -730,10 +730,10 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # checked); the residue is a cosmetic structural_pin_label touch. Was (3, 1),
     # stale behind the carrier skip.
     # SR-2840: soft 3 -> 0, read through the own-pin-tip reader lens (same sheet)
-    "led_single_source": (0, 2),
-    "level_shifter": (0, 2),  # SR-2368: (0, 1) -> (0, 2), scored on the shipped sheet
+    "led_single_source": (0, 1),
+    "level_shifter": (0, 0),  # SR-2368: (0, 1) -> (0, 2), scored on the shipped sheet
     # SR-2368: (0, 5) -> (1, 2), scored on the shipped sheet; SR-3292: trunk pass, blind-judged 9-0-1
-    "lm2662": (1, 1),
+    "lm2662": (1, 0),
     # SR-3173: (0, 6) -> (0, 2) — inert while lmr33630 was a lethal carrier;
     # SR-3169 re-posed the sheet.
     # SR-3441: (0, 2) -> (2, 6), a deliberate RISE. The side comb's rich plan wires
@@ -742,13 +742,13 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # ``critical_attach_far``; the four cosmetics are ``sub_threshold_graze``.
     # The keep rule holds LETHAL and HARD and lets SOFT move for a wire; the
     # blind judge tied (orders disagree), controls clean.
-    "lmr33630": (2, 6),
+    "lmr33630": (2, 5),
     # SR-2933: (2, 15) -> (3, 11) — inert while lt3045 was a lethal carrier; it
     # left KNOWN_LETHAL_CARRIERS (shipped (0, 0, 3, 11)), so this floor now sees it.
     # SR-3437: (3, 11) -> (3, 10), the side comb wires ILIM, PG and SET.
     # SR-3292: (3, 10) -> (3, 6), the trunk pass labels ILIM (judged a tie, clean controls).
     # #443: (3, 6) -> (3, 5), the side comb's slots past U1's pin-name strip.
-    "lt3045": (3, 5),
+    "lt3045": (2, 4),
     # SR-1429 on the MERGE: (1, 9), measured — one SOFT inter_net_label_overlap
     # (0.61 mm², the GND glyph touching a second 'VIN' label at 149.6,87.8) that
     # main's own ruler prices and its carrier xfail was masking. The row is
@@ -766,7 +766,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # blind-judged for the new sheet (Opus, both orders).
     # #438: (4, 9) -> (3, 8): SW and VIN read outward past longer GND stubs.
     # #443: (3, 8) -> (3, 6), the fb_divider lane seat R3 past U1's pin-name strip.
-    "lt8640": (3, 6),
+    "lt8640": (3, 4),
     # SR-2461: -1 cosmetic, INTVCC walked off BST's wire (was (3, 12), SR-2104)
     # SR-3292: trunk pass, blind-judged 9-0-1
     "lt8640s": (3, 7),  # #443: (3, 9) -> (3, 7), the strip caption repair
@@ -775,12 +775,12 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-2840: soft 8 -> 2, read through the own-pin-tip reader lens (same sheet)
     "mcu_dec_bank": (2, 3),  # SR-2104: -2 cosmetic, zero-length port-label stubs
     # SR-3437: (12, 11) -> (12, 7), the side comb hangs the four pull-ups on their pins
-    "mcu_decoupling_congestion": (12, 7),  # SR-2353
+    "mcu_decoupling_congestion": (12, 6),  # SR-2353
     # SR-2509: (0, 0) -> (0, 1). The VDD flag turns left beside the arrow (it pointed
     # down because the placer guarded the name at its pre-SR-2230 spot); its keep-out
     # box meets the glyph's (same_net_power_symbol_overlap), ink 1.41 mm clear in the
     # SVG, blind judge TIE in both orientations. Accepted deliberately.
-    "mcu_quad_decoupling": (0, 1),  # SR-2368: (0, 1) -> (0, 0), scored on the shipped sheet
+    "mcu_quad_decoupling": (0, 0),  # SR-2368: (0, 1) -> (0, 0), scored on the shipped sheet
     # SR-2840: soft 4 -> 1, read through the own-pin-tip reader lens (same sheet)
     "mcu_reset_button": (1, 0),
     # SR-2840: soft 4 -> 1, read through the own-pin-tip reader lens (same sheet)
@@ -796,13 +796,13 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # (grazes the body's arrows and Rpd's wire) and D1's caption touches Rpd's wire.
     # Then +1 cosmetic: Q1 is KiCad's 2N7002 and no longer a strip, so the sheet is drawn
     # anew (new pick {power_avoid_wires}); the two +12V glyphs meet, 3.27 mm².
-    "mosfet_gate_drive": (0, 6),
+    "mosfet_gate_drive": (0, 5),
     # SR-1742: -1 cosmetic, fields drawn beside their part; SR-2104: -1, zero-length
     # port-label stub no longer drawn
     "mosfet_high_side_switch": (0, 0),
     "mosfet_low_side_switch": (0, 0),
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
-    "ne555_astable": (1, 4),   # #336: new fixture
+    "ne555_astable": (1, 3),   # #336: new fixture
     "opamp_buffer": (0, 0),  # SR-2382: (4, 1) -> (4, 0), supply flags turned sideways
     # SR-2382: (5, 5) -> (5, 4), supply flags turned sideways. SR-2426: (5, 4) -> (5, 3),
     # L3 no longer stacks a second V- label on the port label at the pin tip.
@@ -827,31 +827,31 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     "opamp_sallen_key": (0, 0),  # SR-2368: (4, 2) -> (4, 0), scored on the shipped sheet
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
     "opamp_summing": (0, 3),  # SR-2368: (4, 5) -> (4, 3), scored on the shipped sheet
-    "pi_filter": (0, 2),  # SR-1742: -2 cosmetic, fields drawn beside their part
-    "por_rc": (0, 2),
+    "pi_filter": (0, 1),  # SR-1742: -2 cosmetic, fields drawn beside their part
+    "por_rc": (0, 0),
     "push_pull_output": (0, 0),
     # SR-2840: soft 16 -> 11, read through the own-pin-tip reader lens (same sheet)
     "qspi_flash_bootsel": (11, 1),
     # SR-2840: soft 18 -> 13, read through the own-pin-tip reader lens (same sheet)
     "qspi_flash_quad": (13, 1),  # SR-2326 +1/+1 rail-up; SR-2352 -1 cosmetic
-    "rc_highpass": (0, 1),
-    "rc_lowpass": (0, 1),
+    "rc_highpass": (0, 0),
+    "rc_lowpass": (0, 0),
     "rc_snubber": (0, 1),
     # SR-2985: VOUT back on U1's pin, horizontal (was (5, 2), SR-2529: first row off the carrier list)
     "regulator_with_fb_and_indicator": (5, 1),
-    "same_net_doubled_wire": (1, 4),
+    "same_net_doubled_wire": (1, 3),
     # SR-2840: soft 3 -> 0, read through the own-pin-tip reader lens (same sheet)
     "series_vref": (0, 1),
-    "signal_bus_crossing": (0, 3),  # SR-1742: -2 cosmetic, fields drawn beside their part
+    "signal_bus_crossing": (0, 1),  # SR-1742: -2 cosmetic, fields drawn beside their part
     "signal_chain_3block": (0, 3),  # SR-1552: 2 cosmetic -> HARD strip
     "source_follower": (0, 2),
-    "t_filter": (0, 1),
+    "t_filter": (0, 0),
     # SR-2840: soft 9 -> 4, read through the own-pin-tip reader lens (same sheet)
     # SR-2326/SR-2352: de-listed carrier, see KNOWN_LETHAL_CARRIERS; SR-3292: trunk pass, blind-judged
     # 9-0-1; +SOFT is label_over_pin_text from a new per-pin label
     "timer_555_pwm": (5, 1),
     "tl431_shunt_ref": (0, 3),
-    "tlv70033": (0, 1),
+    "tlv70033": (0, 0),
     # SR-1547: + SOFT power_glyph_on_own_net_label (the IN1 flag crowds the IN1
     # label). SR-1429 on the MERGE: 14 -> 13, measured — withdrawing the phantom
     # HARD drops the `power_glyph_avoid_pierce` lever from the pick (the
@@ -890,13 +890,13 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # FB, PMB_CLK, PMB_DATA and RT.
     # #443: (1, 14) -> (1, 13), the strip caption repair moved a caption off a graze.
     # #443: (1, 13) -> (1, 9), the side comb planned again past the strip it draws.
-    "tps546c23": (1, 9),
+    "tps546c23": (1, 6),
     # #521: live again (left KNOWN_LETHAL_CARRIERS); the dormant row said (9, 23).
     # #559: (7, 18) -> (7, 20) for HARD 1 -> 0. PMB_ADDR's text ran 0.51 mm into R3 (the
     # old zone stopped short of it); it now reads up from its pin, which also takes it off
     # C9's VOUT. The two cosmetics: its box edge on its own resistor (0.000 mm²) and R3's
     # Reference grazing the T of that VOUT (0.13 mm²).
-    "tps546c25": (7, 20),
+    "tps546c25": (7, 17),
     # SR-2840: soft 9 -> 4, read through the own-pin-tip reader lens (same sheet)
     # SR-3138: (4, 10) -> (2, 12). The divider's lane arrangement: R4, C6 and C2 in
     # line on their own pin rows, the column past them. SOFT 4 -> 2; the two
@@ -924,7 +924,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     #
     # Rendered at the new pick (renders/schematic/2026-09-21/1429-tps61088-new-pick):
     # no lethal and no HARD marker on the sheet; the glyph is off the label.
-    "tps61088": (4, 8),  # SR-2368: (6, 8) -> (4, 8), scored on the shipped sheet
+    "tps61088": (4, 6),  # SR-2368: (6, 8) -> (4, 8), scored on the shipped sheet
     # SR-1596 (2026-09-19): 9/14 -> 10/11 with the pick. The ship-frame LETHAL
     # floor declined {pin_anchor} (which drew a GND glyph on the VIN label) for
     # the default {}, which reaches (0, 0) — +1 soft, -3 cosmetic is what the
@@ -942,7 +942,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # is no longer under C2.
     # SR-2840: soft 9 -> 2, read through the own-pin-tip reader lens (same sheet)
     # SR-3292: trunk pass, blind-judged 9-0-1; +SOFT is label_over_pin_text from a new per-pin label
-    "tps61235": (3, 6),  # #443: (3, 7) -> (3, 6), the strip caption repair
+    "tps61235": (3, 5),  # #443: (3, 7) -> (3, 6), the strip caption repair; #915: -> (3, 5)
     # SR-2368: (5, 27) -> (6, 21), scored on the shipped sheet. SR-2375: (6, 21) ->
     # (7, 21): the LX2 run whose half-grid channel touches a foreign pin on one
     # rounding is refused, and the detour that replaces it costs one SOFT.
@@ -956,9 +956,9 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-3138: (3, 13) -> (3, 8). The SR-599 rescue adds fb_divider again (lane seats).
     # #438: (3, 8) -> (3, 7): an SW label reads outward past a longer GND stub.
     # #443: (3, 7) -> (3, 6), the fb_divider lane seats past U1's pin-name strip.
-    "tps7h4012": (3, 6),  # SR-2845: pick moved to {connection_aware_orient, pin_anchor}; was (6, 15)
+    "tps7h4012": (3, 5),  # SR-2845: pick moved to {connection_aware_orient, pin_anchor}; was (6, 15)
     # SR-2840: soft 4 -> 0, read through the own-pin-tip reader lens (same sheet)
-    "transimpedance_amp": (0, 2),  # SR-2382: (4, 4) -> (4, 2), supply flags turned sideways
+    "transimpedance_amp": (0, 1),  # SR-2382: (4, 4) -> (4, 2), supply flags turned sideways
     # SR-2326/SR-2352: (31, 14) -> (19, 15), C2 resolves to U2, not the jack, and
     # stands rail-up above it: 12 SOFT gone for one cosmetic.
     # SR-2509 on top of SR-2326/SR-2352: (19, 15) -> (19, 16). Once C2 stands above U2
@@ -975,16 +975,16 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # label over that word was four label_over_pin_text. One box per drawn name.
     # SR-2840: soft 12 -> 5, read through the own-pin-tip reader lens (same sheet)
     # SR-3292: trunk pass, blind-judged 9-0-1; +SOFT is label_over_pin_text from a new per-pin label
-    "usb_front_end_c": (7, 5),
+    "usb_front_end_c": (7, 3),
     # SR-2509: (8, 1) -> (8, 2) — the +3V3 flag, same trade as mcu_quad_decoupling.
     # SR-2840: soft 8 -> 2, read through the own-pin-tip reader lens (same sheet)
-    "usb_front_end_micro": (2, 2),  # SR-2368: (8, 2) -> (8, 1), scored on the shipped sheet
+    "usb_front_end_micro": (2, 1),  # SR-2368: (8, 2) -> (8, 1), scored on the shipped sheet
     # SR-2840: soft 3 -> 0, read through the own-pin-tip reader lens (same sheet)
     "vdda_0r_filter": (0, 0),
     # SR-2840: soft 3 -> 0, read through the own-pin-tip reader lens (same sheet)
     "vdda_bead_filter": (0, 0),
     # SR-2840: soft 3 -> 0, read through the own-pin-tip reader lens (same sheet)
-    "vref_caps": (0, 1),
+    "vref_caps": (0, 0),
     "wheatstone_bridge": (0, 0),
     "wheatstone_bridge_rail": (0, 0),
     # SR-1711: de-listed from KNOWN_LETHAL_CARRIERS. The VREF flag stands above R1, not

@@ -947,9 +947,14 @@
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
+	(wire
+		(pts (xy 132.0800 92.7100) (xy 132.0800 96.5200))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 148.5900 113.0300 90)
+		(at 146.0500 115.5700 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -958,11 +963,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 151.5900 113.0300 0)
+			(at 149.0500 115.5700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 145.0340 113.0300 0)
+			(at 142.4940 115.5700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1004,7 +1009,7 @@
 		)
 	)
 	(wire
-		(pts (xy 132.0800 92.7100) (xy 132.0800 96.5200))
+		(pts (xy 132.0800 92.7100) (xy 143.5100 92.7100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1037,7 +1042,7 @@
 		)
 	)
 	(wire
-		(pts (xy 132.0800 92.7100) (xy 143.5100 92.7100))
+		(pts (xy 139.7000 100.3300) (xy 143.5100 100.3300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1070,17 +1075,17 @@
 		)
 	)
 	(wire
-		(pts (xy 139.7000 100.3300) (xy 143.5100 100.3300))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
 		(pts (xy 143.5100 92.7100) (xy 158.7500 92.7100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
 		(pts (xy 143.5100 100.3300) (xy 158.7500 100.3300))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 146.0500 115.5700) (xy 148.5900 115.5700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
