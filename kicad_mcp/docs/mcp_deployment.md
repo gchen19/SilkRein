@@ -156,6 +156,19 @@ sentence naming a tool the active profile withholds is left out. The text is in
 `packages/silkrein/src/silkrein/server/instructions.py`; whether a client shows it to the
 model is the client's choice.
 
+## Path arguments: one name each, older names still work (#874)
+
+A tool's schema shows one name for each kind of path: `pcb_path` (a board read), `out_pcb` (a
+board written), `baseline_pcb_path`, `project_path`, `sch_path`, `gerber_dir`. 28 tools had other
+names (`pcb`, `pcb_in`, `pcb_out`, `routed_pcb`, `out_path`, `project`, `directory`). Those names
+are still accepted, in a call and on the command line, and no end is planned for them. The table
+is `RENAMED` in `packages/silkrein/src/silkrein/server/path_names.py`. A call that gives both
+names with two values is refused (`argument_given_twice`). The schema says
+`additionalProperties: false`, so a client that checks arguments against it before sending has
+to use the published name.
+
+Results are JSON without indentation.
+
 ## What a check judged: the `assessment` block (#846)
 
 `ok` means "the call ran" in most tools and "the design passed" in some, and a result with no
@@ -239,6 +252,7 @@ with `max_rows=0` and record that result. The reader is
 | `build_project` | ref lists and `lethal_*.items` cut; `placement` and per-sheet search diagnostics omitted; of `sheet_layout` and `captions` only the verdict, its reason and what is left to do | `<out_dir>/<project>.build_result.json` |
 | `analyze_all_power_rails_tool` | `rails[].paths`, each `path_segments` and the discovered `pads` cut | `<board stem>.pdn.json` |
 | `recommend_stackup` | N candidates whole, the rest one row each in `also_ranked` | none (`{}`): it has nowhere to write, call again with `max_rows=0` |
+| `check_via_ampacity_tool`, `dft_coverage`, `score_schematic` | rows per via, per net and per violation tier; `rows_left_out` says how many are missing from each list; verdicts, counts, `violations` and `warnings` of `dft_coverage` are whole | none (`{}`): they only read, call again with `max_rows=0` |
 | `report_board_craft`, `report_bga_escape` | each list cut | none: `truncated` holds the counts |
 
 In the summary form of the first five:

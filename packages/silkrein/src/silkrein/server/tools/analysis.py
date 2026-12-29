@@ -643,7 +643,7 @@ def plan_isolation_layout(spec: dict, standard: str = "iec60601-1",
     ``board_size_mm`` (``[w, h]``) overrides the spec's outline; one of the two is REQUIRED.
 
     ``constraints_out``: writes the plan. Name it ``<board stem>.constraints.json`` beside the
-    ``out_path`` of ``place_board`` and the placer keeps to it; then run DRC, which has the
+    ``out_pcb`` of ``place_board`` and the placer keeps to it; then run DRC, which has the
     ``iso_*`` rules.
 
     If the regions and corridors do not fit, or a barrier package is narrower than its creepage:

@@ -522,7 +522,7 @@ def test_the_mcp_seam_lists_and_validates(tmp_path: Path):
     for name in ("list_fab_profiles", "validate_against_fab"):
         head = tools[name].description[:2000]
         assert "PUBLISHES" in head, name
-    assert "routed_pcb`` + ``fab_profile" in \
+    assert "pcb_path`` + ``fab_profile" in \
         tools["validate_against_fab"].description[:2000]
 
 

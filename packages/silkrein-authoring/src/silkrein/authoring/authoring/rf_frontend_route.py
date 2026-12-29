@@ -140,7 +140,7 @@ def route_rf_chain(pcb_path: str, plan: dict, width_mm: float | None = None,
     the board ``build_project`` made from its spec. Run it before ``autoroute``,
     which then works around the locked line. ``width_mm`` defaults to the plan's
     solved width of each net; the net at the radio's ANT pin is held to the pin's own width.
-    Writes in place unless ``out_path`` is given (no project file is copied).
+    Writes in place unless ``out_pcb`` is given (no project file is copied).
 
     ``ground_vias`` also seats a via beside each shunt part's and connector's
     ground pad, a grid of vias in the radio's exposed pad (via in pad: have them

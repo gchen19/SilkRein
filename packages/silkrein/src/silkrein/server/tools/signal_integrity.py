@@ -44,7 +44,11 @@ from silkrein.server.mcp_app import (
     segment_currents,
     simulation,
 )
-from silkrein.server.result_detail import dedupe_power_rails, summarize_power_rails
+from silkrein.server.result_detail import (
+    dedupe_power_rails,
+    summarize_power_rails,
+    summarize_via_ampacity,
+)
 
 
 # Decisions behind it: SR-2593
@@ -434,8 +438,12 @@ def check_via_ampacity_tool(
     allowed_temp_rise_c: float = 10.0,
     include_zones: bool = True,
     zone_resolution_mm: float = 1.0,
+    max_rows: int = 0,
 ) -> dict:
     """Check the current capacity (barrel ampacity) of a net's vias.
+
+    ``max_rows > 0`` keeps that many rows of each net's via lists: ``truncated`` gives
+    each cut list's full count, ``rows_left_out`` what is missing (0, the default: everything).
 
     The full per-via detail behind the via half of ``check_ampacity_tool`` (which
     folds these results into its verdict). Two current models, mixable: ``net_currents``
@@ -457,7 +465,7 @@ def check_via_ampacity_tool(
     reads each layer's copper off the board stackup unless
     ``copper_thickness_m`` is given (``stackup_source`` on the result).
     """
-    return check_via_ampacity(
+    return summarize_via_ampacity(check_via_ampacity(
         pcb_path, net_currents, loads=loads,
         copper_thickness_m=copper_thickness_m,
         via_resistance_ohm=via_resistance_ohm,
@@ -466,7 +474,7 @@ def check_via_ampacity_tool(
         allowed_temp_rise_c=allowed_temp_rise_c,
         include_zones=include_zones,
         zone_resolution_mm=zone_resolution_mm,
-    )
+    ), max_rows)
 
 
 @mcp.tool()
