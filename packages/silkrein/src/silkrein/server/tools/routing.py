@@ -723,8 +723,9 @@ def stitch_planes(
     ``drc_delta`` verifies (zones refilled first), and ``via_net_check`` that
     KiCad keeps every new via on its net: ``ok`` is false (``via_net_changed``)
     when it does not, which DRC never reports. The ``stitch`` result block
-    reports ``pours``/``plane_nets`` seen and ``vias``/``traces``/
-    ``escaped_pads`` added.
+    reports ``pours``/``plane_nets`` seen, ``vias``/``traces``/
+    ``escaped_pads`` added, and in ``pads_off_pour`` the pads still not tied to
+    their pour, by net.
     """
     return _stitch_planes(
         pcb_path, out_pcb=out_pcb, clearance_mm=clearance_mm,

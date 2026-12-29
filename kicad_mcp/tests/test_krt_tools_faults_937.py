@@ -200,6 +200,46 @@ def test_a_size_with_no_room_for_a_ring_is_refused(tools, size, floor, least):
         tools.plane_escape.via_to_lay(size, None, _DEFAULT, floor)
 
 
+def _joined_as_said(net_id, segs, vias, pads, zones, *, return_graph, pcb_data):
+    """KRT's ``check_net_connectivity`` for pads that say themselves which group they are
+    in and on which piece of the pour, if any. Without a board it goes by the outline."""
+    first: dict = {}
+    edges = [(first.setdefault(p.group, i), i) for i, p in enumerate(pads)]
+    on = [i for i, p in enumerate(pads) if p.fill or not pcb_data]
+    return {"num_components": len(first), "graph": {
+        "edges": edges, "pad_index_repr": {i: i for i in range(len(pads))},
+        "via_index_repr": {}, "zone_index_repr": {0: on[0]} if on else {}}}
+
+
+@pytest.mark.parametrize(("fills", "known", "bare", "off"), [
+    ({"a": 0, "b": 1}, True, "aaa", "aaa"),                  # the first and largest is off
+    ({"a": 1, "b": 0}, True, "b", "b"),
+    ({"a": 0, "b": 0}, True, "aaab", "aaab"),                # nothing is on the pour yet
+    ({"a": 1, "b": 2}, True, "", "b"),                       # a via does not mend a pour
+    ({"a": 0, "b": 1}, False, "", "b"),
+])
+def test_the_reference_is_the_pour_and_not_the_first_pads(
+        tools, monkeypatch, fills, known, bare, off):
+    """#1056."""
+    krt = vars(tools.krt_adapter)
+    monkeypatch.setitem(krt, "check_net_connectivity", _joined_as_said)
+    monkeypatch.setitem(krt, "get_zone_model", lambda _board, _zone: known or None)
+    net = SimpleNamespace(net_id=1, pads=[
+        _pad(i, 0, group=g, fill=fills[g]) for i, g in enumerate("aaab")])
+    got = tools.plane_escape._pour_reach(
+        SimpleNamespace(segments=[], vias=[]), net, [object()])
+    assert ["".join(p.group for p in some) for some in (got.bare, got.off)] == [bare, off]
+    assert got.fill_known is known
+
+
+def test_a_teardrop_is_no_pour(tools):
+    zone = SimpleNamespace(net_name="GND", layer="F.Cu", teardrop=True)
+    pour = SimpleNamespace(net_name="GND", layer="B.Cu", teardrop=False)
+    nets = tools.plane_escape.detect_plane_nets
+    assert nets(SimpleNamespace(zones=[zone])) == {}
+    assert nets(SimpleNamespace(zones=[zone, pour])) == {"GND": [pour]}
+
+
 def _chords(uuid, *points):
     return [_seg(*a, *b, uuid=uuid, arc=1) for a, b in pairwise(points)]
 
@@ -417,3 +457,47 @@ def test_dogbones_keep_off_the_boards_edge_in_kicads_eyes(tmp_path):
     assert "copper_edge_clearance" not in _errors(pcb)[0], _errors(pcb)
     assert "dogbones placed: 8\n" in ran.stdout, ran.stdout
     assert "pads skipped (no clear place): 8\n" in ran.stdout, ran.stdout
+
+
+def _escaped(pcb: Path) -> dict:
+    ran = _run("plane_escape.py", pcb, "--clearance", 0.2)
+    assert ran.returncode == 0, ran.stderr
+    line, = [ln for ln in ran.stdout.splitlines() if ln.startswith("ESCAPE_SUMMARY: ")]
+    return json.loads(line.split(": ", 1)[1])
+
+
+@live
+@pytest.mark.parametrize("pads", [1, 3])
+@pytest.mark.parametrize("anchored", [True, False], ids=["pad in pour", "bare pour"])
+def test_the_first_pads_of_a_net_are_tied_to_the_pour(tmp_path, pads, anchored):
+    """#1056: the largest group, or the first of equals, was taken for the one on the
+    pour. Here it is a part's, joined by a track; the pour has a pad of its own, or none
+    and a second part is off it as well."""
+    first = _part("U1", 90, 100, *((3 * i, 0, 0.6, 0.6, 1) for i in range(pads)))
+    if pads > 1:
+        first += _track(90, 100, 96, 100)
+    pcb = _board(tmp_path, first + (_POUR if anchored else _zone(80, 80, 120, 120) + _part(
+        "U2", 110, 110, (0, 0, 0.6, 0.6, 1))))
+    got = _escaped(pcb)
+    assert _errors(pcb) == (Counter(), 0)
+    assert got["escaped_pads"] == pads + (not anchored)
+    assert got["pads_off_pour"] == {}
+
+
+@live
+def test_pads_that_stay_off_the_pour_are_named(tmp_path):
+    """#1056: U1 is too far from the pour for a via, U2 is on the pour's layer beside it,
+    and U3 has a via into a pocket of it that a track of another net shuts in."""
+    ring = [(103, 103), (107, 103), (107, 107), (103, 107), (103, 103)]
+    pcb = _board(tmp_path, _part("U1", 85, 85, (0, 0, 0.6, 0.6, 1)) + _part(
+        "U2", 85, 110, (0, 0, 0.6, 0.6, 1), layer="B.Cu") + _part(
+        "U3", 105, 105, (0, 0, 0.6, 0.6, 1)) + _zone(95, 95, 119, 119) + _IN_POUR
+        + "".join(_track(*a, *b, net=2, layer="B.Cu") for a, b in pairwise(ring))
+        + '(via (at 105 105) (size 0.5) (drill 0.3) (layers "F.Cu" "B.Cu") (net 1) '
+        + f'{_uid()})\n')
+    got = _escaped(pcb)
+    assert got["pads_off_pour"] == {"GND": ["U1.1", "U2.1", "U3.1"]}
+    assert (got["attempted_pads"], got["escaped_pads"], got["vias"]) == (1, 0, 0)
+    assert _errors(pcb)[1] == 3
+    got = stitch_planes(pcb, out_pcb=tmp_path / "out.kicad_pcb", verify=False)
+    assert got["stitch"]["pads_off_pour"] == {"GND": ["U1.1", "U2.1", "U3.1"]}

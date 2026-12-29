@@ -1323,6 +1323,8 @@ class KiCadRoutingToolsBackend:
             "pads_needing_vias": (summary or {}).get("pads_needing_vias"),
             "escaped_pads": (summary or {}).get("escaped_pads"),
             "escape_vias": (summary or {}).get("escape_vias"),
+            "pads_off_pour": (summary or {}).get("pads_off_pour"),
+            "fill_not_known": (summary or {}).get("fill_not_known"),
             "summary": summary,
             "probe_geometry": {"clearance": clearance,
                                "track_width": track_width},
