@@ -316,8 +316,8 @@ def _alike(d, net, y, x0, x1):
 
 def _straight_pins(d, sc, net, y, run, find):
     """Two or three pins of one part that shared a short bar drop to the rail one by one,
-    without the bar."""
-    out = []
+    without the bar, where the rail can be as long as the bar was."""
+    out, joined = [], {find(f[1][1]) for f in run}
     for x, g, path in run:
         root = find(g[1])
         pins = [q for q in sc.pins if q[1] == net and find(q[0]) == root]
@@ -330,7 +330,10 @@ def _straight_pins(d, sc, net, y, run, find):
         ):
             rest = [w for w in d.wires if w not in bar]
             keep, d.wires = d.wires, rest
-            if all(sc.free(net, q[0], (q[0][0], y), [g], (q[0],)) for q in pins):
+            ends = [(f([x, *[q[0][0] for q in pins]]), y) for f in (min, max)]
+            if sc.free(net, *ends, [g], (), lambda p: find(p) in joined) and all(
+                sc.free(net, q[0], (q[0][0], y), [g], (q[0],)) for q in pins
+            ):
                 out += [(q[0][0], g, [q[0], (q[0][0], y)]) for q in pins]
                 continue
             d.wires = keep
