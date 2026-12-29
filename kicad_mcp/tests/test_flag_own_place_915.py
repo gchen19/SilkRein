@@ -1,0 +1,159 @@
+"""#915 — a PWR_FLAG stands on its own piece of its net, and shares another mark's anchor only
+when the net has no room."""
+from __future__ import annotations
+
+import re
+from dataclasses import replace
+
+import pytest
+from silkrein.core.cli import KiCadCli
+from silkrein.parts.authoring.stock_symbols import stock_index
+from silkrein.schematic.authoring.rule_layout import draw, sheet_text
+from silkrein.schematic.authoring.rule_layout import flags as rule_flags
+from silkrein.schematic.authoring.rule_layout.scene import Scene
+from silkrein.schematic.authoring.sch_gd.flag_own_place import (
+    REACH_MM,
+    place_flag,
+    place_named_flag,
+    ridden_glyph,
+    shares_a_label,
+)
+from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, PowerSym, WireSeg
+from silkrein.schematic.authoring.sch_gd.verification import golden
+
+A = (100.33, 100.33)
+FLAG = "power:PWR_FLAG"
+SYMBOL = re.compile(r'\(lib_id "(power:[^"]+)"\)\s*\(at ([-\d.]+) ([-\d.]+) \d+\)')
+LABEL = re.compile(r'\((?:global_|hierarchical_)?label "[^"]+"(?:\s*\(shape \w+\))?\s*'
+                   r"\(at ([-\d.]+) ([-\d.]+)")
+
+
+def _geometry(wires=(), symbols=(), labels=()):
+    return Geometry(wires=list(wires), power_symbols=list(symbols), labels=list(labels))
+
+
+def _apart(p, q):
+    return abs(p[0] - q[0]) + abs(p[1] - q[1])
+
+
+def _rail(at=A):
+    return PowerSym(at=at, net="+3V3", sym_at=at, outward=(0.0, -1.0))
+
+
+def _place(ps, geometry, **kw):
+    kw.setdefault("moved", [])
+    return place_flag(ps, "power:+3V3", A, 0, {}, None, geometry, **kw)
+
+
+def _shared(text):
+    """The flags of a sheet that sit on the anchor of another symbol or of a label."""
+    symbols = [(lib, (float(x), float(y))) for lib, x, y in SYMBOL.findall(text)]
+    marks = [at for lib, at in symbols if lib != FLAG]
+    marks += [(float(x), float(y)) for x, y in LABEL.findall(text)]
+    return [at for lib, at in symbols if lib == FLAG and any(_apart(at, m) < 0.01 for m in marks)]
+
+
+# --- the search engine -----------------------------------------------------------
+def test_a_flag_with_room_leaves_the_anchor_of_its_glyph():
+    ps, moved = _rail(), []
+    at, _rot, stub = _place(ps, _geometry(symbols=[ps]), moved=moved)
+    assert stub == [A, at]
+    assert 0 < _apart(at, A) <= REACH_MM
+    assert len(moved) == 1
+
+
+def test_a_wire_end_of_the_net_needs_no_new_wire():
+    ps, end = _rail(), (A[0] + 5.08, A[1])
+    beside = WireSeg(a=(A[0] - 1.27, A[1] - 5.08), b=(A[0] - 1.27, A[1] + 5.08), net="SIG")
+    geometry = _geometry([WireSeg(a=A, b=end, net="+3V3"), beside], [ps])
+    assert _place(ps, geometry, points=[A, end]) == (end, 0, [])
+
+
+def test_a_flag_does_not_walk_out_of_reach():
+    ps, end = _rail(), (A[0] + REACH_MM + 1.27, A[1])
+    geometry = _geometry([WireSeg(a=A, b=end, net="+3V3")], [ps])
+    at, _rot, _stub = _place(ps, geometry, points=[A, end])
+    assert at != end
+    assert _apart(at, A) <= REACH_MM
+
+
+def test_a_net_with_no_room_keeps_the_shared_anchor():
+    """A field text covers all that is in reach."""
+    ps = _rail()
+    wall = [(A[0] - 20, A[1] - 20, A[0] + 20, A[1] + 20)]
+    at, _rot, stub = _place(ps, _geometry(symbols=[ps]), fields=lambda: wall)
+    assert (at, stub) == (A, [])
+
+
+def test_with_no_room_at_its_own_glyph_the_flag_stands_beside_another():
+    ps, far = _rail(), (180.34, 100.33)
+    wall = [(A[0] - 20, A[1] - 20, A[0] + 20, A[1] + 20)]
+    at, _rot, _stub = _place(ps, _geometry(symbols=[ps, _rail(far)]), fields=lambda: wall)
+    assert 0 < _apart(at, far) <= REACH_MM
+
+
+def test_a_flag_that_names_nothing_leaves_the_label():
+    ps = PowerSym(at=A, net="VIN_LIN", sym_at=A, outward=(-1.0, 0.0), lib=FLAG)
+    geometry = _geometry(symbols=[ps], labels=[LabelGlyph(at=A, net="VIN_LIN")])
+    assert shares_a_label(ps, A, geometry)
+    at, _rot, stub = place_named_flag(ps, A, 0, {}, None, geometry, points=[], moved=[])
+    assert stub == [A, at]
+    assert at != A
+
+
+def test_a_flag_handed_to_another_glyph_counts_as_sharing_its_anchor():
+    carrier = _rail((120.65, 100.33))
+    ps = replace(_rail(), flag_at=carrier.sym_at, flag_stub=[carrier.sym_at])
+    geometry = _geometry(symbols=[ps, carrier])
+    got, alone = ridden_glyph(ps, geometry)
+    assert got is carrier
+    assert [q.flag_at for q in alone.power_symbols] == [None, None]
+    assert ps.flag_at == carrier.sym_at, "the drawing itself is not touched"
+    own = replace(_rail(), flag_at=(105.41, 100.33), flag_stub=[A, (105.41, 100.33)])
+    assert ridden_glyph(own, _geometry(symbols=[own, carrier]))[0] is None
+
+
+#: Recorded before this change and not re-recorded with it: their project symbols are not here.
+_NOT_RERECORDED = {"bq25622", "ltm4644", "tps25810", "tps56a37", "tps61235"}
+
+
+def test_no_recorded_sheet_has_a_flag_on_another_mark():
+    sheets = [p for p in golden.GOLDEN_DIR.glob("*.canon.sch")
+              if p.name.split(".")[0] not in _NOT_RERECORDED]
+    assert len(sheets) > 80
+    assert {p.name: got for p in sheets if (got := _shared(p.read_text()))} == {}
+
+
+# --- the rule layout --------------------------------------------------------------
+@pytest.fixture(scope="module")
+def _kicad():
+    try:
+        cli = KiCadCli()
+    except FileNotFoundError:
+        pytest.skip("kicad-cli is not installed")
+    if "Device:R" not in stock_index():
+        pytest.skip("KiCad's symbol libraries are not installed")
+    return cli
+
+
+@pytest.mark.parametrize("name", ["vref_caps", "ne555_astable", "opamp_inverting"])
+def test_the_rule_layout_gives_every_flag_its_own_place(name, _kicad, tmp_path):
+    sheet = tmp_path / f"{name}.kicad_sch"
+    sheet.write_text(sheet_text(draw(golden.load_spec(name)).drawing))
+    text = sheet.read_text()
+    assert FLAG in text
+    assert _shared(text) == []
+    found = [v["type"] for page in _kicad.erc(sheet).report["sheets"] for v in page["violations"]]
+    assert not {"power_pin_not_driven", "pin_not_connected", "pin_to_pin"} & set(found), found
+
+
+def test_a_rule_drawn_net_with_no_other_room_keeps_the_symbols_node(_kicad, monkeypatch):
+    d = draw(golden.load_spec("vref_caps")).drawing
+    nodes = {g[1] for g in d.powers if g[0] == "GND"}
+    room = rule_flags._room
+    p, q, _rot = rule_flags.flag_spot(d, "GND", Scene(d))
+    assert q not in nodes
+    monkeypatch.setattr(rule_flags, "_room", lambda *a: a[-1][1] in nodes and room(*a))
+    p, q, _rot = rule_flags.flag_spot(d, "GND", Scene(d))
+    assert p == q
+    assert q in nodes

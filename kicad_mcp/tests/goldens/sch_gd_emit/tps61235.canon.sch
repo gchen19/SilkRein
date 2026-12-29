@@ -1358,7 +1358,7 @@
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 160.0200 132.0800 0)
+		(at 158.7500 129.5400 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1367,11 +1367,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 157.0200 132.0800 0)
+			(at 155.7500 129.5400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 160.0200 128.5240 0)
+			(at 162.3060 129.5400 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1578,7 +1578,7 @@
 		)
 	)
 	(wire
-		(pts (xy 127.0000 91.4400) (xy 127.0000 93.9800))
+		(pts (xy 116.8400 106.6800) (xy 116.8400 109.2200))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1611,12 +1611,12 @@
 		)
 	)
 	(wire
-		(pts (xy 157.4800 99.0600) (xy 157.4800 106.6800))
+		(pts (xy 127.0000 91.4400) (xy 127.0000 93.9800))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 157.4800 114.3000) (xy 160.0200 114.3000))
+		(pts (xy 157.4800 99.0600) (xy 157.4800 106.6800))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1649,7 +1649,7 @@
 		)
 	)
 	(wire
-		(pts (xy 157.4800 121.9200) (xy 163.8300 121.9200))
+		(pts (xy 157.4800 114.3000) (xy 160.0200 114.3000))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -1681,9 +1681,14 @@
 			)
 		)
 	)
+	(wire
+		(pts (xy 157.4800 121.9200) (xy 163.8300 121.9200))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 116.8400 106.6800 90)
+		(at 116.8400 109.2200 180)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1692,11 +1697,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_10_VIN"
-			(at 119.8400 106.6800 0)
+			(at 119.8400 109.2200 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "VIN"
-			(at 113.2840 106.6800 0)
+			(at 116.8400 112.7760 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
