@@ -215,9 +215,9 @@ def render_pcb(
     """Render a ``.kicad_pcb`` to PNG for visual inspection.
 
     ``crop=True`` trims to the board outline so the board is **centered and
-    fills the frame** (no A4 sheet whitespace / corner placement); it needs
-    Pillow: ``pip install "silkrein[plot]"``. For small boards raise
-    ``dpi`` for detail. ``per_layer=True`` additionally writes
+    fills the frame** (no A4 sheet whitespace / corner placement). For
+    small boards raise ``dpi`` for detail. ``crop``, ``pour_alpha`` and ``track_check``
+    need Pillow: ``pip install "silkrein[plot]"``. ``per_layer=True`` additionally writes
     **one PNG per copper layer** (``F.Cu`` / ``In*.Cu`` / ``B.Cu``) next to
     ``out_png`` as ``<stem>_<Layer>.png`` — a net routed entirely on the top
     layer leaves the ``B.Cu`` image empty, which makes the via story obvious.
