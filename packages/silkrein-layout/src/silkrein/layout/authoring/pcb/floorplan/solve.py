@@ -13,7 +13,8 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from .brief import EDGES, MET_MM, Brief, corners_at
-from .cost import RASTER, Forbidden, State
+from .cost import Forbidden, State
+from .edges import RASTER, Edge
 from .intents import SMALL_PINS, is_crystal
 from .problem import edge_turns
 from .tidy import line_up
@@ -79,6 +80,7 @@ class Annealer:
         self.turns = {i: edge_turns(problem.parts[i]) for i in self.edge}
         #: Where an edge part fits along an outline that is no rectangle, :meth:`_track`
         self.outline = None if _is_rectangle(problem) else _outline_only(problem)
+        self.rim = Edge(replace(problem, cutouts=[])) if self.outline else None
         self.tracks: dict[tuple[int, str], list[tuple[float, float]]] = {}
         if self.outline:
             for i in sorted(self.edge):
@@ -158,7 +160,7 @@ class Annealer:
         if got is not None:
             return got
         x0, y0, x1, y1 = self.problem.rect
-        _, box, *_ = self.s._turn(i, self.turns[i][edge])
+        _, box, *_, copper = self.s._turn(i, self.turns[i][edge])
         flat, first = edge in ("top", "bottom"), edge in ("left", "top")
         lo, hi = (x0 - box[0], y0 - box[1]), (x1 - box[2], y1 - box[3])
         k = 0 if flat else 1
@@ -167,7 +169,8 @@ class Annealer:
             for deep in np.arange(0, hi[1 - k] - lo[1 - k] + 1e-6, RASTER).tolist():
                 line = lo[1 - k] + deep if first else hi[1 - k] - deep
                 x, y = (along, line) if flat else (line, along)
-                if self.outline.area(box + np.array([x, y, x, y])) <= ON_BOARD_MM2:
+                at = np.array([x, y, x, y])
+                if self.outline.area(box + at) <= ON_BOARD_MM2 and not self.rim.off(copper + at):
                     out.append((round(along, 2), round(line, 2)))
                     break
         self.tracks[i, edge] = out
@@ -554,6 +557,7 @@ def solve(
         moves = moves or 1200 * max(len(run.free), 10)
         run.run(moves, warm=warm)
         faults = len(run.s.overlaps()) + len(run.s.off_board())
+        faults += sum(not row["met"] for row in run.rows(hold))
         if best is None or faults < best[0]:
             best = faults, run
         if not faults or not run.free:

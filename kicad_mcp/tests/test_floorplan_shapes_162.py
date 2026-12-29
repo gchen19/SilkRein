@@ -350,14 +350,81 @@ def test_copper_keeps_off_the_edge_whatever_the_courtyard(tmp_path):
         assert bool(State(p, Brief()).off_board()) == off, y
 
 
-def test_the_edge_clearance_is_kept_when_it_is_no_whole_cell():
-    for clearance in (0.3, 0.4, 0.5):
-        p = problem(small("R1", (20, 15)), edge_clearance=clearance)
-        s = State(p, Brief())
-        for y in [n / 100 for n in range(70, 110)]:
+def four(ref, yard, at=(20, 15), half=1.3):
+    """Four pads whose copper is ``2 * half`` square, the courtyard ``yard`` round it."""
+    c = half - 0.3
+    pads = [Pad(str(n), "", x, y, 0.6, 0.6, False) for n, (x, y) in enumerate(corners4(c))]
+    r = half + yard
+    return Part(ref, "J", pads, (-r, -r, r, r), at, 0.0)
+
+
+def corners4(c):
+    return ((-c, -c), (c, -c), (c, c), (-c, c))
+
+
+def test_copper_is_measured_to_the_edge_itself():
+    for clearance in (0.3, 0.4, 0.5, 1.0):
+        s = State(problem(four("R1", 0.05), edge_clearance=clearance), Brief())
+        for n in range(150, 260, 3):
+            y = n / 100
             s.try_move({0: (20, y, 0.0)})
-            copper = y - 0.45
-            assert s.off_board() or copper >= clearance - 1e-6, (clearance, y)
+            copper = y - 1.3
+            if copper < clearance - 0.001:
+                assert s.off_board(), (clearance, y)
+            if copper >= clearance + 0.13:  # the map of the courtyard is half a cell coarse
+                assert not s.off_board(), (clearance, y)
+
+
+ELL = [(0, 0), (40, 0), (40, 15), (20, 15), (20, 30), (0, 30)]
+ROUND = [
+    (20 + 15 * math.cos(n * math.pi / 32), 15 + 15 * math.sin(n * math.pi / 32)) for n in range(64)
+]
+SQUARE = [(0, 0), (40, 0), (40, 30), (0, 30)]
+
+
+@pytest.mark.parametrize("outline", [SQUARE, ELL, ROUND])
+@pytest.mark.parametrize("clearance", [0.3, 0.5, 1.0])
+def test_a_part_with_a_tight_courtyard_goes_to_an_edge(outline, clearance):
+    for yard in (0.0, 0.1, 0.25):
+        p = Problem([four("J1", yard)], outline, [], [], edge_clearance=clearance)
+        got = solve(p, {"edges": {"J1": "left"}}, moves=60)
+        assert got.legal, (yard, got.report["off_board"], got.report["constraints"])
+
+
+@pytest.mark.parametrize("slack", [0.0, 0.02, 0.1, 0.2])
+def test_a_board_the_part_just_fits_is_not_refused(slack):
+    side = 10 + 2 * 0.5 + slack
+    outline = [(0, 0), (side, 0), (side, side), (0, side)]
+    p = Problem([four("U1", 0.25, (side / 2, side / 2), half=5)], outline, [], [])
+    assert solve(p, moves=200, edge_parts="none").legal
+
+
+def test_what_the_edge_asks_for_a_keepout_does_not():
+    keep = [[(20, 0), (40, 0), (40, 30), (20, 30)]]
+    p = Problem([four("R1", 0.05, (20 - 1.35 - 0.02, 15))], SQUARE, [], keep)
+    assert not State(p, Brief()).off_board()
+
+
+def test_the_places_found_beside_an_edge_are_places():
+    s = State(Problem([four("R1", 0.05)], ELL, [ring(2)], [], edge_clearance=0.4), Brief())
+    found = s.gaps(0, 10**6, 0.25)
+    assert len(found) > 1000
+    for x, y, rot in found[::37]:
+        s.try_move({0: (x, y, rot)})
+        assert not s.off_board(), (x, y, rot)
+
+
+def test_a_broken_rule_gets_a_fresh_start_too(monkeypatch):
+    starts, real = [], Annealer.run
+
+    def run(self, moves, *, warm=False):
+        starts.append(1)
+        real(self, moves, warm=warm)
+
+    monkeypatch.setattr(Annealer, "run", run)
+    p = problem(small("R1", (20, 15)), small("R2", (22, 15), nets=("C", "D")))
+    got = solve(p, {"apart": [{"a": "R1", "b": "R2", "min_mm": 60}]}, moves=50)
+    assert not got.legal and not got.report["off_board"] and len(starts) == 2
 
 
 def test_a_hole_that_asks_for_room_gets_it(tmp_path):
@@ -368,6 +435,9 @@ def test_a_hole_that_asks_for_room_gets_it(tmp_path):
     for x, clash in ((25, True), (26, False)):  # copper 1.4 and 2.4 from the hole
         p = saved(tmp_path, footprint("H1", (20, 15), hole), footprint("C1", (x, 15), CAP))
         assert bool(State(p, Brief()).overlaps()) == clash, x
+    # of the other parts, not of the edge: copper 0.6 mm from it is fine there
+    p = saved(tmp_path, footprint("H1", (2.1, 15), hole), footprint("C1", (30, 15), CAP))
+    assert not State(p, Brief()).off_board()
 
 
 @pytest.mark.parametrize(

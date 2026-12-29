@@ -19,6 +19,7 @@ import numpy as np
 from ..footprint_geom import _rotate2
 from ..placement_board import _strip
 from .brief import MET_MM, corners, corners_at, keepout_name, way_out
+from .edges import RASTER, Edge, Map
 from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
 from .problem import COURTYARD_MM, GAP_MM
 
@@ -32,7 +33,6 @@ W = {
     "room": 2.0,
     "noise": 3.0,
 }
-RASTER = 0.25
 LANE_MM = 1.3
 #: The hair by which a part may touch a cell of the map (:meth:`Forbidden.area`).
 KEEPOUT_MET_MM = 0.015
@@ -70,28 +70,19 @@ def _cells_crossed(poly, xs, ys):
     return hit
 
 
-class Forbidden:
+class Forbidden(Map):
     """Area of a rectangle that is not usable board, in O(1): off the outline (or closer to it than
     copper may be), in a cutout or in a keepout of its side. Everything beyond the map is off the
     board."""
 
     def __init__(self, problem, keepouts=(), side="F"):
-        self.x0, self.y0, x1, y1 = problem.rect
-        self.nx, self.ny = round((x1 - self.x0) / RASTER), round((y1 - self.y0) / RASTER)
-        xs, ys = np.meshgrid(
-            self.x0 + (np.arange(self.nx) + 0.5) * RASTER,
-            self.y0 + (np.arange(self.ny) + 0.5) * RASTER,
-        )
-        # a courtyard already keeps COURTYARD_MM round the copper
+        super().__init__(problem)
+        xs, ys = self.xs, self.ys
+        # a courtyard keeps about COURTYARD_MM round the copper; what it does is for Edge to see
         inset = max(0.0, problem.edge_clearance - COURTYARD_MM)
         good = np.ones(xs.shape, bool)
-        # a cell is good when all of it is: its corners, not its middle, keep the distance
-        half, slant = RASTER / 2 - 1e-6, inset * math.sqrt(0.5)
-        far = [(inset, 0), (-inset, 0), (0, inset), (0, -inset)]
-        far += [(x, y) for x in (-slant, slant) for y in (-slant, slant)]
-        for dx, dy in far:
-            for cx, cy in ((half, half), (half, -half), (-half, half), (-half, -half)):
-                good &= _points_inside(problem.outline, xs + dx + cx, ys + dy + cy)
+        for dx, dy in ((0, 0), (inset, 0), (-inset, 0), (0, inset), (0, -inset)):
+            good &= _points_inside(problem.outline, xs + dx, ys + dy)
         # a cutout is a milled edge like the outline
         round_it = [(x, y) for x in (-inset, 0, inset) for y in (-inset, 0, inset)]
         milled = [[(x + dx, y + dy) for x, y in c] for c in problem.cutouts for dx, dy in round_it]
@@ -101,36 +92,7 @@ class Forbidden:
         for a, b in (ab for line in problem.lines for ab in pairwise(line)):
             wide = _strip(a, b, max(inset, 0.05) - 1e-3)
             good &= ~(_points_inside(wide, xs, ys) | _cells_crossed(wide, xs, ys))
-        self.sum = np.zeros((self.ny + 1, self.nx + 1))
-        self.sum[1:, 1:] = good.cumsum(0).cumsum(1)
-
-    def area(self, r) -> float:
-        # cells the rectangle touches, a hair of it aside
-        a, b = (
-            math.floor((r[0] - self.x0) / RASTER + 0.04),
-            math.ceil((r[2] - self.x0) / RASTER - 0.04),
-        )
-        c, d = (
-            math.floor((r[1] - self.y0) / RASTER + 0.04),
-            math.ceil((r[3] - self.y0) / RASTER - 0.04),
-        )
-        whole = (b - a) * (d - c)
-        a, b = min(max(a, 0), self.nx), min(max(b, 0), self.nx)
-        c, d = min(max(c, 0), self.ny), min(max(d, 0), self.ny)
-        s = self.sum
-        return (whole - float(s[d, b] - s[c, b] - s[d, a] + s[c, a])) * RASTER * RASTER
-
-    def areas(self, xs, ys, r):
-        """:meth:`area` of the rectangle ``r`` moved to each of the points."""
-        a = np.floor((xs + r[0] - self.x0) / RASTER + 0.04).astype(int)
-        b = np.ceil((xs + r[2] - self.x0) / RASTER - 0.04).astype(int)
-        c = np.floor((ys + r[1] - self.y0) / RASTER + 0.04).astype(int)
-        d = np.ceil((ys + r[3] - self.y0) / RASTER - 0.04).astype(int)
-        whole = (b - a) * (d - c)
-        a, b = np.clip(a, 0, self.nx), np.clip(b, 0, self.nx)
-        c, d = np.clip(c, 0, self.ny), np.clip(d, 0, self.ny)
-        s = self.sum
-        return (whole - (s[d, b] - s[c, b] - s[d, a] + s[c, a])) * RASTER * RASTER
+        self.fill(good)
 
 
 def room_mm(part, nl, layers: int, pitch: float) -> float:
@@ -163,13 +125,22 @@ class State:
         self.bars = _Shapes([[p.bars] if p.bars else [] for p in self.parts])
         self.bars_behind = _Shapes([[p.bars_behind] if p.bars_behind else [] for p in self.parts])
         self.bounds = _Shapes([p.bounds for p in self.parts])
-        self.kinds = (self.solids, self.tails, self.bars, self.bars_behind, self.bounds)
+        self.copper = _Shapes([p.copper for p in self.parts])
+        self.kinds = (
+            self.solids,
+            self.tails,
+            self.bars,
+            self.bars_behind,
+            self.bounds,
+            self.copper,
+        )
         self.barred = any(p.bars or p.bars_behind for p in self.parts)
         # a courtyard on the back of a front part: two of those meet there as well
         self.backed = any(_sticks_out(p.tails, p.box) for p in self.parts)
         keep = [corners(_there(k["rect_mm"], problem)) for k in brief.keepouts]
         sides = {s: Forbidden(problem, keep, s) for s in sorted({p.side for p in self.parts})}
         self.forbidden = [sides[p.side] for p in self.parts]
+        self.edge = Edge(problem)
         # leads stand on nothing that is drawn in copper where they come out
         art = {
             s: Forbidden(replace(problem, cutouts=[], lines=[], keepouts=shapes))
@@ -224,8 +195,8 @@ class State:
 
     def _turn(self, i: int, rot: float) -> tuple:
         """Pad offsets, box, lane offsets, and the shapes on this side, on the other, barred to
-        others here, barred to them there and to be on the board, of part ``i`` at ``rot``,
-        kept."""
+        others here, barred to them there, to be on the board and of copper, of part ``i`` at
+        ``rot``, kept."""
         rot = round(rot % 360, 3)
         got = self.turns[i].get(rot)
         if got is None:
@@ -420,7 +391,7 @@ class State:
     def _meeting(self, i, shapes, j):
         """``(rectangle of i, rectangle of j)`` for all that may not touch: :meth:`_depths` for
         one pair and shapes of ``i`` that need not be where it is."""
-        solids, tails, bars, behind, _bounds = shapes
+        solids, tails, bars, behind, *_ = shapes
         if self.across[i, j]:
             pairs = [(solids, self.tails), (tails, self.solids)]
             if self.barred:
@@ -448,6 +419,7 @@ class State:
     def _off(self, i) -> float:
         """The area of part ``i`` that is not on usable board."""
         off = sum(map(self.forbidden[i].area, self.bounds.of(i).tolist()))
+        off += self.edge.off(self.copper.of(i))
         if self.lands_on[i] is not None and self.parts[i].tails:
             off += sum(map(self.lands_on[i].area, self.tails.of(i).tolist()))
         return off
@@ -621,11 +593,12 @@ class State:
                 if j not in but:
                     free &= self.apart(i, rot, xs, ys, j)
             x, y = xs[free], ys[free]
-            _solids, tails, *_bars, bounds = self._turn(i, rot)[3:]
+            _solids, tails, *_bars, bounds, copper = self._turn(i, rot)[3:]
             off = sum(self.forbidden[i].areas(x, y, r) for r in bounds.tolist())
             if self.lands_on[i] is not None and self.parts[i].tails:
                 off = off + sum(self.lands_on[i].areas(x, y, r) for r in tails.tolist())
             good = off <= 0.03
+            good[good] = self.edge.clear(x[good], y[good], copper)
             far = np.hypot(x[good] - self.at[i, 0], y[good] - self.at[i, 1]).round(3)
             rots = [rot] * len(far)
             found += zip(far.tolist(), x[good].tolist(), y[good].tolist(), rots, strict=True)

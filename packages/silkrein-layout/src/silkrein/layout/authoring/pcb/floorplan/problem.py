@@ -73,9 +73,10 @@ class Part:
     #: What it takes of its own side and of the other one; ``None``: the box, and its leads.
     solids: list[tuple[float, float, float, float]] | None = None
     tails: list[tuple[float, float, float, float]] | None = None
-    #: What has to be on the board: many a courtyard, KiCad's own 0402 for one, keeps less round
-    #: the copper than the board's edge asks for.
+    #: What has to be on the board and off its keepouts; ``None``: the solids.
     bounds: list[tuple[float, float, float, float]] | None = None
+    #: The copper itself, for its distance to the edge; ``None``: the pads.
+    copper: list[tuple[float, float, float, float]] | None = None
 
     def __post_init__(self):
         if self.solids is None:
@@ -83,10 +84,9 @@ class Part:
         if self.tails is None:
             self.tails = shapes.blocks([_land(q, GAP_MM) for q in self.pads if q.through])
         if self.bounds is None:
-            # and the hair by which a position is rounded, and the map of the board is lenient
-            bare = [_land(q, COURTYARD_MM + 0.015) for q in self.pads]
-            bare = [r for r in bare if not any(_within(r, one, 0.001) for one in self.solids)]
-            self.bounds = [*self.solids, *(shapes.blocks(bare) if bare else [])]
+            self.bounds = self.solids
+        if self.copper is None:
+            self.copper = [_land(q, 0.0) for q in self.pads]
 
     @property
     def prefix(self) -> str:
@@ -262,7 +262,8 @@ def _read(ref, bp, keepouts, values, pins) -> Part:
         )
         for q in bp.pads
     ]
-    # a hole may ask for more room than any rule of the board, a screw's head for one
+    # a hole may ask for more room than any rule of the board, a screw's head for one: of the
+    # other parts, not of the edge
     room = [max(GAP_MM, q.own_clearance_mm or 0.0) for q in bp.pads]
     solids = _solids(bp, pads, room)
     tails = [_land(q, more) for q, more in zip(pads, room, strict=True) if q.through]
@@ -285,6 +286,9 @@ def _read(ref, bp, keepouts, values, pins) -> Part:
         bars=shapes.around(bars[0]) if bars[0] else None,
         bars_behind=shapes.around(bars[1]) if bars[1] else None,
         solids=solids,
+        bounds=_solids(bp, pads, [GAP_MM] * len(pads)) if max(room, default=0.0) > GAP_MM else None,
+        copper=[_land(q, 0.0) for q in pads]
+        + ([bp.drawn_copper_local] if bp.drawn_copper_local is not None else []),
         tails=[
             *shapes.blocks(tails),
             *(shapes.cover([list(map(tuple, p)) for p in behind]) if behind else []),
