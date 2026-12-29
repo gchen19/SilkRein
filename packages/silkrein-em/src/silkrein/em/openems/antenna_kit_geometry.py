@@ -505,7 +505,7 @@ def _check_pads(shapes: list[Shape], vias: list[dict]) -> None:
         for role in ("radiator", p.net):
             on = [s for s in shapes if s.role == role and s.layer == p.layer]
             held = role == "ground" and any(
-                v["net"] == "ground" and _within(tuple(v["at"]), p.pts) for v in vias)
+                v["net"] == "ground" and _on(tuple(v["at"]), p.pts) for v in vias)
             if not held and not any(_joins(p, s) for s in on):
                 _refuse(f"{p.item} (pad to the {p.net}) touches no {role} copper on {p.layer}"
                         + (", and no via" if role == "ground" else ""))
@@ -517,11 +517,11 @@ def _reached(metal: list[Shape], vias: list[dict], start: set[int]) -> set[int]:
     todo = list(reached)
     while todo:
         a = metal[todo.pop()]
-        through = [v for v in vias if _within(tuple(v["at"]), a.pts)]
+        through = [v for v in vias if _on(tuple(v["at"]), a.pts)]
         for i, b in enumerate(metal):
             if i in reached:
                 continue
-            if _joins(a, b) or any(_within(tuple(v["at"]), b.pts) for v in through):
+            if _joins(a, b) or any(_on(tuple(v["at"]), b.pts) for v in through):
                 reached.add(i)
                 todo.append(i)
     return reached
@@ -590,7 +590,7 @@ def _vias(spec: dict, names: dict, shapes: list[Shape], keepout: tuple,
         if net not in ("ground", "radiator"):
             _refuse(f"{where}: net must be 'ground' or 'radiator', got {net!r}")
         for layer in LAYERS:
-            on = [s for s in shapes if s.layer == layer and _within(at, s.pts)]
+            on = [s for s in shapes if s.layer == layer and _on(at, s.pts)]
             wrong = next((s for s in on if _conductor(s) != net
                           and not (s.role == "pad" and net == "radiator")), None)
             if wrong or not on:
@@ -609,7 +609,7 @@ def _vias(spec: dict, names: dict, shapes: list[Shape], keepout: tuple,
         if min(*at, w - at[0], length - at[1]) < VIA_MM / 2 + edge - 1e-6:
             _refuse(f"{where}: a via at {list(at)} is under {VIA_MM / 2 + edge:g} mm from the "
                     "board's edge")
-        if net == "radiator" and any(s.role == "pad" and _within(at, s.pts) for s in shapes):
+        if net == "radiator" and any(s.role == "pad" and _on(at, s.pts) for s in shapes):
             _refuse(f"{where}: a radiator via lands in a pad: put it in the radiator beside it")
         _check_ring(at, net, shapes, out, where)
         out.append({"at": at, "net": net})

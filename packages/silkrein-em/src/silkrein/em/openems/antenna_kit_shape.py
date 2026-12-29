@@ -23,8 +23,13 @@ __all__ = ["bridged", "too_narrow"]
 _H, _SHIFT = 0.0125, 0.00371
 #: Half the window looked at round a place, and what lies round that so that its rim is right.
 _HALF, _RIM = 0.8, 0.15
-#: A fill or loss longer than this is no corner's.
-_LONG = 0.8
+#: A fill longer than this many gaps, or a loss longer than this many widths, is no corner's:
+#: at 20 degrees it is 2.9 of them.
+_LONG = 3.5
+#: How far two parts of a neck may lie apart, mm.
+_NECK = 0.9
+#: Cells added all round for a neck: what runs out of the window goes on beyond it.
+_BEYOND = 12
 #: Under the figure by this much is still taken for it: the grid tells no finer.
 _EASE = 0.005
 #: Edges meeting sharper than this make a needle or a notch of their own.
@@ -104,8 +109,9 @@ def _places(polys: list[np.ndarray], gap: float, width: float) -> list[tuple[flo
     return list({(round(x / 0.4), round(y / 0.4)): (x, y) for x, y in out}.values())
 
 
-def _long_or_between(what: np.ndarray, pieces: np.ndarray, inner: np.ndarray) -> tuple | None:
-    """The middle of the first patch of ``what`` that is long or joins two ``pieces``."""
+def _long_or_between(what: np.ndarray, pieces: np.ndarray, inner: np.ndarray,
+                     long: float) -> tuple | None:
+    """The middle of the first patch of ``what`` over ``long`` mm or joining two ``pieces``."""
     names, n = ndimage.label(what, _EVERYWHERE)
     for k, box in enumerate(ndimage.find_objects(names, n), 1):
         patch = names[box] == k
@@ -113,7 +119,7 @@ def _long_or_between(what: np.ndarray, pieces: np.ndarray, inner: np.ndarray) ->
             continue
         wide = tuple(slice(max(0, s.start - 1), s.stop + 1) for s in box)
         near = ndimage.binary_dilation(names[wide] == k, _EVERYWHERE)
-        if (math.hypot(*(s.stop - s.start for s in box)) * _H > _LONG
+        if (math.hypot(*(s.stop - s.start for s in box)) * _H > long
                 or len(np.unique(pieces[wide][near & (pieces[wide] > 0)])) > 1):
             at = np.argwhere(patch & inner[box])
             mid = at[len(at) // 2]
@@ -135,19 +141,24 @@ def too_narrow(polys: list, gap: float, width: float) -> tuple[str, tuple[float,
         inner = inner & (np.abs(x[None, :] - at[0]) < _HALF)
         # beyond the window all counts as metal to the closing's way back, as none to the way out
         closed = ~_grown(~_grown(m, gap / 2 - _EASE), gap / 2 - _EASE) | m
-        found = _long_or_between(closed & ~m, ndimage.label(m, _EVERYWHERE)[0], inner)
+        found = _long_or_between(closed & ~m, ndimage.label(m, _EVERYWHERE)[0], inner,
+                                 _LONG * gap)
         if found:
             return "slot", (float(x[found[1]]), float(y[found[0]]))
         core = ~_grown(~m, width / 2 - _EASE)
         left = m & ~_grown(core, width / 2 - _EASE + _H)
-        found = _long_or_between(left, np.zeros(m.shape, int), inner) or _neck(m, core, inner)
+        found = (_long_or_between(left, np.zeros(m.shape, int), inner, _LONG * width)
+                 or _neck(m, width / 2 - _EASE, inner))
         if found:
             return "copper", (float(x[found[1]]), float(y[found[0]]))
     return None
 
 
-def _neck(m: np.ndarray, core: np.ndarray, inner: np.ndarray) -> tuple | None:
-    """Where one piece of metal falls into two once its rim is taken off."""
+def _neck(m: np.ndarray, rim: float, inner: np.ndarray) -> tuple | None:
+    """Where one piece of metal falls into two once ``rim`` mm is taken off all round. A turn
+    that the window's edge cuts to a sliver joins its legs all the same."""
+    m, inner = np.pad(m, _BEYOND, mode="edge"), np.pad(inner, _BEYOND)
+    core = ~_grown(~m, rim)
     pieces, n = ndimage.label(m, _EVERYWHERE)
     cores, k = ndimage.label(core, _EVERYWHERE)
     if k <= n or k < 2:
@@ -161,8 +172,8 @@ def _neck(m: np.ndarray, core: np.ndarray, inner: np.ndarray) -> tuple | None:
             away = ndimage.distance_transform_edt(cores != c)
             others = np.where((cores > 0) & (cores != c) & (pieces == piece), away, np.inf)
             at = np.unravel_index(int(np.argmin(others)), others.shape)
-            if others[at] * _H < _LONG + 0.1 and inner[at]:
-                return at
+            if others[at] * _H < _NECK and inner[at]:
+                return at[0] - _BEYOND, at[1] - _BEYOND
     return None
 
 

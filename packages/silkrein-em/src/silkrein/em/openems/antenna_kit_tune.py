@@ -67,7 +67,8 @@ def solve_points(bands: list[Band], *, wide: bool = True) -> list[float]:
 
 def dip_hz(f: np.ndarray, s: np.ndarray, band: Band, others: list[Band]) -> tuple[float, bool]:
     """The best matched frequency nearer to this band than to another, and whether it is a dip:
-    at the end of what was solved the resonance lies beyond it."""
+    at the end of what was solved the resonance lies beyond it, and half way to another band it
+    is that band's."""
     near = np.ones(len(f), bool)
     for o in others:
         near &= np.abs(np.log(f / band.mid_hz)) <= np.abs(np.log(f / o.mid_hz))
@@ -82,14 +83,14 @@ class SolveFailedError(RuntimeError):
 class Tuner:
     """``solve(values)`` returns ``{ok, freq_hz, s11, ...}``, a sweep dense enough to read a
     resonance off (EMerge's rational fit has 801 points); ``check(values)`` raises
-    ``ValueError`` where the drawing cannot be built; ``matched_db(f, s11)``, for the
-    ``matched`` goal, is the worst delivered power in the bands."""
+    ``ValueError`` where the drawing cannot be built; ``matched(f, s11)``, for the ``matched``
+    goal, is the worst delivered power in the bands, dB, and whether the parts hold every bar."""
 
     def __init__(self, bands: list[Band], limits: dict[str, dict], solve: Callable,
                  check: Callable, *, spare_db: float = 0.5,
-                 matched_db: Callable | None = None):
+                 matched: Callable | None = None):
         self.bands, self.limits, self.solve_at, self.check = bands, limits, solve, check
-        self.matched_db, self.rows, self.tried = matched_db, [], []
+        self.matched, self.rows, self.tried = matched, [], []
         self.goals = [s11_goal(b, spare_db) for b in bands]
         self.among: list[dict] = []                  # base only on these, once there are any
         self.missed = dict.fromkeys(("resonance", "direct"), 0.0)
@@ -114,8 +115,8 @@ class Tuner:
         row = {"values": dict(values), "why": why, "freq_hz": f, "s11": s, "solve": r,
                "bands": bands, "fits": np.concatenate([fit_band(f, s, b) for b in self.bands]),
                "met": all(b["met"] for b in bands)}
-        if self.matched_db is not None:
-            row["matched_db"] = self.matched_db(f, s)
+        if self.matched is not None:
+            row["matched_db"], row["met_with_parts"] = self.matched(f, s)
             row["cost"] = -row["matched_db"]
         else:
             row["cost"] = max(b["over_goal_db"] for b in bands)
@@ -126,9 +127,8 @@ class Tuner:
 
     @property
     def best(self) -> dict:
-        if self.matched_db is not None:
-            return self.nearest
-        return min(self.rows, key=lambda r: (not r["met"], r["cost"]))
+        met = "met" if self.matched is None else "met_with_parts"
+        return min(self.rows, key=lambda r: (not r[met], r["cost"]))
 
     @property
     def nearest(self) -> dict:
@@ -140,7 +140,7 @@ class Tuner:
         return min(self.among or self.rows, key=lambda r: r["cost"])
 
     def done(self) -> bool:
-        return self.matched_db is None and self.best["cost"] <= 0
+        return self.matched is None and self.best["cost"] <= 0
 
     # --- moves ---
 
@@ -157,7 +157,8 @@ class Tuner:
 
     def step_mm(self, key: str) -> float:
         lim = self.limits[key]
-        return min(max(_PROBE * (lim["max"] - lim["min"]), _PROBE_MM[0]), _PROBE_MM[1])
+        room = lim["max"] - lim["min"]
+        return min(max(_PROBE * room, _PROBE_MM[0]), _PROBE_MM[1], max(room / 2, 0.01))
 
     def centred(self) -> dict[str, float] | None:
         """The last drawing with the first parameter moved to bring the first band's
@@ -165,7 +166,7 @@ class Tuner:
         row, key = self.rows[-1], next(iter(self.limits))
         band, x = row["bands"][0], row["values"][key]
         off = math.log(band["toward_hz"] / self.bands[0].mid_hz)
-        if abs(off) <= _FAR or row["met"] or (self.matched_db and band["dip_hz"] is None):
+        if abs(off) <= _FAR or row["met"] or (self.matched and band["dip_hz"] is None):
             return None                              # in the band, or nothing that resonates
         by = off * x                                 # a longer one is lower
         seen = sorted(((abs(r["values"][key] - x), r) for r in self.rows[:-1]
@@ -243,7 +244,7 @@ class Tuner:
     def judge(self, base: dict, row: dict, learned: list[dict]) -> None:
         """Add what each forecast, made from ``learned`` before ``row`` was solved, missed
         its cost by."""
-        if self.matched_db is not None:
+        if self.matched is not None:
             return
         rows, self.rows = self.rows, learned
         try:
@@ -259,7 +260,7 @@ class Tuner:
     def _forecast(self, base: dict, keys: list[str], how: str = "resonance") -> Callable:
         """``steps -> cost``. What the fit misses of the solved sweep is carried along, so a
         step of nothing forecasts exactly what was solved."""
-        if self.matched_db is not None:
+        if self.matched is not None:
             slope = self._slopes(base, lambda r: np.array([r["cost"]]), keys)[:, 0]
             # no curvature is known: charge a long step for that
             return lambda steps: base["cost"] + steps @ slope + 0.05 * (steps ** 2).sum(axis=1)
@@ -343,11 +344,11 @@ class Tuner:
 
 def tune(bands: list[Band], limits: dict[str, dict], start: dict[str, float], solve: Callable,
          check: Callable, *, max_solves: int = 12, spare_db: float = 0.5,
-         matched_db: Callable | None = None) -> dict[str, Any]:
+         matched: Callable | None = None) -> dict[str, Any]:
     """``{best, rows, sensitivities, stop_reason}``. ``start`` and ``limits`` hold the
     parameters to turn, the one that sets the first band's frequency first. A solve that
     fails ends the tune; those before it stand."""
-    t = Tuner(bands, limits, solve, check, spare_db=spare_db, matched_db=matched_db)
+    t = Tuner(bands, limits, solve, check, spare_db=spare_db, matched=matched)
     check(start)
     try:
         t.solve(dict(start), "start")

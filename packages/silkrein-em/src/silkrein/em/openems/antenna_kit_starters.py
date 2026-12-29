@@ -158,9 +158,12 @@ def _inverted_l(board_mm: list, depth: float, substrate: str | dict, f0_hz: floa
     _need(span >= 5, f"an inverted L needs a board {5 + 2 * edge + w:g} mm wide or more")
     _need(arm <= 2 * span, f"the {arm:.0f} mm arm of an inverted L is over twice the {span:.0f} mm "
                            "this board has: 'ifa' folds it, 'element' does without a length")
-    if arm > span - 1.5:
-        s["note"] = (f"the arm is cut to the board: a quarter wave takes {arm:.0f} mm and it has "
-                     f"{span - 1.5:.0f}, so it does not resonate and needs matching parts")
+    short = (arm - min(arm, span - 2)) / _quarter(f0_hz)
+    if short > 0.02:
+        s["note"] = (f"the arm is cut to the board: a quarter wave takes {arm:.1f} mm and it has "
+                     f"{span - 2:.1f}, so "
+                     + ("it does not resonate and needs matching parts" if short > 0.1 else
+                        f"it resonates about {100 * short / (1 - short):.0f} % high"))
     s["params"] |= {"xf": "edge+max(w/2, line/2)",
                     "arm": {"value": round(min(arm, span - 2), 2), "min": 2.0,
                             "max": round(span - 1.5, 2)}}

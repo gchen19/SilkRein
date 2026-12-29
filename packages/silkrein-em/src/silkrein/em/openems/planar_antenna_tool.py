@@ -138,15 +138,22 @@ def openems_synthesize_antenna(
         return {"ok": False, "error": str(exc)}
 
 
-def _keep_replaced(pcb: Path, *, sweep: bool = False) -> dict | None:
-    """Copy a board already at ``out_pcb``, and its records, aside (#514); with ``sweep`` its
-    solved sweep too, and both when the board they belong to was moved away."""
+def _keep_replaced(out_pcb: Path | str) -> dict | None:
+    """Copy a board already at ``out_pcb``, and its record and solved sweep, aside (#514); those
+    two also when the board they belong to was moved away. Neither stays for the new board."""
     from .ifa_keep import keep_replaced_board
-    own = (RESULT_SUFFIX, *((SWEEP_SUFFIX,) if sweep else ()))
-    if kept := keep_replaced_board(pcb, own):
-        return kept
-    left = [pcb.with_name(pcb.stem + s) for s in own if pcb.with_name(pcb.stem + s).is_file()]
-    if not sweep or not left:
+    pcb = Path(out_pcb)
+    own = (RESULT_SUFFIX, SWEEP_SUFFIX)
+    here = [pcb.with_name(pcb.stem + s) for s in own]
+    kept = keep_replaced_board(pcb, own) or _keep_records(
+        pcb, own, [f for f in here if f.is_file()])
+    for f in here:
+        f.unlink(missing_ok=True)
+    return kept
+
+
+def _keep_records(pcb: Path, own: tuple[str, ...], left: list[Path]) -> dict | None:
+    if not left:
         return None
     n = 1
     while any(pcb.with_name(f"{pcb.stem}.replaced-{n}{s}").exists() for s in (".kicad_pcb", *own)):

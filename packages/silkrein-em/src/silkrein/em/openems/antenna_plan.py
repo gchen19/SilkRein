@@ -146,13 +146,17 @@ def _options(bands: list[Band], rows: list, board: tuple, depth: float,
     out, no = [], []
     if two := _dual_band(bands, rows, board, depth, substrate):
         (no if two.get("says") is None else out).append(two)
-    alone = _worst(rows, "shape_alone")
+    alone, whole_says = _worst(rows, "shape_alone"), FITS
+    likely = all(r["holds_pct"]["alone"] >= r["asked_pct"] for r in rows)
     if len(bands) > 1:                        # two that lie close are one to one resonance
         whole = Band(bands[0].lo_hz, bands[-1].hi_hz, min(b.bar_db for b in bands))
-        whole_says = _ways(whole, [board[1] - depth, board[0]], depth)["calls"]["shape_alone"]
+        w = _ways(whole, [board[1] - depth, board[0]], depth)
+        # so wide a band has its middle where no board was solved; its width says enough
+        whole_says = _call(w["alone"], _asked(whole), w["error_factor"], inside=True)
+        likely = likely and w["alone"] >= _asked(whole)
     for name, goal in (("ifa", "s11"), ("loop", "s11"), ("ifa", "matched"),
                        ("inverted_l", "matched"), ("element", "matched")):
-        if name == "ifa" and goal == "matched" and alone == FITS:
+        if name == "ifa" and goal == "matched" and _worse(alone, whole_says) == FITS:
             continue                          # it needs no parts here
         way = "shape_alone" if goal == "s11" else "shape_and_parts"
         says = _worst(rows, way)
@@ -180,8 +184,6 @@ def _options(bands: list[Band], rows: list, board: tuple, depth: float,
     chips, chips_no = _ceramics(bands, rows, board, depth, substrate)
     # what fits first, and as good as that a trace without parts that likely holds it: its solve
     # says as well what parts would make of it
-    likely = all(r["holds_pct"]["alone"] >= r["asked_pct"] for r in rows)
-
     def rank(o: dict) -> tuple:
         free = o["parts"] == "none"
         return _RANK[FITS if free and likely else o["says"]], not free, _RANK[o["says"]]

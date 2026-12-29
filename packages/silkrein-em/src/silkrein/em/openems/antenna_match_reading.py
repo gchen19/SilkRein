@@ -60,14 +60,18 @@ def match_reading(f: np.ndarray, z: np.ndarray, bands: list, rig: Rig,
                 for lo, hi in bands]
     za = antenna()
     parts, _notes = catalog_parts([hi for _lo, hi in bands], rig)
-    found = search(grid, za, LAYOUTS[layout], parts, rig,
-                   keep_per_arrangement=12 if bars else 1)[0]
-    best, got = found[0], evaluate(grid, za, found[0]["slots"], found[0]["parts"], rig)
-    for net in found if bars else ():
-        at = evaluate(grid, za, net["slots"], net["parts"], rig)
-        if all(v <= bar for v, bar in zip(by_band(at), bars, strict=True)):
-            best, got = net, at
-            break
+
+    def networks(keep: int) -> list[dict]:
+        return search(grid, za, LAYOUTS[layout], parts, rig, keep_per_arrangement=keep)[0]
+
+    def holds(net: dict) -> bool:
+        at = by_band(evaluate(grid, za, net["slots"], net["parts"], rig))
+        return all(v <= bar for v, bar in zip(at, bars, strict=True))
+    found = networks(12 if bars else 1)
+    best = found[0]
+    if bars:                             # the few that deliver most, then every one there is
+        best = next(filter(holds, found), None) or next(filter(holds, networks(10 ** 9)), best)
+    got = evaluate(grid, za, best["slots"], best["parts"], rig)
     more = {} if not shifts else {"shifted_s11_by_band_db": [
         by_band(evaluate(grid, antenna(d), best["slots"], best["parts"], rig)) for d in shifts]}
     return {"parts": [{"slot": s, "part": p.label} for s, p in

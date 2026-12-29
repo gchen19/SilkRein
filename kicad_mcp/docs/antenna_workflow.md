@@ -377,14 +377,16 @@ keepout.
 1. Start from a `starter` ("ifa", "loop", "inverted_l", "element") with `max_solves=0`: a board
    in under a second and its `drawing`.
 2. Change the `drawing`: add an arm, move the feed, use both layers. A drawing that cannot be built
-   (a slot under 0.2 mm or copper under 0.1 mm in what the pieces make together, the board's edge,
-   a via on nothing, copper out of the keepout) is refused with the items and the place.
+   (a slot under 0.2 mm longer than 0.7, or copper under 0.1 mm longer than 0.35, in what the
+   pieces make together; the board's edge, a via on nothing, copper out of the keepout) is refused
+   with the items and the place.
 3. Give the lengths that may move a `min` and a `max`, the one that sets the frequency first,
    and call with `drawing=`. Each solve is EMerge on the very file it writes.
 4. Read `sensitivities` before you redraw: per millimetre of each length, the move of the
    resonance in percent and of R and X in ohm. They are read off the solves near the best one:
-   good for which way and roughly how much, and null where the resonance lay beyond the sweep. `matched` says what a pi of real 0402 parts would
-   make of the shape as it is; when it holds the bar and the shape does not, stop tuning.
+   good for which way and roughly how much, and null where the resonance lay beyond the sweep or
+   belongs to another band. `matched` says what a pi of real 0402 parts would make of the shape as
+   it is; when it holds the bar and the shape does not, stop tuning.
 5. `goal="matched"` for a shape that is not meant to match by itself ("element", "inverted_l").
    `met` and `if_shifted` then speak of the board with those parts on it, `met_by_shape` of the
    copper alone: draw the parts' pads before the gate.

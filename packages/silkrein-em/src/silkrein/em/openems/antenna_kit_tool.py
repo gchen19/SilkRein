@@ -188,7 +188,7 @@ def construct_antenna(
         return {"ok": False, "error": str(exc)}
     pcb, kept = Path(out_pcb), None
     try:
-        kept = _keep_replaced(pcb, sweep=True)
+        kept = _keep_replaced(pcb)
         made = write_kit_board(final, f0, pcb, name=str(drawn.get("name") or "antenna"),
                                tuned=len(found["rows"]) > 1)
         out = _result(drawn, final, found, made, wanted, goal, read)
@@ -230,15 +230,17 @@ def _tune(spec: dict, first: Drawing, limits: dict, bands: list[Band], max_solve
                                                                   for b in bands]
     bars = [b.bar_db for b in bands]
 
-    def matched_db(f: np.ndarray, s: np.ndarray) -> float:
-        return match_reading(f, 50 * (1 + s) / (1 - s), spans, rig, bars)["delivered_worst_db"]
+    def matched(f: np.ndarray, s: np.ndarray) -> tuple[float, bool]:
+        got = match_reading(f, 50 * (1 + s) / (1 - s), spans, rig, bars)
+        return got["delivered_worst_db"], all(
+            v <= bar for v, bar in zip(got["s11_by_band_db"], bars, strict=True))
 
     with tempfile.TemporaryDirectory(prefix="antenna_kit_") as tmp:
         t = tune(bands, limits, start, max_solves=max_solves,
                  check=lambda v: draw(spec, f0, v),
                  solve=lambda v: solve_drawing(draw(spec, f0, v), bands,
                                                Path(tmp) / "antenna.kicad_pcb"),
-                 matched_db=matched_db if goal == "matched" else None)
+                 matched=matched if goal == "matched" else None)
     return {**t, "values": t["best"]["values"], "rig": rig, "spans": spans, "limits": limits}
 
 
@@ -253,7 +255,7 @@ def _view(row: dict) -> dict:
             "worst_db": [b["worst_db"] for b in row["bands"]],
             "dip_hz": [b["dip_hz"] and round(b["dip_hz"]) for b in row["bands"]],
             "z_mid_ohm": [b["z_mid_ohm"] for b in row["bands"]],
-            **({"matched_db": row["matched_db"]} if "matched_db" in row else {}),
+            **{k: row[k] for k in ("matched_db", "met_with_parts") if k in row},
             "met_by_shape": row["met"]}
 
 
@@ -292,7 +294,7 @@ def _figures(final: Drawing, found: dict, bands: list[Band], goal: str) -> dict:
             if goal == "matched" else [{k: r[k] for k in ("worst_db", "met")} for r in got])
     return {
         "met": all(r["met"] for r in rows), "bands": rows, "matched": matched,
-        "if_shifted": shifted,
+        "if_shifted": shifted, "never_moved": [k for k in lim if k not in turned],
         "at_limit": [k for k in turned if min(final.values[k] - lim[k]["min"],
                                               lim[k]["max"] - final.values[k]) < 0.02],
         "engine": best["solve"]["engine"], "size": best["solve"]["size"]}
@@ -362,6 +364,9 @@ def _advice(out: dict, final: Drawing) -> list[str]:
     if out["at_limit"]:
         notes.append(f"{out['at_limit']} stopped at a limit of its own: widen it if the board "
                      "allows")
+    if out["never_moved"] and len(out["history"]) > 1 and not out["met"]:
+        notes.append(f"{out['never_moved']} never moved: no solve was left, or no other value "
+                     "within the limits can be built")
     if final.values["w50"] < 0.1:
         notes.append(f"the 50 ohm line of this substrate is {final.values['w50']:g} mm wide, "
                      "finer than etched here: a starter draws 0.1 mm")
@@ -392,8 +397,11 @@ def _save(pcb: Path, out: dict, best: dict | None) -> None:
             out["sweep_file"] = str(sweep)
             if not all(b["met_by_shape"] for b in out["bands"]):
                 spans = [b["band_hz"] for b in out["bands"]]
+                bars = {b["bar_db"] for b in out["bands"]}
+                one = "" if len(bars) == 1 else ", graded at the strictest of the bars"
                 out["next"].insert(0, f"tune_antenna_match(antenna={str(sweep)!r}, "
-                                      f"bands_hz={spans}): parts for the shape as it is")
+                                      f"bands_hz={spans}, bar_db={min(bars):g}): parts for the "
+                                      f"shape as it is{one}")
     side = pcb.with_name(pcb.stem + RESULT_SUFFIX)
     out["result_file"] = str(side)
     side.write_text(json.dumps({

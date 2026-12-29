@@ -82,11 +82,19 @@ The second round reported 42 more; its own check confirmed 36, and those are fix
 group was in the rule for folds and gaps. It compared legs and edges in pairs, and so it refused a
 finely stepped arc and a closed ring while it passed a needle, a slot beside a joint and two pieces
 that meet at a point. It was replaced by `antenna_kit_shape`, which lays the pieces over one another
-on a 12.5 um grid and looks at the metal that results. On 1,613 random sets of rectangles
-and spiky polygons it gives the same answer as an exact geometry library (shapely) on 98.3 %; the
-rest are needles and notches near the limit, in both directions. Others: a tuner that followed a start off its
+on a 12.5 um grid and looks at the metal that results. Others: a tuner that followed a start off its
 band, sensitivities with the wrong sign, a dual-band option its own tool refused, a sweep of a
 renamed board that was deleted, and a ground pour that lost half its area at KiCad's next refill.
+
+A third round looked only at what the second had changed, and found 12 more, all fixed: a sound
+meander refused where a turn met the edge of the window looked at, a matched tune that gave back a
+drawing that missed the bar though it had solved one that held it, two bands 143 % apart offered to
+one resonance, and networks of parts that held the bar but were never tried.
+
+The shape check now agrees with an exact geometry library (shapely) on 97 % of 1,792 random sets of
+rectangles and spiky polygons; the rest are needles and notches near the limits, nearly all let
+through. Of 1,179 random meanders with traces from 0.12 and gaps from 0.2 mm, at any angle, it
+refused none.
 
 ## What it does not know
 

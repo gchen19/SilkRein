@@ -237,6 +237,32 @@ def test_copper_that_cannot_be_etched_is_refused(pieces):
         draw(_on_a_feed(*pieces), F0)
 
 
+@pytest.mark.parametrize(("width", "gap"), [(0.3, 0.2), (0.4, 0.25), (0.5, 0.3), (0.3, 0.4)])
+def test_a_meander_is_drawn_wherever_its_turns_lie(width, gap):
+    """A turn that the window's edge cut to a sliver was read as a neck."""
+    x = 15 + np.arange(3) * (width + gap)
+    for top in np.arange(39.5, 39.75, 0.02):
+        draw(_on_a_feed({"path": [[15, 38.4], [15, top], [x[1], top], [x[1], 38.9], [x[2], 38.9],
+                                  [x[2], 45], [25, 45]], "width": width}), F0)
+
+
+@pytest.mark.parametrize(("notch", "piece"), [
+    (True, [[20.05, 47], [20.05, 46.25], [20, 46.25], [20, 47]]),
+    (False, [[20.03, 47], [20.03, 47.7], [20, 47.7], [20, 47]])])
+def test_a_hairline_is_refused_also_when_it_is_short(notch, piece):
+    plate = {"polygon": [[10, 41], [28, 41], [28, 47], *piece, [10, 47]]}
+    with pytest.raises(ValueError, match="slot under" if notch else "copper under"):
+        draw(_on_a_feed({"rect": [14.6, 38.4, 15.4, 41.2]}, plate), F0)
+
+
+@pytest.mark.parametrize("way", [-1, 1])
+def test_a_via_at_the_end_of_a_path_joins_it_whichever_way_the_path_runs(way):
+    end = 15 + 8 * way
+    draw(_on_a_feed({"path": [[15, 38.4], [15, 45], [end, 45]], "width": 1},
+                    {"path": [[end - way, 45], [end + way, 45], [end + way, 41]], "width": 1,
+                     "layer": "B.Cu"}, vias=[{"at": [end, 45], "net": "radiator"}]), F0)
+
+
 def test_a_via_does_not_bridge_a_polygons_slot():
     hairpin = [[14.6, 38.4], [15.4, 38.4], [15.4, 43.6], [15.65, 43.6], [15.65, 40], [16.05, 40],
                [16.05, 44], [14.6, 44]]
@@ -282,6 +308,11 @@ def test_an_inverted_l_cut_to_its_board_says_so():
     with pytest.raises(ValueError, match="'ifa' folds it"):
         starter("inverted_l", [20, 60], 8, 8.665e8)
     assert "note" not in starter("inverted_l", [40, 60], 8, F0)
+
+
+def test_an_inverted_l_a_little_short_is_not_said_to_need_parts():
+    note = starter("inverted_l", [30, 60], 6, 1.9e9)["note"]
+    assert "high" in note and "does not resonate" not in note
 
 
 @pytest.mark.parametrize(("board", "depth", "f0", "sub"), [
@@ -476,6 +507,19 @@ def test_sensitivities_are_those_of_the_tuned_drawing():
         assert abs(said - true) < 0.5 * abs(true)
 
 
+def test_a_length_with_little_room_is_tuned_too():
+    lim = {**LIMITS, "tap": {"min": 2.0, "max": 2.16}}
+    t = tune.tune([BLE], lim, {"arm": 18.0, "tap": 2.08}, made_up, lambda _v: None, max_solves=8)
+    assert "tap" in t["sensitivities"]
+
+
+def test_a_drawing_that_holds_the_bar_behind_its_parts_is_not_passed_over_for_one_that_does_not():
+    got = iter([(-0.61, True)] + 9 * [(-0.6, False)])
+    t = tune.tune([BLE], LIMITS, {"arm": 18.0, "tap": 7.5}, made_up, lambda _v: None,
+                  max_solves=4, matched=lambda _f, _s: next(got))
+    assert len(t["rows"]) > 1 and t["best"] is t["rows"][0]
+
+
 def test_the_end_of_the_sweep_is_not_a_resonance():
     lim = {"arm": {"min": 27.0, "max": 34.0}, "tap": LIMITS["tap"]}
     t = tune.tune([BLE], lim, {"arm": 32.0, "tap": 4.0}, made_up, lambda _v: None, max_solves=5)
@@ -629,6 +673,35 @@ def test_the_parts_that_hold_every_bar_come_first():
     assert free["s11_by_band_db"][1] > -14
     assert all(v <= b for v, b in zip(held["s11_by_band_db"], bars, strict=True))
     assert held["delivered_worst_db"] > free["delivered_worst_db"] - 0.2
+
+
+def test_every_network_is_looked_at_before_the_bar_is_called_missed():
+    f = np.linspace(1.68e9, 3.35e9, 801)
+    z = 174.5 / (1 + 21.9j * (f / 2.38326e9 - 2.38326e9 / f)) + 2 + 2j * np.pi * f * 1.512e-9
+    got = matching.match_reading(f, z, [[2.4e9, 2.4835e9]], matching.matching_rig(1.53, 4.5),
+                                 [-10.0])
+    assert got["s11_worst_db"] <= -10
+
+
+def test_the_call_for_matching_parts_carries_the_bar(solver, tmp_path):
+    drawing = ifa()
+    drawing["params"]["arm"] = 11.0
+    out = tool.construct_antenna(str(tmp_path / "a.kicad_pcb"), [
+        {"band_hz": [2.4e9, 2.4835e9], "s11_max_db": -6}], drawing=drawing, max_solves=1)
+    call = next(n for n in out["next"] if n.startswith("tune_antenna_match("))
+    assert "bar_db=-6)" in call
+
+
+def test_another_synthesizer_keeps_the_constructed_antennas_record(solver, tmp_path):
+    from silkrein.em.openems.dual_band_tool import synthesize_dual_band_antenna
+    pcb = tmp_path / "a.kicad_pcb"
+    tool.construct_antenna(str(pcb), max_solves=1, **BRIEF)
+    record = (tmp_path / "a.antenna_result.json").read_bytes()
+    pcb.rename(tmp_path / "best.kicad_pcb")
+    out = synthesize_dual_band_antenna(str(pcb), [30, 50], 8, max_solves=0)
+    assert out["ok"] and len(out["replaced"]["files"]) == 2
+    assert (tmp_path / "a.replaced-1.antenna_result.json").read_bytes() == record
+    assert not (tmp_path / "a.antenna_solved.s1p").exists()      # it is of the other antenna
 
 
 def test_the_records_of_a_board_that_was_renamed_are_kept(solver, tmp_path):
@@ -787,6 +860,23 @@ def test_two_close_bands_are_one_to_one_resonance(monkeypatch):
     assert "starter='ifa'" in out["next"][0] and "goal" not in out["next"][0]
     out = antenna_plan.plan_antenna([60, 120], [[8.6e8, 8.7e8], [9.6e8, 9.7e8]], 15)
     assert any("second arm" in o["why"] for o in out["ruled_out"])
+
+
+def test_bands_far_apart_are_not_given_to_one_resonance():
+    """The span's middle lay outside the solved boards, which had counted as a maybe."""
+    for board, depth, bands in (([70, 150], 8, [[2.4e9, 2.4835e9], [5.925e9, 7.125e9]]),
+                                ([100, 160], 10, [[1.55e9, 1.61e9], [5.15e9, 5.85e9]])):
+        out = antenna_plan.plan_antenna(board, bands, depth)
+        assert not any(o["parts"] == "none" and "starter 'ifa'" in o["antenna"]
+                       for o in out["options"])
+        assert any("second arm" in o["why"] for o in out["ruled_out"])
+
+
+def test_an_easier_board_does_not_lose_the_trace_with_parts(monkeypatch):
+    for alone in (0.035, 0.2):
+        _holds(monkeypatch, lambda _f, a=alone: a, lambda _f: 0.2)
+        out = antenna_plan.plan_antenna([40, 60], [[1.71e9, 1.75e9], [2.4e9, 2.4835e9]], 10)
+        assert any("'ifa'" in o["antenna"] and o["parts"] != "none" for o in out["options"])
 
 
 def test_nothing_is_offered_that_the_bands_row_rules_out(monkeypatch):
