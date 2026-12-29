@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..footprint_geom import _rotate2
+from ..mating_side import contacts_of, side_of, turn_along, turn_outward
 from ..placement_board import PlacedBoard, read_placed_board
 
 _GROUND = re.compile(
@@ -22,8 +23,6 @@ _PREFIXES = re.compile(
     r"MH|MK|MOD|NT|P|PS|Q|R|RL|RLY|RN|RV|S|SP|SW|T|TP|TR|TVS|U|VR|X|XTAL|Y|Z"
 )
 OUTWARD = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1)}
-#: How far a part's pads must sit off its centre before one of its sides is the mating side.
-ASYMMETRY_MM = 0.5
 
 
 def is_ground(net: str) -> bool:
@@ -89,25 +88,15 @@ class Part:
 
 def edge_turns(part: Part) -> dict[str, float]:
     """The rotation that puts ``part`` at each edge with its mating side, the one away from its
-    pads, off the board; a part whose pads show no such side goes with its long side along it."""
-    out = {}
-    x0, y0, x1, y1 = part.body or part.box
-    pads = [(p.x, p.y) for p in part.pads] or [((x0 + x1) / 2, (y0 + y1) / 2)]
-    inward = (
-        sum(x for x, _ in pads) / len(pads) - (x0 + x1) / 2,
-        sum(y for _, y in pads) / len(pads) - (y0 + y1) / 2,
-    )
-    for edge, (nx, ny) in OUTWARD.items():
-        keys = []
-        for turn in (0.0, 90.0, 180.0, 270.0):
-            w, h = x1 - x0, y1 - y0
-            along, deep = (w, h) if (nx == 0) == (turn % 180 == 0) else (h, w)
-            ix, iy = _rotate2(*inward, turn)
-            out_by = ix * nx + iy * ny
-            clear = round(out_by, 3) if abs(out_by) > ASYMMETRY_MM else 0.0
-            keys.append((clear, max(deep - along, 0.0), turn))
-        out[edge] = min(keys)[2]
-    return out
+    contacts, off the board; a part with no such side goes with its long side along it. The rule
+    is :mod:`..mating_side`, the default placer's."""
+    body = part.body or part.box
+    contacts = contacts_of([(p.num, (p.x, p.y)) for p in part.pads])
+    side = side_of(contacts, body)
+    return {
+        edge: turn_along(contacts, body, out) if side is None else turn_outward(side, out)
+        for edge, out in OUTWARD.items()
+    }
 
 
 def length_along(part: Part, edge: str) -> float:

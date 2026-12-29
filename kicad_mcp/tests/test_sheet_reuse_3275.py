@@ -231,7 +231,9 @@ def test_nothing_in_the_schematic_package_reads_the_keys_left_out():
     One reader is no part of that hash: the rule layout labels the nets the ``board`` block
     names, and ``rule_sheet_stage`` puts those names in the key of the sheets it draws
     (#366; ``test_a_board_block_that_names_a_net_redraws_a_rule_drawn_sheet`` holds it).
-    ``<name>.kicad_mcp.board.json`` is the build's record, not the spec's block."""
+    ``<name>.kicad_mcp.board.json`` is the build's record, not the spec's block.
+
+    ``compose_sheets`` has a store of its own (#719) and leaves the same two keys out of it."""
     root = Path(sheet_reuse.__file__).resolve().parents[2]      # silkrein/schematic
     pattern = re.compile(
         r"""\.board\b(?!\.json)|\[["']board["']\]|\.get\(["']board["']|pcb_at_mm|pcb_rotation_deg""")
@@ -239,7 +241,10 @@ def test_nothing_in_the_schematic_package_reads_the_keys_left_out():
             if root in p.parents and p.name != "sheet_reuse.py"
             for line in p.read_text().splitlines()
             if pattern.search(line) and not line.lstrip().startswith("#")]
-    assert hits == [("authoring/rule_layout/board_names.py",
+    assert hits == [("authoring/block_sheets/same_circuit.py",
+                     ('_PLACED = {"ref", "sheet", "subsystem", "at_mm", "rotation_deg", '
+                      '"pcb_at_mm", "pcb_rotation_deg"}')),
+                    ("authoring/rule_layout/board_names.py",
                      'said = set(_texts(spec.get("board") or {}))')]
     assert sheet_reuse.SPEC_KEYS_NOT_READ == ("board",)
     assert sheet_reuse.PART_KEYS_NOT_READ == ("pcb_at_mm", "pcb_rotation_deg")

@@ -16,6 +16,7 @@ from ..part_identity.contradictions import clash
 from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.pin_names import pin_role
 from .grid import drawn_width
+from .outside import outside
 from .values import AMPLIFIERS, REGULATORS
 
 _HIDES = re.compile(r"\(pin_names[^)]*(\([^)]*\)\s*)*\(?hide")
@@ -152,7 +153,10 @@ def against_the_flow(d, ref, reading, block):
     or what it feeds leaves on the left? It goes by the drawing being a plain rectangle: a symbol
     that draws more is a picture its reader knows. A part recognised as an amplifier, a regulator
     or a transistor keeps its symbol too, but a regulator or a comparator of the project that
-    nobody recognises is a rectangle like any other."""
+    nobody recognises is a rectangle like any other. A chip that the project has twice looks the
+    same twice."""
+    if d.parts[ref].symbol in outside(d.spec).alike:
+        return False
     kind = reading.parts[ref].kind
     if kind in REGULATORS | AMPLIFIERS | TRANSISTORS or not is_plain(block):
         return False

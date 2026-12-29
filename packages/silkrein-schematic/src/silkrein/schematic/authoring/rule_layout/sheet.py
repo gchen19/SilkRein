@@ -96,6 +96,7 @@ class Drawing:
         self.parts, self.net_of, self.placed = {}, {}, set()
         self.local = set()  # glyphs that stay beside their part: never drawn as a rail
         self.units = {str(p["ref"]): p["package"] for p in self.spec["parts"] if "package" in p}
+        self.pins_kept = None  # {ref: (part, its pins)}, for passes that ask many times
         self._beside = {}  # wired pins beside the grid, by part and pose
         self._boxes, self._like = {}, {}  # of the units: drawn size, and pads that match
         for p in self.circuit.parts:
@@ -160,6 +161,14 @@ class Drawing:
 
     def pins(self, ref) -> list[Pin]:
         """The drawn pins of a part, those of the units that are on the sheet."""
+        if self.pins_kept is None:
+            return self._read_pins(ref)
+        part, found = self.pins_kept.get(ref, (None, ()))
+        if part is not self.parts[ref]:  # a part that moved is a new object
+            part, found = self.pins_kept[ref] = self.parts[ref], self._read_pins(ref)
+        return list(found)
+
+    def _read_pins(self, ref) -> list[Pin]:
         p, cat = self.parts[ref], self.cat
         units = self._units(p) | {0} if cat.is_multi_unit(p.symbol) else None
         out = []
