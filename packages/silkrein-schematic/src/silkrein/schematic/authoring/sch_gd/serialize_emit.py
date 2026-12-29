@@ -261,6 +261,7 @@ class _SerializePass:
         self.ann_overrides = None
         self.lines = None
         self._relocated: list = []      # SR-2179: keep-outs of flags moved along a net
+        self._flag_wires: list = []     # #1111: the stubs drawn for those flags
         self._pin_tips = None
         self._field_boxes = None
         self._numbers_hidden = None
@@ -736,8 +737,8 @@ class _SerializePass:
         return place_flag(
             ps, getattr(ps, "lib", None) or lib, sym, rot, self.parts, self.catalog, geometry,
             points=self._node_points(ps, sym), moved=self._relocated,
-            fields=self._part_field_boxes, hidden_numbers=self._hidden_numbers(),
-            callouts=callout_boxes(self._callouts))
+            drawn=self._flag_wires, fields=self._part_field_boxes,
+            hidden_numbers=self._hidden_numbers(), callouts=callout_boxes(self._callouts))
 
     def _flag_off_label(self, ps, sym, rot):
         """#915: ``(anchor, rotation)`` for a flag that is its net's only symbol, off the
@@ -748,8 +749,8 @@ class _SerializePass:
         sym, rot, stub = place_named_flag(
             ps, sym, rot, self.parts, self.catalog, self.geometry,
             points=self._node_points(ps, sym, seeds), moved=self._relocated,
-            fields=self._part_field_boxes, hidden_numbers=self._hidden_numbers(),
-            callouts=callout_boxes(self._callouts))
+            drawn=self._flag_wires, fields=self._part_field_boxes,
+            hidden_numbers=self._hidden_numbers(), callouts=callout_boxes(self._callouts))
         self._emit_flag_stub(ps.net, stub)
         return sym, rot
 
