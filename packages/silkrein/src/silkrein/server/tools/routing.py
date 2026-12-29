@@ -668,7 +668,7 @@ def delete_tracks(
     - ``layers``: e.g. ``["F.Cu"]``; a via matches if any span layer is listed.
 
     ``include_vias=False`` limits deletion to segments/arcs. The input board
-    is never modified; output lands at ``pcb_out`` (default sibling
+    is never modified; output lands at ``out_pcb`` (default sibling
     ``<stem>.repaired.kicad_pcb``). ``verify=True`` returns an honest
     ``drc_delta`` (design-rule sidecars staged, pours refilled). The result
     lists ``removed_uuids`` + ``removed_by_net`` so the repair is auditable.

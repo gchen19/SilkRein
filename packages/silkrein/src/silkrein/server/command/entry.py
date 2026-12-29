@@ -11,6 +11,7 @@ import traceback
 from importlib import import_module
 from typing import Any
 
+from silkrein.server import path_names
 from silkrein.server.command import arguments, catalogue
 from silkrein.server.command import verdict as verdicts
 
@@ -176,7 +177,7 @@ def _run(name: str, words: list[str], out: Any) -> int:
     words, whole, part = _own_flags(words)
     tool = _registered(name)
     try:
-        args = arguments.parse(words, tool.parameters)
+        args = arguments.parse(words, tool.parameters, path_names.of(name))
     except arguments.UsageError as exc:
         many = len(tool.parameters.get("properties", {})) > MANY_FLAGS
         msg = f"{name}: {exc}\n" + (f"All its flags: silkrein help {name}" if many else

@@ -8,6 +8,8 @@
 * an error raised by a tool that declares a list or a text as its result is the bare JSON
   refusal, without FastMCP's ``Error executing tool`` in front;
 * a tool name that is not served is refused with the closest names that are;
+* a JSON result goes out without indentation (#874): the same value in about 40 % fewer
+  bytes, which an agent pays for;
 * every tool carries the hints of :mod:`.tool_effects`;
 * ``serverInfo.version`` is SilkRein's release, not the MCP SDK's.
 
@@ -23,6 +25,7 @@ import json
 from collections.abc import Iterable
 from typing import Any
 
+import pydantic_core
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent
@@ -67,8 +70,28 @@ def unknown_tool(name: str, served: Iterable[str], withheld: Iterable[str] = ())
     return out
 
 
+def _items(result: Any) -> Iterable[Any]:
+    """The results FastMCP writes one text block for each, in its order."""
+    if isinstance(result, list | tuple):
+        for item in result:
+            yield from _items(item)
+    elif result is not None:
+        yield result
+
+
+def _compact(blocks: Iterable[Any], result: Any) -> list[Any]:
+    """FastMCP's content ``blocks`` for ``result``, each JSON text without its whitespace.
+    A result that is a text of its own is sent as it is."""
+    blocks, items = list(blocks), list(_items(result))
+    if len(blocks) != len(items):
+        return blocks
+    return [TextContent(type="text", text=pydantic_core.to_json(item, fallback=str).decode())
+            if isinstance(block, TextContent) and not isinstance(item, str | TextContent) else block
+            for block, item in zip(blocks, items, strict=True)]
+
+
 def _error(result: dict) -> CallToolResult:
-    text = json.dumps(result, indent=2, default=str, ensure_ascii=False)
+    text = json.dumps(result, separators=(",", ":"), default=str, ensure_ascii=False)
     return CallToolResult(content=[TextContent(type="text", text=text)], isError=True)
 
 
@@ -86,10 +109,10 @@ async def _call(mcp_obj: FastMCP, name: str, arguments: dict[str, Any]) -> Any:
             return _error(refusal)
         raise
     sent = tool.fn_metadata.convert_result(result)
+    blocks = _compact(sent[0] if isinstance(sent, tuple) else sent, result)
     if is_refusal(name, result):
-        blocks = sent[0] if isinstance(sent, tuple) else sent
-        return CallToolResult(content=list(blocks), isError=True)
-    return sent
+        return CallToolResult(content=blocks, isError=True)
+    return (blocks, *sent[1:]) if isinstance(sent, tuple) else blocks
 
 
 def install(mcp_obj: FastMCP) -> None:
