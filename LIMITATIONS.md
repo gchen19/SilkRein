@@ -2223,8 +2223,6 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 - **`gridless_then_*` win only where GridLess alone is already clean.**
   Ripping GridLess's error nets leaves copper that FR or Trouting cannot
   finish cleanly.
-- **Arcs are not locked** (`lock_routed_copper` handles segments and vias
-  only), so a GridLess arc reaches an FR finish as movable copper.
 - **The rip-up is by net.** One graze on a GND via takes off every GND track
   stage A laid. The input board's own copper is never removed.
 
