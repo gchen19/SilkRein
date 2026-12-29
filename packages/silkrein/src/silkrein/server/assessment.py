@@ -50,6 +50,8 @@ class Counted:
 
 
 _ROUTED = Counted("routed boards", ("drc_clean!",), ("drc_clean=null",))
+_CORRIDOR = Counted("routed boards", _ROUTED.judged,
+                    (*_ROUTED.not_judged, "corridor_check.status=not_checked"))
 _AMPACITY = Counted("nets", ("nets[].all_within_budget!",),
                     ("nets[].all_within_budget=null", "not_checked"))
 _SPICE_LIMITS = ("limits=null",)
@@ -196,6 +198,8 @@ COUNTED: dict[str, Counted] = {
     "autoroute": _ROUTED,
     "cooperative_route": _ROUTED,
     "route_diff_pairs": _ROUTED,
+    "route_guide": _CORRIDOR,
+    "route_in_corridor": _CORRIDOR,
     "route_length_matched": _ROUTED,
     "route_planes": _ROUTED,
     "route_through_waypoints": _ROUTED,
