@@ -31,10 +31,12 @@ from . import match_part_data as mpd
 from . import match_tuner as mt
 
 __all__ = ["SUPPLIERS", "Pools", "bill", "body_size", "buyable", "code_of", "offers", "order_cost",
-           "own_part", "pools_of", "tolerance_text", "uses"]
+           "over_ordered", "own_part", "pools_of", "tolerance_text", "uses"]
 
 SUPPLIERS = ("jlcpcb", "digikey", "mouser")
 _DISTRIBUTORS = ("digikey", "mouser")
+#: What an order may cost over the pieces it needs before the part is named.
+_LEFT_OVER_USD = 1.0
 _OWN_KEYS = ("mpn", "value", "s2p", "slot", "q", "q_hz", "srf_hz", "tolerance")
 
 
@@ -342,14 +344,16 @@ def _loading(rows: list) -> float:
 
 
 def bill(parts: list, boards: int) -> dict:
-    """Part cost per board at the price tier ``boards`` boards reach, and JLCPCB's
-    loading fee of an order (none on parts bought elsewhere); ``None`` where a part has
-    no price."""
+    """Part cost per board at the price tier ``boards`` boards reach, JLCPCB's loading
+    fee of an order (none on parts bought elsewhere), and :func:`order_cost`, which has
+    both and the minimum orders in it; ``None`` where a part has no price."""
     if not _priced(parts):
-        return {"parts_usd_per_board": None, "loading_fee_usd_per_order": None}
+        return {"parts_usd_per_board": None, "loading_fee_usd_per_order": None,
+                "order_usd_per_board": None}
     used = uses(parts).values()
     return {"parts_usd_per_board": round(sum(n * price_at(row, boards * n) for row, n in used), 4),
-            "loading_fee_usd_per_order": _loading([row for row, _n in used])}
+            "loading_fee_usd_per_order": _loading([row for row, _n in used]),
+            "order_usd_per_board": round(order_cost(parts, boards), 4)}
 
 
 def order_cost(parts: list, boards: int) -> float | None:
@@ -363,6 +367,19 @@ def order_cost(parts: list, boards: int) -> float | None:
         pieces = max(boards * n, row["assembly_moq"] or 0)
         total += pieces * price_at(row, pieces)
     return total / boards
+
+
+def over_ordered(parts: list, boards: int) -> list[str]:
+    """The parts whose minimum order leaves over ``_LEFT_OVER_USD`` of them unused."""
+    names = {code_of(p.data.row): p.data.mpn for p in parts if p.counts and p.data and p.data.row}
+    out = []
+    for code, (row, n) in uses(parts).items():
+        need, least = boards * n, row["assembly_moq"] or 0
+        price = price_at(row, max(need, least))
+        if price and (least - need) * price > _LEFT_OVER_USD:
+            out.append(f"{names[code]}: the smallest order is {least} (${least * price:.2f}), "
+                       f"{need} needed")
+    return out
 
 
 def offers(mpns: list[str], suppliers: list) -> tuple[dict, dict, list[str]]:

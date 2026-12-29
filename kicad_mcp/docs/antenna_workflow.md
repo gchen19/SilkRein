@@ -345,6 +345,8 @@ that means at the parts counter. Show its `comparison` table and let the owner c
   datasheet. `slot` pins it to one place; otherwise every place is tried.
 - `basis` on each part is how far to trust it: `measured`, `datasheet`, or `typical`, which is
   the part's family and not that part. For a match near the bar, get the `.s2p`.
+- Compare prices by `cost.order_usd_per_board`: it has minimum orders and the loading fee in
+  it. `parts_usd_per_board` is of the pieces used only: a part sold by the reel looks cheap there.
 - `boards` sets the stock asked for and the price tier; the $3 loading fee per part number
   outweighs the parts below some hundred boards.
 - With DigiKey's keys set it is searched too, for the few values this antenna needs, and any
