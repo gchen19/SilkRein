@@ -164,7 +164,7 @@ def footprint_blocks(text: str) -> Iterator[tuple[str, int, int, list[tuple[str,
         if tag != "footprint":
             continue
         kids = list(_children(text, start, end))
-        ref = next((r for t, s, e in kids if t == "property"
+        ref = next((r for t, s, e in kids if t in ("property", "fp_text")
                     and (r := _footprint_ref([sexpr.loads(text[s:e])]))), None)
         if ref:
             yield ref, start, end, kids
