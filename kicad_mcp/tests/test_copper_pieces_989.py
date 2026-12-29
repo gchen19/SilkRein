@@ -21,11 +21,12 @@ import pytest
 from silkrein.core import file_queries, ipc, net_copper, queries, sexpr
 from silkrein.core.cli import KiCadCli
 
+from tests._stock_extraction import STOCK
 from tests.util import copper_cases_989 as cases
 
 REPO = Path(__file__).resolve().parents[2]
 SOLAR = REPO / "solar_charger" / "solar_charger.kicad_pcb"
-DEMOS = Path(os.environ.get("KICAD_DEMOS_DIR", "/usr/share/kicad/demos"))
+DEMOS = Path(os.environ.get("KICAD_DEMOS_DIR", STOCK.parent / "demos"))
 COMMITTED = [
     SOLAR,
     REPO / "logo/v6/silkrein-v6.kicad_pcb",

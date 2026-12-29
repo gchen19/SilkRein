@@ -38,6 +38,7 @@ import pytest
 
 from kicad_mcp.autorouter import routability as r
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+from tests.conftest import require_krt
 
 #: SR-1615 — these fake checkouts run under the test interpreter; see the fixture.
 pytestmark = pytest.mark.usefixtures("fake_krt_interpreter_deps_ok")
@@ -320,17 +321,17 @@ def test_stitch_planes_stats_ignore_a_nested_route_summary(tmp_path, monkeypatch
 
 # --- the fixture is only worth what it still matches -------------------------
 
+@pytest.mark.krt
 def test_fixture_markers_match_the_installed_krt_source():
     """The two reconciliation marker strings must still be KRT's own.
 
     Skips on a checkout that predates the reconciliation pass (KRT < 0.17) —
     there is nothing to match there — and on no checkout at all."""
+    require_krt()
     krt = r._find_krt_dir()
     # SR-1567 item 3: layout-aware — at the pinned 0.22.0 route.py is under
     # py_router/, and the flat lookup skipped as "no KRT checkout".
     route_py = r._resolve_script(krt, "route.py")
-    if route_py is None or not route_py.exists():
-        pytest.skip("no KRT checkout to pin the fixture against")
     src = route_py.read_text(encoding="utf-8", errors="replace")
     if "Final reconciliation" not in src:
         pytest.skip(f"KRT at {krt} predates the reconciliation pass (SR-348)")

@@ -411,6 +411,7 @@ def test_the_mcp_tool_exposes_and_documents_the_located_fields(monkeypatch):
 
 # --- real KRT ----------------------------------------------------------------
 
+@pytest.mark.krt
 def test_real_krt_locates_the_boxed_pad_and_it_is_stable(t8):
     """End to end on the pinned KRT: the T8 pin is boxed by named PADS, at
     coordinates, under both net orders — and nothing is ``true`` with ``[]``."""

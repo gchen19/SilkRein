@@ -35,6 +35,8 @@ from silkrein.route.autorouter.fanout_prepass import (
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
 from tests.conftest import require_krt
 
+pytestmark = pytest.mark.krt          # every test here runs the real KRT
+
 FOLDER = Path(krt_tools.__file__).resolve().parent
 LVDS, KIT_DEV = "lvds_converter_dualclk_gnd", "kit-dev-coldfire-xilinx_5213"
 

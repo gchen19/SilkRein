@@ -170,6 +170,7 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
       docs-only: ${{ steps.docs.outputs.docs-only }}
       files: ${{ steps.scope.outputs.files }}
+      routing: ${{ steps.routing.outputs.routing }}
     env:
       # Full suite: every push to main, a manual run, and a PR labelled full-ci.
       SCOPED: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci') }}
@@ -199,6 +200,14 @@ jobs:
           if [ "$files" = FULL ]; then files=""; fi
           printf '%s\n' "${files:-the full suite}" | tr ' ' '\n'
           echo "files=$files" >> "$GITHUB_OUTPUT"
+      - id: routing
+        name: Does this PR need the live routing tests? (#1008)
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          routing=$(python .github/ci_routing_pr.py HEAD^1 HEAD)
+          echo "routing: $routing"
+          echo "routing=$routing" >> "$GITHUB_OUTPUT"
       - id: plan
         # stdlib only: the matrix is the plan's shape, not a collection.
         env:
@@ -248,10 +257,40 @@ jobs:
           # the worker it reads (three did in run 48593188373).
           watchdog: "5400"
 
+  routing-pr:
+    # The one pull request job with KiCadRoutingTools: in the shards above, each test
+    # that routes with it skips. One runner for a few minutes, and only for a diff that
+    # .github/ci_routing_pr.py picks (#1008). main gets the nightly lane in heavy.yml.
+    needs: [plan, lint, leak-gate]
+    if: needs.plan.outputs.routing == 'true'
+    name: routing (Freerouting + KRT)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      SILKREIN_NO_NICE: "1"
+      KICAD_MCP_KRT_REQUIRED: "1"     # KRT missing here is a failure, not a skip
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/hosted-env
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          freerouting: "true"
+      - uses: ./.github/actions/setup-krt
+      - name: Run
+        uses: ./.github/actions/run-shard
+        with:
+          lane: routing-pr
+          shard: routing-pr
+          part: "1"
+          dist: load
+          watchdog: "900"
+
   pytest:
     # One stable check name for branch rules, whatever the shard count.
     name: pytest (default markers)
-    needs: [plan, lint, leak-gate, test]
+    needs: [plan, lint, leak-gate, test, routing-pr]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -260,7 +299,10 @@ jobs:
           RESULT: ${{ needs.test.result }}
           GATES: ${{ needs.plan.result }} ${{ needs.lint.result }} ${{ needs.leak-gate.result }}
           DOCS_ONLY: ${{ needs.plan.outputs.docs-only }}
+          ROUTING: ${{ needs.routing-pr.result }}
+          WANTS_ROUTING: ${{ needs.plan.outputs.routing }}
         run: |
-          echo "plan, lint, leak gate: $GATES; docs-only: ${DOCS_ONLY:-false}; shards: $RESULT"
+          echo "plan, lint, leak gate: $GATES; docs-only: ${DOCS_ONLY:-false}; shards: $RESULT; routing: $ROUTING"
           [ "$GATES" = "success success success" ] || exit 1
+          if [ "$WANTS_ROUTING" = true ]; then [ "$ROUTING" = success ] || exit 1; fi
           if [ "$DOCS_ONLY" = true ]; then [ "$RESULT" = skipped ]; else [ "$RESULT" = success ]; fi
