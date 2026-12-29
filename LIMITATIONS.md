@@ -5328,10 +5328,17 @@ What that does not cover:
   LQG15HS for a multilayer one (its Q comes back within 22 %), GJM15 for a capacitor. Give
   the maker's `.s2p` in `own_parts` for the part itself. Its files may not be redistributed,
   so none is shipped.
-- **Three 0402 series are searched**, all Murata (LQW15AN, LQG15HS, GJM1555C1H), and only
-  in JLCPCB's catalogue: it is the one that answers for a whole series without a key.
-  DigiKey and Mouser are asked about the parts that were chosen. Any other part goes in by
-  `own_parts`.
+- **Three 0402 series are searched at JLCPCB**, all Murata (LQW15AN, LQG15HS, GJM1555C1H): its
+  catalogue answers for a whole series without a key. Any other part goes in by `own_parts`.
+- **DigiKey (#1084) is asked for at most 12 values**, those of the best typical networks, and
+  not for whole series, which its terms forbid. The best network of its stock can use a value
+  that was not asked for. At most 100 parts are read for a value; more are named in
+  `buyable.digikey.problems`. A capacitor counts if it is listed as high Q; its loss is GJM15's.
+- **An inductor known by its listed figures only** (`basis: "datasheet"`) has its Q stated at
+  100-500 MHz. Against families whose curve is known, well under self-resonance, the reactance
+  came out up to 15 % high (31 % for 22 nH at 2.45 GHz) and the resistance at 0.4 to 1.4 of the
+  known one up to 2.45 GHz, but at 0.25 to 0.85 at 5.5 GHz. A known family is preferred, except where price decides.
+- Mouser is asked about the chosen parts only: its API lists no Q or self-resonance.
 - JLCPCB's catalogue is an undocumented endpoint, and stock and price are up to an hour
   old. A series cut off half way is used and named in `buyable.problems`.
 - `boards_that_pass` draws each part evenly inside its own tolerance. The antenna, the
