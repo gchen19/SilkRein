@@ -315,6 +315,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
         ),
         board=board,
         placement_prefs=placement_prefs,
+        placement=_parse_placement(obj.get("placement")),              # #162
         isolation=isolation,
         clusters=clusters,
     )
@@ -997,6 +998,14 @@ def _parse_placement_prefs(raw, part_refs: "set[str]") -> "Optional[PlacementPre
         keep_together=keep_together,
         **_parse_grouping_prefs(raw),
     )
+
+
+def _parse_placement(raw) -> dict | None:
+    """#162: the placement brief, as written; the placer reads and checks its rows."""
+    if raw is not None and not isinstance(raw, dict):
+        bad = f"placement must be an object, got {type(raw).__name__}"
+        raise ValueError(bad)
+    return raw
 
 
 def _parse_grouping_prefs(raw: dict) -> dict:
