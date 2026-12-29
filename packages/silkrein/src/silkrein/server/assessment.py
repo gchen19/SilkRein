@@ -108,7 +108,7 @@ COUNTED: dict[str, Counted] = {
     "check_pin_voltage_tolerance_tool": Counted(
         "driver and receiver pairs", ("compared",),
         ("not_compared", "not_assessed", "undecided_outputs")),
-    "check_pinmux": Counted("pins", ("summary.pins_checked",),
+    "check_pinmux": Counted("pins", ("summary.pins_checked", "-mcus[].undetermined"),
                             # a pin whose net names no signal was read, not judged
                             ("summary.not_named", "mcus[].undetermined", "unchecked")),
     "check_connector_protection": Counted("external connectors", ("external_count",),
