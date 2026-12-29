@@ -27,6 +27,7 @@ import pytest
 
 from kicad_mcp.autorouter import routability as r
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend, _version_tuple
+from tests.conftest import require_krt
 
 #: SR-1615 — these fake checkouts run under the test interpreter; see the fixture.
 pytestmark = pytest.mark.usefixtures("fake_krt_interpreter_deps_ok")
@@ -328,10 +329,8 @@ def test_wrapper_defaults_leave_both_off(tmp_path):
 def test_lanes_live_against_the_real_checkout():
     """The pinned submodule must actually speak these surfaces — this is
     what turns the sniffers from plausible into verified."""
+    require_krt()
     b = KiCadRoutingToolsBackend()
-    ok, why = b.available()
-    if not ok:
-        pytest.skip(f"KRT unavailable: {why}")
     caps = b.capabilities()
     # Bus routing left KRT with 0.25 (#908); the flag alone must not read as it.
     assert caps.bus_routing is (_version_tuple(b.version) < (0, 25))

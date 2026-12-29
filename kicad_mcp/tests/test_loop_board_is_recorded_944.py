@@ -166,6 +166,7 @@ def test_every_write_of_a_build_with_the_loop_on_is_noted(tmp_path, moved, monke
     assert moved == ["R1"] and seen[-1] == "settle" and seen.count("p.kicad_pcb") >= 3
 
 
+@pytest.mark.krt
 def test_every_write_is_noted_with_the_real_router(tmp_path, monkeypatch):
     require_krt()
     seen = _watched(monkeypatch, tmp_path)

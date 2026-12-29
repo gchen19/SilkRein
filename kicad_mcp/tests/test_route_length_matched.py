@@ -19,6 +19,7 @@ from kicad_mcp.autorouter import routability as r
 from kicad_mcp.autorouter import length_match as lm
 from kicad_mcp.autorouter.base import AutorouterResult
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+from tests.conftest import require_krt
 
 #: SR-1615 — these fake checkouts run under the test interpreter; see the fixture.
 pytestmark = pytest.mark.usefixtures("fake_krt_interpreter_deps_ok")
@@ -467,11 +468,10 @@ def test_the_fused_arm_detector_sees_the_0_15_11_trombone():
     assert _fused_same_net_arms(colinear) == []
 
 
+@pytest.mark.krt
 def test_route_length_matched_live(tmp_path):
+    require_krt()
     backend = KiCadRoutingToolsBackend()
-    ok, reason = backend.available()
-    if not ok:
-        pytest.skip(f"KRT not available: {reason}")
     # SR-1567 item 3: re-recorded at the pinned 0.22.0; #908: measured on 0.25.0.
     # Those are the only versions this fixture + width was measured on.
     from tests.util.krt_calibration import krt_version_calibrated

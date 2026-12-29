@@ -147,6 +147,11 @@ CI runs on GitHub-hosted runners (`.github/workflows/ci.yml`):
   `full-ci` label before you push, or run the CI workflow by hand on the branch
   (`gh workflow run ci.yml --ref <branch>`). Push when the work is ready rather
   than per commit;
+- **live routing tests**: a PR that changes a router, a routing tool, the
+  KiCadRoutingTools pin or these tests also runs one job with the real
+  Freerouting and KiCadRoutingTools (`.github/ci_routing_pr.py`,
+  `ROUTING_PR` in `.github/ci_shards.py`). A new routing tool needs a test
+  there: `kicad_mcp/tests/test_routing_contract_1008.py` says what kind;
 - **a leak scan** for machine-specific identifiers (hostnames, home
   directories, runner and account names). Keep them out of code, docs, commits
   and issues.
@@ -225,7 +230,8 @@ $PY .github/tool_surface.py    --vs-base origin/main
 - **Board changes** (placement, routing, board emission): paste a base-vs-head
   table from `kicad_mcp/scripts/layout_ruler_guard.py` into the PR; see
   `.claude/skills/layout-ruler-guard/SKILL.md`.
-- **Autorouter**: run `pytest -m freerouting` (skipped by default).
+- **Autorouter**: run `pytest -m "freerouting or krt"` (Freerouting tests are
+  skipped by default, KRT ones wherever it is not provisioned).
 - **A check** (new, or one that now finds more or less): bring its rows in
   `kicad_mcp/tests/_planted_table.py`. Each row plants one fault in a clean design
   and names the check that has to report it; the top of the file says how to add

@@ -81,6 +81,7 @@ def _why(res) -> str:
     return f"{res.reason}\n{res.log}"
 
 
+@pytest.mark.krt
 def test_route_pcb_routes_a_net_named_with_a_dash(krt, tmp_path):
     """``-D[0]`` also has a bracket: it is that net, not the pattern for ``-D0``."""
     pcb = _board(tmp_path / "in.kicad_pcb", ["-SOLAR", "SIG", "-D[0]", "-D0", "OTHER"])
@@ -90,6 +91,7 @@ def test_route_pcb_routes_a_net_named_with_a_dash(krt, tmp_path):
     assert sorted(res.stats["routed_single"]) == ["-D[0]", "-SOLAR", "SIG"]
 
 
+@pytest.mark.krt
 def test_route_pcb_gives_a_dashed_power_net_its_width(krt, tmp_path):
     pcb = _board(tmp_path / "in.kicad_pcb", ["-SOLAR", "SIG"])
     out = tmp_path / "out.kicad_pcb"
@@ -99,6 +101,7 @@ def test_route_pcb_gives_a_dashed_power_net_its_width(krt, tmp_path):
     assert re.search(r"\(width 0\.70*\)", out.read_text())
 
 
+@pytest.mark.krt
 def test_diagnose_routability_probes_a_dashed_net(krt, tmp_path):
     pcb = _board(tmp_path / "in.kicad_pcb", ["-SOLAR", "SIG"])
     got = diagnose_routability(pcb, route_nets=["-SOLAR"], timeout_s=120)
@@ -106,6 +109,7 @@ def test_diagnose_routability_probes_a_dashed_net(krt, tmp_path):
     assert got["census"]["complete"] and got["census"]["nets_expected"] == 1, got["census"]
 
 
+@pytest.mark.krt
 def test_route_diff_pairs_routes_a_dashed_pair(krt, tmp_path, monkeypatch):
     said, run = [], krt._run_krt
 
@@ -123,6 +127,7 @@ def test_route_diff_pairs_routes_a_dashed_pair(krt, tmp_path, monkeypatch):
     assert "Polarity swaps allowed for 1/1" in said[0]
 
 
+@pytest.mark.krt
 def test_planes_are_poured_and_repaired_on_a_dashed_net(krt, tmp_path):
     pcb = _board(tmp_path / "in.kicad_pcb", ["-SOLAR", "SIG"])
     poured = tmp_path / "poured.kicad_pcb"
@@ -136,6 +141,7 @@ def test_planes_are_poured_and_repaired_on_a_dashed_net(krt, tmp_path):
                                  timeout_s=120).ok
 
 
+@pytest.mark.krt
 def test_route_planes_takes_a_dashed_net_for_its_return_vias(krt, tmp_path):
     via = ('\t(via (at 15 20) (size 0.6) (drill 0.3) (layers "F.Cu" "B.Cu") (net 2)'
            ' (uuid "deadbeef-0000-4000-8000-000000000002"))\n')
@@ -151,6 +157,7 @@ def test_route_planes_takes_a_dashed_net_for_its_return_vias(krt, tmp_path):
     assert "-SOLAR" in {v["net"] for v in vias}      # placed beside the SIG via
 
 
+@pytest.mark.krt
 def test_repair_planes_says_why_it_cannot_take_a_dashed_net_among_others(krt, tmp_path):
     pcb = _board(tmp_path / "in.kicad_pcb", ["-SOLAR", "SIG"])
     out = tmp_path / "out.kicad_pcb"
@@ -159,6 +166,7 @@ def test_repair_planes_says_why_it_cannot_take_a_dashed_net_among_others(krt, tm
     assert not out.exists()
 
 
+@pytest.mark.krt
 def test_prune_takes_a_dashed_net(krt, tmp_path):
     stub = ('\t(segment (start 1 28) (end 3 28) (width 0.2) (layer "F.Cu") (net 1)'
             ' (uuid "deadbeef-0000-4000-8000-000000000001"))\n')
@@ -178,6 +186,7 @@ def _fine_pitch(path, names):
     return _board(path, names, body)
 
 
+@pytest.mark.krt
 def test_the_dogbone_fanout_takes_and_leaves_out_dashed_nets(krt, tmp_path):
     pcb = _fine_pitch(tmp_path / "in.kicad_pcb", ["-SOLAR", "-12V", "SIG"])
 

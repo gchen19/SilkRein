@@ -27,6 +27,7 @@ CHECKS = (
 )
 
 
+@pytest.mark.krt
 @pytest.mark.parametrize("script", CHECKS)
 def test_the_installed_krt_has_the_fix(script):
     require_krt()
