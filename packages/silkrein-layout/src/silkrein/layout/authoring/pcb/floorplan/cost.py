@@ -118,6 +118,7 @@ class State:
         self.at = np.array([p.at for p in self.parts], float)
         self.rot = [p.rot % 360 for p in self.parts]
         self.turns: list[dict] = [{} for _ in self.parts]
+        self.copper_boxes: dict[tuple[int, float], tuple[float, ...]] = {}
         self.rects = np.zeros((n, 4))
         # what each part takes of its own side, of the other side, and what it bars to others
         self.solids = _Shapes([p.solids for p in self.parts])
@@ -211,6 +212,15 @@ class State:
                 lanes,
                 *(kind.turned(i, rot) for kind in self.kinds),
             )
+        return got
+
+    def _copper_box(self, i, rot):
+        """The box of the part's copper round its own origin, kept."""
+        got = self.copper_boxes.get((i, rot))
+        if got is None:
+            c = self._turn(i, rot)[-1]
+            got = (*c[:, :2].min(0).tolist(), *c[:, 2:].max(0).tolist())
+            self.copper_boxes[i, rot] = got
         return got
 
     def _pairs(self):
@@ -322,10 +332,11 @@ class State:
     def _refresh(self, i):
         pads, box, lanes, *shapes = self._turn(i, self.rot[i])
         at = self.at[i]
+        twice = np.concatenate((at, at))
         for kind, local in zip(self.kinds, shapes, strict=True):
-            kind.put(i, local + np.tile(at, 2))
+            kind.put(i, local + twice)
         self.pads[self.pad0[i] : self.pad0[i + 1]] = pads + at
-        self.rects[i] = box + np.tile(at, 2)
+        self.rects[i] = box + twice
         if len(lanes):
             self.lane_xy[self.lane_rows[i]] = lanes + at
 
@@ -419,7 +430,10 @@ class State:
     def _off(self, i) -> float:
         """The area of part ``i`` that is not on usable board."""
         off = sum(map(self.forbidden[i].area, self.bounds.of(i).tolist()))
-        off += self.edge.off(self.copper.of(i))
+        x, y = self.at[i].tolist()
+        x0, y0, x1, y1 = self._copper_box(i, self.rot[i])
+        if self.edge.area((x0 + x, y0 + y, x1 + x, y1 + y)):
+            off += self.edge.off(self.copper.of(i))
         if self.lands_on[i] is not None and self.parts[i].tails:
             off += sum(map(self.lands_on[i].area, self.tails.of(i).tolist()))
         return off

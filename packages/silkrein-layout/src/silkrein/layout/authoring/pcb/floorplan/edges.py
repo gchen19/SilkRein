@@ -96,14 +96,12 @@ class Edge(Map):
         return lack.max(1)
 
     def off(self, copper) -> float:
-        """What a part whose copper is these rectangles costs."""
-        if not len(copper) or self._far(copper):
+        """What a part whose copper is these rectangles costs. Where :meth:`area` of all of it is 0
+        that is nothing, and quicker to know."""
+        if not len(copper):
             return 0.0
         lack = float(self.lacks(copper).max())
         return lack + TOO_NEAR if lack else 0.0
-
-    def _far(self, copper) -> bool:
-        return self.area([*copper[:, :2].min(0).tolist(), *copper[:, 2:].max(0).tolist()]) == 0
 
     def clear(self, xs, ys, copper):
         """At which of the points is the copper, drawn round (0, 0), far enough from every edge?"""
