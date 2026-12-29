@@ -343,9 +343,14 @@ def test_a_symbol_that_joins_two_nets_is_an_error_and_not_a_crash(tmp_path):
     assert "J1" in got["errors"][0]["message"]
 
 
-def test_wrong_nets_are_said_before_anything_else():
+def test_a_short_is_said_before_anything_else():
     got = {"blocks": [{"result": "declined"}, {"result": "not asked for"}]}
-    assert "do not use" in compose._next(got, {"checked": True, "ok": False}, {"checked": True})
+    short = {"checked": True, "ok": False, "merged": [{}], "split": []}
+    assert "do not use" in compose._next(got, short, {"checked": True})
+    # the port of a net may have been on the block that is missing
+    apart = {"checked": True, "ok": False, "merged": [], "split": [{}]}
+    assert "divide" in compose._next(got, apart, {"checked": True})
+    assert "do not use" in compose._next({"blocks": [{"result": "drawn"}]}, apart, {})
     assert "divide" in compose._next(got, {"checked": True, "ok": True}, {"checked": True})
 
 
@@ -358,6 +363,25 @@ def test_replaced_symbols_and_missed_rules_are_said_of_a_copy_too():
     said = compose._block(project._copy_of(entry, job))
     assert said["symbols_replaced"] == ["Q2: A:B -> C:D (no pins)"]
     assert said["rules_missed"] == ["R7: Q2 beside R12"]
+
+
+def test_a_section_title_that_is_not_drawn_is_named(tmp_path):
+    """Two banks of the chip are wired and get their frames, the units C and D do not."""
+    banks = {"A": "9 10 11 12 21 13 20 6 14 17 15 16", "B": "23 25 26 27 28 31 32 34 35 36 37 38"}
+    nets = [f"{b}{i}: U1.{p} J{k}.{i}" for k, (b, pins) in enumerate(banks.items(), 1)
+            for i, p in enumerate(pins.split(), 1)]
+    spec = written("U1 | ICE40 | FPGA_Lattice:ICE40UP5K-SG48ITR | "
+                   "Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.6x5.6mm\n"
+                   "J1 | left | x12\nJ2 | right | x12", "\n".join(nets))
+    spec["clusters"] = [{"name": "f", "title": "Banks", "parts": ["U1", "J1", "J2"],
+                         "sections": {f"U1{c}": f"Section {c}" for c in "ABCD"}}]
+    got = compose_sheets(saved(tmp_path, spec), tmp_path / "out", "fpga", effort="preview",
+                         render=False)
+    said = [b["titles_not_drawn"] for s in got["sheets"] for b in s.get("blocks", ())
+            if "titles_not_drawn" in b]
+    assert said == [["U1C: Section C", "U1D: Section D"]]
+    text = "".join(p.read_text() for p in (tmp_path / "out").glob("*.kicad_sch"))
+    assert [c for c in "ABCD" if f'"Section {c}"' in text] == ["A", "B"]
 
 
 def test_nothing_is_said_of_the_stand_ins_for_ports():

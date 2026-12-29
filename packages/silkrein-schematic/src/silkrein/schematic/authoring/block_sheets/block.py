@@ -97,6 +97,11 @@ def draw_block(block: Block, out: Path) -> dict:
         "ports_without_label": sorted({n for n, v in ports.items() if v} - shown),
         "tidied": {k: v for k, v in done.items() if v and not k.startswith(UNTITLED)},
         "texts": text_faults(drawing),
+        "titles_not_drawn": [
+            f"{unit}: {title}"
+            for unit, title in sorted(block.facts.titles.items())
+            if title not in {n[0] for n in drawing.notes}
+        ],
         "sections_without_title": sorted(
             k.removeprefix(UNTITLED) for k in done if k.startswith(UNTITLED)
         ),

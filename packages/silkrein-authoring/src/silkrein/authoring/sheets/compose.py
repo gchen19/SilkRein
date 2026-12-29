@@ -181,7 +181,7 @@ def _block(b: dict) -> dict:
     flaws = {k: v for k, v in b["faults"].items() if v and k != "glyph_on_text"}
     if flaws:
         row["flaws"] = flaws
-    for k in ("texts", "symbols_replaced", "rules_missed"):
+    for k in ("texts", "symbols_replaced", "rules_missed", "titles_not_drawn"):
         if b.get(k):
             row[k] = b[k][:5] + ([f"and {len(b[k]) - 5} more"] if len(b[k]) > 5 else [])
     return row
@@ -213,14 +213,15 @@ def _file_warnings(placed: dict) -> list[dict]:
 
 
 def _next(got, netlist, erc) -> str:
-    """What to do about the first of these that is so; wrong nets come before all."""
+    """What to do about the first of these that is so. A short comes before all; a net in two parts
+    may lack only the port on a block that is not drawn."""
     results = {b["result"] for b in got["blocks"]}
     wrong = (
         "do not use this schematic: its nets are not the spec's, or could not be compared; "
         "warnings name the copies of an earlier one"
     )
     todo = (
-        (netlist.get("checked") and not netlist.get("ok"), wrong),
+        (netlist.get("merged"), wrong),
         (
             results - {"drawn", "not asked for"},
             (

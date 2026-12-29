@@ -11,8 +11,8 @@ from silkrein.server.mcp_app import mcp
 
 @mcp.tool()
 def check_sheets(spec_path: str) -> dict:
-    """Is the division of a circuit into sheets and titled blocks one that draws well? Call it
-    before ``compose_sheets``, until ``errors`` is empty. Takes seconds and writes nothing.
+    """Check whether a circuit's division into sheets and titled blocks draws well. Call it before
+    ``compose_sheets``, until ``errors`` is empty. Takes seconds and writes nothing.
 
     ``spec_path``: a JSON file with the spec of ``build_project``. In it, ``parts[].sheet`` puts a
     part on a sheet, ``sheets`` (``name``, ``title``) orders the sheets, and ``clusters`` makes the
@@ -55,6 +55,7 @@ def compose_sheets(
     * ``sheets[]`` — ``png`` of each page, and its ``blocks``: ``result`` (``drawn``,
       ``declined`` with ``why``), ``flaws`` (crossings, detours), ``texts`` that touch something,
       ``symbols_replaced`` (drawn with another symbol than the spec's; read each), ``rules_missed``,
+      ``titles_not_drawn`` (of ``sections``: no such unit, or no frame was worth it),
       ``reused`` (kept, or a copy of an equal block).
       Look at every page once. ``part_of``: a sheet too full for one page became several.
     * ``parts_not_drawn`` — of declined blocks; their frame on the page says NOT DRAWN. Divide
