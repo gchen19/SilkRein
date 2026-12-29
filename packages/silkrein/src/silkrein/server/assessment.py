@@ -108,6 +108,12 @@ COUNTED: dict[str, Counted] = {
                                           ("ratings_unchecked", "unknown_refs")),
     "score_schematic": Counted("items on the sheet", ("items_scored",)),
     "check_spec": Counted("parts", ("parts",)),
+    "check_sheets": Counted("parts", ("sheets[].blocks[].parts",)),
+    "compose_sheets": Counted(
+        "nets", ("netlist.spec_nets",),
+        ("parts_not_drawn", "netlist.unverified_pins", "netlist.checked=false",
+         "erc.checked=false"),
+        absent=0),
     "check_derating_tool": Counted("ratings", ("assessed",), ("unassessed_count",)),
     "check_isolation_topology_tool": Counted("nets", ("net_domains",), ("unassigned_nets",)),
     # the board

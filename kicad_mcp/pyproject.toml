@@ -79,9 +79,9 @@ ipc = ["kicad-python>=0.9.3"]
 # default suite needs them: without them 3 test files do not import and 33 tests
 # fail (#1068). They are listed one by one, not as `kicad-mcp[gerber,…]`, because
 # the name `kicad-mcp` belongs to another project on PyPI.
-dev = ["pytest>=8.0", "pytest-xdist>=3.0", "reportlab>=4.0", "matplotlib>=3.7",
+dev = ["pytest>=8.0", "pytest-xdist>=3.0", "reportlab>=5.2.0", "matplotlib>=3.7",
        "Pillow>=10.0", "scipy>=1.10", "ruff>=0.17.8,<0.18", "mypy>=1.11",
-       "gerbonara>=1.0", "anthropic>=0.97.0", "pydantic>=2.0", "pypdf>=4.0",
+       "gerbonara>=1.0", "anthropic>=2.25.0", "pydantic>=2.0", "pypdf>=4.0",
        "easyeda2kicad>=1.0.0"]
 # Gerber/Excellon INSPECT path (read side of the fab pipeline). gerbonara is a
 # pure-Python RS-274X + Excellon parser used by gerber_inspect to summarize an
@@ -98,7 +98,7 @@ gerber = ["gerbonara>=1.0"]
 # cells letter-spaced (`P C 0 L P U A R T 1 _ R X`) where 7.x joins them, which
 # changed `find_pin_function_pages`'s answer on STM32L412 (SR-2754, capped <7).
 # The finder now joins letter-spaced runs before matching, so both agree.
-extract = ["anthropic>=0.97.0", "pydantic>=2.0", "pypdf>=4.0"]
+extract = ["anthropic>=2.25.0", "pydantic>=2.0", "pypdf>=4.0"]
 # LCSC / EasyEDA backend — runs easyeda2kicad (AGPL-3.0) as a program of its
 # own (footprints/easyeda_process.py, #600) as a FootprintBackend, so
 # generate_part can fall through to LCSC's catalog (~500k parts incl.

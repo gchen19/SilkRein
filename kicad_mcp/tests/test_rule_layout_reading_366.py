@@ -13,8 +13,10 @@ import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.part_identity import identify_parts
 from silkrein.schematic.authoring.rule_layout import draw, sheet_text
+from silkrein.schematic.authoring.rule_layout.model import Model
+from silkrein.schematic.authoring.rule_layout.reading import Reading
 
-from tests._circuits_366 import circuit
+from tests._circuits_366 import circuit, written
 
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
@@ -168,3 +170,16 @@ def test_two_grounds_show_their_names_and_a_single_one_does_not():
     """Two grounds with one symbol and no name read as one net: a short on paper."""
     assert {"DGND", "AGND"} <= _names_shown(_drawn("two_grounds")[0])
     assert "GND" not in _names_shown(_drawn("pfet_named")[0])
+
+
+def test_a_switch_whose_pins_are_a_step_apart_is_no_part_in_a_line():
+    """``SW_Push_45deg`` has its pins on two sides and on two rows; drawn as a part that lies in a
+    wire it left one pin open (#719)."""
+    def two(symbol):
+        spec = written(f"SW1 | key | {symbol} | Button_Switch_SMD:SW_SPST_B3S-1000\nR1 | 1k\n"
+                       "J1 | io | x3", "A: J1.1 R1.1\nB: R1.2 SW1.1\nGND: SW1.2 J1.2\nC: J1.3")
+        reading = Reading(spec)
+        return "SW1" in Model(reading.source, reading).two
+
+    assert two("Switch:SW_Push")
+    assert not two("Switch:SW_Push_45deg")
