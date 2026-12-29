@@ -136,7 +136,7 @@ def reference() -> list[dict]:
         f, z = _sweep({"freq_hz": t["f_hz"], "re": t["re_z_ohm"], "im": t["im_z_ohm"]})
         ground = [lay["y_gnd_mm"], lay["board_l_mm"]]
         at, y = _point(ground, lay["board_w_mm"] - lay["y_gnd_mm"], f, z)
-        rows.append({"board": name.split("/")[1], "at": at, "y": y})
+        rows.append({"board": name.split("/")[1], "at": at, "y": y, "sweep": (f, z)})
     return rows
 
 
@@ -148,7 +148,8 @@ def _line(x: np.ndarray, y: np.ndarray) -> np.ndarray:
 
 
 def _surely(better: np.ndarray, than: np.ndarray, n: int = 4000) -> float:
-    """The share of resampled studies in which the first misses less than the second."""
+    """How often the first misses less than the second when the boards' misses are drawn again.
+    The law is not fitted again in each draw, so it is a kind test."""
     gain, rng = ((than ** 2) - (better ** 2)).mean(axis=1), np.random.default_rng(0)
     return float(np.mean([gain[rng.integers(0, len(gain), len(gain))].mean() > 0
                           for _ in range(n)]))
@@ -164,21 +165,26 @@ def fit(files: list[Path], *, write: bool) -> None:
     rows: dict = {}
     for f in files:
         rows |= json.loads(f.read_text())
-    # one that could not be matched says nothing of its board
+    # a dip that no impedance level brings to -10 dB says nothing of its board
     missed = [k for k, r in rows.items() if not st.held(*_sweep(r), -10.0)["alone"]]
     rows = {k: r for k, r in rows.items() if k not in missed}
-    print(f"{len(missed)} left out, not matched anywhere in the sweep: {missed}")
+    print(f"{len(missed)} left out, no impedance level brings their dip to -10 dB: {missed}")
     got = [_point([r["board"][1] - r["depth"], r["board"][0]], r["depth"], *_sweep(r))
            for r in rows.values()]
     ref = reference()
     x = np.vstack([*(p[0] for p in got), *(r["at"] for r in ref)])
     y = np.array([*(p[1] for p in got), *(r["y"] for r in ref)])
-    cut = sum(st.held(*_sweep(r), -10.0)["cut"] for r in rows.values())
-    print(f"{cut} boards hold -10 dB with parts up to an end of their sweep: a lower bound there")
+    cut = {f"{b:g} dB": sum(st.held(*w, b)["cut"] for w in
+                            [_sweep(r) for r in rows.values()] + [r["sweep"] for r in ref])
+           for b in st.BARS}
+    print(f"boards that hold it with parts up to an end of their sweep, a lower bound: {cut}")
     mean, line = (y - y.mean(axis=0)) * len(y) / (len(y) - 1), _line(x, y)     # of the others
-    sure = round(_surely(line, mean), 2)
-    print(f"{len(x)} boards; left out, the average is off by {_factors(mean)}, a line in the three "
-          f"lengths by {_factors(line)}: better in {100 * sure:.0f} % of resampled studies")
+    ways, sizes = {"alone": [0, 2], "with_parts": [1, 3]}, {}
+    for way, cols in {**ways, "all": [0, 1, 2, 3]}.items():
+        a, b = mean[:, cols], line[:, cols]
+        sizes[way] = {"line": _factors(b), "average": _factors(a),
+                      "better_in_share_of_redrawn_misses": round(_surely(b, a), 2)}
+        print(f"{len(x)} boards, {way}: a board left out", sizes[way])
     what = ("-10 dB alone", "-10 dB with parts", "-6 dB alone", "-6 dB with parts")
     for i, name in enumerate(what):
         lo, mid, hi = 100 * np.exp(np.percentile(y[:, i], [10, 50, 90]))
@@ -190,7 +196,6 @@ def fit(files: list[Path], *, write: bool) -> None:
     eta = [r["efficiency"] for r in rows.values()]
     print("radiation efficiency", round(min(eta), 2), "to", round(max(eta), 2))
     if write:
-        ways = {"alone": [0, 2], "with_parts": [1, 3]}
         head = {
             "schema": "silkrein.antenna_strip_band/2",
             "about": "Inverted-Fs tuned on boards of many shapes: ln of ground length, ground "
@@ -203,8 +208,7 @@ def fit(files: list[Path], *, write: bool) -> None:
             "boards": len(x), "of_them_openems": len(ref), "unmatched_left_out": len(missed),
             "cut_boards": cut,
             "left_out_factor": {k: _factors(mean[:, v]) for k, v in ways.items()},
-            "line_through_sizes": {"left_out_factor": _factors(line), "average": _factors(mean),
-                                   "better_in_share_of_resamples": sure},
+            "line_through_sizes": sizes,
             "efficiency_range": [round(min(eta), 2), round(max(eta), 2)]}
         points = ",\n".join("  " + json.dumps([round(float(v), 4) for v in (*a, *b)])
                             for a, b in zip(x, y, strict=True))

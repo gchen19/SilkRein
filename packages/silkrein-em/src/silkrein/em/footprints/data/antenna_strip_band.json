@@ -4,7 +4,10 @@
  "boards": 29,
  "of_them_openems": 6,
  "unmatched_left_out": 10,
- "cut_boards": 7,
+ "cut_boards": {
+  "-10 dB": 8,
+  "-6 dB": 14
+ },
  "left_out_factor": {
   "alone": {
    "rms": 1.68,
@@ -18,17 +21,45 @@
   }
  },
  "line_through_sizes": {
-  "left_out_factor": {
-   "rms": 1.55,
-   "p90": 2.13,
-   "worst": 4.34
+  "alone": {
+   "line": {
+    "rms": 1.66,
+    "p90": 2.27,
+    "worst": 4.34
+   },
+   "average": {
+    "rms": 1.68,
+    "p90": 2.38,
+    "worst": 4.33
+   },
+   "better_in_share_of_redrawn_misses": 0.58
   },
-  "average": {
-   "rms": 1.63,
-   "p90": 2.3,
-   "worst": 4.33
+  "with_parts": {
+   "line": {
+    "rms": 1.43,
+    "p90": 1.89,
+    "worst": 2.43
+   },
+   "average": {
+    "rms": 1.57,
+    "p90": 1.94,
+    "worst": 3.22
+   },
+   "better_in_share_of_redrawn_misses": 0.97
   },
-  "better_in_share_of_resamples": 0.85
+  "all": {
+   "line": {
+    "rms": 1.55,
+    "p90": 2.13,
+    "worst": 4.34
+   },
+   "average": {
+    "rms": 1.63,
+    "p90": 2.3,
+    "worst": 4.33
+   },
+   "better_in_share_of_redrawn_misses": 0.85
+  }
  },
  "efficiency_range": [
   0.78,

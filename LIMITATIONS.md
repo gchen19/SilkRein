@@ -5116,10 +5116,11 @@ inside is one tuning reactance with a Q of 100. Record, with every miss:
 ## `plan_antenna` and `construct_antenna` (#1085)
 
 - **`plan_antenna` quotes an average, not this board.** It has 29 inverted-Fs tuned on bare FR4
-  boards of many sizes. Their ground and strip sizes did not foretell the band better than the
-  average does, so it cannot rank two outlines or say what a deeper strip adds: solve both.
-  Single boards lay up to a factor of 2.4 from it (nine in ten), and ten more that could not be
-  matched are not counted. "Too close to call" means solve it. `with_parts` is three ideal parts, so
+  boards of many sizes. Their ground and strip sizes did not foretell the band surely better than
+  the average does, so it does not rank two outlines or say what a deeper strip adds: solve both.
+  Nine in ten boards lay within a factor of 2.4 of it; ten more with no usable match are not counted.
+  With parts it is on the low side: many boards held the bar to the end of their sweep. A bar
+  stricter than -10 dB is never called "fits". "Too close to call" means solve it. `with_parts` is three ideal parts, so
   real ones hold less. A loop, an inverted L and a ceramic are judged by the same boards and never
   better than "too close to call". Components, a battery and a housing are not in it.
 - **`construct_antenna` tunes with EMerge, and its result is no verdict.** Only

@@ -30,7 +30,7 @@ def plan_antenna(board_mm: list, bands: list, antenna_depth_mm: float,
     "s11_max_db": -10}, ...]``.
 
     Each band row: ``asked_pct``, the band's width, and ``holds_pct``, what an inverted-F holds at
-    the bar on the average solved board, ``alone`` and ``with_parts`` (three ideal matching
+    the bar on the average solved board (``holds_at_db``: -10 to -6 only), ``alone`` and ``with_parts`` (three ideal matching
     parts); and the call on each: ``shape_alone`` and ``shape_and_parts`` "fits", "too close to
     call" (single boards differ by more than that) or "does not fit". It is NOT worked out for
     this board: it cannot rank two outlines or say what a deeper strip adds. For that, solve
@@ -72,10 +72,13 @@ def _board(board: Any, depth: Any) -> tuple[float, float]:
 # --- one band ----------------------------------------------------------------------
 
 
-def _call(holds: float, asked: float, error: float, *, inside: bool) -> str:
-    if not inside:
-        return CLOSE                          # no solved board speaks for this one
-    return FITS if holds >= asked * error else NO if holds * error < asked else CLOSE
+def _call(b: Band, got: dict, way: str, *, inside: bool) -> str:
+    """The call on a band. At a bar stricter than the solved ones the boards can only rule it out,
+    at an easier one only in."""
+    holds, asked, error = got[way], _asked(b), got["error_factor"][way]
+    if inside and holds >= asked * error and b.bar_db >= got["bar_db"]:
+        return FITS
+    return NO if inside and holds * error < asked and b.bar_db <= got["bar_db"] else CLOSE
 
 
 def _asked(b: Band) -> float:
@@ -85,7 +88,7 @@ def _asked(b: Band) -> float:
 def _ways(b: Band, ground: list, depth: float) -> dict[str, Any]:
     got = strip_band(ground, depth, b.mid_hz, b.bar_db)
     return {**got, "calls": {
-        says: _call(got[way], _asked(b), got["error_factor"][way], inside=got["inside"])
+        says: _call(b, got, way, inside=got["inside"])
         for says, way in (("shape_alone", "alone"), ("shape_and_parts", "with_parts"))}}
 
 
@@ -96,7 +99,7 @@ def _band_row(b: Band, board: tuple, depth: float) -> dict[str, Any]:
     return {
         "band_hz": [b.lo_hz, b.hi_hz], "bar_db": b.bar_db, "asked_pct": round(100 * _asked(b), 1),
         "holds_pct": {k: round(100 * w[k], 1) for k in ("alone", "with_parts")},
-        "error_factor": w["error_factor"], **w["calls"],
+        "holds_at_db": w["bar_db"], "error_factor": w["error_factor"], **w["calls"],
         "ground_over_wavelength": [round(v / lam, 3) for v in ground],
         "strip_over_wavelength": round(depth / lam, 3), "inside_solved_boards": w["inside"]}
 
@@ -126,7 +129,7 @@ def _options(bands: list[Band], rows: list, board: tuple, depth: float,
         whole = Band(bands[0].lo_hz, bands[-1].hi_hz, min(b.bar_db for b in bands))
         w = _ways(whole, [board[1] - depth, board[0]], depth)
         # so wide a band has its middle where no board was solved; its width says enough
-        whole_says = _call(w["alone"], _asked(whole), w["error_factor"]["alone"], inside=True)
+        whole_says = _call(whole, w, "alone", inside=True)
         likely = likely and w["alone"] >= _asked(whole)
     for name, goal in (("ifa", "s11"), ("loop", "s11"), ("ifa", "matched"),
                        ("inverted_l", "matched"), ("element", "matched")):
@@ -228,9 +231,12 @@ def _notes(rows: list) -> list[str]:
         name = "-".join(f"{f / 1e6:g}" for f in r["band_hz"]) + " MHz"
         if not r["inside_solved_boards"]:
             notes.append(f"{name}: this ground or strip is outside the solved boards, so "
-                         "nothing is ruled in or out: solve it")
+                         "this band by itself is not judged: solve it")
+        if r["holds_at_db"] != r["bar_db"]:
+            notes.append(f"{name}: no board was solved for {r['bar_db']:g} dB, so holds_pct is at "
+                         f"{r['holds_at_db']:g} dB")
         if r["shape_and_parts"] == NO:
-            notes.append(f"{name}: more band at {r['bar_db']:g} dB than small boards hold. Lower "
+            notes.append(f"{name}: more band at {r['holds_at_db']:g} dB than small boards hold. Lower "
                          "the bar, or split the band with a switched match")
         elif r["shape_alone"] != FITS:
             notes.append(f"{name}: holds_pct is the average of the solved boards, whatever their "

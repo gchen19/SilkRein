@@ -364,9 +364,10 @@ inverted-Fs tuned on boards of many sizes. Read, per band:
 
 - `asked_pct` and `holds_pct`: the band's width, and what an inverted-F holds on the average solved
   board, alone and behind three ideal parts. `shape_alone` and `shape_and_parts` make the call:
-  "fits", "too close to call" or "does not fit".
+  "fits", "too close to call" or "does not fit". A bar stricter than -10 dB is never "fits": no
+  board was solved for one, and `holds_at_db` says which bar the figure is for.
 - `holds_pct` is the same for every outline. The solved boards did not show the band following the
-  size of the ground or the strip surely enough to use. To choose between two outlines, solve both
+  size of the ground or the strip surely enough to use; behind parts a deeper strip and a wider board did tend to hold more. To choose between two outlines, solve both
   with `construct_antenna`.
 - `options` and `ruled_out`: every candidate with its call, or with the reason against it.
 

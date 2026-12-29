@@ -37,8 +37,8 @@ boards openEMS had tuned before, that reading agrees with their own -10 dB bandw
 The study tuned the inverted-F on boards of 40 shapes, spread over 0.13 to 1.0 wavelengths of ground
 length, 0.1 to 0.65 of width and 0.03 to 0.12 of strip depth, with at most five solves each. 33
 were solved: three were too large for the memory at hand, four too narrow for the folded arm. Ten
-of the 33 were not matched anywhere in their sweep after five solves and say nothing of their
-board. The other 23, with the six that openEMS had tuned, give:
+of the 33 ended with a dip that no impedance level would bring to -10 dB and were left out. The other
+23, with the six that openEMS had tuned, give:
 
 | band held | average | 10 to 90 % of boards | average off by (typical / 9 in 10 within) |
 |---|---|---|---|
@@ -47,25 +47,32 @@ board. The other 23, with the six that openEMS had tuned, give:
 | -6 dB, the shape alone | 22 % | 12-38 % | x1.60 / x2.11 |
 | -6 dB, three ideal parts | 41 % | 25-57 % | x1.46 / x1.68 |
 
-"Off by" is for a board left out, foretold by the average of the others. Seven boards held -10 dB with
-parts up to an end of their sweep, so the second row is on the low side.
+"Off by" is for a board left out, foretold by the average of the others. With parts, 8 of the 29
+boards held -10 dB, and 14 held -6 dB, up to an end of their sweep, so the second and the fourth
+row are on the low side.
 
-**The size of the board did not foretell the band.** Two laws were tried on it:
+**The size of the board did not foretell the band surely enough to use.** Two laws were tried on it:
 
-- Kriging in the three lengths, its settings chosen without the board left out: typically off by
-  x1.60, against x1.63 for the plain average. It had looked better (x1.54) while the settings were
-  chosen on the boards it was judged on. It is no longer in the script.
+- Kriging in the three lengths. On the 23 EMerge boards it was off by x1.54 with its settings chosen
+  on the boards it was judged on, but by x1.68 with them chosen without the board left out; the
+  plain average is off by x1.66. On all 29: x1.51, x1.60 and x1.63. It is no longer in the script.
 - A plane in the logarithms of the three lengths, with nothing to choose: x1.55. It beat the average in
-  85 % of resampled studies, and the rule set before that figure was seen asked for 90 %. Its signs are
-  the expected ones for a deeper strip and a wider board, so more boards may well settle it.
+  85 % of redraws of the boards' misses, and the rule set before that figure was seen asked for 90 %.
+  Fitted again in every redraw it did so in about two of three. The two readings differ: for
+  the shape alone size said nothing (x1.66 against x1.68), while with parts the plane did better (x1.43
+  against x1.57, in 97 % of redraws), with more band on a deeper strip and a wider board. That split
+  was looked at only afterwards, so it is a lead for more boards and not yet a rule.
 
 So `plan_antenna` quotes the average, says "fits" or "does not fit" only where a band is further from
-it than nine in ten boards were, and rules nothing in or out for a board outside the solved sizes. It
+it than nine in ten boards were, and makes no call on a band for a board outside the
+solved sizes, nor "fits" for a bar under -10 dB, for which no board was tuned. (Two bands so far apart
+that no solved board spans them are still refused to a single resonance.) It
 no longer names a strip depth or a ground length at which a band would fit: an earlier version did,
 and these boards do not support it. To compare two outlines, solve both.
 
-Part of the spread is the tuner's: a board whose tap is not quite right reads narrower than it is.
-The ten unmatched boards are left out, so the average is of boards on which the tune went well.
+Part of the spread is the tuner's: eight of the 23 boards kept were still short of -10 dB over the
+narrow band they were tuned for, and a board off its tap can read narrower than it is. Leaving out
+the ten worst makes the average kinder than a first try will be.
 
 ## How the tuner moves
 
@@ -142,6 +149,10 @@ A third round looked only at what the second had changed, and found 12 more, all
 meander refused where a turn met the edge of the window looked at, a matched tune that gave back a
 drawing that missed the bar though it had solved one that held it, two bands 143 % apart offered to
 one resonance, and networks of parts that held the bar but were never tried.
+
+A last, small round on the planner after its study found ten things, all confirmed and fixed: most of
+them claims in this page that said more than the boards show, and one wrong result, "fits" at a
+bar of -15 dB for a band that a third of the solved boards do not hold there.
 
 The shape check now agrees with an exact geometry library (shapely) on 97 % of 1,792 random sets of
 rectangles and spiky polygons; the rest are needles and notches near the limits, nearly all let

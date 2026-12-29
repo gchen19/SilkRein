@@ -797,8 +797,11 @@ def test_the_band_a_resonance_holds_is_the_closed_forms():
 def test_the_band_grows_where_the_bar_is_lower_and_ends_with_the_solved_sizes():
     def at(ground, depth, f, bar=-10.0):
         return antenna_strip.strip_band(ground, depth, f, bar)
-    assert at([80, 50], 12, 9e8, -6.0)["alone"] > at([80, 50], 12, 9e8)["alone"] > at(
-        [80, 50], 12, 9e8, -15.0)["alone"]
+    alone = [at([80, 50], 12, 9e8, b)["alone"] for b in (-6.0, -8.0, -10.0)]
+    assert alone == sorted(alone, reverse=True) and len(set(alone)) == 3
+    # beyond the two bars solved it says which one it speaks for
+    assert at([80, 50], 12, 9e8, -15.0) == at([80, 50], 12, 9e8)
+    assert at([80, 50], 12, 9e8, -15.0)["bar_db"] == -10.0
     assert at([42, 30], 8, 2.44e9)["inside"]
     for ground, depth in (([600, 30], 8), ([42, 400], 8), ([42, 30], 1), ([42, 30], 30),
                           ([10, 30], 8)):
@@ -841,6 +844,39 @@ def test_an_easy_board_gets_a_trace_and_a_hard_one_says_why_not():
     assert any("starter 'ifa'" in o["antenna"] for o in hard["ruled_out"])
 
 
+def test_each_way_is_called_with_its_own_error(monkeypatch):
+    asked = 100 / math.sqrt(2400 * 2500)
+    monkeypatch.setattr(antenna_plan, "band_error", dict)
+    for holds, calls in ((1.35, (antenna_plan.CLOSE, antenna_plan.FITS)),
+                         (0.75, (antenna_plan.CLOSE, antenna_plan.NO))):
+        _holds(monkeypatch, lambda _f, h=holds: h * asked)
+        row = antenna_plan.plan_antenna([30, 50], [[2.4e9, 2.5e9]], 8)["bands"][0]
+        assert (row["shape_alone"], row["shape_and_parts"]) == calls
+
+
+def test_no_call_is_made_where_no_board_was_solved():
+    """A bar of -15 dB read "fits" for a band that a third of the solved boards miss there."""
+    def plan(board, band, depth, bar):
+        return antenna_plan.plan_antenna(board, [{"band_hz": band, "s11_max_db": bar}], depth)
+    def calls(out):
+        return {out["bands"][0][k] for k in ("shape_alone", "shape_and_parts")}
+    ble = [2.42e9, 2.46e9]
+    assert calls(plan([30, 50], ble, 8, -10)) == {antenna_plan.FITS}
+    strict = plan([30, 50], ble, 8, -15)
+    assert calls(strict) == {antenna_plan.CLOSE} and strict["bands"][0]["holds_at_db"] == -10
+    assert any("no board was solved for -15 dB" in n for n in strict["notes"])
+    # what does not fit at the bar solved does not at a stricter one, nor turn "no" at an easier one
+    wide = [1.9e9, 3.15e9]
+    assert calls(plan([40, 60], wide, 10, -15)) == {antenna_plan.NO}
+    assert any("than small boards hold" in n for n in plan([40, 60], wide, 10, -15)["notes"])
+    assert antenna_plan.NO not in calls(plan([40, 60], wide, 10, -3))
+    for board, depth in (([30, 60], 20), ([300, 300], 8)):
+        for band in (ble, wide):
+            out = plan(board, band, depth, -10)
+            assert calls(out) == {antenna_plan.CLOSE}
+            assert any("outside the solved boards" in n for n in out["notes"])
+
+
 def test_two_bands_name_the_tool_made_for_them():
     out = antenna_plan.plan_antenna([30, 50], [[2.4e9, 2.4835e9], [5.15e9, 5.85e9]], 8)
     call = next(o["call"] for o in out["options"] if "synthesize_dual_band" in o["call"])
@@ -848,11 +884,11 @@ def test_two_bands_name_the_tool_made_for_them():
     assert len(out["bands"]) == 2
 
 
-_OFF = {"alone": 1.4, "with_parts": 1.4}
+_OFF = {"alone": 1.5, "with_parts": 1.2}
 
 
 def _holds(monkeypatch, alone, parts=None):
-    monkeypatch.setattr(antenna_plan, "strip_band", lambda _g, _d, f, _bar: {
+    monkeypatch.setattr(antenna_plan, "strip_band", lambda _g, _d, f, bar: {"bar_db": bar,
         "alone": alone(f), "with_parts": (parts or alone)(f), "error_factor": _OFF, "inside": True})
     monkeypatch.setattr(antenna_plan, "band_error", dict)
 
@@ -898,8 +934,9 @@ def test_nothing_is_offered_that_the_bands_row_rules_out(monkeypatch):
     monkeypatch.setattr(antenna_plan, "band_error", dict)
     for alone in (0.005, 0.02, 0.035, 0.1):
         for more in (1, 2, 8):
-            monkeypatch.setattr(antenna_plan, "strip_band", lambda *_a, a=alone, m=more: {
-                "alone": a, "with_parts": a * m, "error_factor": _OFF, "inside": True})
+            monkeypatch.setattr(antenna_plan, "strip_band", lambda *g, a=alone, m=more: {
+                "bar_db": g[3], "alone": a, "with_parts": a * m, "error_factor": _OFF,
+                "inside": True})
             for depth in (2.5, 8.0):
                 out = antenna_plan.plan_antenna([30, 50], [[2.4e9, 2.4835e9]], depth)
                 row = out["bands"][0]

@@ -7,8 +7,8 @@ openEMS on boards of many shapes, and of each the widest band it would hold once
 right (:func:`held`), alone and behind three ideal parts that add one more resonance.
 
 :func:`strip_band` gives the average of those boards and how far single ones lay from it. It does
-not follow the size of the ground or the strip: laws fitted to them foretold a board left out no
-better than the average did, or not surely so. The figures are in the data file;
+not follow the size of the ground or the strip: laws fitted to them did not foretell a board left
+out surely better than the average did. The figures are in the data file;
 ``scripts/antenna_strip_study.py`` makes them again.
 """
 from __future__ import annotations
@@ -24,6 +24,8 @@ import numpy as np
 __all__ = ["band_error", "bandwidth_match", "held", "in_wavelengths", "strip_band"]
 
 _C_MM = 299_792_458e3
+#: The bars the boards were read at, in dB: the error is known between them only.
+BARS = (-10.0, -6.0)
 _DATA = Path(__file__).resolve().parents[1] / "footprints" / "data" / "antenna_strip_band.json"
 
 
@@ -76,17 +78,19 @@ def _doc() -> dict[str, Any]:
 def strip_band(ground_mm: list, depth_mm: float, f_hz: float, bar_db: float) -> dict[str, Any]:
     """The fractional band an inverted-F holds at ``bar_db`` on a small board, the average of the
     solved ones: ``alone`` and ``with_parts``; ``error_factor`` for each, which nine in ten boards
-    lay within; and ``inside``: whether a ground ``[length, width]`` (away from the strip, along
+    lay within; ``bar_db``, the bar these are for: the nearest solved one where ``bar_db`` lies
+    beyond the two, since the boards were not tuned for it; and ``inside``: whether a ground ``[length, width]`` (away from the strip, along
     it) and a strip like these were among them, counted in wavelengths."""
     doc, at = _doc(), in_wavelengths(ground_mm, depth_mm, f_hz)[0]
     points = np.array(doc["points"])
     ten, ten_parts, six, six_parts = points[:, 3:].mean(axis=0)
-    # between and beyond the two bars solved, as one resonance would go
-    ten_, six_, here = (math.log(bandwidth_match(1.0, b)) for b in (-10.0, -6.0, bar_db))
+    bar_db = min(max(bar_db, BARS[0]), BARS[1])
+    # between the two bars solved, as one resonance would go
+    ten_, six_, here = (math.log(bandwidth_match(1.0, b)) for b in (*BARS, bar_db))
     t = (here - ten_) / (six_ - ten_)
     alone, parts = (math.exp(a + t * (b - a)) for a, b in ((ten, six), (ten_parts, six_parts)))
     lo, hi = points[:, :3].min(axis=0), points[:, :3].max(axis=0)
-    return {"alone": alone, "with_parts": max(alone, parts),
+    return {"alone": alone, "with_parts": max(alone, parts), "bar_db": bar_db,
             "error_factor": {k: doc["left_out_factor"][k]["p90"] for k in ("alone", "with_parts")},
             "inside": bool(((lo <= at) & (at <= hi)).all())}
 
