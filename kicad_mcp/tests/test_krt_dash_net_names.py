@@ -102,12 +102,21 @@ def test_diagnose_routability_probes_a_dashed_net(krt, tmp_path):
     assert got["census"]["complete"] and got["census"]["nets_expected"] == 1, got["census"]
 
 
-def test_route_diff_pairs_routes_a_dashed_pair(krt, tmp_path):
+def test_route_diff_pairs_routes_a_dashed_pair(krt, tmp_path, monkeypatch):
+    said, run = [], krt._run_krt
+
+    def keep(*args, **kw):          # the result carries only the end of the log
+        proc = run(*args, **kw)
+        said.append(proc.stdout)
+        return proc
+
+    monkeypatch.setattr(krt, "_run_krt", keep)
     pcb = _board(tmp_path / "in.kicad_pcb", ["-CK_P", "-CK_N"])
     res = krt.route_diff_pairs(pcb, tmp_path / "out.kicad_pcb", nets=["-CK_P", "-CK_N"],
                                options={"polarity_swap_nets": ["-CK*"]}, timeout_s=120)
     assert res.ok, _why(res)
     assert res.stats["routed_diff_pairs"] == ["-CK"]
+    assert "Polarity swaps allowed for 1/1" in said[0]
 
 
 def test_planes_are_poured_and_repaired_on_a_dashed_net(krt, tmp_path):
@@ -117,6 +126,17 @@ def test_planes_are_poured_and_repaired_on_a_dashed_net(krt, tmp_path):
     assert res.ok, _why(res)
     assert re.search(r'\(zone\b[^z]*?"-SOLAR"', poured.read_text())
     res = krt.repair_planes(poured, tmp_path / "fixed.kicad_pcb", nets=["-SOLAR"], timeout_s=120)
+    assert res.ok, _why(res)
+    # KRT ends with status 1 when no pour has the name, so the line above is a match.
+    assert not krt.repair_planes(poured, tmp_path / "no.kicad_pcb", nets=["-NONE"],
+                                 timeout_s=120).ok
+
+
+def test_route_planes_takes_a_dashed_net_for_its_return_vias(krt, tmp_path):
+    pcb = _board(tmp_path / "in.kicad_pcb", ["-SOLAR", "SIG"])
+    res = krt.route_planes(pcb, tmp_path / "out.kicad_pcb", nets=["-SOLAR"],
+                           plane_layers=["B.Cu"], timeout_s=120,
+                           options={"add_gnd_vias": True, "gnd_via_net": "-SOLAR"})
     assert res.ok, _why(res)
 
 

@@ -1033,7 +1033,7 @@ class KiCadRoutingToolsBackend:
         if options.get("add_gnd_vias"):
             cmd += ["--add-gnd-vias"]
             if options.get("gnd_via_net") is not None:
-                cmd += ["--gnd-via-net", str(options["gnd_via_net"])]
+                cmd += _net_args.exact_flag("--gnd-via-net", [str(options["gnd_via_net"])])
             if options.get("gnd_via_distance") is not None:
                 cmd += ["--gnd-via-distance", str(options["gnd_via_distance"])]
         if options.get("add_teardrops"):

@@ -18,6 +18,7 @@ script and option                     what it does with a name        function
 ``--length-match-group``,
 ``--polarity-swap-nets``
 ``repair_planes.py --nets``,          exact name, not stripped        :func:`exact_flag`
+``route_planes.py --gnd-via-net``,
 ``prune_orphan_stubs.py --net``
 ====================================  ==============================  =================
 
