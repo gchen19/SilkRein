@@ -264,9 +264,14 @@ def _support_pins(b: _Board) -> dict:
 def _wiring_row(rep: dict, rows: str) -> dict:
     """The row of a ``check_rows`` report; ``rows`` is the name of its list."""
     unknown = rep["not_assessed"]
+    if rep.get("none_found"):
+        return _not_assessed(rep["reason"])
     if rep["status"] == NOT_ASSESSED:
-        return _not_assessed(rep.get("reason") or "; ".join(
-            dict.fromkeys(u["reason"] for u in unknown[:WORST_ROWS])))
+        # The part is there and none of it could be judged: an open question, not "nothing
+        # on this board to look at". ``partly_assessed`` is what the verdict reads as a gap.
+        return {"status": PARTLY, "findings": 0, "looked_at": len(rep[rows]),
+                "undecided": len(unknown),
+                "reason": "; ".join(dict.fromkeys(u["reason"] for u in unknown[:WORST_ROWS]))}
     out = _verdict(len(rep["findings"]), [
         _pick(f, "ref", "refs", "pin", "net", "message") for f in rep["findings"]],
         looked_at=len(rep[rows]))

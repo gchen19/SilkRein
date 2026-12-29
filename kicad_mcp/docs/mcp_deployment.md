@@ -273,6 +273,7 @@ decision per tool, recorded here and in `test_verify_is_the_only_registered_tool
   that changes no file of the project with any arguments. `destructiveHint` is true for one
   that can write a design or library file, or change the board open in KiCad. Neither is
   true for a tool that only writes files of its own; `verify` and `design_review` are among
-  these, for their ERC and DRC reports land beside the board. The table is
+  these: they leave no report beside the board (#872), but each writes its entry in
+  the project's design record. The table is
   `silkrein/server/tool_effects.py`; a new tool needs a line in it.
 * **`serverInfo.version`** is SilkRein's release.

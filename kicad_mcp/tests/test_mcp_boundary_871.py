@@ -162,7 +162,7 @@ def test_the_version_and_the_hints_reach_the_client():
                for h in hints.values())
     assert hints["check_placement"].readOnlyHint is True
     assert hints["strip_tracks_and_vias"].destructiveHint is True
-    # it leaves its ERC and DRC reports in the project
+    # it writes its entry in the project's design record
     assert (hints["verify"].readOnlyHint, hints["verify"].destructiveHint) == (False, False)
 
 

@@ -296,13 +296,36 @@ def test_the_rows_of_verify():
         return {k: got[k] for k in ("usb_c_cc", "crystal_load", "i2c_addresses")}
     clean = rows()
     assert {k: r["status"] for k, r in clean.items()} == {
-        "usb_c_cc": "no_findings", "crystal_load": "not_assessed", "i2c_addresses": "no_findings"}
+        "usb_c_cc": "no_findings", "crystal_load": "partly_assessed",
+        "i2c_addresses": "no_findings"}
     wrong = rows(R1="56k", C6="220pF", **SAME)
     assert {k: r["findings"] for k, r in wrong.items()} == {
         "usb_c_cc": 1, "crystal_load": 1, "i2c_addresses": 1}
     assert all(r["worst"][0]["message"] for r in wrong.values())
     part = rows(R1="Rd")["usb_c_cc"]
     assert part["status"] == "partly_assessed" and "R1" in part["reason"]
+
+
+def test_a_part_that_is_there_and_cannot_be_judged_is_a_gap_not_a_clean_verify():
+    """A crystal with no CL stated: found, not judged. ``verify`` must not end CLEAN with
+    "nothing to judge" (the words for a board that has no crystal at all)."""
+    from silkrein.server.command import verdict
+    from silkrein.server.verify_summary import _wiring_row
+
+    block = bring_up(Path("b.kicad_sch"), lambda _p: _board())
+    row = block["checks"]["crystal_load"]
+    assert (row["status"], row["looked_at"], row["undecided"]) == ("partly_assessed", 1, 1)
+    assert row["reason"]
+    assert "crystal_load" not in block["not_assessed"]
+    word, why, code = verdict.judge("verify", {"ok": True, "bring_up": block})
+    assert code == verdict.GAP and word == "INCOMPLETE", (word, why)
+    assert "crystal_load" in why
+
+    # no such part on the board: nothing to judge, and said so
+    none = _wiring_row({"status": "not_assessed", "crystals": [], "findings": [],
+                        "not_assessed": [], "reason": "no crystal", "none_found": True},
+                       "crystals")
+    assert none == {"status": "not_assessed", "reason": "no crystal"}
 
 
 def test_solar_charger_through_the_tool():
