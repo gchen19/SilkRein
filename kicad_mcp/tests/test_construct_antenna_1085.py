@@ -609,6 +609,16 @@ def test_the_tool_tunes_the_board_it_writes(solver, tmp_path):
     assert band["met_by_shape"] and band["expected_error"]["n"] and not out["at_limit"]
 
 
+def test_a_plate_too_short_to_be_a_trace_has_no_measured_error(tmp_path):
+    """A 16 mm plate at 829 MHz was given the error of the one 915 MHz trace on the bench."""
+    def error(board, depth, f0=829e6):
+        port = write_kit_board(draw(starter("element", board, depth, f0), f0), f0, pcb)["port"]
+        return tool._error(est.board_model(pcb, port, f0_hz=f0), f0)
+    pcb = tmp_path / "a.kicad_pcb"
+    assert error([30, 60], 4) == {"structure_class": "trace_sub_ghz+unmeasured_arm", "n": 0}
+    assert error([60, 125], 14)["n"] == 1
+
+
 def test_a_drawing_of_many_pieces_says_what_the_solve_left_out(solver, tmp_path, monkeypatch):
     """From ``ROUTED_PIECES`` on the solver drops detail over the ground, and no bench board
     has such copper: its error is not known."""
@@ -879,6 +889,12 @@ def test_an_easy_board_gets_a_trace_and_a_hard_one_says_why_not():
     assert row["shape_alone"] == antenna_plan.NO
     assert row["holds_pct"]["alone"] < row["asked_pct"]
     assert any("starter 'ifa'" in o["antenna"] for o in hard["ruled_out"])
+
+
+def test_the_error_says_which_boards_it_does_not_count():
+    error = antenna_plan.plan_antenna([30, 50], [[2.4e9, 2.4835e9]], 8)["method_error"]
+    assert (error["boards"], error["unmatched_left_out"]) == (29, 10)
+    assert set(error["cut_boards"]) == {"-10 dB", "-6 dB"}
 
 
 def test_each_way_is_called_with_its_own_error(monkeypatch):
