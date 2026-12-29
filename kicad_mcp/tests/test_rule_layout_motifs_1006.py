@@ -228,6 +228,18 @@ def test_a_stop_while_digital_signals_are_named_gives_a_right_sheet(monkeypatch,
     assert not netcheck(result.drawing)
 
 
+@pytest.mark.parametrize(("nets", "share"), [({"ANT", "BEL"}, 3), (set(), 1)])
+def test_a_sheet_with_its_names_from_the_start_gets_a_third_of_the_search(
+        monkeypatch, nets, share):
+    """Names cut one large group into several, each with the budget of a small sheet: `big024` took
+    94 of its 120 seconds for one of them."""
+    monkeypatch.setattr(layout, "at_once", lambda _task: (frozenset(nets), {}))
+    efforts, real = [], layout.Task
+    monkeypatch.setattr(layout, "Task", lambda *a: efforts.append(a[2]) or real(*a))
+    assert draw(_wired(6, 1), max_evals=900).drawing is not None
+    assert efforts[:2] == [900, 900 // share]  # the short search asks for less by itself
+
+
 def test_a_sheet_that_nobody_can_follow_is_declined_unless_it_was_cut_short(monkeypatch):
     monkeypatch.setattr(layout, "TANGLE", -1)
     assert "nobody can follow" in draw(_wired(6, 1), max_evals=300).report.declined

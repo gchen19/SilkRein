@@ -203,6 +203,8 @@ Our reading, not the owner's words:
 - A search of one or two seconds comes first. Where it leaves 40 crossings or more, the names are there from the start. Of 111
   open circuits 12 were so, all 12 were hard to follow after the whole search as well (13 to 66 crossings), and the next one
   had 21. It saves the long search for a sheet of wires that nobody could follow: 121 s became 19 s and 30 s on two of them.
+  The search with names then gets a third of the effort, as every later try does: on 14 circuits the crossings stayed the same or
+  fell on all but one (3 to 5).
 - **Digital** is a signal between chips and connectors, a controller or another chip of more than four pins among them. A signal
   on a transistor, a relay, an amplifier, a regulator, an optocoupler, a crystal or a sensor of a few pins stays wired.
 - A signal nobody named gets the name of the pin it is there for, with its part: `U2_RESET`. That is the one kind of name the

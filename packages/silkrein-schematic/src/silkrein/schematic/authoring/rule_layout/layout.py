@@ -176,7 +176,8 @@ class _Tries:
 
     def _one(self, found, rival):
         """One try: ``(wrong nets, faults, drawing, model)``, or ``None`` when it raised."""
-        effort = self.max_evals if not self.step else self.max_evals // 3
+        # with the names there from the start the sheet is an easy one, and so is every later try
+        effort = self.max_evals // (3 if self.step or self.named else 1)
         self.task = Task(self.reading, self.source, effort, self.stop, frozenset(self.cut),
                          self.wide, frozenset(self.apart), found, rival,
                          frozenset(self.bare), frozenset(self.roomy))  # fmt: skip
