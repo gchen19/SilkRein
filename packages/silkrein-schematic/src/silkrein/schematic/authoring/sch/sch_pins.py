@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
 from silkrein.core.sch_build_error import SchematicBuildError
@@ -56,7 +57,8 @@ from .unit_pins import (
     with_unit_nodes,
 )
 
-__all__ = ["Pin", "check_emitted", "enforce", "pins_of", "report", "validate"]
+__all__ = ["Pin", "check_emitted", "enforce", "pins_of", "refusals", "report",
+           "validate"]
 
 _GRID = 1.27
 #: the largest sheet the serializer can choose (A0 landscape, mm).
@@ -115,11 +117,13 @@ def _bbox(part, at, rot, catalog):
         return (at[0] - 0.01, at[1] - 0.01, at[0] + 0.01, at[1] + 0.01)
 
 
-def validate(pins: dict[str, Pin], parts: dict, catalog, *, sheet: str | None = None) -> None:
-    """``pose_conflict`` when two pinned bodies overlap (two parts on one point
-    included); ``pose_off_sheet`` when a pinned body is not on any sheet the
-    serializer can draw (negative, or past A0). Read with the pipeline's own
-    catalog, so a symbol's real body is what is measured."""
+def refusals(pins: dict[str, Pin], parts: dict, catalog, *,
+             sheet: str | None = None) -> Iterator[SchematicBuildError]:
+    """Every refusal of the pinned bodies, in the order :func:`validate` meets them:
+    ``pose_off_sheet`` when a pinned body is not on any sheet the serializer can draw
+    (negative, or past A0), then one ``pose_conflict`` per pair of pinned bodies that
+    overlap (two parts on one point included). Read with the caller's own catalog, so a
+    symbol's real body is what is measured."""
     boxes, poses = {}, {}
     for ref, pin in sorted(pins.items()):
         part = parts.get(ref)
@@ -132,7 +136,7 @@ def validate(pins: dict[str, Pin], parts: dict, catalog, *, sheet: str | None = 
     off = sorted(r for r, (x0, y0, x1, y1) in boxes.items()
                  if x0 < 0 or y0 < 0 or x1 > _A0[0] or y1 > _A0[1])
     if off:
-        raise SchematicBuildError(
+        yield SchematicBuildError(
             "pose_off_sheet",
             f"pinned symbol(s) {', '.join(off)} do not fit on a sheet "
             f"(0..{_A0[0]:.0f} x 0..{_A0[1]:.0f} mm, A0 landscape)",
@@ -147,7 +151,7 @@ def validate(pins: dict[str, Pin], parts: dict, catalog, *, sheet: str | None = 
             if ((ax0 < bx1 and bx0 < ax1 and ay0 < by1 and by0 < ay1)
                     or pins[a].at == pins[b].at) and not drawn_as_one(
                         parts[a], parts[b], poses[a], poses[b], catalog):
-                raise SchematicBuildError(
+                yield SchematicBuildError(
                     "pose_conflict",
                     f"pinned symbols {a} and {b} overlap",
                     sheet=sheet, parts=[a, b],
@@ -155,6 +159,12 @@ def validate(pins: dict[str, Pin], parts: dict, catalog, *, sheet: str | None = 
                                        b: [round(v, 2) for v in boxes[b]]},
                             "asked": {a: list(pins[a].at), b: list(pins[b].at)}},
                     hint=f"move {a} or {b} so their bodies do not overlap")
+
+
+def validate(pins: dict[str, Pin], parts: dict, catalog, *, sheet: str | None = None) -> None:
+    """Raise the first of :func:`refusals`."""
+    for refusal in refusals(pins, parts, catalog, sheet=sheet):
+        raise refusal
 
 
 def frame(pins: dict[str, Pin], parts: dict) -> tuple[float, float]:

@@ -278,6 +278,15 @@ def test_a_motif_is_declared_where_the_forecast_says_matched():
                                         "motif": "rc_lowpass", "anchor": "U1"}]
 
 
+def test_a_motif_the_build_cannot_steer_is_not_declared():
+    """#403: led_indicator is forecast on every part of the cluster, but the build refuses
+    its declaration (``motif_not_applicable``), so a planned spec did not build."""
+    res = plan_spec(_load(REFS / "led_single_sink" / "spec.json"))
+    assert not any("motif" in c for c in res["spec"]["clusters"])
+    assert any("cannot steer led_indicator" in r["reason"]
+               for r in res["report"]["clusters"]["skipped"])
+
+
 def test_an_authored_cluster_is_kept_and_the_other_subsystems_added():
     spec = _load(CROSS / "rp2040_flash_gpio.spec.json")
     spec["clusters"] = [{"name": "flash", "parts": ["U2", "SW1", "R6", "R7", "C17"]}]

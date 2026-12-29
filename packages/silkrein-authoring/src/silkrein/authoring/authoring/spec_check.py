@@ -17,6 +17,9 @@ Each finding is ``{rule, severity, refs, nets, sheet, message}``; ``severity`` i
 ``error`` (the build refuses the spec, or the drawing will be wrong), ``warning``
 (the build goes through and the result is probably not what the author meant) or
 ``info``. Every message says what to change in the spec.
+A finding that forecasts a refusal of the build also has the ``code`` of the
+``SchematicBuildError`` the build would raise (#403); a ``schematic.*`` one has its
+``detail`` and ``hint`` too.
 
     python kicad_mcp/scripts/check_spec.py spec.json [more.json ...]
 
@@ -38,9 +41,11 @@ from silkrein.authoring.authoring.sheet_layout import spec_reason
 from silkrein.authoring.authoring.spec_check_buildable import buildable_rows
 from silkrein.authoring.authoring.spec_check_motifs import forecast_motifs
 from silkrein.authoring.authoring.spec_check_pinout import pinout_mismatches
+from silkrein.authoring.authoring.spec_check_refusals import refusal_row, refusal_rows
 from silkrein.authoring.authoring.spec_check_supply import SymbolPins, supply_rows
 from silkrein.authoring.authoring.spec_check_values import polarity_suspects
 from silkrein.core.authoring.spec_keys import SpecKeyError, spec_key_findings
+from silkrein.core.sch_build_error import SchematicBuildError
 from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
 from silkrein.schematic.authoring.part_identity import identify_parts
 
@@ -88,23 +93,35 @@ RULES: dict[str, str] = {
     "poses.rotation_not_board": "warning",
     "poses.no_at_mm": "info",
     "poses.symbol_unresolved": "info",
+    "schematic.pose_invalid": "error",
+    "schematic.pose_conflict": "error",
+    "schematic.pose_off_sheet": "error",
+    "schematic.pose_doubtful": "warning",
+    "schematic.motif_not_applicable": "error",
     "motif.not_forecast": "info",
     "motif.unclaimed": "info",
 }
 
+#: The ``SchematicBuildError`` code of the older rules whose defect the build refuses (#403).
+BUILD_CODES = {"structure.no_connect_pin": "no_connect_pin",
+               "structure.node_without_pad": "node_without_pad",
+               "structure.multi_unit_sheet_conflict": "sheet_plan"}
 
 #: The rules about the drawing alone, which say nothing of a build that draws no sheet.
 SHEET_ONLY_RULES = frozenset(
-    {r for r in RULES if r.startswith(("sheets.", "netplan.", "motif."))}
+    {r for r in RULES if r.startswith(("sheets.", "netplan.", "motif.", "schematic."))}
     - {"netplan.rail_without_source", "netplan.rail_source_unknown",      # #854: the circuit's
        "netplan.rail_spelled_twice", "netplan.names_differ_by_case"}
     | {"parts.symbol_not_found", "structure.multi_unit_sheet_conflict", "poses.body_overlap",
        "poses.symbol_unresolved", *SYMBOL_RULES})
 
 
-def _finding(rule: str, message: str, *, refs=(), nets=(), sheet=None) -> dict:
+def _finding(rule: str, message: str, *, refs=(), nets=(), sheet=None, **refusal) -> dict:
+    """One finding. ``refusal``: the ``code`` / ``detail`` / ``hint`` of a forecast refusal."""
+    if rule in BUILD_CODES:
+        refusal = {"code": BUILD_CODES[rule], **refusal}
     return {"rule": rule, "severity": RULES[rule], "refs": sorted(set(refs)),
-            "nets": sorted(set(nets)), "sheet": sheet, "message": message}
+            "nets": sorted(set(nets)), "sheet": sheet, "message": message, **refusal}
 
 
 def _sheet_key(sheet) -> str:
@@ -428,9 +445,10 @@ def _explicit(raw_parts: list, key: str) -> set[tuple[str, int]]:
 
 def _poses(spec: dict, circuit, lib_symbols: dict) -> list[dict]:
     raw = [p for p in spec.get("parts", []) if isinstance(p, dict)]
-    posed = _explicit(raw, "at_mm")
+    posed, pinned = _explicit(raw, "at_mm"), _explicit(raw, "sch_at_mm")
     out: list[dict] = []
-    unposed = sorted({p.ref for p in circuit.parts if (p.ref, int(p.unit)) not in posed})
+    unposed = sorted({p.ref for p in circuit.parts
+                      if (p.ref, int(p.unit)) not in posed | pinned})
     if unposed:
         out.append(_finding(
             "poses.no_at_mm",
@@ -448,7 +466,9 @@ def _poses(spec: dict, circuit, lib_symbols: dict) -> list[dict]:
                 "poses.stacked",
                 f"{len(refs)} parts share at_mm ({x}, {y}): {', '.join(sorted(refs))}; give each "
                 "its own position.", refs=refs, sheet=_sheet_key(sheet)))
-    out.extend(_overlaps(parts, circuit, lib_symbols))
+    # A symbol with ``sch_at_mm`` is not drawn at ``at_mm``; ``schematic.*`` checks it there.
+    out.extend(_overlaps([p for p in parts if (p.ref, int(p.unit)) not in pinned],
+                         circuit, lib_symbols))
     out.extend(_board_rotation(raw, circuit))
     return out
 
@@ -553,6 +573,9 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
         circuit, spec, lib_symbols = _parse(spec, extra_lib_symbols)
     except SpecKeyError:                     # every problem in it is a finding already
         return _result(findings, t0)
+    except SchematicBuildError as exc:       # a sch_* key with an unusable value
+        findings.append(_finding(**refusal_row(exc)))
+        return _result(findings, t0)
     except (ValueError, TypeError, KeyError) as exc:
         findings.append(_finding("structure.parse_error",
                                  f"parse_spec refuses the spec: {exc}"))
@@ -568,9 +591,11 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
     findings += net_findings + _poses(spec, circuit, lib_symbols)
     findings += [_finding(**row) for row in (*polarity_suspects(circuit, lib_symbols),
                                              *_symbol_rows(circuit, spec))]
+    part_sheet = {p.ref: p.sheet for p in planned.parts} if hierarchical else None
+    if schematic:
+        findings += [_finding(**row) for row in refusal_rows(spec, part_sheet)]
     motifs = None
     if forecast:
-        part_sheet = {p.ref: p.sheet for p in planned.parts} if hierarchical else None
         motifs = forecast_motifs(spec, part_sheet)
         findings += _motif_findings(motifs)
     if not schematic:
