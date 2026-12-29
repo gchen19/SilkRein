@@ -337,7 +337,7 @@ that means at the parts counter. Show its `comparison` table and let the owner c
 | set | what it is | read it for |
 |---|---|---|
 | `ideal` | perfect parts, no pads, no via | how much the parts cost you; `same_values_built` is what those values really do |
-| `buyable.options` | networks of 0402 RF parts in stock at JLCPCB now, no key needed | `parts` (part number, stock, price), `cost`, `tolerance.yield_at_bar`, `versus_ideal` |
+| `buyable.options` | networks of 0402 RF parts one `supplier` has in stock now: JLCPCB (no key), and DigiKey with your key (#1084) | `parts` (part number, stock, price), `cost`, `tolerance.yield_at_bar`, `versus_ideal` |
 | `own` | the best network around up to three parts you name in `own_parts` | whether the part in the drawer is good enough |
 
 - An own part is `"LQG15HS3N0S02D"`, or `{"mpn": …, "s2p": "part.s2p"}` with the maker's
@@ -345,15 +345,21 @@ that means at the parts counter. Show its `comparison` table and let the owner c
   datasheet. `slot` pins it to one place; otherwise every place is tried.
 - `basis` on each part is how far to trust it: `measured`, `datasheet`, or `typical`, which is
   the part's family and not that part. For a match near the bar, get the `.s2p`.
+- Compare prices by `cost.order_usd_per_board`: it has minimum orders and the loading fee in
+  it. `parts_usd_per_board` is of the pieces used only: a part sold by the reel looks cheap there.
 - `boards` sets the stock asked for and the price tier; the $3 loading fee per part number
   outweighs the parts below some hundred boards.
-- DigiKey and Mouser offers are added when their keys are set. `display_only: true` marks a
-  result with Mouser data in it: show it, do not save it.
+- With DigiKey's keys set it is searched too, for the few values this antenna needs, and any
+  maker's part counts. An inductor of a series not known here is `basis: "datasheet"`: good at
+  2.4 GHz, too kind on loss at 5 GHz. No loading fee, and no shipping, is in its cost.
+- Mouser's price and stock are shown beside the chosen parts when its key is set: its API lists
+  no Q or self-resonance to choose by. `display_only: true` marks a result with Mouser data in
+  it: show it, do not save it.
 - `apply_antenna_match(pcb_path, <choice>["assignments"], antenna_ref=…)` writes values and
   part numbers to the board. The BOM comes from the schematic: set them there too.
 
 What it cannot know is in `LIMITATIONS.md` (`compare_antenna_match`); measured cases in
-`design/compare_antenna_match_990.md`.
+`design/compare_antenna_match_990.md` and `design/match_parts_digikey_1084.md`.
 
 ## 3. Reading the result
 

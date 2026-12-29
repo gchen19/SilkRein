@@ -23,7 +23,7 @@ def export_pin_map(project_path: str, format: str = "json",
 
     ``project_path``: ``.kicad_pro``, root ``.kicad_sch`` or project dir.
     ``ref``: one MCU (``"U1"``); omitted = every MCU-class part. A non-MCU
-    ``ref`` or a sheet with no MCU is REFUSED by name.
+    ``ref``, or no MCU, is REFUSED by name, with the coverage.
 
     ``format="json"``: ``mcus[*].pins``, one row per symbol pin: ``pin``,
     ``name``, ``type``, ``net``, ``peers``,

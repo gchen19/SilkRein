@@ -608,13 +608,16 @@ class _Reader:
     def _pad_primitive(self, prim: list, tf, layer: str) -> None:
         tag = (sexpr.tag_of(prim) or "")[3:]
         width = _num(sexpr.value_of(prim, "width", 0.0))
+        # a polygon without a ``(fill …)`` is a filled one, as on the board (#124)
+        filled = _is_filled(prim) or (tag == "poly" and sexpr.first(prim, "fill") is None)
         if width <= 0 and (tag in ("line", "arc") or
-                           (tag in ("circle", "rect") and not _is_filled(prim))):
+                           (tag in ("circle", "rect", "poly") and not filled)):
             width = ZERO_WIDTH_PEN_MM           # as for a board graphic (SR-3479)
         if tag == "poly":
             pts = [tf(*p) for p in _pts(prim, self.max_err)]
             if len(pts) >= 3:
-                self.add(layer, "pads", "poly", pts)
+                if filled:
+                    self.add(layer, "pads", "poly", pts)
                 if width > 0:
                     for a, b in zip(pts, pts[1:] + pts[:1], strict=True):
                         self.add(layer, "pads", "capsule", a, b, width)
@@ -635,7 +638,7 @@ class _Reader:
             if c and e:
                 r = math.hypot(e[0] - c[0], e[1] - c[1])
                 wc = tf(*c)
-                if _is_filled(prim):
+                if filled:
                     self.add(layer, "pads", "circle", wc[0], wc[1], r + width / 2.0)
                 elif width > 0:
                     pts = [tf(*p) for p in circle_points(c[0], c[1], r, self.max_err)]
@@ -644,7 +647,7 @@ class _Reader:
             a, b = _xy(sexpr.first(prim, "start")), _xy(sexpr.first(prim, "end"))
             if a and b:
                 pts = [tf(a[0], a[1]), tf(b[0], a[1]), tf(b[0], b[1]), tf(a[0], b[1])]
-                if _is_filled(prim):
+                if filled:
                     self.add(layer, "pads", "poly", pts)
                 if width > 0:
                     for p, q in zip(pts, pts[1:] + pts[:1], strict=True):

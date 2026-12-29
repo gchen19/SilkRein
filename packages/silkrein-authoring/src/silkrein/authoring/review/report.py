@@ -102,6 +102,11 @@ def _meta_lines(result: ReviewResult) -> list[str]:
         f"(base threshold: {meta.base_threshold:.2f})"
     )
     lines.append(f"- **PNG present:** {meta.png_present}")
+    if meta.nets_from is not None:
+        checked = "compared" if meta.netlist_checked else "NOT compared"
+        lines.append(f"- **Nets from:** `{meta.nets_from}` ({checked} with KiCad's netlist)")
+        if meta.netlist_note:
+            lines.append(f"- **Netlist note:** {meta.netlist_note}")
     lines.append(f"- **Wall time:** {meta.wall_seconds:.1f}s")
     lines.append(
         f"- **Tokens:** input={meta.input_tokens:,}, "

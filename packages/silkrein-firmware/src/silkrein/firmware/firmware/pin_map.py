@@ -27,6 +27,7 @@ from pathlib import Path
 
 from silkrein.core.authoring.sch.pin_roles import normalize_pin_segments, pin_name_roles
 from silkrein.core.schematic import origin_schematic, schematic_not_found
+from silkrein.firmware.firmware.processors import processor_name
 
 __all__ = [
     "FORMATS", "PinMapError", "build_pin_map", "classify_mcu",
@@ -189,6 +190,23 @@ def classify_mcu(comp: dict, pins: list[dict]) -> dict | None:
     return None
 
 
+def _coverage(candidates: list[tuple[str, dict, list[dict]]]) -> str:
+    """The end of a refusal: which of ``(ref, comp, pins)`` is an application
+    processor, by name, and what is supported (read off the tables above)."""
+    said = []
+    for ref, comp, pins in candidates:
+        name = processor_name(comp, pins)
+        if name:
+            said.append(f"{_describe(ref, comp)} is recognised as an application "
+                        f"processor ({name}), which is not covered: its pin "
+                        f"multiplexing data is not built in.")
+    families = ", ".join(family for family, _rx in _FAMILY_PATTERNS)
+    said.append(f"Supported: a part number or value of the families {families}; "
+                f"any symbol from an MCU_ library; a module with at least "
+                f"{_NRF_PIN_FLOOR} Nordic-style GPIO pin names (Pn.nn).")
+    return " ".join(said)
+
+
 # --------------------------------------------------------------------------
 # rows
 # --------------------------------------------------------------------------
@@ -269,7 +287,7 @@ def build_pin_map(netlist: dict, ref: str | None = None) -> dict:
                    f"{c['lib']}:{c['part']} matches no MCU part number, is not "
                    f"from an MCU_ library, and has no Nordic-style GPIO pin "
                    f"names. export_pin_map tabulates MCU-class "
-                   f"parts only.")
+                   f"parts only. {_coverage([(ref, c, pins_of(ref))])}")
             raise PinMapError(msg)
         chosen = {ref: verdict}
     else:
@@ -282,7 +300,9 @@ def build_pin_map(netlist: dict, ref: str | None = None) -> dict:
             ics = [_describe(r, comps[r]) for r in sorted(comps, key=_natural)
                    if len(pins_of(r)) >= 4]
             msg = ("no part of this schematic is recognisably an MCU; "
-                   f"examined {', '.join(ics) or 'no multi-pin parts'}")
+                   f"examined {', '.join(ics) or 'no multi-pin parts'}. "
+                   + _coverage([(r, comps[r], pins_of(r))
+                                for r in sorted(comps, key=_natural)]))
             raise PinMapError(msg)
 
     mcus, mentioned = [], {}

@@ -175,7 +175,8 @@ def test_dru_quote_escapes_the_backslash_first():
     assert _dru_quote("\\'") == "\\\\\\'"
 
 
-@pytest.mark.parametrize("name", ["VIN", "O'NET", "A\\B", "\\'", "/sheet/D+", "it's a\\'mess"])
+@pytest.mark.parametrize("name", ["VIN", "O'NET", "A\\B", "\\'", "/sheet/D+", "it's a\\'mess",
+                                  'P"Q', 'A\\"B\'C'])
 def test_dru_quote_round_trips_through_the_reader(name):
     assert _dru_unquote(_dru_quote(name)) == name
 

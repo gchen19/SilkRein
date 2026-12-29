@@ -224,8 +224,9 @@ def score_schematic_report(
     ``composition`` (issue #158): attach the REPORT-ONLY composition detectors
     (``authoring.sch.composition_report`` — detached decouplers and pull-ups, a
     caption nearer a foreign part, reversed power flow, a label where a wire
-    fits) under a separate ``composition`` key. Default ``None`` means "with
-    the eyeball lens"; the production report never carries the key unless
+    fits, text or a power glyph over a bus, a bus entry with no wire) under a
+    separate ``composition`` key. Default ``None`` means "with the eyeball lens";
+    the production report never carries the key unless
     asked. They are counts with refs and mm locations, in NO tier: ``summary``,
     ``lex`` and ``violations`` are the same with and without them.
 

@@ -46,8 +46,8 @@ TOOLS = ("autoroute", "verify", "analyze_all_power_rails_tool", "recommend_stack
 CEILING = {
     # measured 7200 (complete: 22595); #370: 8258 by then, + placement_preflight
     "autoroute": 8400,
-    # 5605 (21639); #402: + the bring_up and legibility blocks
-    "verify": 8600,
+    # 5605 (21639); #402: + the bring_up and legibility blocks; #701: 8708, + one bring_up row
+    "verify": 8900,
     "analyze_all_power_rails_tool": 12700,      # 11087 (20166)
     "recommend_stackup": 12300,                 # 10677 (18459)
     "build_project": 10000,                     # 8686 (16942)

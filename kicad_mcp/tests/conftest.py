@@ -495,6 +495,9 @@ def pytest_make_collect_report(collector: pytest.Collector):
 
 
 def pytest_terminal_summary(terminalreporter) -> None:
+    with contextlib.suppress(ImportError):    # this conftest copied alone, as in _withheld_module
+        from tests import _missing_tools
+        _missing_tools.report(terminalreporter)
     if not _cwd_events():
         return
     terminalreporter.write_sep("=", "SR-931 working-directory recoveries", red=True)

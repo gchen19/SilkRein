@@ -75,7 +75,7 @@ def board_design_rules(pcb: Path) -> dict:
     if not pro.exists():
         return rules
     try:
-        data = json.loads(pro.read_text())
+        data = json.loads(pro.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         return rules
     classes = data.get("net_settings", {}).get("classes", [])
@@ -108,8 +108,8 @@ def keepout_disallowed_nets(pcb: Path) -> set[str]:
             continue
         if not re.search(r"disallow[^)]*\b(?:track|via)\b", block):
             continue
-        for m in re.finditer(r"NetName\s*==\s*'([^']+)'", block):
-            nets.add(m.group(1))
+        for m in re.finditer(r"NetName\s*==\s*'((?:[^'\\]|\\.)+)'", block):
+            nets.add(sexpr.read_dru_literal(m.group(1)))
     return nets
 
 

@@ -139,6 +139,14 @@ def _assert_check(check: dict, present: bool) -> None:
     ("sam", "PA09", "A", 9, None),
     ("msp430", "P1.0", "1", 0, None),
     ("pic", "RA4", "A", 4, None),
+    ("rp2", "GPIO5", None, 5, 5),
+    ("rp2", "GPIO26/ADC0", None, 26, 26),
+    ("rp2", "GPIO26_ADC0", None, 26, 26),
+    ("rp2", "GPIO29_ADC3", None, 29, 29),
+    ("other", "GPIO28_ADC2", None, 28, 28),      # MCU_Module:RaspberryPi_Pico
+    ("pic", "RA0", "A", 0, None),
+    ("pic", "RB10/PGED2", "B", 10, None),
+    ("pic", "RB15", "B", 15, None),
 ])
 def test_gpio_coords_reads_each_family_spelling(family, name, port, pin, number):
     g = gpio_coords(family, name)
@@ -146,7 +154,9 @@ def test_gpio_coords_reads_each_family_spelling(family, name, port, pin, number)
 
 
 @pytest.mark.parametrize(("family", "name"), [
-    ("stm32", "NRST"), ("rp2", "RUN"), ("nrf", "DEC1"), ("esp32", "EN")])
+    ("stm32", "NRST"), ("rp2", "RUN"), ("nrf", "DEC1"), ("esp32", "EN"),
+    ("rp2", "ADC_VREF"), ("rp2", "GPIO26_1V8"), ("esp32", "GPIO26_ADC0"),
+    ("pic", "RB155")])
 def test_gpio_coords_is_none_for_a_pin_with_no_port(family, name):
     assert gpio_coords(family, name) is None
 

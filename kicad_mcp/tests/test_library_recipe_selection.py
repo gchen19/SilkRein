@@ -59,7 +59,8 @@ def test_build_project_default_off_applies_no_recipes():
     sys.path.insert(0, str(Path(__file__).parent))
     import max38641_build as m
     with tempfile.TemporaryDirectory() as d:
-        res = build_project(m.spec(), d, project_name="off", place_board=True)
+        res = build_project(m.spec(), d, project_name="off", place_board=True,
+                            schematic=False)
     rep = res["layout_recipes"]
     assert rep.get("matched_ics", []) == []
     assert not rep.get("anchored_refs")
@@ -72,7 +73,7 @@ def test_build_project_use_library_recipes_anchors_companions():
     import max38641_build as m
     with tempfile.TemporaryDirectory() as d:
         res = build_project(m.spec(), d, project_name="on", place_board=True,
-                            use_library_recipes=True)
+                            use_library_recipes=True, schematic=False)
     rep = res["layout_recipes"]
     assert rep["matched_ics"] == ["U1"]
     # CIN (C1), the two COUT (C2/C3), the inductor (L1), the RSEL resistor (R1)
@@ -88,7 +89,7 @@ def test_build_project_explicit_recipe_takes_precedence():
     with tempfile.TemporaryDirectory() as d:
         res = build_project(m.spec(), d, project_name="both", place_board=True,
                             layout_recipes=[library_recipe("max38641")],
-                            use_library_recipes=True)
+                            use_library_recipes=True, schematic=False)
     rep = res["layout_recipes"]
     assert rep["matched_ics"] == ["U1"]   # exactly one bind, not two
 
@@ -109,7 +110,7 @@ def test_place_intent_default_on_explicit_off_disables_objective():
     # default (on): the bound IC engages the intent objective
     with tempfile.TemporaryDirectory() as d:
         on = build_project(m.spec(), d, project_name="def", place_board=True,
-                           use_library_recipes=True)
+                           use_library_recipes=True, schematic=False)
     # SR-1010 added ``objective`` so a caller can tell the figure-anchored rubric
     # (``intent``) from the rule-primary one (``considerations``).
     assert on["layout_recipes"]["intent_objective"] == {
@@ -117,7 +118,8 @@ def test_place_intent_default_on_explicit_off_disables_objective():
     # explicit off: plain HPWL path, no objective engaged
     with tempfile.TemporaryDirectory() as d:
         off = build_project(m.spec(), d, project_name="noi", place_board=True,
-                            use_library_recipes=True, place_intent=False)
+                            use_library_recipes=True, place_intent=False,
+                            schematic=False)
     assert "intent_objective" not in off["layout_recipes"]
 
 
@@ -127,7 +129,8 @@ def test_place_intent_engages_objective_with_bound_ic():
     import max38641_build as m
     with tempfile.TemporaryDirectory() as d:
         res = build_project(m.spec(), d, project_name="i", place_board=True,
-                            use_library_recipes=True, place_intent=True)
+                            use_library_recipes=True, place_intent=True,
+                            schematic=False)
     rep = res["layout_recipes"]["intent_objective"]
     assert rep["plans"] == 1 and rep["ics"] == ["U1"]
 
@@ -142,7 +145,8 @@ def test_place_intent_no_bound_ic_is_byte_identical():
                      {"name": "GND", "nodes": [["R1", "2"], ["R2", "2"]]}]}
     with tempfile.TemporaryDirectory() as d:
         res = build_project(spec, d, project_name="none", place_board=True,
-                            use_library_recipes=True, place_intent=True)
+                            use_library_recipes=True, place_intent=True,
+                            schematic=False)
     assert "intent_objective" not in res["layout_recipes"]
 
 
@@ -162,7 +166,8 @@ def test_place_intent_multi_ic_one_plan_per_ic():
     ms["nets"] += ts["nets"]
     with tempfile.TemporaryDirectory() as d:
         res = build_project(ms, d, project_name="multi", place_board=True,
-                            use_library_recipes=True, place_intent=True)
+                            use_library_recipes=True, place_intent=True,
+                            schematic=False)
     rep = res["layout_recipes"]["intent_objective"]
     assert rep["plans"] == 2 and sorted(rep["ics"]) == ["U1", "U2"]
 
@@ -187,11 +192,11 @@ def test_place_intent_refine_not_worse_than_hpwl_on_rubric():
     with tempfile.TemporaryDirectory() as d:
         hpwl = _score(build_project(
             spec, d, project_name="h", place_board=True, use_library_recipes=True,
-            placer=BoardPlacerConfig(refine=True, refine_objective="hpwl")))
+            schematic=False, placer=BoardPlacerConfig(refine=True, refine_objective="hpwl")))
     with tempfile.TemporaryDirectory() as d:
         intent = _score(build_project(
             spec, d, project_name="i", place_board=True,
-            use_library_recipes=True, place_intent=True))
+            use_library_recipes=True, place_intent=True, schematic=False))
     assert intent >= hpwl - 1e-9
 
 

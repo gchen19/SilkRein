@@ -70,7 +70,9 @@ Optional tools, needed only for the parts of the tree that use them:
 | ngspice | SPICE simulation | `sudo apt install ngspice` |
 | openEMS | FDTD field solves | see `kicad_mcp/docs/antenna_workflow.md` |
 
-Tests that need a missing tool skip rather than fail. Freerouting and KiCad are
+Tests that need a missing tool skip rather than fail. Hosted CI has no ngspice:
+its job summary lists the SPICE tests that did not run, so run those yourself
+when you change SPICE code. Freerouting and KiCad are
 downloaded or installed separately; neither is part of this repository.
 
 ## Every change starts as an issue

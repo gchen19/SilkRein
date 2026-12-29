@@ -37,8 +37,8 @@ _PATTERN = "a search or replace pattern over file text, not an emitter"
 _LIB_ID = ("a symbol id that must equal the embedded lib_symbols name, which is "
            "copied from the library unescaped; a quote in it fails the lookup first")
 _DRU = "a .kicad_dru rule name, built by re.sub to [A-Za-z0-9_] only"
-_DRU_COND = ("a .kicad_dru condition: its literals are single-quoted and escaped by "
-             "_dru_quote; a double quote in a net name is NOT handled (see the issue)")
+_DRU_COND = ("a .kicad_dru condition: each name in it already went through "
+             "sexpr.dru_literal (test_dru_condition_literal_106.py)")
 _FIXED = "a value this module makes itself (a counter, a uuid path, a fixed table)"
 REVIEWED: dict[str, dict[str, str]] = {
     "analysis/antenna_substrate.py": {"key": _FIXED},

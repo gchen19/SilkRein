@@ -66,7 +66,7 @@ def _build(tmp_path, **kw):
     _register()
     res = build_project(_spec(), tmp_path, project_name="tps",
                         place_board=True, layout_recipes=["tps61235"],
-                        extra_lib_symbols=LIB_SYMBOLS, **kw)
+                        extra_lib_symbols=LIB_SYMBOLS, schematic=False, **kw)
     return Path(res["files"]["pcb"]), res
 
 
@@ -101,7 +101,8 @@ def test_one_call_force_loop_is_drc_clean_and_beats_baseline(tmp_path):
     rv, _ = _build(tmp_path / "rv", return_vias=True, wide_net_vias=True)
     # baseline = no recipe at all (the unconstrained build the recipe must beat)
     base = Path(build_project(_spec(), tmp_path / "free", project_name="tps",
-                              place_board=True, extra_lib_symbols=LIB_SYMBOLS)["files"]["pcb"])
+                              place_board=True, extra_lib_symbols=LIB_SYMBOLS,
+                              schematic=False)["files"]["pcb"])
 
     rep = cli.drc(rv, report_path=tmp_path / "rv.drc.json", schematic_parity=False)
     errs = [v for v in rep.report["violations"] if v.get("severity") == "error"]
@@ -244,7 +245,8 @@ def test_forced_loop_ships_and_beats_free_route(tmp_path):
 
     rv, _ = _build(tmp_path / "rv", return_vias=True, wide_net_vias=True)
     free = Path(build_project(_spec(), tmp_path / "free", project_name="tps",
-                              place_board=True, extra_lib_symbols=LIB_SYMBOLS)["files"]["pcb"])
+                              place_board=True, extra_lib_symbols=LIB_SYMBOLS,
+                              schematic=False)["files"]["pcb"])
     n_pre = _gnd_via_count(rv)                  # return vias on the pre-route board
 
     r_routed = tmp_path / "rv.routed.kicad_pcb"

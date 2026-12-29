@@ -31,6 +31,13 @@ moved SWCLK off SWDIO and one grid step into U1's pin band, across U1.25. The sh
 score judges this shape too, on the same rule plus one: HARD may not rise — a crossing
 is all it may pay.
 
+#1078 — the maze's own route is offered there too. solar_charger_full's ``Net-(J4-Pad2)``
+ran beside J4 across two of its pins; the maze had a route on no pin for two crossings,
+the total rule (2 against 2) turned it down, and no fan shape got off both pins. So the
+paid step takes the maze route that only that rule refused and the fan shape, the one
+with fewer stub crossings, then fewer wire crossings, first (the fan shape on a tie), and
+the other if the score refuses it.
+
 Two limits on it. It is not offered (``pay_crossings=False``) where the
 ``derake_uncross`` lever is on: that lever turns a net still raking at the end of the
 pipeline into pin labels, which clears the rake for no crossing at all (tps546c25's
@@ -48,6 +55,7 @@ from __future__ import annotations
 import copy
 from collections import defaultdict
 from collections.abc import Callable
+from functools import partial
 
 from .. import work_bound
 from ..ir import Geometry, WireSeg
@@ -85,8 +93,9 @@ def _set_wires(geometry: Geometry, runs: list) -> None:
 
 
 def _maze_candidate(router, run, stubs, bodies, foreign_tips, others, pin_outward, pin_tol):
-    """``(cur_stub, cur_cross, best)`` for one raking run: its own stub and crossing counts
-    and the maze route that beats them — ``(points, stubs, crossings)`` — or ``None``."""
+    """``(cur_stub, cur_cross, best, paid)`` for one raking run: its own stub and crossing
+    counts, the maze route that beats them — ``(points, stubs, crossings)`` or ``None`` —
+    and the one that crosses fewer stubs but does not lower the total (#1078), or ``None``."""
     cur_stub = _run_stub_crossings(_segs_of(run), stubs)
     cur_cross = _crossings_of_segs(_segs_of(run), others)
     obstacles = [*bodies, *(_stub_box(st) for _xy, st in stubs),
@@ -96,7 +105,7 @@ def _maze_candidate(router, run, stubs, bodies, foreign_tips, others, pin_outwar
     a, b = run[0], run[-1]
     esc_a = (pin_outward or {}).get((round(a[0], 3), round(a[1], 3)))
     esc_b = (pin_outward or {}).get((round(b[0], 3), round(b[1], 3)))
-    best = None
+    best = paid = None
     for ea, eb in dict.fromkeys(((esc_a, esc_b), (None, None))):
         try:
             r = router.route(a, b, obstacles, foreign_segs=ledger, net="\x00self",
@@ -109,10 +118,14 @@ def _maze_candidate(router, run, stubs, bodies, foreign_tips, others, pin_outwar
             continue
         n_stub = _run_stub_crossings(_segs_of(cand), stubs)
         n_cross = _crossings_of_segs(_segs_of(cand), others)
-        if n_stub < cur_stub and n_stub + n_cross <= cur_stub + cur_cross - 1:
+        if n_stub >= cur_stub:
+            continue
+        if n_stub + n_cross <= cur_stub + cur_cross - 1:
             best = (cand, n_stub, n_cross)
             break
-    return cur_stub, cur_cross, best
+        if paid is None or (n_stub, n_cross) < paid[1:]:
+            paid = (cand, n_stub, n_cross)
+    return cur_stub, cur_cross, best, paid
 
 
 def _fan_candidate(run, stubs, bodies, foreign_tips, others, pin_outward, pin_tol, cur_stub):
@@ -137,7 +150,21 @@ def _fan_candidate(run, stubs, bodies, foreign_tips, others, pin_outward, pin_to
 
 
 _MAZE_RULE = "pin_stub_maze_escape"
-_FAN_RULE = "pin_stub_rake_for_crossing"
+_PAID_RULE = "pin_stub_rake_for_crossing"
+
+
+def _shapes(maze, maze_paid, fan):
+    """``(rule, what, shape)`` in the order to try them: the maze route that costs nothing,
+    then the shapes that pay crossings, fewest stub crossings first. ``fan()`` is asked for
+    only when the maze route was not kept; ``fan=None`` withholds the paid shapes."""
+    if maze is not None:
+        yield _MAZE_RULE, "maze route", maze
+    if fan is None:
+        return
+    paid = [("fan shape", fan()), ("maze route", maze_paid)]
+    for what, shape in sorted(((w, c) for w, c in paid if c is not None),
+                              key=lambda e: e[1][1:]):
+        yield _PAID_RULE, what, shape
 
 
 def _try_shape(geometry, runs, ri, points, accept) -> bool | None:
@@ -154,14 +181,14 @@ def _try_shape(geometry, runs, ri, points, accept) -> bool | None:
     return verdict
 
 
-def _rationale(rule, a, b, cur_stub, cur_cross, cand, ok) -> str:
+def _rationale(rule, what, a, b, cur_stub, cur_cross, cand, ok) -> str:
     refused = ("" if ok else " — left for the shipped build" if ok is None
                else " — the sheet's score refused it")
     if rule == _MAZE_RULE:
         return (f"run {a}->{b} raked {cur_stub} foreign pin stub(s) after the fan passes; "
                 f"maze route {cand[1]} stub(s), {cand[2]} crossing(s) vs {cur_cross}{refused}")
     return (f"run {a}->{b} still raked {cur_stub} foreign pin stub(s) after the maze; "
-            f"fan shape {cand[1]} stub(s), {cand[2]} crossing(s) vs {cur_cross}{refused}")
+            f"{what} {cand[1]} stub(s), {cand[2]} crossing(s) vs {cur_cross}{refused}")
 
 
 def maze_escape_pin_stub_rakes(
@@ -184,9 +211,10 @@ def maze_escape_pin_stub_rakes(
     geometry holding it, and returns whether the sheet keeps it; ``None`` keeps every
     geometric win; ``before_first()`` is called once, before the first reroute is
     applied (the caller's moment to score the sheet as it stood). Endpoints never move.
-    ``pay_crossings=False`` withholds the SR-3003 fan shape; ``accept_paid`` judges it
-    (``accept`` when not given) and may answer ``None``: the shape passed but is put
-    back for the shipped build to draw. Returns the runs rerouted and kept."""
+    ``pay_crossings=False`` withholds the shapes that pay crossings (SR-3003, #1078);
+    ``accept_paid`` judges them (``accept`` when not given) and may answer ``None``: the
+    shape passed but is put back for the shipped build to draw. Returns the runs rerouted
+    and kept."""
     all_stubs = []
     for (ref, pad), xy in pin_tips.items():
         bb = ref_bboxes.get(ref)
@@ -227,15 +255,13 @@ def maze_escape_pin_stub_rakes(
         for rj, (_n2, r2) in enumerate(runs):
             if rj != ri:
                 others.extend(_segs_of(r2))
-        cur_stub, cur_cross, best = _maze_candidate(
+        cur_stub, cur_cross, best, best_paid = _maze_candidate(
             router, run, stubs, bodies, foreign_tips, others, pin_outward, pin_tol)
         a, b = run[0], run[-1]
-        for rule in (_MAZE_RULE, _FAN_RULE) if pay_crossings else (_MAZE_RULE,):
-            # SR-3003: no maze route (or the score refused it) — pay crossings to leave the pin.
-            cand = best if rule == _MAZE_RULE else _fan_candidate(
-                run, stubs, bodies, foreign_tips, others, pin_outward, pin_tol, cur_stub)
-            if cand is None:
-                continue
+        # SR-3003: no maze route (or the score refused it) — pay crossings to leave the pin.
+        fan = partial(_fan_candidate, run, stubs, bodies, foreign_tips, others, pin_outward,
+                      pin_tol, cur_stub) if pay_crossings else None
+        for rule, what, cand in _shapes(best, best_paid, fan):
             if before_first is not None:
                 before_first()
                 before_first = None
@@ -246,8 +272,8 @@ def maze_escape_pin_stub_rakes(
                 diag.record(component="wire_hygiene", subject=net,
                             decision=("rerouted" if ok else
                                       "deferred" if ok is None else "reverted"), rule=rule,
-                            rationale=_rationale(rule, a, b, cur_stub, cur_cross, cand, ok))
-            if ok:
+                            rationale=_rationale(rule, what, a, b, cur_stub, cur_cross, cand, ok))
+            if ok or ok is None:      # kept, or left for the shipped build to draw
                 break
     if not kept:
         geometry.wires[:] = original      # byte-for-byte what the stage handed in
@@ -272,9 +298,9 @@ def stage_maze_escape(geometry: Geometry, *, lex_rake_of, serialize, diag=None,
                       defer_paid: bool = False, report: dict | None = None, **kw) -> int:
     """The hygiene stage's call: :func:`maze_escape_pin_stub_rakes` gated on the scorer
     — a reroute stays iff the faithful ``wire_over_pin_stub`` count strictly drops and
-    the ``(lethal, hard, soft)`` tiers do not rise (the rake-trade pass's contract); the
-    SR-3003 fan shape, which pays crossings, must also leave HARD where it was. Under
-    ``defer_paid`` (every build but the shipped one) a fan shape that passes is put back
+    the ``(lethal, hard, soft)`` tiers do not rise (the rake-trade pass's contract); a
+    shape that pays crossings (SR-3003, #1078) must also leave HARD where it was. Under
+    ``defer_paid`` (every build but the shipped one) such a shape that passes is put back
     and counted in ``report["paid_pending"]``.
     ``lex_rake_of(text) -> (lex, rakes)``; ``serialize() -> text`` of the geometry as it
     stands. Nothing is serialized or scored until a run has a candidate route.
