@@ -207,7 +207,16 @@ LEDGER = {
                  _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 9),  (1, 3)),  False),
     # SR-2873: eyeball {fb_divider} (0,9) -> (0,8) — SR-2827 (a glyph's stub run
     # back along its pin) took a `wire_along_own_pin` HARD off the pose.
-    "tps56a37":  _R(((3, 2), (1, 1)),  L.GUARD,      ((0, 5),  (2, 3)),  True),
+    # #942: eyeball {fb_divider} (2,3) -> (1,3), #129's re-tier; the {} sheet is
+    # byte-identical. Two things moved on the pose's sheet (rendered, both builds):
+    # C3's GND PWR_FLAG leaves AGND's glyph for C3's own GND stub, so
+    # `unnamed_wire_over_power_glyph` (LETHAL) and `wire_through_own_power_body`
+    # (HARD) go, and C1's value caption now sits on the FB tap: `label_over_annotation`
+    # (HARD) 0 -> 1. Left: `label_struck_by_own_wire` x2 and the LETHAL
+    # `wire_through_body`, the tap drawn through R4 (the SR-3138 note below). That is
+    # a real fault of the LONE pose, counted here and not approved: GUARD declines
+    # it, and the shipped combo's sheet draws the tap clear of R4.
+    "tps56a37":  _R(((3, 2), (1, 1)),  L.GUARD,      ((0, 5),  (1, 3)),  True),
     # SR-3535 (``same_ink.COUNT_ON_DRAWN_LINE`` on): eyeball {fb_divider} (0,12) ->
     # (0,13). One more `label_struck_by_own_wire` and `label_on_connector_strip`;
     # the `split_wire_crossing` and `label_crossed_by_foreign_wire` it carried go.
