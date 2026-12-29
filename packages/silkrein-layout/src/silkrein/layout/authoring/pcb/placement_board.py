@@ -50,7 +50,7 @@ from silkrein.core.pad_copper import file_pad_box
 from silkrein.core.pad_rect import pad_shape_offset
 from silkrein.parts.authoring.pcb.pad_offsets import local_shape_offset
 
-from .board_shape import drawn_paths, read_shape
+from .board_shape import drawn_paths, loose_edges, read_shape
 from .courtyard_outline import courtyard_pieces
 from .footprint_geom import COURTYARD_CLEARANCE_MM, _rotate2, body_centre_local
 
@@ -264,7 +264,8 @@ class PlacedBoard:
     # #705: the holes milled through the board, as polygons.
     cutouts: list[list[tuple[float, float]]] = field(default_factory=list)
     # #162: footprints whose reference another one has as well (``parts`` holds the last), and
-    # what is drawn on the Margin layer: KiCad holds copper off it as off Edge.Cuts.
+    # what is drawn on the Margin layer: KiCad holds copper off it as off Edge.Cuts. With them the
+    # lines on Edge.Cuts when they make no outline, and ``outline_polygon`` is None for that.
     namesakes: list[BoardPart] = field(default_factory=list)
     margin: list[list[tuple[float, float]]] = field(default_factory=list)
     # copper drawn on the board itself, lettering or a logo: ``(layer, polygon)``.
@@ -828,4 +829,4 @@ def read_placed_board_doc(pcb_path: Path | str) -> tuple[PlacedBoard, list]:
         classes=classes, patterns=patterns, min_clearance_mm=min_clr,
         edge_clearance_mm=edge_clr, rules_source=source,
         keepouts=_read_keepouts(root), cutouts=cutouts, namesakes=namesakes,
-        margin=_read_margin(root), copper_art=_read_copper_art(root)), doc
+        margin=[*_read_margin(root), *loose_edges(root)], copper_art=_read_copper_art(root)), doc

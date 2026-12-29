@@ -110,6 +110,19 @@ def closed_outline(nodes: list) -> tuple[list[Pt], list[list[Pt]]] | None:
     return (loops[0][0], [polygon for polygon, _nodes in loops[1:]]) if loops else None
 
 
+def loose_edges(root) -> list[list[Pt]]:
+    """The lines on ``Edge.Cuts`` of a board whose graphics there do not close into one outline
+    with holes in it, so that :func:`read_shape` has nothing to say; else none."""
+    drawn = [n for n in root if isinstance(n, list) and (sexpr.tag_of(n) or "").startswith("gr_")
+             and "Edge.Cuts" in _edge_layers(n)]
+    return [] if len(drawn) < 2 or _read_loops(drawn) else drawn_paths(drawn)
+
+
+def _edge_layers(node) -> list[str]:
+    return [str(v).strip('"') for tag in ("layer", "layers")
+            for v in (sexpr.first(node, tag) or [])[1:]]
+
+
 def drawn_paths(nodes: list) -> list[list[Pt]]:
     """What each graphic draws, as a run of points; a closed shape ends where it began."""
     out = []

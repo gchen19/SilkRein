@@ -271,6 +271,15 @@ def test_what_is_drawn_on_margin_is_an_edge(tmp_path):
     assert State(on, Brief()).off_board() == ["C1"] and not State(off, Brief()).off_board()
 
 
+def test_an_edge_that_closes_no_outline_is_still_an_edge(tmp_path):
+    slot = (
+        '(gr_line (start 20 5) (end 20 25) (layer "Edge.Cuts") (stroke (width 0.1) (type solid)))'
+    )
+    for x, off in ((20.5, True), (26, False)):
+        p = saved(tmp_path, footprint("C1", (x, 15), CAP), slot)
+        assert bool(State(p, Brief()).off_board()) == off, x
+
+
 def test_a_keepout_of_the_back_leaves_the_front_alone(tmp_path):
     zone = (
         '(zone (net 0) (net_name "") (layer "B.Cu") (hatch edge 0.5) (keepout (tracks allowed)'

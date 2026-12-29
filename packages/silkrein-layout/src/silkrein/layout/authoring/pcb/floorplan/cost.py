@@ -17,6 +17,7 @@ from itertools import pairwise
 import numpy as np
 
 from ..footprint_geom import _rotate2
+from ..placement_board import _strip
 from .brief import MET_MM, corners, corners_at, keepout_name, way_out
 from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
 from .problem import COURTYARD_MM, GAP_MM
@@ -53,11 +54,11 @@ def _points_inside(poly, xs, ys):
     return inside
 
 
-def _cells_crossed(poly, xs, ys, *, shut=True):
+def _cells_crossed(poly, xs, ys):
     """The cells the polygon's sides pass through, by more than a hair: with those whose centre is
     inside it, every cell it touches, however thin it is and wherever its sides lie."""
     half, hit = RASTER / 2 - 1e-6, np.zeros(xs.shape, bool)
-    for a, b in pairwise([*poly, poly[0]] if shut else poly):
+    for a, b in pairwise([*poly, poly[0]]):
         start, end = np.zeros(xs.shape), np.ones(xs.shape)
         for p, d, mid in ((a[0], b[0] - a[0], xs), (a[1], b[1] - a[1], ys)):
             if abs(d) < 1e-9:
@@ -97,9 +98,9 @@ class Forbidden:
         back = side == "B" and problem.keepouts_back is not None
         for poly in (*milled, *(problem.keepouts_back if back else problem.keepouts), *keepouts):
             good &= ~(_points_inside(poly, xs, ys) | _cells_crossed(poly, xs, ys))
-        for line in problem.lines:
-            for dx, dy in round_it:
-                good &= ~_cells_crossed([(x + dx, y + dy) for x, y in line], xs, ys, shut=False)
+        for a, b in (ab for line in problem.lines for ab in pairwise(line)):
+            wide = _strip(a, b, max(inset, 0.05) - 1e-3)
+            good &= ~(_points_inside(wide, xs, ys) | _cells_crossed(wide, xs, ys))
         self.sum = np.zeros((self.ny + 1, self.nx + 1))
         self.sum[1:, 1:] = good.cumsum(0).cumsum(1)
 
