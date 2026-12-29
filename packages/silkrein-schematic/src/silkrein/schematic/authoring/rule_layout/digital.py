@@ -1,0 +1,104 @@
+"""Digital signals go by name once a sheet of wires is hard to follow (owner, 2026-12-29).
+
+"If wiring is this complicated for digital traces between chips, it is preferred to use net labels."
+"Wiring helps in the context of analog components." So a sheet keeps its wires as long as they can
+be followed. Past that, the long and the much-crossed signals between chips and connectors get their
+names at the pins, and so does the rest of a bundle of which half would. What makes a circuit work
+stays wired: a signal on a transistor, a relay, an amplifier, a regulator, an optocoupler or a small
+sensor is none of these.
+
+The limits come from 20 sheets of 17 to 33 parts that the owner rated. The seven accepted ones have
+0 to 8 crossings and at most 3 long wires; the six where names were asked for have 11 to 58
+crossings and 4 to 9 long wires.
+
+A signal that nobody named needs a name first. It gets that of the pin it is there for, with the
+part: ``U2_RESET``. :class:`NamesWantedError` asks for it, and the sheet is read again.
+"""
+
+from __future__ import annotations
+
+import itertools
+from collections import defaultdict
+
+from .arrange import again, sheet_spec
+from .cost import name_price
+from .counts import crossing
+from .net_use import is_auto_name
+from .paint import draw_solution, tidy
+from .sheet import Drawing
+from .signal_names import names_for, signals
+from .split_nets import real
+
+CROSSINGS = 10  # a sheet with so many is hard to follow
+LONG_WIRES = 4  # and one with so many long wires between chips and connectors
+LONG = 100.0  # millimetres of wire that make one long
+CROSSED = 3  # wires that cross one, and it is hard to follow by itself
+SHARE = 0.25  # of the effort of the first search goes into the one with names
+ROUNDS = 3
+
+
+class NamesWantedError(Exception):
+    """``names``: ``{net: name}`` for the signals that are to go by name and have none."""
+
+    def __init__(self, names):
+        super().__init__("signals without a name are to go by name")
+        self.names = names
+
+
+def by_name(task, best):
+    """The arrangement with names for the digital signals that make the sheet ``best`` hard to
+    follow; ``best`` itself where it is easy, or where the names do not make it easier."""
+    for _round in range(ROUNDS):
+        wires, crossings = _wires(best)
+        nets = _to_name(best, wires, crossings, task.cut | best.m.at_pins)
+        if not nets or task.ended():
+            break
+        if fresh := {n for n in nets if is_auto_name(real(n))}:
+            raise NamesWantedError(names_for(best.m, fresh))
+        price = sum(name_price(best.m, n, r) for n in nets for r in signals(best.m)[n])
+        got = again(task, best, best.named | nets, SHARE, -2 * price)
+        if got is best:
+            break
+        best = got
+    return best
+
+
+def _to_name(a, wires, crossings, done):
+    """The signals to name on this sheet, none where it is easy to follow. Those of ``done`` go by
+    name already."""
+    on = {n: rs for n, rs in signals(a.m).items()
+          if n in wires and n not in a.named and real(n) not in done}
+    long = {n for n in on if wires[n][0] > LONG}
+    if crossings < CROSSINGS and len(long) < LONG_WIRES:
+        return frozenset()
+    hard = long | {n for n in on if wires[n][1] >= CROSSED}
+    bundles = defaultdict(set)
+    for n, rs in on.items():
+        bundles[rs].add(n)
+    for ns in bundles.values():
+        if 2 * len(ns & hard) >= len(ns) and ns & hard:
+            hard |= ns
+    names = {k: names_for(a.m, {k}) for k in hard if is_auto_name(real(k))}
+    return frozenset(hard - {k for k, said in names.items() if not said})
+
+
+def _wires(a):
+    """``({net: (millimetres, wires that cross it)}, crossings)`` of an arrangement."""
+    long, crossed, total = defaultdict(float), defaultdict(int), 0
+    for sv, s in zip(a.svs, a.sols, strict=True):
+        d = Drawing(sheet_spec(a.m, a.sols), kinds=a.m.reading.kinds)
+        draw_solution(d, sv, s, 0, 0, defaultdict(list))
+        tidy(d)
+        for n, p, q in d.wires:
+            long[n] += abs(p[0] - q[0]) + abs(p[1] - q[1])
+        for (n, *one), (k, *two) in itertools.combinations(d.wires, 2):
+            if n != k and crossing(*one, *two):
+                crossed[n] += 1
+                crossed[k] += 1
+                total += 1
+    return {n: (w, crossed[n]) for n, w in long.items()}, total
+
+
+def stay_named(m, named):
+    """The digital signals among those that names join: only a short wire takes their place."""
+    return {real(n) for n in signals(m) if real(n) in {real(k) for k in named}}

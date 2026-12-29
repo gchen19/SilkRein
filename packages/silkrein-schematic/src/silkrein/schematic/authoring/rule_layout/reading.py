@@ -27,7 +27,7 @@ from .bodies import identities, packages, split
 from .box import box_id
 from .box_need import against_the_flow, cramped, hidden_supplies, is_picture, stock_copy
 from .equal_boxes import equals
-from .net_use import left_open, net_uses, with_uses
+from .net_use import NetUse, left_open, net_uses, with_uses
 from .rail_names import is_supply_name
 from .sheet import Drawing
 from .stacked import with_stacked
@@ -58,12 +58,17 @@ class Reading:
     parts this package draws as a box. ``unknown``: parts nobody can identify, each with the
     reason."""
 
-    def __init__(self, source, index=None):
+    def __init__(self, source, index=None, names=None, told=(), bare=()):
         index = stock_index() if index is None else index
+        self.names = dict(names or {})
+        self.told = frozenset(told)  # signals that go by name from the start
+        self.bare = frozenset(bare)  # supply pins that no rail leads to: a symbol of their own
+        self.given = source
         source = with_stacked(source)
         found = identify_parts(source, index)
         uses = net_uses(source, found.parts)
         self.classes = {u.name: u.cls for u in uses.values()}
+        uses |= {n: NetUse("S", name) for n, name in self.names.items()}
         self.renamed = {n: u.name for n, u in uses.items() if u.name != n}
         self.source = with_uses(source, uses)
         self.spec = copy.deepcopy(self.source)
@@ -82,6 +87,13 @@ class Reading:
         self._boxes(index)
         self.kinds = {r: self.kind(r) for r in self.parts}
         self.chips = {r for r, kind in self.kinds.items() if kind in CHIPS}
+
+    def with_names(self, names, told=(), bare=()):
+        """The same spec read with a ``{net: name}`` for signals that have none of their own. The
+        signals of ``told`` go by name from the start, and no rail leads to the pins of ``bare``."""
+        names = {**self.names, **names}
+        told = {*names.values(), *self.told, *told}
+        return Reading(self.given, names=names, told=told, bare={*self.bare, *bare})
 
     def kind(self, ref):
         """What the part is; one drawn as a box counts as a chip."""

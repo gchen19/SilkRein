@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 
+from .copies import stage_of
 from .guards import guarded
 from .split_nets import HALF
 from .values import CHIPS
@@ -27,8 +28,8 @@ def pulls(m):
 
 def kept_wired(m, named):
     """``{net: [(part, pad)]}``: what stays on one wire of the nets of ``named`` with such a
-    resistor. That is all its two-pin parts and one pin, of a chip if there is one, and of the
-    same part for as many nets as can be. Of a net that a part protects (:mod:`.guards`) it is the
+    resistor. That is all its two-pin parts and one pin, of a copied stage or else of a chip if there
+    is one, and of the same part for as many nets as can be. Of a net that a part protects (:mod:`.guards`) it is the
     pins of that part and of the connector, and the resistor."""
     pull = pulls(m)
     walled, wanted = m.walled(), set(pull.values()) & set(named)
@@ -36,8 +37,10 @@ def kept_wired(m, named):
     ends = {n: [q for q in m.nodes_of[n] if q[0] in m.dev] for n in wanted - walled}
     many = Counter(r for on in ends.values() for r in {r for r, _p in on})
 
+    figure = stage_of(m)
+
     def rank(q):
-        return m.d.kinds.get(q[0]) not in CHIPS, -many[q[0]], q[0], len(q[1]), q[1]
+        return q[0] not in figure, m.d.kinds.get(q[0]) not in CHIPS, -many[q[0]], q[0], len(q[1]), q[1]
 
     near = {
         n: [min(on, key=rank), *(q for q in m.nodes_of[n] if q[0] in m.two)]

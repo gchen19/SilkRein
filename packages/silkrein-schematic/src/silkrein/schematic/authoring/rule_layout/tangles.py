@@ -17,6 +17,7 @@ from .arrange import again, first, sheet_spec
 from .buses import loose_bundles
 from .cost import name_price
 from .counts import crossing
+from .digital import by_name
 from .grid import G
 from .guards import wired_whole
 from .net_use import is_auto_name
@@ -43,6 +44,7 @@ def untangle(task):
     best = first(task)
     if task.stop.why or settled:
         return best
+    best = by_name(task, best)
     unlike = {n for ns in loose_bundles(best.m) for n in ns}
     unlike = frozenset(n for n in unlike if real(n) not in wired_whole(best.m, unlike))
     if unlike and _load(best) >= SHEET and not task.ended():

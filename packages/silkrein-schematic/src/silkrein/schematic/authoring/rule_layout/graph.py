@@ -134,7 +134,7 @@ def _drawn_rails(m, path, strings):
         series[a] += 1
         series[b] += 1
     m.lane, m.lane_dev = set(), defaultdict(set)
-    for n in [n for n, c in m.cls.items() if c == "P"]:
+    for n in [n for n, c in m.cls.items() if c == "P" and not m.reading.bare & {*m.nodes_of[n]}]:
         chips = {r for r, _s, t in m.lr[n] if t != "input" and r not in m.conn}
         plugs = {r for r, *_ in m.lr[n] if r in m.conn}
         if len(chips) > 2 and not chips <= m.conv:

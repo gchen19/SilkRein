@@ -58,8 +58,8 @@ def _owners(d, group, nowhere=""):
 def rails(d, spec, plain=(), row=None):
     """Join the symbols of each supply and ground of a block by a drawn rail where that is worth
     its wire. The nets of ``plain`` keep a symbol at each place. ``row`` says in which row of the
-    page a part stands: no rail leads from one to the next."""
-    group = {r: (g, (row or {}).get(r, 0)) for r, g in groups(spec).items()}
+    page and in which copied figure a part stands: no rail leads from one to the next."""
+    group = {r: (g, (row or {}).get(r, (0, ""))) for r, g in groups(spec).items()}
     nets = {g[0] for g in d.powers} - set(plain)
     for net in sorted(nets, key=lambda n: (not d.is_ground(n), n)):
         before = (list(d.wires), list(d.powers))

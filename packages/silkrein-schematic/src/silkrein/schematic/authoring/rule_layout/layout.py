@@ -14,8 +14,10 @@ from .buses import draw_buses, own_names
 from .captions import captions, crowded, text_fault_list, text_faults
 from .clock import OutOfTimeError
 from .connectivity import netcheck
+from .copies import as_copies, stage_of
 from .cost import track_spread
 from .counts import metrics
+from .digital import NamesWantedError, stay_named
 from .hanging import hang
 from .header_names import join_facing, name_pins
 from .kinks import straighten
@@ -60,8 +62,21 @@ def lay_out(reading, source, max_evals=MAX_EVALS, stop=None, accept=None):
     of the spec. Once ``stop`` (:class:`.search.Stop`) ends the search, the best arrangement so far
     is finished and checked like any other, and a try after it is a short one. With ``accept`` a
     request to stop first asks ``accept((drawing, model, trace))`` about that drawing, and the
-    search goes on for a while when the answer is no."""
+    search goes on for a while when the answer is no. Signals without a name that are to go by name
+    (:mod:`.digital`) get one, and the spec is read again."""
     stop = stop or Stop()
+    names, told, bare = as_copies(Model(source, reading))
+    if not told <= reading.told or not bare <= reading.bare:
+        reading = reading.with_names(names, told, bare)
+        source = reading.source
+    try:
+        return _tried(reading, source, max_evals, stop, accept)
+    except NamesWantedError as e:
+        named = reading.with_names(e.names)
+    return lay_out(named, named.source, max_evals, stop, accept)
+
+
+def _tried(reading, source, max_evals, stop, accept):
     tries = _Tries(reading, source, max_evals, stop)
     if accept is not None:
         stop.trial = functools.partial(_trial, tries, accept)
@@ -86,7 +101,8 @@ class _Tries:
     def __init__(self, reading, source, max_evals, stop):
         self.reading, self.source, self.max_evals, self.stop = reading, source, max_evals, stop
         self.trace = {"evals": 0, "raised": []}
-        self.cut, self.wide, self.plain, self.apart, self.tried = set(), 0, set(), set(), []
+        self.cut, self.wide, self.plain, self.apart, self.tried = \
+            set(reading.told), 0, set(), set(), []
         self.bare = set()
         self.roomy, self.again = set(), 0  # chips whose name gets its own room; how often tried
         self.before = None  # the text faults of the last right drawing
@@ -169,6 +185,7 @@ class _Tries:
             return None
         bad, faults = netcheck(d), metrics(d)
         self.trace["evals"] += said["evals"]
+        self.cut |= said.pop("told")  # the next try need not find out again
         self.tried.append((_rank(bad, faults, said["cut"], self.step), d, m, said))
         return bad, faults, d, m
 
@@ -246,7 +263,8 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     m.d = d = Drawing(sheet_spec(m, sols), kinds=reading.kinds)
     row_of = _place(d, m, b, svs, sols, busy)
     _finish(d, m, b, busy, plain, a.named, row_of)
-    wired = wire_named(d, m)
+    told = stay_named(m, cut | a.named)
+    wired = wire_named(d, m, told)
     left = {
         "notes_left": notes(d, m.source, m.reading),
         "regions_left": regions(d, m.source),
@@ -264,6 +282,7 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
         **left,
         "evals": a.evals,
         "cut": sorted((cut | set(map(real, a.named))) - wired),
+        "told": told,
         "at_pins": in_pieces(d, set(map(real, m.at_pins))),
     }
     return d, m, said
@@ -273,10 +292,12 @@ def _place(d, m, b, svs, sols, busy):
     """Draw the groups side by side, the largest first but for a lone supply connector, which is
     an input and stands far left; the bank of capacitors comes last. Where one row of them would
     need a larger page they stand in several (:mod:`.page_rows`). ``{part: its row}``."""
-    columns = _in_order(m, _channels(d, sols)) if sols else []
+    columns = _in_order(m, _channels(d, m, sols)) if sols else []
     items = [*columns, None] if m.bank else columns
     quiet = [c is not None and _only_supplies(m, c) for c in items]
-    tied = {i for i in range(1, len(items)) if quiet[i] and quiet[i - 1]}
+    stage = [c is not None and _stage(m, c) for c in items]
+    tied = {i for i in range(1, len(items))
+            if (quiet[i] and quiet[i - 1]) or (stage[i] and stage[i] == stage[i - 1])}  # fmt: skip
     rows = in_rows([_size(c, m, svs, sols) for c in items], tied)
     taken, top, row_of = [], TOP, {}
     for k, row in enumerate(rows):
@@ -307,9 +328,18 @@ def _only_supplies(m, column):
 
 
 def _in_order(m, columns):
-    main, *rest = columns
+    """The connectors that stand alone, the main group, the others, and last the copied stages."""
+    copies = [c for c in columns if _stage(m, c)]
+    main, *rest = [c for c in columns if c not in copies] or copies
     first = [c for c in rest if set(c[0].at) <= set(m.conn)]
-    return [*first, main, *[c for c in rest if c not in first]]
+    others = [c for c in rest if c not in first]
+    return [*first, main, *others, *(copies if main not in copies else ())]
+
+
+def _stage(m, column):
+    """The stage that the column has copies of: ``(its number, ...)``, or nothing."""
+    of = stage_of(m)
+    return tuple(sorted({of[n][0] for s in column for n in s.at if n in of}))
 
 
 def _at_middle(c, svs, sols, mid, top=None):
@@ -360,24 +390,27 @@ def _tall(column):
     return (math.ceil(tall) + GAP) * (len(column) - 1) + tall
 
 
-def _channels(d, sols):
+def _channels(d, m, sols):
     """The groups in columns. Alike circuits around the gates of one package, the channels of a
-    dual op-amp for instance, go one below the other; every other group is a column of its own."""
+    dual op-amp for instance, go one below the other, and so do the copies of a stage, as many as
+    are no taller together than the tallest group; every other group is a column of its own."""
     out, known = [], {}
+    stage = {r: k for r, (k, _i) in stage_of(m).items()}
+    room = max(_tall([s]) for s in sols)
     for s in sols:
         refs = [r for n in s.at for r in n.split("+") if r in d.parts]
         size = tuple(round(b - a, 3) for a, b in zip(s.box[:2], s.box[2:], strict=True))
         alike = (size, tuple(sorted((d.parts[r].symbol, d.parts[r].value or "") for r in refs)))
-        column = next((known[r, alike] for r in _packages(d, refs) if (r, alike) in known), None)
+        figures = sorted({d.units[r] for r in refs if r in d.units}) or sorted(
+            {stage[n] for n in s.at if n in stage})  # fmt: skip
+        column = next((known[k, alike] for k in figures if (k, alike) in known), None)
+        if column is not None and figures[0] in stage.values() and _tall([*column, s]) > room:
+            column = None
         if column is None:
             out.append(column := [])
         column.append(s)
-        known |= {(r, alike): column for r in _packages(d, refs)}
+        known |= {(k, alike): column for k in figures}
     return out
-
-
-def _packages(d, refs):
-    return sorted({d.units[r] for r in refs if r in d.units})
 
 
 def _finish(d, m, b, busy, plain, named, row_of):
@@ -391,7 +424,7 @@ def _finish(d, m, b, busy, plain, named, row_of):
     draw_near(d, m)
     name_board_nets(d, m, Scene)
     place_under(d, m, b, Scene)
-    rails(d, m.source, plain, row_of)
+    rails(d, m.source, plain, {r: (row_of.get(r, 0), m.block.get(r, "")) for r in d.parts})
     tidy(d)
     align(d, m.cls)
     tidy(d)

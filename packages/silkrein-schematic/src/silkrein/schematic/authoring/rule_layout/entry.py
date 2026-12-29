@@ -134,6 +134,7 @@ def draw(
 def _result(got, start, known) -> Result:
     """The drawing with what the checks say of it, however late it is."""
     d, model, trace = got
+    known = {**known, "renamed": model.reading.renamed}  # signals may have got a name since
     with clock.limit(start, None):
         found = _found(d, model, trace)
     report = Report(
