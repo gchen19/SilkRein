@@ -135,6 +135,23 @@ def quote(s: Any) -> str:
     return '"' + str(s).translate(_STRING_ESCAPES) + '"'
 
 
+def dru_literal(s: Any) -> str:
+    """``str(s)`` between the single quotes of a ``.kicad_dru`` condition (#106).
+
+    A condition is a string in a string. KiCad reads the outer one like any other
+    (``unescape``), and then its expression reader takes ``\\'`` for ``'`` and every
+    other backslash as it stands. Measured with kicad-cli 10.0.9 DRC: ``P\\"Q``
+    matches the net ``P"Q``, and a bare ``"`` there makes KiCad drop the whole rules
+    file without a word.
+    """
+    return escape(s).replace("'", "\\'")
+
+
+def read_dru_literal(raw: str) -> str:
+    """The name ``raw``, the text of a :func:`dru_literal` in the file, stands for."""
+    return unescape(raw).replace("\\'", "'")
+
+
 def _fast_loads(text: str) -> list:
     stack: list[list] = []
     cur: list | None = None

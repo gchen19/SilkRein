@@ -33,6 +33,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from ..sexpr import dru_literal, read_dru_literal
 from .impedance_width import DEFAULT_RULE_LAYER, DRU_LAYER_CLAUSE_RE, dru_layer_clause
 
 #: Class -> default differential target (Ω) when the board declares
@@ -277,7 +278,7 @@ def diff_pair_dru_rules(records: list[dict], neck_for_class=None) -> list[str]:
         name = re.sub(r"[^A-Za-z0-9]+", "_", f"zdiff{r['zdiff_ohm']:g}_{r['netclass']}")
         blocks.append(
             f'(rule "{name}"\n'
-            f"\t(condition \"A.NetClass == '{r['netclass']}'\")\n"
+            f"\t(condition \"A.NetClass == '{dru_literal(r['netclass'])}'\")\n"
             + dru_layer_clause(r.get("layer"))
             + f"\t(constraint track_width (min {lo:.4g}mm) (opt {w:.4g}mm) (max {w:.4g}mm))\n"
             f"\t(constraint diff_pair_gap (opt {r['gap_mm']:.4g}mm)))")
@@ -286,7 +287,7 @@ def diff_pair_dru_rules(records: list[dict], neck_for_class=None) -> list[str]:
 
 _DRU_ZDIFF_RE = re.compile(
     r'\(rule\s+"zdiff(?P<z>\d+(?:_\d+)?)_[^"]*"\s*'
-    r"\(condition\s+\"A\.NetClass\s*==\s*'(?P<cls>[^']+)'\"\)\s*"
+    r"\(condition\s+\"A\.NetClass\s*==\s*'(?P<cls>(?:[^'\\]|\\.)+)'\"\)\s*"
     + DRU_LAYER_CLAUSE_RE)
 
 
@@ -298,7 +299,7 @@ def diff_layers_from_dru(dru_path) -> dict[str, str]:
         text = Path(dru_path).read_text()
     except OSError:
         return {}
-    return {m.group("cls"): m.group("layer") or DEFAULT_RULE_LAYER
+    return {read_dru_literal(m.group("cls")): m.group("layer") or DEFAULT_RULE_LAYER
             for m in _DRU_ZDIFF_RE.finditer(text)}
 
 
@@ -309,5 +310,5 @@ def diff_targets_from_dru(dru_path) -> dict[str, float]:
         text = Path(dru_path).read_text()
     except OSError:
         return {}
-    return {m.group("cls"): float(m.group("z").replace("_", "."))
+    return {read_dru_literal(m.group("cls")): float(m.group("z").replace("_", "."))
             for m in _DRU_ZDIFF_RE.finditer(text)}

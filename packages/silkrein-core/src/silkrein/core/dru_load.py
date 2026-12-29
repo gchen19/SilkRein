@@ -68,8 +68,9 @@ _SEVERITIES = ("error", "warning", "ignore", "exclusion")
 _TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[()]|[^\s()"]+|"')
 _VERSION = re.compile(r"\(kicad_pcb\s*\(version\s+(\d+)\)")
 _NET = re.compile(r'\(net\s+(?:(?:\d+\s+)?"((?:[^"\\]|\\.)*)"|\d+\s+([^\s()"]+))\s*\)')
-_NAME_TEST = re.compile(r"\b(?:AB?|B)\.(NetName|NetClass)\s*[=!]=\s*'([^']+)'")
-_CLASS_CALL = re.compile(r"\b(?:AB?|B)\.has(?:Exact)?Netclass\(\s*'([^']+)'\s*\)", re.IGNORECASE)
+_NAME_TEST = re.compile(r"\b(?:AB?|B)\.(NetName|NetClass)\s*[=!]=\s*'((?:\\'|[^'])+)'")
+_CLASS_CALL = re.compile(r"\b(?:AB?|B)\.has(?:Exact)?Netclass\(\s*'((?:\\'|[^'])+)'\s*\)",
+                         re.IGNORECASE)
 
 #: ``{(kicad-cli, rules text, probe board): (loaded, line, why)}`` for this process: a
 #: route grades the same rules many times. An answer KiCad did not give is not kept.
@@ -371,10 +372,12 @@ def unmatched_names(pcb: Path | str, dru: Path) -> list[dict]:
         for clause in rule.nodes():
             if clause.head != "condition":
                 continue
-            said = " ".join(clause.words()[1:])
+            # as KiCad reads it: the string first, then \' in a name (#106)
+            said = unescape(" ".join(clause.words()[1:]))
             tests = [*_NAME_TEST.findall(said),
                      *(("NetClass", name) for name in _CLASS_CALL.findall(said))]
-            for prop, name in tests:
+            for prop, literal in tests:
+                name = literal.replace("\\'", "'")
                 have = known[prop]
                 if have is None or _matches(name, have):
                     continue

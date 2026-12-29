@@ -994,7 +994,7 @@ def _write_dru(pcb_in: Path, out: Path, name: str, stale: list,
             text = _drop_dru_rule(
                 text, re.sub(r"[^A-Za-z0-9]+", "_", f"ko_{s['name']}"))
     warnings: list[str] = []
-    if f"insideArea('{name}')" in text:
+    if f"insideArea('{sexpr.dru_literal(name)}')" in text:
         warnings.append(
             f"the input's .kicad_dru already carries a rule referencing "
             f"'{name}' under another name — it is kept, so the output has two "
