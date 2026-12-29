@@ -909,7 +909,10 @@ is brittle, and what to revisit.
   other than 0/90° (a round through-hole pad is drawn at any), all but the last SMD pad
   of a part that uses one pad number twice, Bezier curves, text on a copper layer,
   or any pad, track, pour or via with no net. Each kind is a line in `warnings` and
-  is kept in the verdict (`omitted_copper`), and fab repeats it. When the copper is of
+  is kept in the verdict (`omitted_copper`), and fab repeats it. A pour with no net
+  changes nothing else: no clearance is cut for it, no fill or outline of it is judged
+  and the substrate is not sized to it (#1106), so on the real board copper next to it
+  has a neighbour the solve has not. When the copper is of
   the antenna's own footprint, or lies inside the radiator's box or its keepout, the
   gate refuses with `refused_on: "rig"`: the solve was of another antenna. A text
   counts only by where it lies, and another part's repeated pad never does (a u.FL

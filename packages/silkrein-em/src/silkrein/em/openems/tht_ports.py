@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from .export_geometry import _DEFAULT_ANTIPAD_CLEARANCE_MM, _point_in_polygon
+from .export_geometry import _DEFAULT_ANTIPAD_CLEARANCE_MM, _point_in_polygon, netted_pours
 from .tht_pads import _drawable, land_of
 
 _XY = tuple[float, float]
@@ -39,7 +39,7 @@ def ports_beside_pads(pcb: dict, net_id: Any, ports: list[dict], ref_layer: str)
     branches or ends first, or when another port of the net, where it was or where it is
     now, would be nearer to the new place than the old one is: two of them would share one
     bit of track."""
-    gap = max((z.clearance_mm or _DEFAULT_ANTIPAD_CLEARANCE_MM for z in pcb["zones"]
+    gap = max((z.clearance_mm or _DEFAULT_ANTIPAD_CLEARANCE_MM for z in netted_pours(pcb)
                if ref_layer in z.layers and z.net_id != net_id),
               default=_DEFAULT_ANTIPAD_CLEARANCE_MM)
     layers = dict.fromkeys(pcb["copper_layers"])
