@@ -125,12 +125,11 @@ def test_copper_past_a_hard_wall_is_reported(board, tmp_path, engine):
     out = _new_board(res, board, before)
     if engine == "freerouting":
         assert res["cooperative"]["stage"] != "krt_unavailable"
-    crossed = _crossed(out, AWAY)
-    if engine == "krt":
-        assert crossed, "KRT laid nothing past the walls: this case no longer tests the report"
-    if crossed:
-        ignored = {e["field"] for e in res["intent_ignored"] if e["target"] == "krt"}
-        assert ignored >= {f"keepouts[{i}]" for i in range(4)}, res["intent_ignored"]
+    # Freerouting holds the walls, so there it is the finish that must cross (#1105).
+    assert _crossed(out, AWAY), (
+        f"no copper past the walls with {engine}: this case no longer tests the report")
+    ignored = {e["field"] for e in res["intent_ignored"] if e["target"] == "krt"}
+    assert ignored >= {f"keepouts[{i}]" for i in range(4)}, res["intent_ignored"]
 
 
 # --- the requested nets -----------------------------------------------------------------
