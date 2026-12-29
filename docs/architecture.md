@@ -1202,6 +1202,10 @@ compensation_network, multi_channel_repeat, current_mirror, coupled_mirror).
   compensation, soft start, unknown), `analysis/analysis/support_pins.py` checks its wiring, and
   `sch/support_pin_notes.py` writes the note after layout. Authoring calls them through
   `support_pin_check.py` and reports `support_pins`; a sheet with no finding is not touched.
+- Wiring checks (#868): `analysis/analysis/bus_lines.py` and `part_wiring.py` read an annotated
+  net graph. `authoring/authoring/wiring_checks.py` gives them the pin functions of an MCU and
+  the graph of a spec, and runs the spec's polarity rules on a schematic; `verify`,
+  `enhanced_erc_report` and `check_spec` call it. Nothing they find changes an emitted file.
 
 #### Serialize
 

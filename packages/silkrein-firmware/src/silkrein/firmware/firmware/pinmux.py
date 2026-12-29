@@ -29,6 +29,7 @@ functions of that kind, and resolved when the pin has exactly one.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from pathlib import Path
 
 from silkrein.firmware.firmware import esp32_matrix
@@ -764,6 +765,14 @@ def _source_for(mcu: dict, sch: Path, pin_data: dict, datasheets: dict,
         f"file or pin-function JSON>}} or datasheets={{'{ref}': <datasheet PDF>}}")
 
 
+def _no_name_reason(pins: int) -> str:
+    """Why nothing was judged on a board whose every pin was read."""
+    if not pins:
+        return "no signal pin of an MCU is connected, so there was nothing to check"
+    return (f"0 of {pins} signal pins checked: no net name says which peripheral it carries. "
+            "Name the nets (USART1_TX, I2C1_SCL, ...)")
+
+
 def check_pinmux(project_path: Path | str, ref: str | None = None,
                  pin_data: dict | None = None, datasheets: dict | None = None,
                  cache_dir: Path | str | None = None, cli=None,
@@ -793,16 +802,21 @@ def check_pinmux(project_path: Path | str, ref: str | None = None,
         mcus.append(check_mcu(mcu, pin_map, table))
     violations = [v for m in mcus for v in m["violations"]]
     undetermined = sum(len(m["undetermined"]) for m in mcus)
+    named = Counter(r["status"] for m in mcus for r in m["pins"])
     verdict = ("violations" if violations else
-               "incomplete" if unchecked or undetermined else "clean")
+               "incomplete" if unchecked or undetermined else
+               "clean" if named["ok"] else "not_assessed")
     unconfirmed = any(m["data_source"].get("confirmed") is False for m in mcus)
     warnings = [*([_EXTRACTION_WARNING] if unconfirmed else []),
                 *(w for m in mcus for w in m["warnings"])]
     return {
         "ok": True, "verdict": verdict, "source": str(sch),
+        **({"reason": _no_name_reason(named["not_named"])} if verdict == "not_assessed" else {}),
         **({"warnings": warnings} if warnings else {}),
         "netlist": "kicad-cli sch export netlist --format kicadxml",
         "summary": {"mcus_checked": len(mcus), "mcus_unchecked": len(unchecked),
+                    "pins_checked": sum(named.values()) - named["not_named"],
+                    "ok": named["ok"], "not_named": named["not_named"],
                     "violations": len(violations), "undetermined": undetermined,
                     "advisories": sum(len(m["advisories"]) for m in mcus)},
         "violations": violations, "unchecked": unchecked, "mcus": mcus,

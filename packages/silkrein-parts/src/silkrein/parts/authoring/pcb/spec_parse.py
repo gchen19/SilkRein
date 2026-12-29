@@ -6,7 +6,7 @@ original module re-exports every name defined here.
 from __future__ import annotations
 
 import warnings
-from typing import Optional
+from typing import NamedTuple, Optional
 
 from silkrein.core.authoring.isolation import (
     parse_barrier_rating,
@@ -240,11 +240,13 @@ def parse_spec(obj: dict, *, strict: bool = True,
     # read again here, once per spec.
     _library_footprint.refresh_library_footprints(
         p.get("footprint") for p in parts_raw if isinstance(p, dict))
+    missing: list[_MissingFootprint] = []
     for i, p in enumerate(parts_raw):
         _parse_part_entry(
             p=p, i=i, seen_units=seen_units, explicit_unit=explicit_unit, parts=parts,
-            strict=strict
+            strict=strict, missing=missing
         )
+    _refuse_missing_footprints(missing)                                # #1039
 
     # Validate ``decouples`` targets now that every ref is known — a typo
     # should fail loudly, not silently no-op in the orientation pass.
@@ -631,10 +633,11 @@ def _parse_part_entry(
     explicit_unit,
     parts,
     strict,
+    missing,
 ) -> None:
     """Validate ``parts[i]`` and append its PartSpec to ``parts``, recording the unit it declares
     (``seen_units`` / ``explicit_unit``) so the multi-unit pass after the loop can check the
-    group.
+    group. A footprint ``strict`` refuses is added to ``missing``, not raised.
 
     The body of a loop in ``parse_spec`` (SR-1812), extracted verbatim; called once per item.
     """
@@ -646,7 +649,7 @@ def _parse_part_entry(
     )
 
     _parse_part_footprint(
-        p=p, strict=strict, ref=ref, i=i
+        p=p, strict=strict, ref=ref, i=i, missing=missing
     )
 
     at = p.get("at_mm", (100.0, 50.0))
@@ -752,27 +755,52 @@ def _parse_part_entry(
     ))
 
 
+class _MissingFootprint(NamedTuple):
+    """``parts[index]``, whose footprint a strict parse refuses. ``unresolved`` is the miss
+    of a library id; None for an empty field or a name that is no id."""
+
+    index: int
+    ref: str
+    footprint: object
+    unresolved: _library_footprint.FootprintResolutionError | None
+
+    @property
+    def where(self) -> str:
+        return f"parts[{self.index}] ({self.ref})"
+
+    @property
+    def described(self) -> str:
+        return f"{self.where} footprint {self.footprint!r}"
+
+    @property
+    def is_empty(self) -> bool:
+        return self.footprint is None or not str(self.footprint).strip()
+
+
 def _parse_part_footprint(
     *,
     p,
     strict,
     ref,
     i,
-):
+    missing,
+) -> None:
     """The part's footprint: resolve a library footprint the catalog does not carry yet, and under
-    ``strict`` refuse one that stays unregistered.
+    ``strict`` note one that stays unregistered in ``missing``, which
+    :func:`_refuse_missing_footprints` raises for once every part was read.
 
-    Extracted verbatim from ``parse_spec``'s part loop (SR-1812).
+    Extracted from ``parse_spec``'s part loop (SR-1812).
     """
     fp_val = p["footprint"]
     if fp_val not in FOOTPRINT_CATALOG:
         # SR-320/SR-315: resolve+register a KiCad library id or a TH catalog
         # alias into the catalog. In STRICT mode (PCB emission) an
-        # unresolvable id raises a clear FootprintResolutionError below. In
+        # unresolvable id is a clear FootprintResolutionError after the loop. In
         # NON-strict mode (schematic round-trip / extraction) footprints may
         # legitimately reference external libraries not installed here, so a
         # resolution miss is tolerated and the footprint left unregistered —
         # sch emission does not need the land geometry.
+        unresolved = None
         try:
             if _library_footprint.is_library_footprint_id(fp_val):
                 _library_footprint.register_library_footprint(fp_val)
@@ -782,31 +810,60 @@ def _parse_part_footprint(
                 # an alias to the library pass-through, registered under the
                 # friendly key.
                 _library_footprint.register_th_alias(fp_val)
-        except _library_footprint.FootprintResolutionError:
-            if strict:
-                raise
+        except _library_footprint.FootprintResolutionError as e:
+            unresolved = e
         except LibIdRefused as e:   # SR-2655: refused in non-strict mode too
             msg = f"parts[{i}] ({ref}) footprint: {e}"
             raise LibIdRefused(msg) from None
-    if strict and fp_val not in FOOTPRINT_CATALOG:
-        # SR-791: typed (still a ValueError subclass, so every existing
-        # ``pytest.raises(ValueError)`` caller is unaffected) and naming the
-        # part ref, not just the spec index.
-        raise UnregisteredFootprintError([(ref, fp_val)], message=(
-            f"parts[{i}] ({ref}) footprint {fp_val!r} not in catalog and "
-            f"could not be resolved as a KiCad library id or a TH catalog "
-            f"family. "
-            f"To use a real KiCad footprint pass its fully-qualified "
-            f"'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). "
-            f"TH families: DIP-<N>, PinHeader_1x<N>, PinHeader_2x<N>, "
-            f"ScrewTerminal_1x<N>, Potentiometer_3386, R_Axial_THT, "
-            f"C_Radial_THT, C_Disc_THT. Or register a land pattern: "
-            f"fetch_footprint(), generate_footprint_qfn / "
-            f"generate_footprint_soic / generate_footprint_bga / "
-            f"generate_footprint_twopad, or "
-            f"pcb_writer.register_footprint(key, entry). "
-            f"Catalog keys: {sorted(FOOTPRINT_CATALOG)}"
-        ))
+        if strict and fp_val not in FOOTPRINT_CATALOG:
+            missing.append(_MissingFootprint(i, ref, fp_val, unresolved))
+
+
+def _refuse_missing_footprints(missing: list[_MissingFootprint]) -> None:
+    """Raise once for every part a strict parse found no footprint for (#1039).
+
+    ``FootprintResolutionError`` when each miss is a library id, else SR-791's
+    ``UnregisteredFootprintError``. Both are ``ValueError``s and carry ``parts``.
+    """
+    if not missing:
+        return
+    pairs = list(dict.fromkeys((str(m.ref), str(m.footprint)) for m in missing))
+    by_id: dict[str, list[_MissingFootprint]] = {}
+    for m in missing:
+        if m.unresolved is not None:
+            by_id.setdefault(m.unresolved.fp_id, []).append(m)
+    reasons = [
+        ms[0].unresolved.reason(" for " + ", ".join(
+            m.where if m.footprint == fp_id else m.described for m in ms))
+        for fp_id, ms in by_id.items()]
+    unnamed = [m for m in missing if m.unresolved is None]
+    if not unnamed:
+        raise _library_footprint.FootprintResolutionError.for_parts(
+            missing[0].unresolved, pairs, reasons)
+    empty = [m.where for m in unnamed if m.is_empty]
+    unknown = [m.described for m in unnamed if not m.is_empty]
+    summary = (f"{len(pairs)} part(s) have a footprint that is not in catalog and could not be "
+               f"resolved as a KiCad library id or a TH catalog family.")
+    remedy = (
+        f"To use a real KiCad footprint pass its fully-qualified "
+        f"'Lib:Footprint' id (e.g. 'Package_SO:MSOP-8_3x3mm_P0.65mm'). "
+        f"TH families: DIP-<N>, PinHeader_1x<N>, PinHeader_2x<N>, "
+        f"ScrewTerminal_1x<N>, Potentiometer_3386, R_Axial_THT, "
+        f"C_Radial_THT, C_Disc_THT. Or register a land pattern: "
+        f"fetch_footprint(), generate_footprint_qfn / "
+        f"generate_footprint_soic / generate_footprint_bga / "
+        f"generate_footprint_twopad, or "
+        f"pcb_writer.register_footprint(key, entry). "
+        f"Catalog keys: {sorted(FOOTPRINT_CATALOG)}"
+    )
+    lines = [
+        summary,
+        *([f"Empty 'footprint' field: {', '.join(empty)}."] if empty else []),
+        *([f"Unknown name: {', '.join(unknown)}."] if unknown else []),
+        *reasons,
+        remedy,
+    ]
+    raise UnregisteredFootprintError(pairs, message="\n".join(lines))
 
 
 def _parse_part_unit(

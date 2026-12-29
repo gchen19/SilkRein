@@ -576,7 +576,66 @@ def test_moved_shifts_the_sheet_only() -> None:
         ' (pts (xy 1.040000 2)))')
 
 
+REPO = Path(sc.__file__).resolve().parents[2]
+#: Reports as KiCad wrote them, beside the sheet each is about. 10.0.1 gave hundredths and called them mm.
+RECORDED = {
+    ("kicad_mcp/examples/phase_4b_1/voltage_divider", "voltage_divider.erc.json"): ("10.0.1", 100),
+    ("kicad_mcp/examples/phase_8/two_stage_lpf", "two_stage_lpf.erc.json"): ("10.0.1", 100),
+    ("design/motif_gap_review/tow_thomas_biquad/tow_thomas_biquad", "erc.json"): ("10.0.9", 1),
+    ("design/motif_gap_review/howland_current_pump/howland_current_pump", "erc.json"): ("10.0.9", 1)}
+
+
+@pytest.mark.parametrize(("where", "is_"), RECORDED.items(), ids=lambda v: v[0].split("/")[-1])
+def test_unit_of_a_recorded_erc_report(where: tuple[str, str], is_: tuple[str, int]) -> None:
+    sheet = REPO / f"{where[0]}.kicad_sch"
+    report = json.loads((sheet.parent / where[1]).read_text(encoding="utf-8"))
+    assert (report["kicad_version"], report["coordinate_units"]) == (is_[0], "mm")
+    said = [sc.place_said(i) for s in report["sheets"] for v in s["violations"] for i in v["items"]]
+    known = sc.anchors(sc.load_project(sheet))
+    assert said
+    assert sc.erc_unit(said, known, 0) == is_[1]
+    for by in (2.54, 10.16):
+        assert sc.erc_unit([(x + by / is_[1], y) for x, y in said], known, by) == is_[1]
+
+
+def test_unit_that_fits_nothing_is_not_guessed() -> None:
+    known = [(50.0, 50.0), (90.0, 50.0)]
+    assert sc.erc_unit([(50, 53.81)], known, 0) == 1
+    assert sc.erc_unit([(0.5, 0.5381)], known, 0) == 100
+    assert sc.erc_unit([], known, 0) == sc.erc_unit([(0, 0)], known, 0) == 1, "no place, nothing to scale"
+    for said in ((50 / 0.0254, 53.81 / 0.0254), (0.05, 0.05381), (500000, 538100)):  # mil, m, 100 nm
+        with pytest.raises(sc.NotCheckedError, match="unit"):
+            sc.erc_unit([said], known, 0)
+    with pytest.raises(sc.NotCheckedError, match="nothing is drawn"):
+        sc.erc_unit([(50, 50)], [], 0)
+
+
+@pytest.fixture(params=[1, 100], ids=["millimetres", "hundredths"])
+def erc_in(request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The installed KiCad, with its ERC places in the unit of 10.0.9 or in that of 10.0.1.
+
+    The sheets of these tests stand further than 12 mm from the corner, so the numbers tell which it was.
+    """
+    script = tmp_path / "kicad-cli"
+    script.write_text(f"""#!{sys.executable}
+import json, subprocess, sys
+done = subprocess.run([{str(CLI)!r}, *sys.argv[1:]])
+if done.returncode == 0 and sys.argv[1:3] == ["sch", "erc"]:
+    out = sys.argv[sys.argv.index("-o") + 1]
+    report = json.load(open(out, encoding="utf-8"))
+    places = [i["pos"] for s in report["sheets"] for v in s["violations"] for i in v["items"]]
+    is_ = 1 if max((max(p.values()) for p in places), default=0) > 12 else 100
+    for p in places:
+        p.update({{k: v * is_ / {request.param} for k, v in p.items()}})
+    json.dump(report, open(out, "w", encoding="utf-8"))
+sys.exit(done.returncode)
+""", encoding="utf-8")
+    script.chmod(0o755)
+    monkeypatch.setenv("KICAD_CLI", str(script))
+
+
 @needs_kicad
+@pytest.mark.usefixtures("erc_in")
 def test_erc_item_that_kicad_loses_at_one_place(tmp_path: Path) -> None:
     """KiCad 10.0.1 says nothing about the open supply pin of a part that stands at x = y."""
     def at(x: float) -> Path:
@@ -588,10 +647,12 @@ def test_erc_item_that_kicad_loses_at_one_place(tmp_path: Path) -> None:
     assert erc_delta(free, diagonal) == erc_delta(diagonal, free) == {}
     result = run_cli("measure", diagonal)[1]["erc"]
     assert result["types"]["power_pin_not_driven"] == 1
-    assert all(i["at"][0] < 100 for i in result["detail"]), "places are given on the sheet as it is"
+    assert {tuple(i["at"]) for i in result["detail"] if i["type"] == "power_pin_not_driven"} == {(72.39, 76.2)}
+    assert all(50 < v < 100 for i in result["detail"] for v in i["at"]), "places are given on the sheet as it is"
 
 
 @needs_kicad
+@pytest.mark.usefixtures("erc_in")
 def test_power_symbols_are_known_without_uuids_of_pins(tmp_path: Path) -> None:
     def sheet(folder: str, more: str, ref: str) -> Path:
         (tmp_path / folder).mkdir()

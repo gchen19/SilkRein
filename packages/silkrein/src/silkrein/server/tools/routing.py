@@ -347,10 +347,10 @@ def diagnose_routability(
 
     **``check_stability=True``** runs a second probe concurrently under a
     different net order and marks each failure ``stable: true`` (failed under
-    both orders) or ``false`` (only under this one — an order effect). The
-    ``stability`` block lists both orders, the nets that failed only under the
-    alternate order, and both runtimes. It costs a second router process: use
-    it before acting on a failure.
+    both orders) or ``false`` (only under this one — an order effect).
+    ``stability`` has the orders, runtimes and nets that failed under one only;
+    ``checked: false``: no second verdict, or the same net order twice. Costs a
+    second router process.
 
     The probe does NOT know which obstacle closes a corridor away from the
     stuck pad (the router inspects only the stuck cell's neighbours), nor

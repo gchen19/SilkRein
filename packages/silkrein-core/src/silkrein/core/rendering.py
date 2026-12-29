@@ -27,6 +27,9 @@ from .cli import KiCadCli
 # stall, not a slow-but-progressing job.
 _RENDER_TIMEOUT_S = 180.0
 
+#: Pillow is optional; the ``plot`` extra of ``silkrein`` brings it (#1004).
+_NO_PILLOW = 'crop requires Pillow (pip install "silkrein[plot]")'
+
 
 def _decode_stream(x: object) -> str:
     """Decode a subprocess stream that may be ``bytes`` even under ``text=True``.
@@ -214,7 +217,7 @@ def _crop_png(src: Path, dst: Path, bbox: tuple[int, int, int, int]) -> dict:
     if sips_path is None:
         return {
             "ok": False,
-            "reason": "crop requires Pillow (pip install Pillow) or sips (macOS)",
+            "reason": f"{_NO_PILLOW} or sips (macOS)",
         }
     # sips takes: -c <h> <w>  --cropOffset <y> <x>
     try:
@@ -261,7 +264,7 @@ def _autocrop_png(src: Path, dst: Path, *, pad_px: int = 12, thresh: int = 16,
     try:
         from PIL import Image, ImageChops
     except ImportError:
-        return {"ok": False, "reason": "crop requires Pillow (pip install Pillow)"}
+        return {"ok": False, "reason": _NO_PILLOW}
     try:
         with Image.open(src) as im:
             rgb = im.convert("RGB")

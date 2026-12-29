@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 from silkrein.authoring.authoring import spec_check_motifs
 from silkrein.authoring.authoring.spec_check import RULES, check_spec
+from silkrein.authoring.authoring.wiring_checks import WIRING_RULES
 from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
 
 from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
@@ -245,9 +246,10 @@ SEEDED = {
 #: the real-estate planner splits (seeded from a corpus spec below) and
 #: ``motif.not_forecast`` a placement-dependent recognizer (seeded with a fake one).
 #: The polarity and pinout rules are seeded in ``test_build_checks_spec_rules``, the
-#: symbol rules in ``test_part_identity_366``.
+#: symbol rules in ``test_part_identity_366``, the wiring rules in ``test_wiring_checks_868``.
 SEEDED_ELSEWHERE = {"sheets.auto_split", "motif.not_forecast",
-                    "parts.polarity_suspect", "parts.pinout_mismatch", *SYMBOL_RULES}
+                    "parts.polarity_suspect", "parts.pinout_mismatch", *SYMBOL_RULES,
+                    *WIRING_RULES}
 
 
 def test_every_rule_has_a_seeded_defect():

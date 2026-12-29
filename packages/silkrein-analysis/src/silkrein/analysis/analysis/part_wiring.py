@@ -1,0 +1,492 @@
+"""LEDs with nothing to limit their current, and diodes that conduct the wrong way (#868).
+
+**LED current.** Both pins of a single LED are followed, through series resistors, to what
+drives them: a rail, a ground, a transistor switch or a push-pull pin of a logic part. With no
+resistor anywhere in that loop the LED is a finding. With one, the current is
+``(V - Vf) / R``, and a finding only where the whole forward-voltage range of the LED's colour
+(1.6 V to 3.2 V when nobody says the colour) gives more than 30 mA or less than 0.05 mA. A
+driver chip, a connector and a bipolar transistor may limit the current themselves, so an LED on
+one of these is ``not_assessed``, never a finding.
+
+**Diodes.** A diode across a relay coil, a solenoid or a motor blocks while the load is on: its
+cathode is on the supply side. The other way round it shorts the switch when that turns on. A
+diode from a rail to ground with its anode on the rail is a short as well. Anode and cathode are
+read from the pin names; a diode without them is ``not_assessed``.
+
+The 30 mA and 0.05 mA are limits for an indicator LED, not from any one datasheet. A power or
+infrared LED is not held to the upper one.
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+
+from silkrein.analysis.analysis.checks import _strip_pad_suffix
+from silkrein.analysis.analysis.connector_protection import (
+    _is_connector,
+    _is_dnp,
+    _is_test_point,
+    _library,
+    _passive_kind,
+    _prefix,
+    _symbol,
+    _text,
+)
+from silkrein.analysis.analysis.graph import NetGraph
+from silkrein.analysis.analysis.supply_domains import io_domains, pin_candidates
+from silkrein.core.component_values import parse_value
+
+LED_MAX_A, LED_MIN_A = 30e-3, 0.05e-3
+#: A supply nobody states is taken to be no higher than this when a resistor looks too large.
+_ANY_SUPPLY_V = 60.0
+_LOWEST_IO_V = 1.6
+_MAX_HOPS = 5
+
+#: (word in the part's text, its forward voltage in V at a few mA)
+_COLOURS = (
+    (r"infra-?red|\bIR\b", (1.0, 1.6)), (r"red|orange|amber|yellow", (1.6, 2.4)),
+    (r"blue|white|\bUV\b|pink|violet|purple", (2.6, 3.6)), (r"green", (1.8, 3.3)),
+)
+_UNKNOWN_COLOUR = (1.6, 3.2)
+_POWER_LED = re.compile(r"infra-?red|\bIR\b|power|high.?current|\d ?W\b|\b[1-9]\d{2,} ?mA",
+                        re.IGNORECASE)
+_OWN_LIMIT = re.compile(r"resistor|\b\d+(?:\.\d+)? ?V\b", re.IGNORECASE)
+_LED = re.compile(r"(?<![A-Za-z])LEDs?(?![A-Za-z])|LED_", re.IGNORECASE)
+_LOGIC_LIBRARY = re.compile(r"MCU_|RF_Module|CPU|CPLD|FPGA|74|4xxx|Logic_Gate", re.IGNORECASE)
+_LOGIC_VALUE = re.compile(r"STM32|ESP32|ESP8266|RP2[03]|ATMEGA|ATTINY|ATSAM|NRF5|\b74[A-Z]",
+                          re.IGNORECASE)
+_PUSH_PULL = {"output", "bidirectional", "tri_state"}
+_COIL = re.compile(r"relay|coil(?!craft)|solenoid|valve|motor(?!ola)|electromagnet", re.IGNORECASE)
+_CONTACT = re.compile(r"\d\d|NO\d*|NC\d*|COM\d*", re.IGNORECASE)
+_TWO_WAY = re.compile(r"bi-?directional|^D_TVS(?![A-Za-z])", re.IGNORECASE)
+_BELOW_GROUND = re.compile(r"VEE|NEG|MINUS|VBB|VGL|VNN|(?:^|/)-|V-$", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class _End:
+    """What one side of an LED reaches."""
+    kind: str                       # rail | ground | pin | unknown
+    where: str                      # for the message, or why it is unknown
+    volts: float | None = None      # the rail's, or the high level of the pin
+    ohms: float = 0.0
+    resistors: tuple[str, ...] = ()
+    unread: tuple[str, ...] = ()    # resistors whose value cannot be read
+    drops: int = 0                  # further LEDs or diodes in series
+
+
+@dataclass
+class _Report:
+    violations: list[dict] = field(default_factory=list)
+    open: list[dict] = field(default_factory=list)
+    leds: int = 0
+    load_diodes: int = 0
+
+    def ask(self, ref: str, reason: str) -> None:
+        self.open.append({"ref": ref, "reason": reason})
+
+    def find(self, kind: str, severity: str, ref: str, nets: Iterable[str], reason: str,
+             fix: str) -> None:
+        self.violations.append({"kind": kind, "severity": severity, "ref": ref,
+                                "nets": sorted(set(nets)), "reason": reason, "suggested_fix": fix})
+
+
+class _Circuit:
+    def __init__(self, graph: NetGraph):
+        self.graph = graph
+        self.fitted = {r: c for r, c in graph.components.items() if not _is_dnp(c)}
+        #: ref -> {pad: (bare pin name, pin type, net)}
+        self.pins: dict[str, dict[str, tuple[str, str, str]]] = {}
+        for net, nodes in graph.nets.items():
+            for n in nodes:
+                pad = str(n["pin"])
+                self.pins.setdefault(n["ref"], {})[pad] = (
+                    _strip_pad_suffix(n.get("pinfunction") or "", pad).strip("~{}"),
+                    (n.get("pintype") or "").partition("+")[0], net)
+        self.domains = io_domains(graph)
+        #: the highest rail somebody states a voltage for: nothing on the board drives higher
+        self.highest = max((t.voltage_nominal_v for t in graph.net_tags.values()
+                            if t.voltage_nominal_v), default=None)
+
+    def comp(self, ref: str) -> dict:
+        return self.graph.components.get(ref, {})
+
+    def high_level(self, ref: str, name: str) -> float | None:
+        """The voltage a pin of ``ref`` drives high, when its supplies leave one answer. A core
+        supply feeds no pin."""
+        found = pin_candidates(self.domains[ref], name) if ref in self.domains else {}
+        volts = [v for v in found if v >= _LOWEST_IO_V]
+        return volts[0] if len(volts) == 1 else None
+
+    def far(self, ref: str, pad: str) -> str | None:
+        """The net past ``pad`` of a two-pin part, or of one resistor of a pack."""
+        pins = self.pins[ref]
+        if len(pins) == 2:
+            return next(net for p, (_n, _t, net) in pins.items() if p != pad)
+        if m := re.fullmatch(r"(R\d+)\.([12])", pins[pad][0]):
+            other = f"{m.group(1)}.{'21'[int(m.group(2)) - 1]}"
+            return next((net for n, _t, net in pins.values() if n == other), None)
+        return None
+
+    def on(self, net: str, *, but: set[str]) -> list[tuple[str, str]]:
+        """``(ref, pad)`` on ``net`` that carry current: no capacitor, no test point."""
+        return [(n["ref"], str(n["pin"])) for n in self.graph.nodes_on(net)
+                if n["ref"] in self.fitted and n["ref"] not in but
+                and _passive_kind(self.comp(n["ref"])) != "C"
+                and not _is_test_point(self.comp(n["ref"]))
+                and not n["ref"].startswith("#")]
+
+    def anode_cathode(self, ref: str) -> tuple[str, str] | None:
+        """``(anode's net, cathode's net)`` of a two-pin diode whose pins say it."""
+        by = {name.upper(): net for name, _t, net in self.pins[ref].values()}
+        if len(self.pins[ref]) != 2 or len(by) != 2:
+            return None
+        anode = by.get("A", by.get("ANODE"))
+        cathode = by.get("K", by.get("C", by.get("CATHODE")))
+        return None if anode is None or cathode is None else (anode, cathode)
+
+
+def _is_led(comp: dict) -> bool:
+    if _passive_kind(comp) or _is_connector(comp):
+        return False
+    sym, lib = _symbol(comp), _library(comp)
+    if lib == "LED" or _LED.search(sym):
+        return True
+    return bool(re.match(r"D(_|$)", sym)) and bool(
+        _LED.search(f"{comp.get('value') or ''} {comp.get('footprint') or ''}"))
+
+
+def _is_resistor(comp: dict) -> bool:
+    return _passive_kind(comp) == "R" or bool(re.match(r"R_(Pack|Network)", _symbol(comp)))
+
+
+def _ohms(value: str | None) -> float | None:
+    """``330``, ``4k7``; also the value inside a house part name, ``R0402_300R_1%``, when just
+    one word of it is a resistance."""
+    if (read := parse_value(value)) is not None:
+        return read
+    words = {parse_value(w) for w in re.split(r"[_,/\s]+", value or "")
+             if re.fullmatch(r"\d+(?:\.\d+)?[RkKM]\d*", w)}
+    return words.pop() if len(words) == 1 else None
+
+
+# --- what drives one side of an LED -------------------------------------------------
+
+def _follow(c: _Circuit, start: str, led: str) -> _End:
+    """From ``start`` through what is in series with ``led`` to what drives it."""
+    net, seen = start, {led}
+    ohms, resistors, unread, drops = 0.0, [], [], 0
+    for _hop in range(_MAX_HOPS):
+        end = _terminal(c, net, seen)
+        if isinstance(end, _End):
+            return _End(end.kind, end.where, end.volts, ohms + end.ohms,
+                        (*resistors, *end.resistors), (*unread, *end.unread), drops)
+        ref, step = end[0], c.far(*end)
+        comp = c.comp(ref)
+        seen.add(ref)
+        if step is None:
+            return _End("unknown", f"where {ref} leads is not in its pin names", None, ohms,
+                        (*resistors, ref), (*unread, ref), drops)
+        if _is_resistor(comp):
+            resistors.append(f"{ref} ({comp.get('value') or 'no value'})")
+            read = _ohms(comp.get("value"))
+            if read is None:
+                unread.append(ref)
+            else:
+                ohms += read
+        elif _passive_kind(comp) is None:
+            drops += 1
+        net = step
+    return _End("unknown", f"more than {_MAX_HOPS} parts are in series", None, ohms,
+                tuple(resistors), tuple(unread), drops)
+
+
+def _terminal(c: _Circuit, net: str, seen: set[str]) -> _End | tuple[str, str]:
+    """What ends the path at ``net``, or the ``(ref, pad)`` of the one part it goes on by."""
+    kind = c.graph.net_kind(net)
+    if kind in ("power", "ground"):
+        volts = 0.0 if kind == "ground" else c.graph.net_tags[net].voltage_nominal_v
+        return _End("rail" if kind == "power" else "ground", net, volts)
+    others = [(r, p) for r, p in c.on(net, but=seen) if not _parallel(c, r, p, seen)]
+    if len(others) != 1:
+        what = ", ".join(r for r, _p in others)
+        return _End("unknown", f"{what} are all on {net}" if others else f"nothing drives {net}")
+    ((ref, pad),) = others
+    comp, (name, ptype, _net) = c.comp(ref), c.pins[ref][pad]
+    diode = (_is_led(comp) or _is_diode(comp)) and len(c.pins[ref]) == 2
+    if diode or _is_resistor(comp) or _passive_kind(comp) in ("L", "FB", "F"):
+        return ref, pad
+    if switched := _through_fet(c, ref, name, seen):
+        return switched
+    if _is_push_pull(comp, name, ptype):
+        return _End("pin", f"{ref}.{pad} ({name})", c.high_level(ref, name))
+    said = f"{ref}.{pad}" + (f" ({name})" if name else "")
+    return _End("unknown", f"whether {said} limits the current is not on the schematic")
+
+
+def _parallel(c: _Circuit, ref: str, pad: str, seen: set[str]) -> bool:
+    """A further LED fed from the same net the same way round as the one being followed."""
+    names = {c.pins[r][p][0].upper() for r in seen if _is_led(c.comp(r)) for p in c.pins[r]
+             if c.pins[r][p][2] == c.pins[ref][pad][2]}
+    return _is_led(c.comp(ref)) and c.pins[ref][pad][0].upper() in names
+
+
+def _through_fet(c: _Circuit, ref: str, name: str, seen: set[str]) -> _End | None:
+    """The rail or ground a MOSFET's channel joins its drain to."""
+    pins = c.pins[ref]
+    if name.upper() not in ("D", "DRAIN") or len({n.upper()[:1] for n, _t, _x in pins.values()}
+                                                 & {"G", "D", "S"}) != 3:
+        return None
+    sources = {net for n, _t, net in pins.values() if n.upper() in ("S", "SOURCE")}
+    if len(sources) != 1:
+        return None
+    (net,) = sources
+    end = _terminal(c, net, {*seen, ref})
+    if not isinstance(end, _End):
+        return _End("unknown", f"{end[0]} at the source of {ref} may set the current")
+    if end.kind not in ("rail", "ground"):
+        return None
+    return _End(end.kind, f"{end.where} through {ref}", end.volts)
+
+
+def _is_push_pull(comp: dict, name: str, ptype: str) -> bool:
+    known = _LOGIC_LIBRARY.match(_library(comp)) or _LOGIC_VALUE.search(
+        f"{comp.get('value') or ''} {_symbol(comp)}")
+    return bool(known) and ptype in _PUSH_PULL and bool(name)
+
+
+# --- LEDs ---------------------------------------------------------------------------
+
+def _forward_voltage(comp: dict) -> tuple[float, float]:
+    said = f"{comp.get('value') or ''} {comp.get('description') or ''} {_symbol(comp)}"
+    return next((v for word, v in _COLOURS if re.search(word, said, re.IGNORECASE)),
+                _UNKNOWN_COLOUR)
+
+
+def _check_led(c: _Circuit, ref: str, report: _Report) -> None:
+    pins, comp = c.pins[ref], c.comp(ref)
+    if len(pins) != 2:
+        if len(pins) > 2 and all(
+                re.fullmatch(r"[A-Z]?\d?[AKC]\d?", n.upper()) for n, _t, _x in pins.values()):
+            report.leds += 1
+            report.ask(ref, "several LEDs in one symbol are not followed: check each resistor")
+        return
+    report.leds += 1
+    nets = [net for _n, _t, net in pins.values()]
+    if nets[0] == nets[1]:
+        report.ask(ref, f"both pins are on {nets[0]}")
+        return
+    ends = [_follow(c, net, ref) for net in nets]
+    loop = _Loop(ref, frozenset(nets), ends, _forward_voltage(comp))
+    if loop.unread:
+        report.ask(ref, f"the value of {', '.join(loop.unread)} cannot be read")
+    elif loop.ohms:
+        _check_current(c, loop, report)
+    elif lost := next((e for e in ends if e.kind == "unknown"), None):
+        report.ask(ref, f"no resistor found: {lost.where}")
+    elif _OWN_LIMIT.search(str(comp.get("value") or "")):
+        report.ask(ref, f"its value {comp.get('value')!r} suggests a resistor inside the LED")
+    elif ends[0].kind == ends[1].kind == "ground" or ends[0].where == ends[1].where:
+        report.ask(ref, f"both ends lead to {ends[0].where}: nothing lights it")
+    elif loop.drops > 1:
+        report.ask(ref, "it is in series with other diodes and no resistor: compare the sum of "
+                   "the forward voltages with the supply")
+    elif loop.resistors and loop.across is not None and loop.across <= loop.high:
+        report.ask(ref, f"only {', '.join(loop.resistors)} is in series with it, "
+                   f"and {loop.across:g} V is within its forward voltage range")
+    else:
+        link = f" but {', '.join(loop.resistors)}" if loop.resistors else ""
+        report.find("led_no_resistor", "error", ref, nets,
+                    f"LED {ref} has no series resistor{link} between {ends[0].where} and "
+                    f"{ends[1].where}", "Put a resistor of (V - Vf) / I in series with it.")
+
+
+@dataclass(frozen=True)
+class _Loop:
+    """One LED with what drives it at both ends."""
+    ref: str
+    nets: frozenset[str]
+    ends: list[_End]
+    forward: tuple[float, float]
+
+    @property
+    def resistors(self) -> list[str]:
+        return sorted({r for e in self.ends for r in e.resistors})
+
+    @property
+    def unread(self) -> list[str]:
+        return sorted({r for e in self.ends for r in e.unread})
+
+    @property
+    def ohms(self) -> float:
+        return sum(e.ohms for e in self.ends)
+
+    @property
+    def drops(self) -> int:
+        return 1 + sum(e.drops for e in self.ends)
+
+    @property
+    def low(self) -> float:
+        return self.drops * self.forward[0]
+
+    @property
+    def high(self) -> float:
+        return self.drops * self.forward[1]
+
+    @property
+    def across(self) -> float | None:
+        """The voltage across the loop; None when an end or its voltage is not known."""
+        volts = [e.volts for e in self.ends if e.kind != "ground"]
+        if None in volts or any(e.kind == "unknown" for e in self.ends):
+            return None
+        rails = [e.volts for e in self.ends if e.kind == "rail"]
+        return abs(rails[0] - rails[1]) if len(rails) == 2 else max(volts, default=0.0)
+
+
+def _too_little(loop: _Loop, volts: float, report: _Report) -> None:
+    amps = max(volts - loop.low, 0.0) / loop.ohms
+    report.find("led_current_low", "warning", loop.ref, loop.nets,
+                f"LED {loop.ref} gets {amps * 1e3:.2g} mA at most through "
+                f"{', '.join(loop.resistors)} from {volts:g} V: it stays dark",
+                "Check the resistor's value and its unit letter.")
+
+
+def _check_current(c: _Circuit, loop: _Loop, report: _Report) -> None:
+    ref, across = loop.ref, loop.across
+    if across is None:
+        if loop.ohms * LED_MIN_A > _ANY_SUPPLY_V:
+            _too_little(loop, _ANY_SUPPLY_V, report)
+        elif c.highest is None or (c.highest - loop.low) / loop.ohms > LED_MAX_A:
+            report.ask(ref, f"it has {', '.join(loop.resistors)} in series, but "
+                       " the voltage that drives it is not known, so neither is its current")
+        return
+    most, least = ((across - v) / loop.ohms for v in (loop.low, loop.high))
+    if most <= 0:
+        report.ask(ref, f"{across:g} V is less than its forward voltage, {loop.low:g} V or more: "
+                   "check that it can light")
+    elif most < LED_MIN_A:
+        _too_little(loop, across, report)
+    elif most > LED_MAX_A and not _POWER_LED.search(_text(c.comp(ref))):
+        said = (f"{max(least, 0.0) * 1e3:.3g} to {most * 1e3:.3g} mA through "
+                f"{', '.join(loop.resistors)} from {across:g} V")
+        if least > LED_MAX_A:
+            report.find("led_current_high", "warning", ref, loop.nets,
+                        f"LED {ref} gets {said}, more than an indicator LED stands",
+                        "Check the resistor's value and its unit letter.")
+        else:
+            report.ask(ref, f"its forward voltage decides whether it gets too much: {said}")
+
+
+# --- diodes -------------------------------------------------------------------------
+
+def _is_diode(comp: dict) -> bool:
+    if _passive_kind(comp) or _is_led(comp):
+        return False
+    return (_library(comp).startswith(("Diode", "D_")) or bool(re.match(r"D(_|$|IODE)", _symbol(
+        comp)))) and _library(comp) != "Diode_Bridge"
+
+
+def _loads_across(c: _Circuit, ref: str) -> list[str]:
+    """The coils and motors that have both nets of the two-pin part ``ref``."""
+    nets = {net for _n, _t, net in c.pins[ref].values()}
+    out = []
+    for other in sorted({r for r, _p in c.on(next(iter(nets)), but={ref})}):
+        comp = c.comp(other)
+        coil = {net for pad, (n, _t, net) in c.pins[other].items()
+                if not (_CONTACT.fullmatch(n or pad) and len(c.pins[other]) > 2)}
+        if nets <= coil and _is_load(comp, other):
+            out.append(other)
+    return out
+
+
+def _is_load(comp: dict, ref: str) -> bool:
+    if _is_connector(comp) or _is_diode(comp) or _is_led(comp) or _is_resistor(comp):
+        return False
+    if _library(comp).startswith(("Relay", "Motor")):
+        return True
+    said = f"{comp.get('value') or ''} {_symbol(comp)} {comp.get('description') or ''}"
+    return _prefix(ref) in ("K", "M", "L", "RL", "RLY") and bool(_COIL.search(said))
+
+
+def _supply_side(c: _Circuit, nets: tuple[str, str]) -> str | None:
+    """Which of the two nets of a switched load is the positive one."""
+    if any(_BELOW_GROUND.search(n) for n in nets):
+        return None
+    kinds = [c.graph.net_kind(n) for n in nets]
+    for this, that in ((0, 1), (1, 0)):
+        if kinds[this] == "power" and kinds[that] != "power":
+            return nets[this]
+        if kinds[this] == "ground" and kinds[that] != "ground":
+            return nets[that]
+    low = [n for n in nets if _switched_to(c, n) == "ground"]
+    high = [n for n in nets if _switched_to(c, n) == "power"]
+    if len(low) + len(high) != 1:
+        return None                     # a bridge drives it both ways, or nothing says
+    return high[0] if high else next(n for n in nets if n != low[0])
+
+
+def _switched_to(c: _Circuit, net: str) -> str | None:
+    """``ground`` or ``power``: where a transistor's channel takes ``net``."""
+    for ref, pad in c.on(net, but=set()):
+        names = {n.upper(): x for n, _t, x in c.pins[ref].values()}
+        if c.pins[ref][pad][0].upper() in ("D", "C") and ({"G", "S"} <= set(names)
+                                                          or {"B", "E"} <= set(names)):
+            return c.graph.net_kind(names.get("S", names.get("E", "")))
+    return None
+
+
+def _check_diode(c: _Circuit, ref: str, report: _Report) -> None:
+    pins, comp = c.pins[ref], c.comp(ref)
+    if len(pins) != 2 or _TWO_WAY.search(f"{_symbol(comp)} {comp.get('description') or ''}"):
+        return
+    nets = tuple(net for _n, _t, net in pins.values())
+    if nets[0] == nets[1]:
+        return
+    loads = _loads_across(c, ref)
+    ends = c.anode_cathode(ref)
+    kinds = None if ends is None else tuple(map(c.graph.net_kind, ends))
+    if loads:
+        report.load_diodes += 1
+        _check_flyback(c, ref, loads[0], ends, nets, report)
+    elif kinds == ("power", "ground") and not any(map(_BELOW_GROUND.search, ends)):
+        report.load_diodes += 1
+        report.find("diode_shorts_rail", "error", ref, set(nets),
+                    f"{ref} conducts from {ends[0]} to {ends[1]}: its anode is on the rail and "
+                    "its cathode on ground", "Turn the diode round.")
+
+
+def _check_flyback(c: _Circuit, ref: str, load: str, ends: tuple[str, str] | None,
+                   nets: tuple[str, str], report: _Report) -> None:
+    if ends is None:
+        report.ask(ref, f"it is across {load}, and its pins are not named A and K: check that the "
+                   "cathode is on the supply side")
+        return
+    supply = _supply_side(c, nets)
+    if supply is None:
+        report.ask(ref, f"it is across {load}, and which side of that is the supply is not known: "
+                   f"its cathode is on {ends[1]}")
+    elif ends[0] == supply:
+        report.find("flyback_diode_reversed", "error", ref, set(nets),
+                    f"{ref} across {load} is the wrong way round: its anode is on {supply}, the "
+                    f"supply side, so it shorts {supply} to {ends[1]} when {load} is switched on",
+                    f"Put the cathode of {ref} on {supply} and its anode on {ends[1]}.")
+
+
+def check_part_wiring(graph: NetGraph) -> dict:
+    """The LEDs and load diodes of an annotated ``graph``. ``leds`` and ``load_diodes`` count
+    what was looked at: with neither, the check says nothing of the board."""
+    c, report = _Circuit(graph), _Report()
+    for ref in sorted(c.pins):
+        comp = c.fitted.get(ref)
+        if comp is None:
+            continue
+        if _is_led(comp):
+            _check_led(c, ref, report)
+        elif _is_diode(comp):
+            _check_diode(c, ref, report)
+    return {"violation_count": len(report.violations), "violations": report.violations,
+            "not_assessed": report.open, "leds": report.leds,
+            "load_diodes": report.load_diodes, "checked": report.leds + report.load_diodes}
+
+
+__all__ = ["check_part_wiring"]

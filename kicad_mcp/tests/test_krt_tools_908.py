@@ -273,8 +273,7 @@ def test_fine_pitch(geo):
 
 
 def test_the_name_of_a_joined_group_is_the_larger_ones(geo):
-    """The prune tool looks at the member :meth:`find` returns, so it may not depend
-    on anything but the order of the joins."""
+    """The name a group gets may depend on nothing but the order of the joins."""
     sets = geo.DisjointSets()
     sets.union("a", "b")
     assert sets.find("b") == "a"
