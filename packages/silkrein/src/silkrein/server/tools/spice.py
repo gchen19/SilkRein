@@ -59,8 +59,10 @@ def spice_simulate(
     ``pmos``; device lines name ``kicad_builtin_opamp`` (in+ in- vcc vee out),
     ``Dgen``, ``Qnpn``, ``Qpnp``, ``Mnmos``, ``Mpmos``) or a vendor model
     ``{mpn, lib_path | url, subckt, ref, nodes: {port: net}, fallback}``, which
-    replaces the line of ``ref`` (``add: true`` appends it). ``directives``:
-    extra SPICE lines; shell and writes outside the run are refused.
+    replaces the line of ``ref`` (``add: true`` appends it). Its ``fidelity`` says what
+    it is: vendor | from_datasheet | generic; a ``lib_path`` without it is reported as
+    ``user_supplied``. ``directives``: extra SPICE lines; shell and
+    writes outside the run are refused.
 
     Returns ``{ok, metrics, data, model_fidelity, artifacts}`` with ``time_s`` |
     ``freq_hz`` | ``sweep_v``. ``metrics`` per probe: first, last, min, max with

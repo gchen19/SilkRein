@@ -1373,6 +1373,11 @@ is brittle, and what to revisit.
   the values under `nonphysical`. `dc` / `tran` series are held only to the
   1e6 bound, so a KiCad stand-in warmed to 29-31 C can still return a wrong
   sweep: use `opamp_ideal` or a vendor model above room temperature.
+- **`model_fidelity` is the caller's word (#1005).** A model passed by `lib_path` is
+  `user_supplied` unless its entry has `fidelity: vendor | from_datasheet | generic`,
+  and nothing checks that word against the file. A model from a `url` or a supplier's
+  link is still reported as `vendor`, whoever runs the site. `overall` is one word only
+  when every model has it, else `mixed`.
 - **Comparing two models (A/B) in SPICE (#586) — what it does not cover.**
   ngspice has one name space per deck. Two vendor libraries that each bring a
   different top-level `.subckt CORE` (or `.model`) cannot be simulated in one
