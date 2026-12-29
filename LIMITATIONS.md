@@ -3392,6 +3392,8 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   open-collector, open-emitter or bidirectional pin leaves it `ok` (`also_on_net` names the part):
   one that does drive at reset is not seen. A series resistor in front of the other part is not
   weighed against the pull.
+  With the internal pull alone, a driving or untyped second pin of the strapped chip itself on
+  the net also gives `undecided`; beside a fitted pull the chip's own pins change nothing.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
 
 ### Phase 12a — Pull-up detection + diff-pair matching caveats
