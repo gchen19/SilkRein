@@ -239,13 +239,16 @@ def test_route_length_matched_matches_the_group(tmp_path):
 
 
 @routes_live
-def test_route_through_waypoints_steers_the_named_net_only(board, tmp_path):
-    before = board.read_bytes()
+def test_route_through_waypoints_steers_the_named_net_only(tmp_path):
+    from .test_waypoint_scope_3259 import WP, _board
+    pcb = _board(tmp_path, gnd_routed=True)
+    before, was = pcb.read_bytes(), _copper(pcb)
     res = routing.route_through_waypoints(
-        str(board), [{"net": "BOOT", "x": 23.6, "y": 14.8}],
+        str(pcb), [{"net": "SIG", "x": WP[0], "y": WP[1]}],
         out_pcb=str(tmp_path / "r.kicad_pcb"), timeout_s=BUDGET_S)
-    assert set(_copper(_new_board(res, board, before))) == {"BOOT"}
-    assert res["waypoints"][0]["steered"], res["waypoints"]
+    now = _copper(_new_board(res, pcb, before))
+    assert "SIG" not in was and now["SIG"] and len(now["GND"]) == len(was["GND"])
+    assert res["other_nets_touched"] == {} and res["waypoints"][0]["steered"], res["waypoints"]
 
 
 @routes_live
@@ -294,7 +297,7 @@ def _calls(node: ast.AST, server: set[str]) -> set[str]:
 
 def routing_tools() -> set[str]:
     """The tools that hand back a routed board: those under ``@records.routes``."""
-    return {fn.name for path in product_files("server/tools").values()
+    return {fn.name for path in product_files("tools").values()
             for fn in ast.parse(path.read_text(encoding="utf-8")).body
             if isinstance(fn, ast.FunctionDef)
             and any("records.routes" in ast.unparse(d) for d in fn.decorator_list)}
