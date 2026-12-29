@@ -404,9 +404,9 @@ vendor's own board taken off, and `range_pct` spans the doubt.
 - `max_solves=0` lists what covers the band and fits the strip, at once.
 - `close_to_best` marks parts the method cannot tell apart: choose among them by size, stock
   and price. On a 30 x 42 mm ground at 2.4 GHz, a third of a
-  wavelength, that was all five that were solved.
-- `ground_lengths_mm=[30, 80]` adds a sweep of the best part: often a longer ground is worth more
-  than a better part.
+  wavelength, that was all six that were solved.
+- `ground_lengths_mm=[30, 80]` adds a sweep of the surest part. Longer is not always better: at
+  2.4 GHz on a 30 mm wide board 20, 42 and 72 mm of ground gave 83, 92 and 81 %.
 - How far to trust it: against 16 published efficiencies the model is 1.1 dB rms off and reads
   the two small 868/915 MHz boards 2 to 3 dB low (`design/ceramic_antenna_element_1086_2026-12-29.md`).
   It gives no matching values, and `s11_worst_db` is a guide, not a return loss.

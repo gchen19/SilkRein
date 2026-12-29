@@ -66,7 +66,7 @@ def compare_ceramic_antennas(
     ``parts``: catalog ids or part numbers, else every one whose band covers yours. ``place``
     "corner" or "centre" of the strip, else as on the vendor's board.
 
-    ``max_solves``: one for each of ``ground_lengths_mm``, where the best part is solved again to
+    ``max_solves``: one for each of ``ground_lengths_mm``, where the surest part is solved again to
     see what a longer or shorter board does; the rest for the parts, best published figure first.
     ``max_solves=0`` lists what fits and the vendors' own figures, at once.
 
@@ -268,8 +268,7 @@ def _solve_all(ask: dict, rows: list[dict], out: dict) -> None:
             done = done or "solve_error" not in seen[same]
         fig = seen[same]
         row.update(fig if "solve_error" in fig else {**_expected(ask, row, fig), **fig})
-    best = max((r for r in rows if "expected_efficiency_pct" in r),
-               key=lambda r: r["expected_efficiency_pct"], default=None)
+    best = _surest(rows)
     if best is None:
         out["not_solved"] += [f"ground length {v:g} mm: no part solved" for v in ask["lengths"]
                               if ask["max_solves"]]
@@ -296,6 +295,13 @@ def _solve_all(ask: dict, rows: list[dict], out: dict) -> None:
                                      key=lambda r: r["ground_length_mm"])
 
 
+def _surest(rows: list[dict]) -> dict | None:
+    """The solved part whose range starts highest: of parts that cannot be told apart, one with
+    a published figure before one the model alone speaks for."""
+    return max((r for r in rows if "range_pct" in r), key=lambda r: r["range_pct"][0],
+               default=None)
+
+
 def _answer(ask: dict, rows: list[dict], out: dict) -> dict:
     ranked, notes = [], []
     done = sorted((r for r in rows if "expected_efficiency_pct" in r),
@@ -320,7 +326,7 @@ def _answer(ask: dict, rows: list[dict], out: dict) -> dict:
         notes.append(f"even the best holds only {done[0]['s11_worst_db']:g} dB over this band "
                      "behind two matching parts: a longer ground, a narrower band, or a "
                      "switched match")
-    near = done[0] if done else rows[0] if rows else None
+    near = _surest(done) or (rows[0] if rows else None)
     place = None if near is None else ask["place"] or near["rig"]["place"]
     todo = [] if near is None else [
         (f"openems_emit_chip_antenna_board(mpn={near['mpn']!r}, out_pcb=..., board_mm="

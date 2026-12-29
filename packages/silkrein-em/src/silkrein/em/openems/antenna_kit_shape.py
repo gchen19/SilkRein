@@ -29,6 +29,8 @@ _LONG = 0.8
 _EASE = 0.005
 #: Edges meeting sharper than this make a needle or a notch of their own.
 _SHARP = math.radians(20)
+#: A patch of fewer cells than this is the grid's own, at the tip of a sharp corner.
+_SPECK = 12
 _EVERYWHERE = np.ones((3, 3), bool)
 
 
@@ -151,7 +153,8 @@ def _neck(m: np.ndarray, core: np.ndarray, inner: np.ndarray) -> tuple | None:
     if k <= n or k < 2:
         return None
     for piece in range(1, n + 1):
-        own = [c for c in np.unique(cores[(pieces == piece) & core]) if c]
+        cells = np.bincount(cores[(pieces == piece) & core])
+        own = [c for c, size in enumerate(cells) if size >= _SPECK]
         if len(own) < 2:
             continue
         for c in own:                    # where the two come nearest

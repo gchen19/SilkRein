@@ -58,7 +58,17 @@ All on 1.53 mm FR4, EMerge's `fast` mesh, on a machine busy with other solves.
 
 ## Against the second solver
 
-(Being measured.)
+`openems_antenna_gate` on the tuned 2.4 GHz inverted-F, the file as `construct_antenna` wrote it:
+**passed**, 2.97 M cells at 0.3 mm, 76 minutes on a machine shared with three other solvers.
+
+| | EMerge, in the tune | openEMS, the gate |
+|---|---|---|
+| worst S11, 2.4-2.4835 GHz | -12.8 dB | -12.6 dB |
+| dip | 2.468 GHz | 2.495 GHz (+1.1 %) |
+| band held at -10 dB | 380 MHz | 344 MHz |
+
+One board, so it shows that the drawing, the file and the port are read alike by both. It is not a
+measure of the error over other shapes. The loop has not been through the gate.
 
 ## What review found
 
@@ -72,7 +82,9 @@ The second round reported 42 more; its own check confirmed 36, and those are fix
 group was in the rule for folds and gaps. It compared legs and edges in pairs, and so it refused a
 finely stepped arc and a closed ring while it passed a needle, a slot beside a joint and two pieces
 that meet at a point. It was replaced by `antenna_kit_shape`, which lays the pieces over one another
-on a 12.5 um grid and looks at the metal that results. Others: a tuner that followed a start off its
+on a 12.5 um grid and looks at the metal that results. On 1,613 random sets of rectangles
+and spiky polygons it gives the same answer as an exact geometry library (shapely) on 98.3 %; the
+rest are needles and notches near the limit, in both directions. Others: a tuner that followed a start off its
 band, sensitivities with the wrong sign, a dual-band option its own tool refused, a sweep of a
 renamed board that was deleted, and a ground pour that lost half its area at KiCad's next refill.
 

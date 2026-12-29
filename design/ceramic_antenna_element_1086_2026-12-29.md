@@ -101,18 +101,29 @@ between two parts 1 dB apart; `close_to_best` marks those.
 
 ## One run
 
-`compare_ceramic_antennas([30, 50], [2.4e9, 2.4835e9], 8)`: four solves, 350 s beside other work.
+`compare_ceramic_antennas([30, 50], [2.4e9, 2.4835e9], 8, ground_lengths_mm=[20, 72],
+max_solves=7)`: 594 s beside three other solves.
 
 | part | vendor | expected here | range | Q here |
 |---|---|---|---|---|
+| 2450AT42B100 | none | 92 % | 53-95 % | 4.4 |
 | W3006 | 68 % | 92 % | 60-95 % | 2.6 |
-| ACAG0801-2450-T | none | 91 % | 76-95 % | 4.8 |
+| ACAG0801-2450-T | none | 91 % | 53-95 % | 4.8 |
 | 2450AT18B0100001E | 75 % | 86 % | 58-95 % | 6.7 |
 | 2450AT18A0100001E | 74 % | 86 % | 57-95 % | 6.7 |
-| ANT3216LL00R2400A | 70.7 % | 75 % | 46-95 % | 9.7 |
+| ANT3216LL00R2400A | 70.7 % | 72 % | 45-95 % | 11.2 |
 
-All five are `close_to_best`: a 30 x 42 mm ground is 0.34 wavelengths long at 2.44 GHz and
-radiates well whatever drives it. Size, stock and price decide there.
+All six are `close_to_best`: a 30 x 42 mm ground is 0.34 wavelengths long at 2.44 GHz and
+radiates well whatever drives it. Size, stock and price decide there. A seventh, 2450AT43B100E-AEC,
+was left for want of a solve and is named in `not_solved`.
+
+A longer ground is not always better (2450AT42B100):
+
+| ground, mm | wavelengths | expected | Q |
+|---|---|---|---|
+| 20 | 0.16 | 83 % | 14.8 |
+| 42 | 0.34 | 92 % | 4.4 |
+| 72 | 0.59 | 81 % | 16.3 |
 
 ## What it does not know
 
