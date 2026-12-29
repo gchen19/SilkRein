@@ -383,6 +383,87 @@ def test_what_the_sidecar_says_and_the_brief_cannot_hold_is_named():
     assert "edge_pos" in said[1] and "max_dist_mm" in said[0] and "rotation" in said[2]
 
 
+def _tool(raw, tmp_path, **options):
+    from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+    from silkrein.server.tools.placement import place_board
+
+    out = tmp_path / "b.kicad_pcb"
+    got = place_board(raw, str(out), **options)
+    return got, read_placed_board(str(out)).parts
+
+
+def test_the_tool_writes_the_board_it_reports(tmp_path, monkeypatch):
+    """The ``place_board`` tool places once: the saved poses are the ones its report is about."""
+    from silkrein.layout.authoring.pcb.floorplan import from_circuit
+
+    solved = []
+    real = from_circuit.solve
+    monkeypatch.setattr(
+        from_circuit, "solve", lambda *a, **k: solved.append(real(*a, **k)) or solved[-1]
+    )
+    raw = spec(placement={"edges": {"J1": "left"}, "near": [{"a": "U1", "b": "J1", "max_mm": 1}]})
+    got, parts = _tool(raw, tmp_path)
+    assert len(solved) == 1 and got["report"]["strategy"] == "floorplan"
+    for ref, at in solved[0].positions.items():
+        assert parts[ref].at == pytest.approx(at, abs=1e-3)
+    assert any(w.startswith("placement constraints not met") for w in got["warnings"])
+    assert not any("placement block was not used" in w for w in got["warnings"])
+
+
+def test_the_tool_holds_a_board_pose_given_on_the_part(tmp_path):
+    raw = spec(placement={})
+    raw["parts"][0].update(pcb_at_mm=[15.875, 12.0625], pcb_rotation_deg=90)
+    got, parts = _tool(raw, tmp_path)
+    assert parts["U1"].at == pytest.approx((15.875, 12.0625), abs=1e-4)
+    assert parts["U1"].rot % 360 == 90
+    assert [r["constraint"] for r in got["report"]["constraints"]] == ["fixed: U1"]
+
+
+def test_a_fixed_part_is_exactly_where_it_was_put(board):
+    brief = Brief(fixed={"U1": {"at_mm": [20.3175, 15.0625]}})
+    assert solve(board, brief, moves=300).positions["U1"] == (120.3175, 65.0625)
+
+
+@pytest.mark.parametrize("key", ["keepouts", "regions"])
+def test_a_rectangle_may_be_given_by_any_two_corners(board, key):
+    row = {"rect_mm": [30, 20, 10, 5], **({"refs": ["U1"]} if key == "regions" else {})}
+    assert getattr(Brief.from_dict({key: [row]}), key)[0]["rect_mm"] == [10, 5, 30, 20]
+    with pytest.raises(BriefError, match="rect_mm"):
+        Brief.from_dict({key: [{**row, "rect_mm": [30, 20, 30, 5]}]})
+    if key == "keepouts":
+        with pytest.raises(BriefError, match="inside the keepout"):
+            Brief(keepouts=[row], fixed={"U1": {"at_mm": [20, 12]}}).check(board)
+
+
+def test_a_bare_name_is_measured_from_the_origin_before_and_after(board):
+    """The nearest pads of U1 and J1 are closer than 10 mm; their origins are not."""
+    near = [{"a": "U1", "b": "J1", "max_mm": 10}]
+    fixed = {"U1": {"at_mm": [20, 15]}, "J1": {"at_mm": [9, 15]}}
+    with pytest.raises(BriefError, match="mm apart"):
+        Brief(fixed=fixed, near=near).check(board)
+
+
+def test_the_pad_of_a_plated_mounting_hole_is_kept_clear():
+    from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+
+    hole = {"at_mm": [10, 10], "diameter_mm": 3.2, "plated": True, "pad_diameter_mm": 6.4}
+    raw = spec(placement={}, board={"size_mm": [30, 25], "mounting_holes": [hole]})
+    (keep,) = problem_from_circuit(parse_spec(raw)).keepouts
+    assert max(x for x, _ in keep) - min(x for x, _ in keep) == pytest.approx(6.4)
+
+
+def test_placer_options_a_block_has_no_use_for_are_named(tmp_path):
+    from kicad_mcp.authoring.project_builder import build_project
+
+    raw = spec(placement={}, placement_prefs={"density": "spaced"})
+    got, _ = _tool(raw, tmp_path, refine=True)
+    (said,) = [w for w in got["warnings"] if "placer options" in w]
+    assert "refine" in said and "density" in said
+    got = build_project(spec(placement={}), tmp_path, project_name="c", schematic=False)
+    assert not [w for w in got["warnings"] if "density" in w or "placer options" in w]
+
+
 def test_names_that_look_alike_are_told_apart():
     assert is_ground("GNDPWR") and is_ground("/A/AGND") and not is_ground("/SIGNAL")
     assert rail_name("+3V3") and rail_name("VBUS") and rail_name("VDD_IO") and not rail_name("CC1")

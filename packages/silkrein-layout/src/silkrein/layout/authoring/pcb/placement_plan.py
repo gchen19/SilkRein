@@ -48,7 +48,7 @@ _REPORT_KEYS = ("legal", "courtyard_overlaps", "off_board_parts", "locked_overla
                 "locked_collisions", "movable_overlaps", "locked_off_board", "hpwl",
                 "locked_anchors", "held_explicit_pose", "auto_placed",
                 "decouplers_far", "pcb_pose_overridden", "constraints",
-                "constraints_not_applied")
+                "constraints_not_applied", "options_not_used")
 
 
 class PlacementPlanError(ValueError):

@@ -519,8 +519,10 @@ def place_board(
     # SR-3528: a part left in a rule area that bars footprints is not legal.
     from silkrein.layout.authoring.pcb.placer_keepouts import placement_keepout_verdict
     _in_area = placement_keepout_verdict(out["legality"], placed)
-    if _in_area:
-        res["warnings"] = [*res.get("warnings", []), *_in_area]
+    from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
+    _said = [*brief_warnings(result.report), *(_in_area or ())]      # #162, SR-3528
+    if _said:
+        res["warnings"] = [*res.get("warnings", []), *_said]
     for key in ("warnings", "outline_fit", "outline_ok", "reason"):
         if key in res:
             out[key] = res[key]

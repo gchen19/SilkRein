@@ -49,6 +49,10 @@ class Brief:
     group: list[dict] = field(default_factory=list)
     variant: int = 0
 
+    def __post_init__(self) -> None:
+        self.regions = [_sorted_rect(row) for row in self.regions]
+        self.keepouts = [_sorted_rect(row) for row in self.keepouts]
+
     @classmethod
     def from_dict(cls, raw: dict | None) -> Brief:
         raw = dict(raw or {})
@@ -67,6 +71,12 @@ class Brief:
             f"fixed.{ref}: needs at_mm"
             for ref, f in (raw.get("fixed") or {}).items()
             if "at_mm" not in f
+        ]
+        bad += [
+            f"{key}[{n}]: rect_mm {row['rect_mm']} is not a rectangle; give two opposite corners"
+            for key in ("regions", "keepouts")
+            for n, row in enumerate(raw.get(key) or ())
+            if "rect_mm" in row and not _is_rect(row["rect_mm"])
         ]
         if bad:
             raise BriefError(bad)
@@ -110,6 +120,16 @@ class Brief:
             f"{r} is both fixed and on an edge; give one" for r in self.fixed if r in self.edges
         ]
         return bad
+
+
+def _is_rect(r) -> bool:
+    return len(r) == 4 and r[0] != r[2] and r[1] != r[3]
+
+
+def _sorted_rect(row: dict) -> dict:
+    """``row`` with its rectangle as left, top, right, bottom, whichever corners were given."""
+    a, b, c, d = row["rect_mm"]
+    return {**row, "rect_mm": [min(a, c), min(b, d), max(a, c), max(b, d)]}
 
 
 def keepout_name(row) -> str:
@@ -228,16 +248,13 @@ def _fixed_clash(brief, problem) -> list[str]:
 
 
 def _ends(problem, brief, name: str) -> list[tuple[float, float]]:
-    """Where the pads ``name`` (``"U1.3"`` or ``"U1"``) stands for are, when its part is fixed."""
+    """Where pad ``"U1.3"``, or the origin of ``"U1"``, is when the part is fixed."""
     ref, _, num = name.partition(".")
     at = brief.fixed.get(ref)
     part = problem.by_ref[ref]
-    return (
-        [
-            part.pad_at(p, at["at_mm"], at.get("rotation_deg", part.rot))
-            for p in part.pads
-            if not num or p.num == num
-        ]
-        if at
-        else []
-    )
+    if not at:
+        return []
+    if not num:
+        return [tuple(at["at_mm"])]
+    turn = at.get("rotation_deg", part.rot)
+    return [part.pad_at(p, at["at_mm"], turn) for p in part.pads if p.num == num]

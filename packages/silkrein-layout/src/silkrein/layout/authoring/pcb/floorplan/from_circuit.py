@@ -9,12 +9,13 @@ solved together and reported together: the block itself, ``pcb_at_mm`` and the
 from __future__ import annotations
 
 import math
-from dataclasses import replace
+from dataclasses import fields, replace
 
 from .. import footprint_geom as geom
 from ..board_score import score_board
 from ..decap_infer import _pin_info
-from ..placer_types import BoardPlacement
+from ..explicit_pose_hold import hold_explicit_poses
+from ..placer_types import BoardPlacement, BoardPlacerConfig
 from .brief import Brief, BriefError
 from .problem import Pad, Part, Problem, is_ground
 from .solve import solve
@@ -39,7 +40,7 @@ def problem_from_circuit(circuit) -> Problem:
     net_of = {(str(r), str(num)): n.name for n in circuit.nets for r, num in n.nodes}
     keep = [_box(k.rect_mm) for k in board.keepouts if k.footprints != "allowed"]
     keep += [
-        _circle(m.at_mm, max(m.diameter_mm + 0.5, m.keepout_diameter_mm or 0.0))
+        _circle(m.at_mm, max(m.diameter_mm + 0.5, m.blocked_diameter_mm))
         for m in board.mounting_holes
     ]
     rules = board.design_rules
@@ -151,6 +152,7 @@ def brief_warnings(report: dict) -> list[str]:
     """The build warnings of a board placed by a brief: what it asked for and did not get."""
     broken = [r for r in report.get("constraints") or () if not r["met"]]
     left = report.get("constraints_not_applied") or ()
+    unused = report.get("options_not_used") or ()
     out = []
     if broken:
         rows = "; ".join(f"{r['constraint']} (by {r['broken_by_mm']:g} mm)" for r in broken)
@@ -158,11 +160,29 @@ def brief_warnings(report: dict) -> list[str]:
     if left:
         rows = "; ".join(left)
         out.append(f"constraints.json entries the placement block does not apply: {rows}")
+    if unused:
+        out.append(f"placer options the placement block has no use for: {', '.join(unused)}")
     return out
 
 
-def place_by_brief(circuit, constraints=None) -> BoardPlacement:
+def _not_used(circuit, config, refine) -> list[str]:
+    """The cascade's options that somebody set, and that mean nothing here."""
+    plain, prefs = BoardPlacerConfig(), circuit.placement_prefs
+    out = [
+        f.name
+        for f in fields(plain)
+        if config is not None and getattr(config, f.name) != getattr(plain, f.name)
+    ]
+    out += ["refine"] if refine and "refine" not in out else []
+    return out + (["placement_prefs.density"] if prefs is not None and prefs.density else [])
+
+
+def place_by_brief(circuit, constraints=None, config=None, refine=None) -> BoardPlacement:
     """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block."""
+    # ``build_pcb`` has done this already; the ``place_board`` tool has not
+    constraints, _ = hold_explicit_poses(
+        circuit, place_board=True, extra_constraints=constraints, out_path=""
+    )
     problem = problem_from_circuit(circuit)
     brief = whole_brief(circuit, constraints, problem)
     declared = {p.ref: str(p.decouples) for p in circuit.parts if p.decouples}
@@ -180,6 +200,7 @@ def place_by_brief(circuit, constraints=None) -> BoardPlacement:
         "strategy": "floorplan",
         "locked_anchors": sorted(brief.fixed),
         "constraints_not_applied": not_applied(constraints),
+        "options_not_used": _not_used(circuit, config, refine),
         **got.report,
     }
     return BoardPlacement(got.positions, got.rotations, box, score, report)

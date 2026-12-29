@@ -1106,7 +1106,7 @@ def _pcb_place(
         # SR-337 M2: don't place silently. When placement runs but no density
         # preference was given, say which default was chosen and how to set it.
         _prefs = getattr(circuit, "placement_prefs", None)
-        if _prefs is None or _prefs.density is None:
+        if circuit.placement is None and (_prefs is None or _prefs.density is None):
             warnings_out.append(
                 "placement density not specified; using compact — set "
                 "placement_prefs.density ('compact' or 'spaced') to choose "

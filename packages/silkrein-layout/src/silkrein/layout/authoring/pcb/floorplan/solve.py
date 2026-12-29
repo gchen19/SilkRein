@@ -416,7 +416,7 @@ def solve(
     }
     return Solution(
         {
-            p.ref: (round(float(s.at[i, 0]), 3), round(float(s.at[i, 1]), 3))
+            p.ref: (round(float(s.at[i, 0]), 6), round(float(s.at[i, 1]), 6))
             for i, p in enumerate(s.parts)
         },
         {p.ref: float(s.rot[i]) for i, p in enumerate(s.parts)},

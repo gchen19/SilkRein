@@ -456,7 +456,9 @@ class State:
             before += self.w["crossing"] * _half(old_rows, rows)
         for i in ids:
             x, y, rot = poses[i]
-            self.at[i], self.rot[i] = (round(x, 2), round(y, 2)), rot
+            # a part that is held is where it was put, not at the nearest 0.01 mm
+            self.at[i] = (x, y) if i in self.held else (round(x, 2), round(y, 2))
+            self.rot[i] = rot
             self._refresh(i)
         after = self._bodies(ids)
         if after - before <= limit:

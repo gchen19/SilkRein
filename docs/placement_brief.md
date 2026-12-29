@@ -37,7 +37,8 @@ kept clear, and so are its keepouts that bar footprints. `pcb_at_mm`, a part's `
 `placement_prefs.keep_together` and the `.constraints.json` file are read as part of the brief; the
 block wins where they disagree. What that file says and a brief cannot hold (`edge_pos`, `relative_to`
 without `max_dist_mm`, a rotation without a position) is listed in
-`result["placement"]["constraints_not_applied"]` and in a warning. Connectors you say nothing about go to an edge.
+`result["placement"]["constraints_not_applied"]` and in a warning. So are the default placer's options
+(`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors you say nothing about go to an edge.
 
 **What cannot hold is refused before anything is placed**, with every reason in one message: an
 unknown part or pad, two fixed parts that overlap, a region, a board or an edge too small for its parts, two
