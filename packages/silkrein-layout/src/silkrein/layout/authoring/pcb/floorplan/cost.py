@@ -11,12 +11,17 @@ Millimetres throughout, so the weights read as "this is worth N mm of signal tra
 from __future__ import annotations
 
 import math
+from dataclasses import replace
+from itertools import pairwise
 
 import numpy as np
 
 from ..footprint_geom import _rotate2
+from ..placement_board import _strip
 from .brief import MET_MM, corners, corners_at, keepout_name, way_out
+from .edges import RASTER, Edge, Map
 from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
+from .problem import COURTYARD_MM, GAP_MM
 
 W = {
     "overlap": 40.0,
@@ -28,16 +33,14 @@ W = {
     "room": 2.0,
     "noise": 3.0,
 }
-RASTER = 0.25
 LANE_MM = 1.3
-GAP_MM = 0.15
 #: The hair by which a part may touch a cell of the map (:meth:`Forbidden.area`).
 KEEPOUT_MET_MM = 0.015
 #: The parts of a group are together when no more than this lies between one and the next.
 GROUP_GAP_MM = 3.0
-#: The empty box of a part with nothing on the other side.
+#: The empty box of a part with nothing there.
 NOWHERE = 1e6
-COURTYARD_MM = 0.25
+NOTHING = ((NOWHERE, NOWHERE, -NOWHERE, -NOWHERE),)
 MAX_ROOM_MM = 3.0
 
 
@@ -55,7 +58,7 @@ def _cells_crossed(poly, xs, ys):
     """The cells the polygon's sides pass through, by more than a hair: with those whose centre is
     inside it, every cell it touches, however thin it is and wherever its sides lie."""
     half, hit = RASTER / 2 - 1e-6, np.zeros(xs.shape, bool)
-    for a, b in zip(poly, [*poly[1:], poly[0]], strict=True):
+    for a, b in pairwise([*poly, poly[0]]):
         start, end = np.zeros(xs.shape), np.ones(xs.shape)
         for p, d, mid in ((a[0], b[0] - a[0], xs), (a[1], b[1] - a[1], ys)):
             if abs(d) < 1e-9:
@@ -67,18 +70,15 @@ def _cells_crossed(poly, xs, ys):
     return hit
 
 
-class Forbidden:
+class Forbidden(Map):
     """Area of a rectangle that is not usable board, in O(1): off the outline (or closer to it than
-    copper may be), in a cutout or in a keepout. Everything beyond the map is off the board."""
+    copper may be), in a cutout or in a keepout of its side. Everything beyond the map is off the
+    board."""
 
-    def __init__(self, problem, keepouts=()):
-        self.x0, self.y0, x1, y1 = problem.rect
-        self.nx, self.ny = round((x1 - self.x0) / RASTER), round((y1 - self.y0) / RASTER)
-        xs, ys = np.meshgrid(
-            self.x0 + (np.arange(self.nx) + 0.5) * RASTER,
-            self.y0 + (np.arange(self.ny) + 0.5) * RASTER,
-        )
-        # a courtyard already keeps COURTYARD_MM round the copper
+    def __init__(self, problem, keepouts=(), side="F"):
+        super().__init__(problem)
+        xs, ys = self.xs, self.ys
+        # a courtyard keeps about COURTYARD_MM round the copper; what it does is for Edge to see
         inset = max(0.0, problem.edge_clearance - COURTYARD_MM)
         good = np.ones(xs.shape, bool)
         for dx, dy in ((0, 0), (inset, 0), (-inset, 0), (0, inset), (0, -inset)):
@@ -86,40 +86,28 @@ class Forbidden:
         # a cutout is a milled edge like the outline
         round_it = [(x, y) for x in (-inset, 0, inset) for y in (-inset, 0, inset)]
         milled = [[(x + dx, y + dy) for x, y in c] for c in problem.cutouts for dx, dy in round_it]
-        for poly in (*milled, *problem.keepouts, *keepouts):
+        back = side == "B" and problem.keepouts_back is not None
+        for poly in (*milled, *(problem.keepouts_back if back else problem.keepouts), *keepouts):
             good &= ~(_points_inside(poly, xs, ys) | _cells_crossed(poly, xs, ys))
-        self.sum = np.zeros((self.ny + 1, self.nx + 1))
-        self.sum[1:, 1:] = good.cumsum(0).cumsum(1)
-
-    def area(self, r) -> float:
-        # cells the rectangle touches, a hair of it aside
-        a, b = (
-            math.floor((r[0] - self.x0) / RASTER + 0.04),
-            math.ceil((r[2] - self.x0) / RASTER - 0.04),
-        )
-        c, d = (
-            math.floor((r[1] - self.y0) / RASTER + 0.04),
-            math.ceil((r[3] - self.y0) / RASTER - 0.04),
-        )
-        whole = (b - a) * (d - c)
-        a, b = min(max(a, 0), self.nx), min(max(b, 0), self.nx)
-        c, d = min(max(c, 0), self.ny), min(max(d, 0), self.ny)
-        s = self.sum
-        return (whole - float(s[d, b] - s[c, b] - s[d, a] + s[c, a])) * RASTER * RASTER
+        for a, b in (ab for line in problem.lines for ab in pairwise(line)):
+            wide = _strip(a, b, max(inset, 0.05) - 1e-3)
+            good &= ~(_points_inside(wide, xs, ys) | _cells_crossed(wide, xs, ys))
+        self.fill(good)
 
 
-def _far_box(part) -> tuple[float, float, float, float] | None:
-    """What the part takes of the other side of the board: the box of the pads that reach it, plus
-    the clearance. The rest of that side is free, so a capacitor can go behind a chip."""
-    out = [q for q in part.pads if q.through]
-    if not out:
-        return None
-    return (
-        min(q.x - q.w / 2 for q in out) - GAP_MM,
-        min(q.y - q.h / 2 for q in out) - GAP_MM,
-        max(q.x + q.w / 2 for q in out) + GAP_MM,
-        max(q.y + q.h / 2 for q in out) + GAP_MM,
-    )
+class Art(Map):
+    """Area of a rectangle that lies on copper art, wherever the board ends."""
+
+    beyond = False
+
+    def __init__(self, problem, art):
+        super().__init__(problem)
+        good = np.ones(self.xs.shape, bool)
+        for poly in art:
+            good &= ~(
+                _points_inside(poly, self.xs, self.ys) | _cells_crossed(poly, self.xs, self.ys)
+            )
+        self.fill(good)
 
 
 def room_mm(part, nl, layers: int, pitch: float) -> float:
@@ -145,15 +133,34 @@ class State:
         self.at = np.array([p.at for p in self.parts], float)
         self.rot = [p.rot % 360 for p in self.parts]
         self.turns: list[dict] = [{} for _ in self.parts]
+        self.copper_boxes: dict[tuple[int, float], tuple[float, ...]] = {}
         self.rects = np.zeros((n, 4))
-        self.far_local = [_far_box(p) for p in self.parts]
-        self.far = np.tile([NOWHERE, NOWHERE, -NOWHERE, -NOWHERE], (n, 1))
-        self.bars = self.far.copy()
-        self.barred = any(p.bars for p in self.parts)
-        self.forbidden = Forbidden(
-            problem, [corners(_there(k["rect_mm"], problem)) for k in brief.keepouts]
+        # what each part takes of its own side, of the other side, and what it bars to others
+        self.solids = _Shapes([p.solids for p in self.parts])
+        self.tails = _Shapes([p.tails for p in self.parts])
+        self.bars = _Shapes([[p.bars] if p.bars else [] for p in self.parts])
+        self.bars_behind = _Shapes([[p.bars_behind] if p.bars_behind else [] for p in self.parts])
+        self.bounds = _Shapes([p.bounds for p in self.parts])
+        self.copper = _Shapes([p.copper for p in self.parts])
+        self.kinds = (
+            self.solids,
+            self.tails,
+            self.bars,
+            self.bars_behind,
+            self.bounds,
+            self.copper,
         )
-        self.held = {self.index[r] for r in (*brief.fixed, *hold)}
+        self.barred = any(p.bars or p.bars_behind for p in self.parts)
+        # a courtyard on the back of a front part: two of those meet there as well
+        self.backed = any(_sticks_out(p.tails, p.box) for p in self.parts)
+        keep = [corners(_there(k["rect_mm"], problem)) for k in brief.keepouts]
+        sides = {s: Forbidden(problem, keep, s) for s in sorted({p.side for p in self.parts})}
+        self.forbidden = [sides[p.side] for p in self.parts]
+        self.edge = Edge(problem)
+        # leads stand on nothing that is drawn in copper where they come out
+        art = {s: Art(problem, shapes) for s, shapes in problem.art.items() if shapes}
+        self.lands_on = [art.get("F" if p.side == "B" else "B") for p in self.parts]
+        self.held = {self.index[r] for r in (*brief.fixed, *hold, *problem.stuck)}
         self._pads()
         self._pairs()
         self._nets(weights or {})
@@ -199,8 +206,9 @@ class State:
         ).reshape(len(lanes), self.n)
 
     def _turn(self, i: int, rot: float) -> tuple:
-        """Pad offsets, box, lane offsets, far-side box and the box barred to others of part ``i``
-        at ``rot``, kept."""
+        """Pad offsets, box, lane offsets, and the shapes on this side, on the other, barred to
+        others here, barred to them there, to be on the board and of copper, of part ``i`` at
+        ``rot``, kept."""
         rot = round(rot % 360, 3)
         got = self.turns[i].get(rot)
         if got is None:
@@ -209,20 +217,27 @@ class State:
             lanes = np.array(
                 [_rotate2(*self.lane_local[k], rot) for k in self.lane_rows[i]], float
             ).reshape(-1, 2)
-            far = self.far_local[i]
             got = self.turns[i][rot] = (
                 pads,
                 _turned(p.box, rot),
                 lanes,
-                None if far is None else _turned(far, rot),
-                None if p.bars is None else _turned(p.bars, rot),
+                *(kind.turned(i, rot) for kind in self.kinds),
             )
+        return got
+
+    def _copper_box(self, i, rot):
+        """The box of the part's copper round its own origin, kept."""
+        got = self.copper_boxes.get((i, rot))
+        if got is None:
+            c = self._turn(i, rot)[-1]
+            got = (*c[:, :2].min(0).tolist(), *c[:, 2:].max(0).tolist())
+            self.copper_boxes[i, rot] = got
         return got
 
     def _pairs(self):
         """Which parts can collide, and the gap each pair should keep."""
         side = np.array([p.side for p in self.parts])
-        far = np.array([b is not None for b in self.far_local], bool)
+        far = np.array([bool(p.tails or p.bars_behind) for p in self.parts], bool)
         held = np.isin(np.arange(self.n), list(self.held))
         self.across = side[:, None] != side[None]
         self.meet = ~(held[:, None] & held[None]) & (~self.across | far[:, None] | far[None])
@@ -326,14 +341,13 @@ class State:
 
     # ── moving ────────────────────────────────────────────────────────────
     def _refresh(self, i):
-        pads, box, lanes, far, bars = self._turn(i, self.rot[i])
+        pads, box, lanes, *shapes = self._turn(i, self.rot[i])
         at = self.at[i]
-        if bars is not None:
-            self.bars[i] = bars + np.tile(at, 2)
-        if far is not None:
-            self.far[i] = far + np.tile(at, 2)
+        twice = np.concatenate((at, at))
+        for kind, local in zip(self.kinds, shapes, strict=True):
+            kind.put(i, local + twice)
         self.pads[self.pad0[i] : self.pad0[i + 1]] = pads + at
-        self.rects[i] = box + np.tile(at, 2)
+        self.rects[i] = box + twice
         if len(lanes):
             self.lane_xy[self.lane_rows[i]] = lanes + at
 
@@ -379,39 +393,78 @@ class State:
 
     # ── cost ──────────────────────────────────────────────────────────────
     def _depths(self, i):
-        """How far part ``i`` reaches into every other part, in x and in y. Two parts on different
-        sides meet only where the pads of one come out under the body of the other."""
-        dx, dy = _into(self.rects, self.rects[i])
-        if self.two_sided:
-            ax, ay = _into(self.far, self.rects[i])
-            bx, by = _into(self.rects, self.far[i])
-            deeper = np.minimum(ax, ay) >= np.minimum(bx, by)
-            dx = np.where(self.across[i], np.where(deeper, ax, bx), dx)
-            dy = np.where(self.across[i], np.where(deeper, ay, by), dy)
+        """How far part ``i`` reaches into every other part. Two parts on different sides meet only
+        where the leads of one come out under the body of the other."""
+        mine = self.solids.of(i)
+        deep = self.solids.reach(mine)
         if self.barred:
-            for boxes, box in ((self.bars, self.rects[i]), (self.rects, self.bars[i])):
-                ax, ay = _into(boxes, box)
-                deeper = np.minimum(ax, ay) > np.maximum(np.minimum(dx, dy), 0.0)
-                deeper &= ~self.across[i]
-                dx, dy = np.where(deeper, ax, dx), np.where(deeper, ay, dy)
-        return dx, dy
+            deep = np.maximum(deep, self.bars.reach(mine))
+            deep = np.maximum(deep, self.solids.reach(self.bars.of(i)))
+        if self.backed:
+            deep = np.maximum(deep, self.tails.reach(self.tails.of(i)))
+        if self.two_sided:
+            other = np.maximum(self.tails.reach(mine), self.solids.reach(self.tails.of(i)))
+            if self.barred:
+                other = np.maximum(other, self.bars_behind.reach(mine))
+                other = np.maximum(other, self.solids.reach(self.bars_behind.of(i)))
+            deep = np.where(self.across[i], other, deep)
+        return deep
+
+    def _meeting(self, i, shapes, j):
+        """``(rectangle of i, rectangle of j)`` for all that may not touch: :meth:`_depths` for
+        one pair and shapes of ``i`` that need not be where it is."""
+        solids, tails, bars, behind, *_ = shapes
+        if self.across[i, j]:
+            pairs = [(solids, self.tails), (tails, self.solids)]
+            if self.barred:
+                pairs += [(solids, self.bars_behind), (behind, self.solids)]
+        else:
+            pairs = [(solids, self.solids)]
+            if self.barred:
+                pairs += [(solids, self.bars), (bars, self.solids)]
+            if self.backed:
+                pairs.append((tails, self.tails))
+        return [(a, b) for mine, his in pairs for a in mine.tolist() for b in his.of(j).tolist()]
+
+    def apart(self, i, rot, xs, ys, j):
+        """At which of the points is part ``i``, turned ``rot``, clear of part ``j``?"""
+        free = np.ones(len(xs), bool)
+        for mine, his in self._meeting(i, self._turn(i, rot)[3:], j):
+            free &= (
+                (xs + mine[0] >= his[2])
+                | (xs + mine[2] <= his[0])
+                | (ys + mine[1] >= his[3])
+                | (ys + mine[3] <= his[1])
+            )
+        return free
+
+    def _off(self, i) -> float:
+        """The area of part ``i`` that is not on usable board."""
+        off = sum(map(self.forbidden[i].area, self.bounds.of(i).tolist()))
+        x, y = self.at[i].tolist()
+        x0, y0, x1, y1 = self._copper_box(i, self.rot[i])
+        if self.edge.area((x0 + x, y0 + y, x1 + x, y1 + y)):
+            off += self.edge.off(self.copper.of(i))
+        if self.lands_on[i] is not None and self.parts[i].tails:
+            off += sum(map(self.lands_on[i].area, self.tails.of(i).tolist()))
+        return off
 
     def _bodies(self, ids) -> float:
         r, w, total = self.rects, self.w, 0.0
         for n, i in enumerate(ids):
-            dx, dy = self._depths(i)
-            close = self.meet[i] & (np.minimum(dx, dy) > -self.room[i])
+            deep = self._depths(i)
+            close = self.meet[i] & (deep > -self.room[i])
             for j in ids[:n]:
                 close[j] = False
-            depth = np.minimum(dx, dy)[close]
+            depth = deep[close]
             if len(depth):
                 hard = depth > 1e-6
-                # the long side counts too: two headers on one edge part by sliding, not by width
-                total += w["overlap"] * float(
-                    (depth[hard] + 0.5 + 0.2 * np.maximum(dx, dy)[close][hard]).sum()
-                )
+                if hard.any():
+                    # the long side counts too: two headers on one edge part by sliding
+                    wide = np.maximum(0.0, np.maximum(*_into(r[close][hard], r[i])))
+                    total += w["overlap"] * float((depth[hard] + 0.5 + 0.2 * wide).sum())
                 total += w["room"] * float((depth + self.room[i][close]).sum())
-            off = 0.0 if i in self.held else self.forbidden.area(r[i])
+            off = 0.0 if i in self.held else self._off(i)
             if off:
                 total += w["off_board"] * (off + 0.5)
         return total
@@ -509,6 +562,9 @@ class State:
         after += self.w["crossing"] * _half(new, rows)
         return after - before, (old_poses, (nets, rows, old_edges, old_lens, old_rows))
 
+    def poses(self) -> dict[int, tuple[float, float, float]]:
+        return {i: (*self.at[i].tolist(), self.rot[i]) for i in range(self.n)}
+
     def undo(self, token):
         poses, saved = token
         for i, at, rot in poses:
@@ -534,7 +590,7 @@ class State:
     def overlaps(self) -> list[tuple[str, str, float]]:
         out = []
         for i in range(self.n):
-            depth = np.minimum(*self._depths(i))
+            depth = self._depths(i)
             out += [
                 (self.parts[i].ref, self.parts[j].ref, round(float(depth[j]), 3))
                 for j in range(i + 1, self.n)
@@ -544,44 +600,35 @@ class State:
 
     def off_board(self) -> list[str]:
         return [
-            p.ref
-            for i, p in enumerate(self.parts)
-            if i not in self.held and self.forbidden.area(self.rects[i]) > 0.03
+            p.ref for i, p in enumerate(self.parts) if i not in self.held and self._off(i) > 0.03
         ]
 
-    def gaps(self, i: int, count: int = 40, step: float = 0.5) -> list[tuple[float, float, float]]:
-        """The ``count`` poses nearest to part ``i`` where it fits between the others."""
+    def gaps(
+        self, i: int, count: int = 40, step: float = 0.5, but=()
+    ) -> list[tuple[float, float, float]]:
+        """The ``count`` poses nearest to part ``i`` where it fits between the others, those in
+        ``but`` aside."""
         x0, y0, x1, y1 = self.problem.rect
         xs, ys = np.meshgrid(np.arange(x0, x1, step), np.arange(y0, y1, step))
-        xs, ys = xs.ravel(), ys.ravel()
+        # where a move will put it
+        xs, ys = xs.ravel().round(2), ys.ravel().round(2)
         found = []
         for rot in (0.0, 90.0, 180.0, 270.0):
-            _, box, _, far, bars = self._turn(i, rot)
             free = np.ones(len(xs), bool)
-            for j in np.flatnonzero(self.meet[i]):
-                pairs = [(box, self.rects[j])]
-                if self.across[i, j]:
-                    pairs = [(box, self.far[j]), (far, self.rects[j])][: 1 if far is None else 2]
-                elif self.barred:
-                    pairs += [(box, self.bars[j])] if self.parts[j].bars else []
-                    pairs += [(bars, self.rects[j])] if bars is not None else []
-                for mine, his in pairs:
-                    free &= (
-                        (xs + mine[0] >= his[2])
-                        | (xs + mine[2] <= his[0])
-                        | (ys + mine[1] >= his[3])
-                        | (ys + mine[3] <= his[1])
-                    )
-            for x, y in zip(xs[free].tolist(), ys[free].tolist(), strict=True):
-                found.append((round(math.dist((x, y), self.at[i]), 3), x, y, rot))
-        found.sort()
-        fits = []
-        for _, x, y, rot in found:
-            if self.forbidden.area(self._turn(i, rot)[1] + np.array([x, y, x, y])) <= 0.03:
-                fits.append((x, y, rot))
-                if len(fits) == count:
-                    break
-        return fits
+            for j in np.flatnonzero(self.meet[i]).tolist():
+                if j not in but:
+                    free &= self.apart(i, rot, xs, ys, j)
+            x, y = xs[free], ys[free]
+            _solids, tails, *_bars, bounds, copper = self._turn(i, rot)[3:]
+            off = sum(self.forbidden[i].areas(x, y, r) for r in bounds.tolist())
+            if self.lands_on[i] is not None and self.parts[i].tails:
+                off = off + sum(self.lands_on[i].areas(x, y, r) for r in tails.tolist())
+            good = off <= 0.03
+            good[good] = self.edge.clear(x[good], y[good], copper)
+            far = np.hypot(x[good] - self.at[i, 0], y[good] - self.at[i, 1]).round(3)
+            rots = [rot] * len(far)
+            found += zip(far.tolist(), x[good].tolist(), y[good].tolist(), rots, strict=True)
+        return [p[1:] for p in sorted(found)[:count]]
 
     def broken_rules(self) -> list[dict]:
         return [
@@ -590,6 +637,13 @@ class State:
             for mm in [fn()]
         ]
 
+    def _outlines(self, i):
+        """The corners of all that part ``i`` takes of its own side, turned as it is."""
+        p, at, rot = self.parts[i], self.at[i].tolist(), self.rot[i]
+        if p.solids == [p.box]:
+            return [corners_at(p, at, rot, p.ref in self.brief.fixed)]
+        return [corners_at(replace(p, box=one), at, rot) for one in p.solids]
+
     def keepout_rows(self, but=()) -> list[dict]:
         """One row for each keepout of the brief; ``but`` names parts taken as they are."""
         out = []
@@ -597,12 +651,10 @@ class State:
             there = corners(_there(row["rect_mm"], self.problem))
             deep = max(
                 (
-                    way_out(
-                        corners_at(p, self.at[i].tolist(), self.rot[i], p.ref in self.brief.fixed),
-                        there,
-                    )
+                    way_out(one, there)
                     for i, p in enumerate(self.parts)
                     if p.ref not in but
+                    for one in self._outlines(i)
                 ),
                 default=0.0,
             )
@@ -614,6 +666,41 @@ class State:
                 }
             )
         return out
+
+
+class _Shapes:
+    """The rectangles of every part in one array, so that all are tested at once."""
+
+    def __init__(self, local):
+        self.local = [rects or NOTHING for rects in local]
+        self.start = np.cumsum([0] + [len(rects) for rects in self.local])[:-1]
+        self.many = len(self.local) != sum(map(len, self.local))
+        self.at = np.concatenate([np.array(rects, float) for rects in self.local])
+
+    def turned(self, i, rot):
+        """The shapes of part ``i``, turned; one with none keeps the box that is nowhere."""
+        local = self.local[i]
+        return np.array(local) if local is NOTHING else np.array([_turned(r, rot) for r in local])
+
+    def put(self, i, rects):
+        self.at[self.start[i] : self.start[i] + len(rects)] = rects
+
+    def of(self, i):
+        return self.at[self.start[i] : self.start[i] + len(self.local[i])]
+
+    def reach(self, rects):
+        """How deep the deepest of ``rects`` is in each part; less than 0: how far it is off."""
+        deep = np.minimum(*_into(self.at, rects[0]))
+        for one in rects[1:]:
+            deep = np.maximum(deep, np.minimum(*_into(self.at, one)))
+        return np.maximum.reduceat(deep, self.start) if self.many else deep
+
+
+def _sticks_out(rects, box) -> bool:
+    return any(
+        r[0] < box[0] - 1e-6 or r[1] < box[1] - 1e-6 or r[2] > box[2] + 1e-6 or r[3] > box[3] + 1e-6
+        for r in rects
+    )
 
 
 def _turned(box, rot: float):
