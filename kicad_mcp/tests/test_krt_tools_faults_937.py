@@ -4,7 +4,9 @@
 is far off, 3. the short end of a dead end and its arcs left behind, 4. dogbones placed
 with the 5 % that is meant for grading, 5. escape vias at the board's edge, 6. a via
 with no ring when only its size is given, 7. the board's own hole spacing (tested in
-``test_krt_tools_boards_908.py``, which also has 1 and 2 by position).
+``test_krt_tools_boards_908.py``, which also has 1 and 2 by position). And what was seen
+while fixing them: dogbones at the board's edge (#1055), a net whose first pads are the
+ones off the pour (#1056), locked dead ends (#1057).
 
 The first half needs no KRT: it calls the tools' own functions. The second half runs
 the tools on small boards and lets KiCad's DRC judge.
@@ -145,6 +147,22 @@ def test_the_distance_to_the_boards_edge(tools):
     assert tools.copper_geometry.BoardEdge([], None, [], 0.5).clears(0, 0, 1, 1, 0.1)
 
 
+def test_a_dogbone_keeps_off_the_boards_edge(tools):
+    """#1055, by the rule of the test above."""
+    qfp, square = tools.qfp_dogbone_fanout, [(0, 0), (20, 0), (20, 20), (0, 20)]
+    board = SimpleNamespace(footprints={}, vias=[], segments=[])
+    room = qfp._Obstacles(board, edge=tools.copper_geometry.BoardEdge(
+        [square], [square], [], 0.3))
+
+    def via(y):
+        return room.via_ok(qfp._Via(5, y, 0.2, 0.1, 1), 0.2, 0.2)
+
+    def stub(x, y):
+        return room.stub_ok(qfp._Track(10, 10, x, y, 0.1, 1, "F.Cu"), 0.2)
+    assert [via(y) for y in (-1, 0.1, 0.45, 0.55)] == [False, False, False, True]
+    assert [stub(5, y) for y in (0.35, 0.45)] == [False, True]
+
+
 @pytest.mark.parametrize(("settings", "want"), [
     (None, 0.5), ({"rules": {}}, 0.5), ({"rules": {"min_copper_edge_clearance": 0.2}}, 0.2),
     ({"rules": {"min_copper_edge_clearance": 0}}, 0.0),
@@ -246,19 +264,23 @@ def _part(ref, x, y, *pads, layer="F.Cu") -> str:
             f'{body})\n')
 
 
-def _track(x1, y1, x2, y2) -> str:
-    return (f'(segment (start {x1} {y1}) (end {x2} {y2}) (width 0.25) (layer "F.Cu") '
-            f'(net 1) {_uid()})\n')
+def _track(x1, y1, x2, y2, *, net=1, layer="F.Cu", locked=False) -> str:
+    return (f'(segment (start {x1} {y1}) (end {x2} {y2}) (width 0.25) '
+            f'{"(locked yes) " if locked else ""}(layer "{layer}") (net {net}) {_uid()})\n')
 
 
-#: The pour, and a drilled GND pad in it: KRT looks for the pads cut off from this one.
-_POUR = (f'(zone (net 1) (net_name "GND") (layer "B.Cu") {_uid()} (hatch edge 0.5) '
-         '(connect_pads (clearance 0.2)) (min_thickness 0.2) (fill yes) '
-         '(polygon (pts (xy 80 80) (xy 120 80) (xy 120 120) (xy 80 120))))\n'
-         f'(footprint "t:H1" (layer "F.Cu") {_uid()} (at 116 116)\n'
-         f'(property "Reference" "H1" (at 0 0 0) (layer "F.SilkS") {_uid()})\n'
-         '(pad "1" thru_hole circle (at 0 0) (size 1.6 1.6) (drill 0.8) (layers "*.Cu") '
-         f'(net 1 "GND") {_uid()}))\n')
+def _zone(x1, y1, x2, y2) -> str:
+    return (f'(zone (net 1) (net_name "GND") (layer "B.Cu") {_uid()} (hatch edge 0.5) '
+            '(connect_pads (clearance 0.2)) (min_thickness 0.2) (fill yes) '
+            f'(polygon (pts (xy {x1} {y1}) (xy {x2} {y1}) (xy {x2} {y2}) (xy {x1} {y2}))))\n')
+
+
+#: A drilled GND pad, and the pour round it.
+_IN_POUR = (f'(footprint "t:H1" (layer "F.Cu") {_uid()} (at 116 116)\n'
+            f'(property "Reference" "H1" (at 0 0 0) (layer "F.SilkS") {_uid()})\n'
+            '(pad "1" thru_hole circle (at 0 0) (size 1.6 1.6) (drill 0.8) (layers "*.Cu") '
+            f'(net 1 "GND") {_uid()}))\n')
+_POUR = _zone(80, 80, 120, 120) + _IN_POUR
 
 
 def _board(tmp_path, body: str, rules: dict | None = None, nets: int = 3) -> Path:
@@ -381,3 +403,17 @@ def test_dogbones_keep_the_whole_clearance_in_kicads_eyes(tmp_path):
     assert "dogbones placed" in ran.stdout
     kinds, _ = _errors(pcb)
     assert not {k: n for k, n in kinds.items() if k in ("clearance", "shorting_items")}, kinds
+
+
+@live
+def test_dogbones_keep_off_the_boards_edge_in_kicads_eyes(tmp_path):
+    """#1055: the straight places of the first row are 0.1 mm from the edge and off the
+    board, at 0.2 mm asked for. The second row is as before."""
+    pads = [(0.5 * i, y, 0.25, 1.0, 3 + i) for y in (0, 6) for i in range(8)]
+    pcb = _board(tmp_path, _part("U1", 100, 81.2, *pads), nets=11)
+    ran = _run("qfp_dogbone_fanout.py", pcb, "--components", "U1", "--via-size", 0.4,
+               "--via-drill", 0.2, "--clearance", 0.2)
+    assert ran.returncode == 0, ran.stderr
+    assert "copper_edge_clearance" not in _errors(pcb)[0], _errors(pcb)
+    assert "dogbones placed: 8\n" in ran.stdout, ran.stdout
+    assert "pads skipped (no clear place): 8\n" in ran.stdout, ran.stdout
