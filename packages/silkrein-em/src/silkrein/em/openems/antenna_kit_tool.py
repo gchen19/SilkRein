@@ -319,7 +319,13 @@ def _result(spec: dict, final: Drawing, found: dict, made: dict, bands: list[Ban
                           "their slots in the product's board, then gate that board, not this "
                           "bare one: " + out["next"][0])
     out["notes"] += [*_advice(out, final), *found["best"]["solve"]["warnings"]]
+    if _failed(out):
+        out["notes"].insert(0, out["stop_reason"] + "; the drawings solved before it stand")
     return out
+
+
+def _failed(out: dict) -> bool:
+    return out["stop_reason"].startswith("a solve failed")
 
 
 def _error(model: dict, f0_hz: float) -> dict:
@@ -364,7 +370,7 @@ def _advice(out: dict, final: Drawing) -> list[str]:
     if out["at_limit"]:
         notes.append(f"{out['at_limit']} stopped at a limit of its own: widen it if the board "
                      "allows")
-    if out["never_moved"] and len(out["history"]) > 1 and not out["met"]:
+    if out["never_moved"] and len(out["history"]) > 1 and not out["met"] and not _failed(out):
         notes.append(f"{out['never_moved']} never moved: no solve was left, or no other value "
                      "within the limits can be built")
     if final.values["w50"] < 0.1:

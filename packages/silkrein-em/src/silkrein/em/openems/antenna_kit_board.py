@@ -76,15 +76,16 @@ def _pads(d: Drawing) -> list[tuple[str, str]]:
         x0, y0, x1, y1 = p.box
         n, (net_id, net) = len(out) + 1, _NET[p.net]
         out.append((str(n), (
-            f'\t\t(pad "{n}" smd rect (at {(x0 + x1) / 2:.6g} {(y0 + y1) / 2:.6g}) '
-            f'(size {x1 - x0:.6g} {y1 - y0:.6g}) (layers "{p.layer}") (net {net_id} "{net}") '
-            f'(zone_connect 2) (uuid "{_u(f"pad{n}")}"))')))
+            f'\t\t(pad {sexpr.quote(str(n))} smd rect (at {(x0 + x1) / 2:.6g} {(y0 + y1) / 2:.6g}) '
+            f'(size {x1 - x0:.6g} {y1 - y0:.6g}) (layers "{p.layer}") '
+            f'(net {net_id} {sexpr.quote(net)}) (zone_connect 2) (uuid "{_u(f"pad{n}")}"))')))
     for i, v in enumerate(v for v in d.vias if v["net"] == "radiator"):
         # each on its own net: copper without a net does not count as a connection
         n = len(out) + 1
         out.append((str(n), (
-            f'\t\t(pad "{n}" thru_hole circle (at {v["at"][0]:.6g} {v["at"][1]:.6g}) '
-            f'(size {VIA_MM} {VIA_MM}) (drill {DRILL_MM}) (layers "F.Cu" "B.Cu") '
+            f'\t\t(pad {sexpr.quote(str(n))} thru_hole circle '
+            f'(at {v["at"][0]:.6g} {v["at"][1]:.6g}) (size {VIA_MM} {VIA_MM}) '
+            f'(drill {DRILL_MM}) (layers "F.Cu" "B.Cu") '
             f'(net {3 + i} "ANT_{i + 1}") (uuid "{_u(f"pad{n}")}"))')))
     return out
 

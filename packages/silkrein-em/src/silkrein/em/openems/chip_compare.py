@@ -70,10 +70,11 @@ def compare_ceramic_antennas(
     see what a longer or shorter board does; the rest for the parts, best published figure first.
     ``max_solves=0`` lists what fits and the vendors' own figures, at once.
 
-    Returns ``{ok, ranked, not_fitting, not_modelled, not_solved, ground_sweep, error, notes,
-    next}``. A ranked row: ``expected_efficiency_pct`` on your board with ``range_pct``, from
-    ``model_efficiency_pct`` and what the model missed ``vendor_efficiency_pct`` by; ``q``; and
-    ``s11_worst_db``, about what two matching parts can hold over the band. ``close_to_best``
+    Returns ``{ok, ranked, not_fitting, not_modelled, not_solved, solves_failed, ground_sweep,
+    error, notes, next}``. A ranked row: ``expected_efficiency_pct`` on your board with
+    ``range_pct``, from ``model_efficiency_pct`` and what the model missed
+    ``vendor_efficiency_pct`` by; ``q``; and ``s11_worst_db``, about what two matching parts can
+    hold over the band. ``close_to_best``
     marks parts the method cannot tell apart.
 
     NOT a verdict, and no matching values: they depend on the inside of the part, which no
@@ -268,6 +269,7 @@ def _solve_all(ask: dict, rows: list[dict], out: dict) -> None:
             done = done or "solve_error" not in seen[same]
         fig = seen[same]
         row.update(fig if "solve_error" in fig else {**_expected(ask, row, fig), **fig})
+    out["solves_failed"] = sum("solve_error" in f for f in seen.values())
     best = _surest(rows)
     if best is None:
         out["not_solved"] += [f"ground length {v:g} mm: no part solved" for v in ask["lengths"]
@@ -283,6 +285,7 @@ def _solve_all(ask: dict, rows: list[dict], out: dict) -> None:
         near = _nearest(best["id"], length)
         fig = _solve(ask, near, length)
         if "solve_error" in fig:
+            out["solves_failed"] += 1
             out["not_solved"].append(f"ground length {length:g} mm: {fig['solve_error']}")
             continue
         out["ground_sweep"].append({
@@ -318,6 +321,8 @@ def _answer(ask: dict, rows: list[dict], out: dict) -> dict:
             out["not_solved"].append({
                 **{k: r[k] for k in ("id", "mpn", "vendor_efficiency_pct", "vendor_ground_mm")},
                 "why": r.get("solve_error") or f"max_solves={ask['max_solves']} was used up"})
+    if out["solves_failed"] and not done:
+        notes.append("NOTHING WAS COMPARED: every solve failed; the reasons are in not_solved")
     mid, two = sum(ask["band"]) / 2, two_ground_error()
     if not rows:
         notes.append("no modelled part covers the band and fits: a deeper strip, or a trace "

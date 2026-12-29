@@ -607,6 +607,21 @@ def test_the_tool_tunes_the_board_it_writes(solver, tmp_path):
     assert band["met_by_shape"] and band["expected_error"]["n"] and not out["at_limit"]
 
 
+def test_a_solve_that_fails_on_the_way_is_said_first_and_blames_no_length(
+        solver, tmp_path, monkeypatch):
+    solve, calls = est.emerge_solve, []
+
+    def third_fails(*a, **k):
+        calls.append(1)
+        return {"ok": False, "error": "no memory"} if len(calls) == 3 else solve(*a, **k)
+    monkeypatch.setattr(est, "emerge_solve", third_fails)
+    brief = {**BRIEF, "bands": [{"band_hz": [2.4e9, 2.4835e9], "s11_max_db": -30}]}
+    out = tool.construct_antenna(str(tmp_path / "a.kicad_pcb"), max_solves=8, **brief)
+    assert out["ok"] and not out["met"] and len(out["history"]) == 2 and out["never_moved"]
+    assert out["notes"][0].startswith("a solve failed: ") and "no memory" in out["notes"][0]
+    assert not any("never moved" in n for n in out["notes"])
+
+
 def test_the_tuned_spec_draws_the_same_board_again(solver, tmp_path):
     a, b = tmp_path / "a.kicad_pcb", tmp_path / "b.kicad_pcb"
     out = tool.construct_antenna(str(a), max_solves=4, **BRIEF)

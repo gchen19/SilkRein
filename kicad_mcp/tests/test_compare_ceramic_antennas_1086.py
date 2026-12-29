@@ -10,6 +10,7 @@ from silkrein.em.openems import antenna_estimate as est
 from silkrein.em.openems import chip_compare as cc
 from silkrein.em.openems import chip_element as ce
 from silkrein.parts.footprints.antenna_catalog import find_antennas
+from silkrein.server.command.verdict import judge
 
 BLE = [2.4e9, 2.4835e9]
 CATALOG = {m["id"]: m for m in find_antennas(limit=1000)["matches"]}
@@ -281,6 +282,25 @@ def test_a_solve_that_fails_is_reported_not_ranked(monkeypatch, solver):
     monkeypatch.setattr(est, "emerge_solve", lambda *_a, **_k: {"ok": False, "error": "no memory"})
     out = cc.compare_ceramic_antennas([30, 50], BLE, 8, parts=["W3006"])
     assert out["ok"] and not out["ranked"] and out["not_solved"][0]["why"] == "no memory"
+    # nothing was compared: a note says so, and the command line does not read it as done
+    assert out["solves_failed"] == 1 and any("NOTHING WAS COMPARED" in n for n in out["notes"])
+    assert judge("compare_ceramic_antennas", out)[2] == 3
+
+
+def test_one_failed_solve_of_several_is_counted(monkeypatch, solver):
+    solve, calls = est.emerge_solve, []
+
+    def second_fails(*a, **k):
+        calls.append(1)
+        return {"ok": False, "error": "no memory"} if len(calls) == 2 else solve(*a, **k)
+    monkeypatch.setattr(est, "emerge_solve", second_fails)
+    out = cc.compare_ceramic_antennas([30, 50], BLE, 8, max_solves=3)
+    assert out["ranked"] and out["solves_failed"] == 1
+    assert not any("NOTHING WAS COMPARED" in n for n in out["notes"])
+    # what was never tried did not fail
+    listed = cc.compare_ceramic_antennas([30, 50], BLE, 8, max_solves=0)
+    assert listed["not_solved"] and listed["solves_failed"] == 0
+    assert judge("compare_ceramic_antennas", listed)[2] == 0
 
 
 @pytest.mark.parametrize(("kw", "said"), [

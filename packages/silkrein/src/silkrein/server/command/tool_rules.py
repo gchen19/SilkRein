@@ -212,6 +212,7 @@ RULES: dict[str, Rule] = {
     "export_board_layers_pdf": Rule(stop=("ok=false & stderr>0", "ok=false")),
     "estimate_process_cost_delta": Rule(wrong=("changes[].feasible=false",)),
     "estimate_pcba_cost": Rule(open=("components.missing>0", "components.short_stock>0")),
+    "compare_ceramic_antennas": Rule(open=("solves_failed>0",)),
     "compare_fab_quotes": Rule(stop=("quotes=0 & failures>0",), open=("failures>0",)),
     "list_fab_profiles": Rule(open=("refused_files>0",)),
     # checks of a design
