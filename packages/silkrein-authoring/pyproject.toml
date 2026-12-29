@@ -38,7 +38,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # recipe extraction and the review sub-agent
-extract = ["anthropic>=0.97.0", "pypdf>=4.0"]
+extract = ["anthropic>=2.25.0", "pypdf>=4.0"]
 
 [project.urls]
 Homepage = "https://github.com/gchen19/SilkRein"
