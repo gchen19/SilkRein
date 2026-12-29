@@ -240,7 +240,7 @@ def design_nfc_coil(outer_mm: list, l_uh: float | None = None,
                     trace_mm: float = 0.5, gap_mm: float = 0.5,
                     copper_um: float = 35.0, c_stray_pf: float = 0.0,
                     f0_hz: float = F_NFC_HZ, out_pcb: str | None = None) -> dict:
-    """What NFC coil fits this outline and tunes with this chip at 13.56 MHz?
+    """Design an NFC coil that fits this outline and tunes with this chip at 13.56 MHz.
 
     No solver, instant. ``outer_mm`` = ``[length, width]`` of the copper. Give ONE
     target: ``chip_cap_pf`` (the tag chip's input capacitance, from its datasheet)

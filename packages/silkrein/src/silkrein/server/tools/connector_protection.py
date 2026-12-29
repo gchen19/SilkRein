@@ -16,9 +16,8 @@ def check_connector_protection(
     waivers: dict | None = None,
     max_series_hops: int = 2,
 ) -> dict:
-    """Is every pin of each EXTERNAL connector ESD-protected or waived, and does
-    each clamp's working voltage fit its line? Read-only. Pass ONE of
-    ``project_path`` (``.kicad_pro`` / ``.kicad_sch``) or ``spec``.
+    """Check that every pin of each EXTERNAL connector has a fitting ESD clamp or a waiver.
+    Read-only. Pass ONE of ``project_path`` (``.kicad_pro`` / ``.kicad_sch``) or ``spec``.
 
     **External is declared or inferred (``basis``).** Declared:
     ``external=["J3"]`` / ``internal=[...]``, or an ``Interface`` property on it.

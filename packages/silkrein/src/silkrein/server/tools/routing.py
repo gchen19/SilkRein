@@ -146,6 +146,7 @@ def list_unrouted_nets(pcb_path: str, sample_pads_per_net: int = 3) -> dict:
     return _list_unrouted_nets(pcb_path, sample_pads_per_net=sample_pads_per_net)
 
 
+# Decisions behind it: SR-1824, SR-1864, SR-1903, SR-1933
 @mcp.tool()
 @records.routes()
 def cooperative_route(
@@ -155,57 +156,28 @@ def cooperative_route(
     timeout_s: float = 600.0,
     allow_plane_layer_routing: bool = False,
 ) -> dict:
-    """Route a board with Freerouting, then have KiCadRoutingTools finish the
-    residual nets it can — dispatched by the routability diagnosis.
+    """Route a board with Freerouting, then let KiCadRoutingTools finish the nets left open.
 
-    Both stages keep signal tracks off the board's plane layers (SR-1824; see
-    ``autoroute`` for the rule) unless ``allow_plane_layer_routing=True``;
-    ``plane_layers`` in the result reports what was treated as a plane.
+    The two stages of ``autoroute(cooperative=True)`` with a report per stage. **Read ``drc_clean``,
+    not ``ok``:** ``ok`` = a board was produced; ``drc_clean`` = zero unconnected items AND zero DRC
+    errors on ``pcb_out`` under the input's own rules; ``not_clean_reasons`` says why not. Counts:
+    ``drc_errors_by_type``, ``drc_errors_added_by_type``, ``unconnected_after``.
 
-    Freerouting routes the whole board; the KRT diagnosis classifies each
-    leftover net as *congestion* (blocked by routed copper) or *placement-bound*
-    (boxed in by neighbours). KRT then finishes the congestion-class nets via
-    native per-net routing while Freerouting's copper is locked immovable;
-    placement-bound nets are reported as ``needs_placement`` — no router can
-    close them (use the placement loop). On ground-poured boards pass
-    ``route_nets=["*", "!GND"]``. Returns the per-stage result incl. ``closed``,
-    ``final_residual``, and ``needs_placement``.
+    KRT finishes nets blocked by routed copper, round Freerouting's locked copper.
+    ``needs_placement`` lists nets boxed in by parts: no router can close them, move something. Also
+    ``closed``, ``final_residual``. With a poured ground pass ``route_nets=["*", "!GND"]``.
 
-    **The finish is adopted on the fab-legal verdict (SR-1864; this tool since
-    SR-1903)** — the same gate ``autoroute(cooperative=True)`` applies. The
-    Freerouting board and the finished board are each refilled and DRC'd
-    against the INPUT board's rules files; the finish is kept iff it leaves
-    fewer unconnected items AND adds no DRC error the Freerouting board lacks.
-    A finish that routes more but adds errors has the offending closures taken
-    out (SR-1933: the track or via each added error names, and the run of finish
-    copper hanging off it — the net's clean closures stay), then any net that
-    still offends rolled back whole to its Freerouting copper, graded again at
-    each step; if it still adds errors, ``pcb_out`` is the Freerouting board
-    (``stage: "krt_finish_rejected"``). ``adoption`` reports it: ``adopted``,
-    ``fr_unrouted`` / ``finished_unrouted``, ``errors_added_by_type``,
-    ``rolled_back_closures`` (``net``, ``tracks``, ``vias``, ``errors``,
-    ``at``), ``rolled_back_nets``, ``rejected_reason``. The rules files beside the
-    returned board are the input's, byte for byte.
+    The finish is kept only if fewer items are open and no DRC error is added; closures that add one
+    are taken out first. Else ``pcb_out`` is the Freerouting board (``stage:
+    "krt_finish_rejected"``). ``adoption``: ``adopted``, ``fr_unrouted`` / ``finished_unrouted``,
+    ``errors_added_by_type``, ``rolled_back_closures``, ``rolled_back_nets``, ``rejected_reason``.
 
-    **Read ``drc_clean``, not ``ok``.** ``ok`` means a board was produced.
-    ``drc_clean`` is the verdict — zero unconnected items AND zero DRC errors
-    on the board in ``pcb_out``, graded against the input board's rules —
-    and ``not_clean_reasons`` says why it is False. ``drc_errors_by_type``,
-    ``drc_errors_added_by_type`` and ``unconnected_after`` carry the counts.
-    ``netclass_floor_check`` / ``warnings`` name any net class in the board's
-    ``.kicad_pro`` that is below the project's own design-rule minimums (the
-    router would lay it sub-fab; the project file is not changed).
+    ``sub_rule_rescued`` names nets closed only below the rules (``min_clearance_used``), which DRC
+    flags: accept the tighter copper or re-place. ``netclass_floor_check`` / ``warnings`` name a net
+    class below the project's own minimums: it is routed as written, so sub-fab.
 
-    **The board's own rules are what grade it.** KRT ends a run by
-    rewriting the output board's sibling ``.kicad_pro`` down to the floors it
-    actually laid — net classes lowered, eight DRC categories demoted to
-    ``ignore`` — which would make the routed board grade clean against a floor
-    the route itself moved. That is suppressed, so any copper KRT's per-net
-    rescue laid below the run's geometry shows up honestly in DRC. When that
-    happens the result names it: ``sub_rule_rescued`` (which nets) and
-    ``min_clearance_used`` (the tightest clearance any step laid). Treat a
-    non-empty ``sub_rule_rescued`` as a decision — accept the tighter copper or
-    re-place — not as noise.
+    Signal tracks stay off plane layers unless ``allow_plane_layer_routing=True``
+    (``plane_layers``). The rules files beside ``pcb_out`` are the input's.
     """
     from silkrein.route.autorouter.route_verdict import stamp_clean_verdict
     opts = {"allow_plane_layer_routing": True} if allow_plane_layer_routing else None
@@ -214,52 +186,48 @@ def cooperative_route(
         fr_options=opts, krt_options=opts))
 
 
+# Decisions behind it: #143, SR-3283, SR-3389, SR-3324
 @mcp.tool()
 def router_backends() -> list[dict]:
-    """The routers: availability, capabilities, and the dials each one honours.
+    """List the routers: availability, capabilities, and the dials each one honours.
 
     Each entry: ``{name, engine, version, available, reason, capabilities,
     dials}``. ``engine`` is the ``engine=`` value.
 
-    **``dials``** (#143): what an agent may change on that router. ``set`` is
-    the field of ``route_with_intent``'s intent, with ``values``, ``default``,
-    the router's own setting (``native``), the measured ``effect`` and the
-    ``explain_route`` causes it ``treats``. Changing the engine moves the
-    result far more than any price.
+    **``dials``**: what an agent may change on that router. ``set`` is the field of
+    ``route_with_intent``'s intent, with ``values``, ``default``, the router's own setting
+    (``native``), the measured ``effect`` and the ``explain_route`` causes it ``treats``. Changing
+    the engine moves the result far more than any price.
 
-    **External routers (SR-3283)** carry ``router.external``: ``topola``
-    (DSN/SES), ``gridless`` and ``trouting`` (``.kicad_pcb``), plus any in the
-    JSON file named by ``$SILKREIN_ROUTERS``. Each is a valid
-    ``best_arms`` value, found via its env var or default path; absent →
-    ``available: false`` with where it looked. Graded like KRT.
-    ``trouting`` is a default ``best`` arm (won 3/10 bench boards with 0 DRC
-    errors; slowest arm, minutes on 30+ parts; install:
-    ``.github/provision_trouting.py``). GridLess adds clearance errors on dense
-    boards; Topola is not yet usable.
+    **External routers** carry ``router.external``: ``topola`` (DSN/SES), ``gridless`` and
+    ``trouting`` (``.kicad_pcb``), plus any in the JSON file named by ``$SILKREIN_ROUTERS``. Each is
+    a valid ``best_arms`` value, found via its env var or default path; absent → ``available:
+    false`` with where it looked. Graded like KRT. ``trouting`` is a default ``best`` arm (won 3/10
+    bench boards with 0 DRC errors; slowest arm, minutes on 30+ parts; install:
+    ``.github/provision_trouting.py``). GridLess adds clearance errors on dense boards; Topola is
+    not yet usable.
 
-    **Two-stage engines (SR-3389):** ``trouting_then_krt`` (a default ``best``
-    arm), ``trouting_then_fr``, ``fr_then_trouting``, ``krt_then_trouting``,
-    ``gridless_then_fr``, ``gridless_then_trouting``: A routes, B finishes
-    around A's locked copper (A's error nets ripped first).
+    **Two-stage engines:** ``trouting_then_krt`` (a default ``best`` arm), ``trouting_then_fr``,
+    ``fr_then_trouting``, ``krt_then_trouting``, ``gridless_then_fr``, ``gridless_then_trouting``: A
+    routes, B finishes around A's locked copper (A's error nets ripped first).
 
-    **Trouting's budget (SR-3324):** it writes its board only at the end and
-    nothing when killed, so it is told ``--max-minutes`` at least 180 s
-    short of ``timeout_s`` (``backend_result.stats.deadline``). Each ``best``
-    arm gets the whole ``timeout_s``. On solar_charger (115 parts) 600 s
-    gives a routed board; 1800 s a fab-clean one.
+    **Trouting's budget:** it writes its board only at the end and nothing when killed, so it is
+    told ``--max-minutes`` at least 180 s short of ``timeout_s``
+    (``backend_result.stats.deadline``). Each ``best`` arm gets the whole ``timeout_s``. On
+    solar_charger (115 parts) 600 s gives a routed board; 1800 s a fab-clean one.
     """
     return _list_router_backends()
 
 
+# Decisions behind it: SR-1451
 @mcp.tool()
 def routability_diagnostics() -> dict:
     """Report whether the KiCadRoutingTools diagnostic backend is available.
 
-    Use before ``diagnose_routability`` to surface a missing/unbuilt checkout
-    up front. KRT is a diagnostic probe AND a production arm since SR-1451
-    (``autoroute(engine="krt"|"best")``);
-    install via github.com/drandyhaas/KiCadRoutingTools + ``build_router.py``
-    and point ``KICAD_ROUTING_TOOLS_DIR`` at it.
+    Use before ``diagnose_routability`` to surface a missing/unbuilt checkout up front. KRT is a
+    diagnostic probe AND a production arm (``autoroute(engine="krt"|"best")``); install via
+    github.com/drandyhaas/KiCadRoutingTools + ``build_router.py`` and point
+    ``KICAD_ROUTING_TOOLS_DIR`` at it.
     """
     backend = KiCadRoutingToolsBackend()
     ok, reason = backend.available()
@@ -284,6 +252,7 @@ def routability_diagnostics() -> dict:
     return out
 
 
+# Decisions behind it: SR-1824, SR-1903, SR-2802, SR-2888, SR-1456
 @mcp.tool()
 def diagnose_routability(
     pcb_path: str,
@@ -297,87 +266,34 @@ def diagnose_routability(
     confirm_pour: str | None = None,
     confirm_width_mm: float | None = None,
 ) -> dict:
-    """Explain WHY nets can't route on ``pcb_path`` — placement vs congestion —
-    and WHERE: which pad, hemmed by which pad or track, in board millimetres.
+    """Explain WHY nets cannot route on a board, placement or congestion, and where.
 
-    READ-ONLY probe via KiCadRoutingTools (the input board is never modified;
-    the routed output is discarded). Unlike ``list_unrouted_nets`` (which only
-    lists what's *currently* disconnected), this attempts to route and reports
-    each failed net in ``failed``:
+    ⚠ An open net may need a part moved or only another net order: read ``boxed_by`` before moving.
 
-    * ``failed_pads`` — ``[{component, pad, pos_mm}]``, the pads left
-      unconnected.
-    * ``stuck_at`` — where the search died: ``{side: source|target, pos_mm,
-      layer, component, pad, iterations, neighbors_blocked: [n, 8]}``.
-    * ``blocking_objects`` — what the router named in the way, resolved on the
-      board: ``{kind: pad|track|via|keepout_zone, net, ref, pad, pos_mm, layer,
-      origin, distance_mm, evidence}``. ``origin`` is ``footprint`` (a part's
-      pad), ``probe_laid`` (a track THIS PROBE routed a moment earlier — the
-      input board did not have it) or ``pre_existing`` (copper already on the
-      board). A track also carries ``segment_mm``; a pad carries
-      ``same_footprint`` (it is a neighbouring pin of the stuck pad's own
-      part); an entry the board could not resolve carries ``unresolved`` and
-      ``pos_mm: null`` rather than a guessed position. ``evidence`` is
-      ``adjacent_to_stuck_cell`` / ``static_blockers`` (named objects) or
-      ``committed_copper`` (a candidate list — any one of them may be the
-      decisive blocker). ``blockers`` is the flat list of the nets involved.
-    * ``placement_bound`` — ``true`` only when a static blocker is named (a
-      footprint pad, pre-existing copper, a keep-out): no router can fix it
-      with that copper held — ``boxed_by`` says whether the *placer* can.
-      ``false`` when the blocker is congestion, including
-      the probe's own track (a different net order could close it — do not
-      move parts for it). ``null`` when the probe cannot say;
-      ``placement_bound_reason`` says why. **Never ``true`` with nothing
-      named** — those nets are listed under top-level ``undetermined``, not
-      ``placement_bound``. ``krt_verdict`` is the router's own word.
-    * ``boxed_by`` — whose copper boxes the pad, i.e. who can change it:
-      ``other_parts`` (another part's pad or a keep-out is named: move a
-      part), ``own_footprint_pins`` (every static blocker is a neighbouring
-      pin of the stuck pad's own part, or pre-existing copper that reaches
-      such a pin — its escape, ``of_pin`` on the object: a pin-pitch /
-      design-rule limit, moving parts will not change it),
-      ``pre_existing_copper`` (no other part's pad; copper the board already
-      carried, not traced to the stuck part's pins: re-route that copper, do
-      not move a part), ``probe_tracks`` (the router's), or ``null``. All
-      three static values are ``placement_bound: true`` — "no router can fix
-      it with the board's copper held", which is what the cooperative finish
-      does; ``boxed_by``, not ``placement_bound``, says whether the placer is
-      the one who can.
-    * ``stable`` — ``null`` unless ``check_stability=True``.
+    Read-only: KiCadRoutingTools attempts a route and it is thrown away (``autoroute`` keeps one).
+    Per net in ``failed``:
+    * ``failed_pads``; ``stuck_at`` (where the search died).
+    * ``blocking_objects``: ``{kind: pad|track|via|keepout_zone, net, ref, pad, pos_mm, layer,
+      origin, distance_mm, evidence}``. ``origin``: ``footprint``, ``pre_existing`` copper, or
+      ``probe_laid`` (by this probe). ``evidence: committed_copper`` = candidates only.
+    * ``placement_bound``: ``true`` = static copper blocks it, no router can close it as is;
+      ``false`` = congestion, do not move parts; ``null`` = cannot say (``undetermined``;
+      ``placement_bound_reason``).
+    * ``boxed_by``, who can fix it: ``other_parts`` (move a part), ``own_footprint_pins`` (pin pitch
+      / design rules; moving does not help), ``pre_existing_copper`` (re-route it), ``probe_tracks``
+      or ``null``.
 
-    **``check_stability=True``** runs a second probe concurrently under a
-    different net order and marks each failure ``stable: true`` (failed under
-    both orders) or ``false`` (only under this one — an order effect). The
-    ``stability`` block lists both orders, the nets that failed only under the
-    alternate order, and both runtimes. It costs a second router process: use
-    it before acting on a failure.
+    It sees only the stuck pad's neighbours, not an obstacle further down the corridor.
 
-    The probe does NOT know which obstacle closes a corridor away from the
-    stuck pad (the router inspects only the stuck cell's neighbours), nor
-    whether a board edge or keep-out rather than copper blocked it.
+    ``check_stability=True`` probes again under another net order (twice the work): ``stable:
+    false`` = an order effect. Use it before acting on a failure. ``route_nets``: with a poured
+    ground pass ``["*", "!GND"]``. ``confirm_pour="report"`` tries a thin trace
+    (``confirm_width_mm``) through each pour net; ``"require"`` fails a net none joins.
+    ``clearance`` / ``track_width`` default to the ``.kicad_pro`` beside the board, else generic
+    rules (``rules_source``).
 
-    Runtime: seconds on a small board, minutes on a dense fine-pitch one
-    (150 s on a 56-pin QFN board, mostly terminal escalation). On boards
-    where ground is poured, pass ``route_nets=["*", "!GND"]``
-    to suppress GND-as-tracks noise. Keep the ``.kicad_pro`` beside the board:
-    without it the probe falls back to generic rules (``rules_source`` says
-    which it used). NOT a router — use ``autoroute`` to actually route.
-
-    **Plane layers (SR-1824/SR-1903).** This probe leaves the board's plane layers
-    ROUTABLE (placement scoring is calibrated on that), while ``autoroute``
-    keeps signal tracks off them. ``plane_layers`` in the result names the
-    layers detected as planes (``layers``, per-layer ``detail``),
-    ``restricted: false``, and a ``note`` saying they were left routable — so
-    on a board with inner planes, a net reported routable here may close only
-    across a plane.
-
-    **``confirm_pour``** (SR-2802/SR-2888, off): ``"report"`` routes a thin trace
-    (``confirm_width_mm``) through each routed pour net and reports it under
-    ``pour_confirm``; ``"require"`` also fails a net no trace joins.
-
-    ⚠ SR-1456: "KRT routes worse on dense fine-pitch boards" is retired (KRT
-    0.15.11); on 0.22.0 KRT is at parity on 6 of 7 golds
-    (``design/routing_placement_strategy_2026-09-06.md``).
+    Plane layers are left ROUTABLE here but not in ``autoroute``, so a net reported routable may
+    cross a plane (``plane_layers``). Seconds on a small board, minutes on a dense one.
     """
     res = _diagnose_routability(
         pcb_path, route_nets=route_nets, grid_step=grid_step,
@@ -387,6 +303,7 @@ def diagnose_routability(
     return _stamp_krt_pin_warning(res)
 
 
+# Decisions behind it: SR-1903
 @mcp.tool()
 @records.routes()
 def route_diff_pairs(
@@ -412,59 +329,29 @@ def route_diff_pairs(
     timeout_s: float = 600.0,
     allow_plane_layer_routing: bool = False,
 ) -> dict:
-    """Route differential pairs with KiCadRoutingTools and return a DRC delta.
+    """Route differential pairs as coupled pairs with KiCadRoutingTools and return a DRC delta.
 
-    **Plane layers (this tool since SR-1903).** Signal tracks stay off the
-    board's plane layers (see ``autoroute`` for the rule). The coupled pass
-    routes on F.Cu/B.Cu only; the single-ended follow-up is the pass the rule
-    restricts, and ``allow_plane_layer_routing=True`` lets it use plane layers
-    again. ``result["plane_layers"]`` reports ``layers``, ``detail``,
-    ``restricted``, ``segments_added`` and ``signal_segments_on_plane_layers``
-    (0 unless something cut a pour — a warning then names it).
+    **``fix_polarity`` (default on) may swap P/N pad nets** to uncross a pair
+    (``diff_pairs.polarity_swapped``). Pass ``schematic_dir`` to make the same swaps in the
+    ``.kicad_sch`` files, IN PLACE (``erc_delta`` verifies them); else update the schematic yourself
+    or pass ``fix_polarity=False``. ``polarity_swap_nets``: patterns of the pairs that may swap.
 
-    Pair-aware routing (KRT ``route_diff.py``): nets matching ``nets``
-    (fnmatch patterns; None ⇒ all pairable nets) are grouped into P/N pairs by
-    suffix convention (``_P``/``_N``, ``P``/``N``, ``+``/``-``) and routed as
-    **coupled pairs** — side-by-side copper at ``gap_mm`` edge-to-edge, with
-    GND return vias dropped at layer changes (``gnd_vias``).
+    ``nets``: fnmatch patterns (none = all pairable), paired by suffix ``_P``/``_N``, ``P``/``N``,
+    ``+``/``-``. The input is never modified: output is ``out_pcb`` (default
+    ``<stem>.diff_routed.kicad_pcb``); ``drc_delta`` is the verdict.
 
-    Omit ``gap_mm`` to get the DRC-consistent auto gap: the board's netclass
-    ``diff_pair_gap`` (else KiCad's built-in 0.25 mm), floored at the
-    clearance, +10 µm quantization headroom — measured DRC-clean. An explicit
-    ``gap_mm`` is honoured exactly; note KiCad applies the board-minimum
-    clearance BETWEEN P and N, so a tighter-than-clearance gap will show up in
-    the ``drc_delta`` unless the project's rules allow it.
-    ``impedance_ohms`` uses the width and gap the build solved for it, else
-    KRT's model (``impedance_model``); ``track_width_mm``/``clearance_mm``
-    default to the board's own netclass rules (pairs prefer the netclass
-    ``diff_pair_width``). ``intra_pair_match`` meanders the shorter of P/N to
-    close intra-pair skew.
+    * ``gap_mm``: omit for a DRC-clean gap from the netclass. KiCad applies the minimum clearance
+      BETWEEN P and N, so a tighter gap shows in ``drc_delta`` unless the project allows it.
+    * ``impedance_ohms``: the width and gap the build solved for it, else KRT's model
+      (``impedance_model``). ``track_width_mm`` / ``clearance_mm`` default to the netclass.
+    * ``intra_pair_match``: lengthens the shorter of P/N. ``gnd_vias``: GND return vias at layer
+      changes. ``via_size_mm`` / ``via_drill_mm``: for both kinds of via.
+    * ``followup_single_ended`` (on): short or far-apart ends are routed single-ended afterwards.
+    * ``board_edge_clearance_mm``: default the board's own rule. ``add_teardrops``: off.
+    * ``allow_plane_layer_routing=True``: that follow-up may use plane layers (pairs use F.Cu / B.Cu
+      only); see ``plane_layers.signal_segments_on_plane_layers``.
 
-    **``fix_polarity`` (default on) may swap P/N pad-net assignments** to
-    uncross a pair — a mutation beyond copper, reported per pair in
-    ``diff_pairs.polarity_swapped``. Pass ``schematic_dir`` (the directory of
-    the ``.kicad_sch`` sources) to apply the same swaps to the schematic;
-    otherwise reconcile it yourself or pass ``fix_polarity=False``. The
-    schematic edit is **in place on the saved sources** and is verified: the
-    result carries an ``erc_delta`` (before/after violation counts on the
-    root sheet) alongside the DRC delta. ``polarity_swap_nets`` (net patterns)
-    narrows which pairs may swap (KRT ≥0.18 only; ignored on older KRT, which
-    swaps all eligible pairs). ``via_size_mm``/``via_drill_mm`` set the
-    geometry of pair layer-change and GND-return vias (default: KRT's).
-
-    ``add_teardrops`` (default off) adds KiCad teardrop settings to every pad
-    on the routed board (KRT ≥0.18.2). ``board_edge_clearance_mm`` sets the
-    minimum copper-to-board-edge clearance for the routed copper; omit it to
-    honour the board's own ``min_copper_edge_clearance`` constraint.
-
-    Electrically-short / far-apart terminals get peeled off the coupled chain;
-    ``followup_single_ended`` (default on) routes them with KRT's single-ended
-    pass afterwards, so the returned board is fully attempted. The input board
-    is never modified — the routed board lands at ``out_pcb`` (default sibling
-    ``<stem>.diff_routed.kicad_pcb``) and ``drc_delta`` carries the
-    before/after verification signal. Use ``router_backends`` /
-    ``routability_diagnostics`` to check KRT availability first; use
-    ``autoroute`` (Freerouting) for whole-board single-ended work.
+    ``routability_diagnostics`` says whether KRT is here; ``autoroute`` routes a whole board.
     """
     return _route_diff_pairs(
         pcb_path, out_pcb=out_pcb, nets=nets, gap_mm=gap_mm,
@@ -508,48 +395,25 @@ def route_length_matched(
     verify: bool = True,
     timeout_s: float = 600.0,
 ) -> dict:
-    """Route nets with KRT under SI constraints — length/time matching,
-    impedance-controlled widths, power neck-down — and return a DRC delta
-    plus an independently measured skew report.
+    """Route nets with length or time matching, target impedance or wide power, and measure the
+    skew.
 
-    KRT meanders in whole trombone bumps, so a large ``meander_amplitude_mm``
-    can overshoot a small deficit while KRT still reports success. When the
-    independent measurement catches a miss, ``amplitude_fallback`` (default
-    on) walks a short retry ladder — half amplitude, then a sub-bump
-    amplitude derived from the measured miss — adopting only a retry that
-    verifies matched; ``meander_amplitude_used`` /
-    ``amplitude_fallback_used`` in the result record what happened.
+    ``match_report.all_matched`` is the verdict: lengths measured on the output board, not the
+    router's word. ``drc_delta`` as usual. The input is never modified: output is ``out_pcb``
+    (default ``<stem>.matched.kicad_pcb``). Uses KiCadRoutingTools. Single-ended only: pairs go to
+    ``route_diff_pairs``, a whole board to ``autoroute``.
 
-    ``length_match_groups`` — pattern groups (e.g. ``[["DQ0","DQ1","DQ2"]]``)
-    meander-matched (trombone) to within ``length_match_tolerance_mm``;
-    ``time_matching`` grades propagation time (per-layer εeff) against
-    ``time_match_tolerance_ps`` instead. ``[["auto"]]`` invokes KRT's DDR4
-    byte-lane auto-grouping (routed but not independently verifiable — name
-    the groups when you want the verdict). ``meander_amplitude_mm`` bounds
-    the trombone height.
-
-    ``impedance_ohms`` — target single-ended Z0: the width the build solved for
-    it, else KRT's own per layer; ``impedance_model`` says which and what each
-    layer reads. ``power_nets`` glob patterns +
-    ``power_net_widths`` (one width per pattern, mm) route power wide with
-    automatic pad-entry **neck-down**: taps that can't fit at width re-enter
-    at the layer default for ``neckdown_length_mm`` (2.5) with a stepped
-    taper over ``neckdown_taper_length_mm`` (0.5).
-
-    ``add_teardrops`` (default off) adds KiCad teardrop settings to every pad
-    on the routed board (KRT ≥0.18.2). ``board_edge_clearance_mm`` sets the
-    minimum copper-to-board-edge clearance for the routed copper; omit it to
-    honour the board's own ``min_copper_edge_clearance`` constraint.
-
-    KRT's own summary reports routing only — the returned ``match_report``
-    re-measures each named group's routed lengths **off the output board**
-    (converted to delay via εeff) and grades them against the same tolerance;
-    ``match_report.all_matched`` is the honest verdict. ``drc_delta`` carries
-    the standard before/after verification. The input board is never
-    modified; output lands at ``out_pcb`` (default sibling
-    ``<stem>.matched.kicad_pcb``). Single-ended only — pairs go through
-    ``route_diff_pairs``; whole-board unconstrained work through
-    ``autoroute`` (Freerouting routes better on dense boards).
+    * ``length_match_groups``: ``[["DQ0","DQ1","DQ2"]]``, matched to ``length_match_tolerance_mm``;
+      ``[["auto"]]`` groups DDR4 byte lanes but cannot be verified, so name them for a verdict.
+      ``time_matching``: matches delay to ``time_match_tolerance_ps`` instead.
+    * ``meander_amplitude_mm``: meander height; a large one can overshoot a small gap.
+      ``amplitude_fallback`` (on) retries smaller; ``meander_amplitude_used`` says what ran.
+    * ``impedance_ohms``: single-ended Z0; the width the build solved for it, else KRT's per layer
+      (``impedance_model``).
+    * ``power_nets`` patterns + ``power_net_widths`` (one mm width each): wide power that narrows at
+      pads it cannot fit, for ``neckdown_length_mm`` (2.5), tapering over
+      ``neckdown_taper_length_mm`` (0.5).
+    * ``board_edge_clearance_mm``: default the board's own rule. ``add_teardrops``: off.
     """
     return _route_length_matched(
         pcb_path, out_pcb=out_pcb, nets=nets,
@@ -571,6 +435,7 @@ def route_length_matched(
         verify=verify, timeout_s=timeout_s)
 
 
+# Decisions behind it: SR-411
 @mcp.tool()
 @records.routes()
 def route_planes(
@@ -598,8 +463,7 @@ def route_planes(
     verify: bool = True,
     timeout_s: float = 600.0,
 ) -> dict:
-    """CREATE copper pour planes for nets and stitch their pads to them, with
-    a DRC delta (KRT ``route_planes.py``, SR-411 lane 2).
+    """Create copper pour planes for nets and stitch their pads to them, with a DRC delta.
 
     ``nets`` and ``plane_layers`` pair positionally — one net per layer:
     ``nets=["GND"], plane_layers=["In1.Cu"]`` pours GND on In1. A ``|``-joined
@@ -640,6 +504,7 @@ def route_planes(
         add_teardrops=add_teardrops, verify=verify, timeout_s=timeout_s)
 
 
+# Decisions behind it: SR-411
 @mcp.tool()
 @records.routes()
 def repair_planes(
@@ -660,8 +525,7 @@ def repair_planes(
     verify: bool = True,
     timeout_s: float = 600.0,
 ) -> dict:
-    """REPAIR a board's existing copper pours, with a DRC delta (KRT
-    ``route_disconnected_planes.py``, SR-411 lane 2).
+    """Repair a board's existing copper pours, with a DRC delta.
 
     Detects pour regions that vias and foreign traces have electrically split
     and bridges them with short wide tracks (width ladder
@@ -690,6 +554,7 @@ def repair_planes(
         verify=verify, timeout_s=timeout_s)
 
 
+# Decisions behind it: SR-411, SR-1913
 @mcp.tool()
 @records.routes()
 def stitch_planes(
@@ -704,18 +569,15 @@ def stitch_planes(
     verify: bool = True,
     timeout_s: float = 600.0,
 ) -> dict:
-    """FINISH a routed board against its existing pours: via-stitch stranded
-    plane-net pads down to the fill, with a DRC delta (on
-    KRT's engine, SR-411 lane 2).
+    """Finish a routed board against its existing pours: via-stitch stranded plane-net pads down to
+    the fill, with a DRC delta (on KRT's engine).
 
-    The plane-aware finish pass Freerouting does natively: reads the pours
-    already on the board, and for each pour-net pad with no connection to it
-    drops a stitching via (``via_size_mm``, KRT default 0.45) plus a short
-    tap, escalating to a fine-pitch escape via for pads that can't take a
-    full-size via; both are raised to the board's min via diameter, drill and
-    annular ring (SR-1913). Creates NO new pours — use ``route_planes`` for
-    that — and a board without pours is a clean no-op, so it's safe to run
-    unconditionally after a route.
+    The plane-aware finish pass Freerouting does natively: reads the pours already on the board, and
+    for each pour-net pad with no connection to it drops a stitching via (``via_size_mm``, KRT
+    default 0.45) plus a short tap, escalating to a fine-pitch escape via for pads that can't take a
+    full-size via; both are raised to the board's min via diameter, drill and annular ring. Creates
+    NO new pours — use ``route_planes`` for that — and a board without pours is a clean no-op, so
+    it's safe to run unconditionally after a route.
 
     ``clearance_mm``/``track_width_mm`` default to the board's netclass
     rules. The input board is never modified — output lands at ``out_pcb``
@@ -775,6 +637,7 @@ def strip_tracks_and_vias(pcb_in: str, pcb_out: str) -> dict:
     return _strip_tracks_and_vias(pcb_in, pcb_out)
 
 
+# Decisions behind it: SR-570
 @mcp.tool()
 @records.routes("pcb_in", "pcb_out")
 def delete_tracks(
@@ -787,8 +650,7 @@ def delete_tracks(
     include_vias: bool = True,
     verify: bool = True,
 ) -> dict:
-    """Selectively delete tracks / arcs / vias from a ``.kicad_pcb`` file —
-    targeted board repair WITHOUT an open editor (SR-570).
+    """Delete chosen tracks / arcs / vias from a ``.kicad_pcb`` file, without an open editor.
 
     The headless counterpart of ``ipc_delete_track`` / ``ipc_delete_via``:
     rip up one shorting segment, or a handful of nets, and re-route just
@@ -843,6 +705,9 @@ def _route_derived(pcb_path: str, out_pcb: str | None, max_rows: int, pre, **kw)
     return summarize_autoroute(stamp_clean_verdict(result), max_rows)
 
 
+# Decisions behind it: #370, #380, #446, #165, SR-2551, SR-2888, SR-1455, #759, SR-1527,
+# SR-1721, SR-2203, SR-1229, SR-1903, SR-751, SR-1864, SR-1895, #246, SR-1933, SR-544,
+# SR-547, SR-702, SR-1051, SR-1981, SR-2071, SR-1082, SR-1108, SR-1931
 @mcp.tool()
 @records.routes()
 def autoroute(
@@ -867,261 +732,76 @@ def autoroute(
     placement_preflight: str = "auto",
     derived_rules: bool = True,
 ) -> dict:
-    """Route ``pcb_path`` and return a DRC delta — Freerouting by default (needs
-    Java 25+; ``autorouter_diagnostics`` checks it), KiCadRoutingTools or a
-    best-of-both by ``engine``.
+    """Route a board and return a DRC delta; ``engine`` picks the router (default Freerouting).
 
-    **``placement_preflight``** (#370): the placement is checked first (~0.2 s),
-    overlaps / shorts / parts off the board in ``result["placement_preflight"]``.
-    ``"auto"`` (default, #380) does not route a short / clearance /
-    hole-in-courtyard / pad off the board (``error: "illegal_placement"``);
-    ``"refuse"`` any error; ``"warn"`` reports and routes; ``"off"`` skips it.
-    **``derived_rules``** (#446, on): pads keep other nets out of their solder-mask
-    opening and class vias get the minimum ring; ``result["derived_rules"]`` says what.
+    ⚠ **Read ``drc_clean``, not ``ok``.** ``ok`` only means that a router ran and wrote a board.
+    ``drc_clean`` is true at zero unconnected items AND zero DRC errors on the refilled board under
+    the input's rules, ``null`` when not graded (``verify=False``); ``not_clean_reasons`` says why
+    not. Beside it: ``drc_errors_by_type``, ``drc_errors_added_by_type`` (by this route),
+    ``unconnected_after``. ⚠ If ``router_self_short`` is in the result, two nets are shorted: do not
+    fabricate that board.
 
-    **``max_rows``** (#165, default 0 = complete): ``> 0`` cuts ``drc_before`` /
-    ``drc_after`` to ``counts`` + that many rows and writes the complete result
-    to ``<routed stem>.autoroute.json`` (``full_report``).
+    The input is never modified: the board goes to ``out_pcb`` (default ``<stem>.routed.kicad_pcb``,
+    overwritten), its ``.kicad_pro`` beside it; the path is ``pcb_out``. Freerouting needs Java 25+
+    (``autorouter_diagnostics``). With no ``<stem>.kicad_pro`` beside ``pcb_path`` it answers
+    ``error: "detached_board"``: pass ``rules_from=`` (the origin board / project) or
+    ``allow_builtin_rules=True``. ``max_rows > 0`` cuts ``drc_before`` / ``drc_after`` to that many
+    rows; all of it goes to ``<routed stem>.autoroute.json`` (``full_report``).
 
-    **``fanout``** (SR-2551, default off): ``"bga"`` escapes BGA balls first
-    (the ``fanout`` tool; ``fanout_options`` = its options), then routes
-    with that copper locked. Report: ``result["fanout"]``.
+    **``engine``** (any ``router_backends`` name too):
+    * ``"freerouting"``; ``"krt"`` (KiCadRoutingTools, whole board); ``"krt_guarded"`` (``krt``,
+      keeping vias in pads off foreign drills; KRT 0.22+); ``"krt_then_fr"`` (Freerouting finishes
+      round KRT's locked copper; jar 2.3.0+, else stage ``fr_unfit_for_locked_copper``).
+    * ``"best"``: runs ``freerouting``, ``krt``, ``krt_then_fr``, ``trouting``,
+      ``trouting_then_krt`` (or ``best_arms``) and keeps one: zero DRC errors beats any errors, then
+      the lowest ``(unconnected, DRC errors, vias, track mm)``. One route per arm.
+      ``engine_chosen``; ``engines`` has a row per arm.
 
-    **``confirm_pour``** (SR-2888, off): every engine lays a thin trace
-    (``confirm_width_mm``, default board min track, if ≥ 0.075) through each
-    pour-served net before grading. Report: ``result["pour_confirm"]``.
+    **Limits.** ``timeout_s`` is the whole route's budget, per arm under ``best``; ``budget_spent``
+    names a stage it cut (``partial``). Under ``best`` a KRT arm after a graded Freerouting arm may
+    get less (``arm_budgets``). A KRT run cut short hands back its last board (``timed_out``,
+    ``partial``), or ``ok: false``, ``stage: "krt_timed_out"``. ``passes`` caps Freerouting's
+    passes.
 
-    **No project, no route:** with no ``<stem>.kicad_pro`` beside
-    ``pcb_path`` the result is ``error: "detached_board"``. Pass
-    ``rules_from=`` (origin board/project; sidecars staged beside it) or
-    ``allow_builtin_rules=True``.
+    **Before the route.**
+    * ``placement_preflight``: ``"auto"`` refuses a short, clearance, hole-in-courtyard or
+      pad-off-board fault (``error: "illegal_placement"``); ``"refuse"`` any placement error;
+      ``"warn"`` only reports; ``"off"``.
+    * ``derived_rules`` (on): pads keep other nets out of their solder-mask opening, class vias get
+      the minimum ring.
+    * ``fanout="bga"``: escapes BGA balls first with locked copper (``fanout_options``: that
+      tool's).
+    * ``allow_plane_layer_routing=True``: signal tracks may use plane layers. By default they stay
+      off inner layers declared ``power`` or at least 50 % covered by zones; see ``plane_layers``.
+    * ``board_edge_clearance_mm``: omitted, the board is routed, edge errors are nudged away, and
+      only if some remain is it routed again with the edge walled off by the board's own rule (about
+      twice the time). ``<n>``: one route walled at ``n`` mm. ``0``: never walled. ``edge_keepout``
+      reports it; an outline that is not a rectangle gets neither.
 
-    **Plane layers.** Signal tracks stay OFF the board's plane layers,
-    for every engine and for the cooperative finish. An inner layer (never
-    F.Cu/B.Cu) is a plane layer when the board's layer table declares it
-    ``power`` or when net-carrying zones on it outline at least 50 % of the
-    Edge.Cuts bounding box. ``result["plane_layers"]``
-    reports ``layers``, per-layer ``detail`` (reason, nets, coverage),
-    ``restricted``, ``segments_added`` and ``signal_segments_on_plane_layers``.
-    Pass ``allow_plane_layer_routing=True`` to let routers use those layers
-    again (a warning then names any tracks added on them). A board with no
-    plane layer routes exactly as before.
+    **After the route.**
+    * ``cooperative`` (on; Freerouting arm only, skipped if KRT is not built): KRT routes what
+      Freerouting left, round its locked copper, kept only if fewer items are open and no DRC error
+      is added; shorts are ripped up and re-routed (``short_repair``). ``result["cooperative"]``:
+      ``adopted``, ``rejected_reason``, ``rolled_back_nets``, ``sub_rule_rescued`` (nets closed only
+      below the rules: DRC flags them). ``route_nets`` picks its nets (default: all but poured
+      planes), e.g. ``["*", "!GND"]``. ``False``: Freerouting alone.
+    * ``confirm_pour`` (off): lays a thin trace (``confirm_width_mm``, default the minimum track)
+      through each pour-served net; ``pour_confirm``.
 
-    **``engine``** — ``"freerouting"`` (default; everything below), ``"krt"``
-    (KiCadRoutingTools routes the whole board natively, held to the board's own
-    rules with ``--escalation board``, zones refilled, same DRC verdict),
-    ``"krt_guarded"`` (``krt`` with the SR-1455 copper-to-hole guard: a per-net
-    clearance map that keeps KRT's via-in-pad vias from grazing a foreign
-    drill — bench 2026-09-13: a fab-key win on tps65263 only; an arm for
-    ``best`` (via ``best_arms``), not a default; needs KRT 0.22+),
-    ``"krt_then_fr"`` (KRT first, then Freerouting finishes the residual around
-    KRT's copper locked immovable — the inverse of the cooperative finish;
-    the FR finish is capped at 180 s, and it needs Freerouting **2.3.0+**: the
-    2.2.4 jar KiCad's PCM ships recurses forever on a DSN with fixed wiring
-    (freerouting#759), so on that jar the arm refuses at once with
-    stage ``fr_unfit_for_locked_copper`` — set ``FREEROUTING_JAR`` to a newer
-    jar to enable it, SR-1527), or ``"best"`` (``freerouting``, ``krt``,
-    ``krt_then_fr``, ``trouting``, ``trouting_then_krt`` on one board. A board with ZERO DRC
-    errors always beats one with errors (SR-1721: a veto tier, because an open net is on the
-    result and a copper-to-hole graze fails at the fab), then the lowest ``(unconnected, DRC
-    errors, vias, track mm)`` is kept. The result carries ``engine_chosen`` plus an
-    ``engines`` census with every arm's key, ``fab_veto``, ``skipped``, stage and
-    reason). No single engine wins every board (``design/router_bench/``):
-    ``best`` gets each board the router that wins *it*, one run per arm.
-    ``cooperative`` applies to the FR arm.
 
-    Any ``router_backends`` name is also an ``engine``.
+    **Rules it carries to the router** (from the board's ``.kicad_dru`` / ``.kicad_pro``):
+    * Impedance widths: check ``impedance_widths.ok`` on a board with an impedance target.
+    * Isolation spacing: a violation on the routed board is ``ok: False``, ``stage:
+      "isolation_gate"`` (``isolation_unchecked``: KiCad gave no answer). The 60601-1 distances come
+      from vendor notes, not the standard.
+    * Keep-outs with ``allow_nets``: a corridor is opened for the invited nets
+      (``board_keepout_corridors``). Such a board whose pads name no net is refused:
+      ``error: "board_nets_not_readable"``.
+    * A net class below the project's own minimums is routed as written, so sub-fab, and is named in
+      ``netclass_floor_check.below_floor`` + ``warnings``, as is a track narrower than its class;
+      ``apply_layout_rules_tool`` clamps the class.
 
-    **Budgets and timeouts.** Under ``best`` a KRT arm that runs after
-    a graded Freerouting arm does not get the whole ``timeout_s``: it gets
-    ``min(timeout_s, max(240, min(3 x FR's wall, timeout_s / 2)))`` (rp2040_min:
-    the ``krt`` arm ground the full 600 s in KRT's per-net rescue and was
-    discarded beside FR's 2-open board). ``krt_then_fr`` is skipped (stage
-    ``skipped_krt_timed_out``) when the ``krt`` arm timed out, since its first
-    stage is that same run. ``arm_budgets`` and each census row carry
-    ``budget_s``, the rule, ``wall_s``, ``timed_out`` and ``partial``. Inside
-    any KRT run, 30 % of its budget (if >= 60 s) is held back: a cut run hands
-    back the board it last wrote, or, with none, a second run (rescue and
-    escalation off) gets the reserve. Each run is told to stop and save before
-    the kill, the second at its main pass's end (``checkpoint_stop``). The
-    board is DRC-graded as is, with ``timed_out`` / ``partial`` /
-    ``timeout_fallback`` / ``krt_progress`` (the cut run's phase and net).
-    No board is ``ok: false``, ``stage: "krt_timed_out"``.
-
-    **``best_arms``** (``engine="best"`` only; default ``None`` = the five
-    above) names the arms ``best`` runs, e.g.
-    ``["freerouting", "krt", "krt_guarded"]`` to let the guard compete. Each
-    extra arm is one more route of the same board; an unknown name is a census
-    row with its reason, never a crash.
-
-    Exports DSN via KiCad's bundled pcbnew, spawns Freerouting headlessly,
-    imports the resulting SES onto a copy of the PCB, and re-runs DRC.
-
-    **Where the board lands.** The input board is never modified. The
-    routed board is written to ``out_pcb``, default the sibling
-    ``<stem>.routed.kicad_pcb`` next to ``pcb_path`` (overwritten on a re-run),
-    for every ``engine``; the input's ``.kicad_pro`` is copied beside it.
-    ``pcb_out`` in the result is that file and it exists when the call returns.
-    A Freerouting route also keeps the DSN it routed and the SES it produced
-    beside that board as ``<routed-stem>.dsn`` / ``<routed-stem>.ses``
-    (``dsn_path`` and ``backend_result.ses_path``, SR-2203); each exists when the
-    call returns, or is ``null`` when the router produced no such file.
-
-    ``passes`` caps Freerouting's optimization passes (``-mp N``). Omit for
-    the Freerouting default. ``timeout_s`` is the whole route's budget;
-    ``budget_spent`` names a stage it cut (``partial`` true).
-
-    **Verdict (SR-1229, SR-1903) — read ``drc_clean``, not ``ok``.** ``ok`` means
-    only that the router ran and produced a board: it is ``true`` on a board
-    with 18 unconnected items and 14 DRC errors, and ``false`` only
-    when a stage failed or the SR-751 isolation gate refused the board.
-    ``drc_clean`` is the one field that says the board is done: zero
-    unconnected items AND zero DRC errors on the refilled routed board, graded
-    by ``kicad-cli pcb drc`` with the input board's project rules. It is on
-    every result of every ``engine``: ``true`` / ``false`` when graded,
-    ``false`` when no board was produced, ``null`` when not graded
-    (``verify=False``, or no DRC report). ``not_clean_reasons`` lists why it is not
-    ``true`` (``"18 unconnected item(s)"``, ``"14 DRC error(s): clearance x9,
-    …"``). Beside it: ``drc_errors_by_type`` (errors on the routed board),
-    ``drc_errors_added_by_type`` (what THIS route added) and
-    ``unconnected_after``; under ``engine="best"`` each ``engines`` census row
-    carries its arm's ``drc_clean``. A cooperative finish that would ADD
-    errors is not adopted at all (SR-1864), so errors in
-    ``drc_errors_added_by_type`` are the router's own and come back as a
-    warning.
-
-    **Sub-fab net classes (SR-1895, SR-1903).** A net class in the board's
-    ``.kicad_pro`` below its ``design_settings.rules`` minimums is named in
-    ``warnings`` and ``netclass_floor_check.below_floor`` (class, field, value,
-    floor); both routers lay it as written, so the board routes sub-fab. The
-    file is NOT rewritten (``apply_layout_rules_tool`` clamps it). A track the
-    router laid narrower than its net's class (#246; DRC is silent) is listed
-    there too: ``field: "routed_track_width"``, with ``length_mm``.
-
-    ``cooperative`` (default on) adds a **KiCadRoutingTools finish pass** after
-    Freerouting: KRT routes FR's congestion-class residual with FR's copper locked
-    immovable (tps59124 11→2, tps546c23 12→4). **The finish is adopted on the same
-    fab-legal verdict ``best`` uses, not on the unconnected count alone (SR-1864)**:
-    both boards are refilled and DRC'd against the input board's own rules files,
-    and the finish is kept iff it leaves fewer unconnected items AND adds no DRC
-    error the Freerouting board lacks. A finish that routes more but adds errors
-    (the sub-fab via, the thin annulus) has the offending closures taken out (SR-1933:
-    the track or via each added error names plus the finish copper hanging off it;
-    the net's clean closures stay), then any net that still offends rolled back
-    whole to its Freerouting copper, graded again at each step; if it still adds
-    errors the Freerouting board ships. ``cooperative`` reports it: ``adopted``,
-    ``fr_unrouted`` / ``finished_unrouted``, ``fr_drc_errors_by_type`` /
-    ``finished_drc_errors_by_type``, ``errors_added_by_type``,
-    ``rolled_back_closures`` (``net``, ``tracks``, ``vias``, ``errors``, ``at``),
-    ``rolled_back_nets``, ``rejected_reason``. The finish never changes the rules
-    files — the ``.kicad_pro`` that ships is the input board's, byte for byte, and
-    a route written back over its own input does not write it at all.
-    Poured planes are auto-excluded from
-    the KRT diagnosis; override the exclusion with ``route_nets`` (e.g.
-    ``["*", "!GND"]``). Degrades to Freerouting-only when the KRT submodule isn't
-    built. Pass ``cooperative=False`` for a pure-FR route. The ``cooperative`` key
-    in the result carries the finish summary.
-
-    **Controlled impedance (SR-544).** Any ``track_width`` rule the board's
-    sibling ``.kicad_dru`` records is injected into the DSN as a per-net
-    Specctra class width, so a net declared 50 Ω is routed at its declared
-    width instead of ``default_track_width_mm``. The result's
-    ``impedance_widths`` then reports what actually landed: before this, a
-    0.90 mm RF feed came back at 0.25 mm — roughly 116 Ω into a 50 Ω antenna —
-    and the board still passed DRC because nothing compared the two. Check
-    ``impedance_widths.ok`` on any board with an impedance target.
-
-    **Keep-out ``allow_nets`` (SR-547).** A declared ``board.keepouts`` region
-    exports to DSN as a net-blind ``(keepout …)`` polygon — Freerouting 2.2.4 has
-    no net-scoped obstacle — so an antenna feed invited into its own clearance
-    region was walled out and came back ``needs_placement`` even though a
-    hand-drawn track there is DRC-clean. The named zone (geometry) plus the
-    sibling ``.kicad_dru`` (``A.NetName != '…'``) are enough to rebuild the
-    intent, so the exported keep-out is rewritten as the region **minus** a
-    corridor per invited net that has a pad inside it. Enforcement is unchanged —
-    the DRU rule still bars every other net from the whole region. The
-    ``board_keepout_corridors`` key reports what was carved.
-
-    **Isolation spacing (SR-751).** Any ``iso_clearance_*`` / ``iso_creepage_*``
-    rule the board's sibling ``.kicad_dru`` records (written by
-    ``build_project`` for a spec that declares isolation domains) is turned
-    into a Specctra class per DOMAIN plus a ``class_class`` clearance per
-    domain PAIR, so Freerouting keeps the derived IEC 60601-1 spacing while it
-    routes — it never reads a ``.kicad_dru``, so without this the safety
-    distance is only a post-hoc complaint. The augmented DSN is read back and
-    verified before the route starts (a per-pair rule that collapsed into one
-    global clearance, SR-702, refuses), and the ROUTED board is gated against
-    those same rules afterwards: an isolation violation returns ``ok: False``
-    with ``stage: "isolation_gate"`` (``isolation_unchecked`` when KiCad
-    gave no answer). ``result["isolation"]`` carries both verdicts.
-    ⚠ The 60601-1 distances behind those rules are vendor-app-note sourced,
-    not hand-read from the paywalled IEC standard — see
-    ``authoring/isolation_rules.py``.
-
-    **Board-edge clearance (SR-1051; conditional by default since SR-1981).** The DSN
-    Freerouting routes from carries no ``copper_edge_clearance``: the outline is
-    an obstacle at the ordinary net clearance, so Freerouting lays copper
-    0.15 mm from Edge.Cuts and the routed board fails the rule it is graded by
-    (SR-1981: 8 ``copper_edge_clearance`` errors over 3 of 6 agent-placed rp2040
-    boards, two of them otherwise fully routed).
-
-    * Default (``board_edge_clearance_mm`` omitted): the board is routed as it
-      always was. If — and only if — that route ADDS ``copper_edge_clearance``
-      errors, the offending vias / track ends are first nudged off the edge
-      (SR-2071; kept only when DRC then shows fewer edge errors and nothing
-      worse), and a board that is clean after that is returned without a
-      second route. Otherwise it is routed a second time with the board's own
-      rule (the
-      project's ``min_copper_edge_clearance``, else KiCad's 0.5 mm) walled off
-      inside a rectangular outline, and the walled board is returned only when
-      it is strictly better on unconnected + DRC errors and has no
-      ``shorting_items`` / ``tracks_crossing``. Otherwise you get the first
-      route (nudged, if the nudge was kept). A board without edge errors pays
-      no second route and is routed exactly as before; one whose edge errors
-      the nudge cannot fully clean takes about twice as long.
-    * ``board_edge_clearance_mm=<n>``: one route, walled at ``n``.
-    * ``board_edge_clearance_mm=0``: one route, never walled.
-
-    ``result["edge_keepout"]`` says which happened: ``path`` (``unwalled`` |
-    ``unwalled+nudged`` | ``walled`` | either unwalled form + `` (walled
-    re-route not better)`` | ``forced`` | ``off``), ``reason``,
-    ``unwalled_score`` / ``nudged_score`` / ``walled_score``
-    (``{unconnected, drc_errors, total, by_type}``), ``nudge`` (what moved),
-    plus ``clearance_mm``, ``source``, ``band_mm``, ``spared_pads``. A
-    non-rectangular outline gets neither wall nor nudge (reported, not guessed).
-
-    **A short the router itself wrote (SR-2071).** Freerouting can lay two nets
-    across each other (seen with a 0.5 mm edge band). When a route ADDS
-    ``shorting_items`` / ``tracks_crossing`` and ``cooperative`` is on, the
-    shorted nets are ripped up and re-routed by KRT, kept only when the short
-    is gone and the board strictly better — see ``result["short_repair"]``. If
-    a short still ships, ``result["router_self_short"]`` names the nets and
-    the FIRST warning says so: do not fabricate that board.
-
-    The wall is ``rule − router clearance`` wide (Freerouting adds its own
-    clearance to a keep-out; SR-1051's full-rule band cost ``tps65263`` 3 → 7
-    unconnected, SR-1082). A pad already inside the band keeps a window.
-
-    ⚠ Why not always walled: the wall changes Freerouting's search, so a board
-    that never needed it routes differently (measured: one rp2040 board 0 → 1
-    open, a toy gained a via). And a walled route can come back with
-    ``shorting_items`` that are Freerouting's own (SR-1981: with the old 0.5 mm
-    band one board had CC1 crossing USB_CONN_DM in Freerouting's SES, 9 mm from
-    the nearest band, no pad within 0.8 mm of an edge, and the same shorts with
-    the band beside that connector removed) — which is why such a result is
-    never adopted in default mode.
-
-    **The KRT finish cannot move the grading floor (SR-1108).** KRT rewrites the
-    board's ``.kicad_pro`` down to the floors it routed to; that is suppressed,
-    so ``drc_delta`` is always measured against the board's own rules. If the
-    finish pass closed a net only by dropping below the run's geometry,
-    ``result["cooperative"]["sub_rule_rescued"]`` names it — that copper is
-    real and the DRC delta will (correctly) flag it.
-
-    **Unreadable nets (SR-1931).** A board with ``allow_nets`` keep-outs whose
-    pads name no net at all is refused before anything is routed or written:
-    ``ok: False``, ``stage: "read_board_nets"``, ``error:
-    "board_nets_not_readable"`` and the reader's message in ``reason``.
+    ``dsn_path`` and ``backend_result.ses_path``: Freerouting's files, or ``null``.
     """
     from silkrein.core.analysis.pdn_parse import NetsNotReadable as _NetsNotReadable
     from silkrein.core.drc import DesignRulesError, require_design_rules
@@ -1247,6 +927,7 @@ def autoroute(
         stamp_clean_verdict(_stamp_absent_route_nets(result, pcb_path, route_nets)), max_rows)
 
 
+# Decisions behind it: #142
 @mcp.tool()
 @records.routes()
 def route_with_intent(
@@ -1262,13 +943,12 @@ def route_with_intent(
     allow_plane_layer_routing: bool = False,
     placement_preflight: str = "auto",
 ) -> dict:
-    """``autoroute`` under a typed routing intent (#142): net classes (width,
-    clearance, via, layers, priority), diff pairs, length-match groups,
-    corridor / keep-out polygons (hard, or soft with a cost), a net-order hint,
-    objective weights (via and corner price), protected nets, and ``dials``
-    (engine, best_arms, timeout_s, tries, allow_plane_layer_routing,
-    confirm_pour, pad_spokes, fanout, via_in_pad), which win over the arguments here.
-    Schema: ``silkrein.route.intent``; ``router_backends`` lists every dial.
+    """Route as ``autoroute`` does, under a typed routing intent: net classes (width, clearance,
+    via, layers, priority), diff pairs, length-match groups, corridor / keep-out polygons (hard, or
+    soft with a cost), a net-order hint, objective weights (via and corner price), protected nets,
+    and ``dials`` (engine, best_arms, timeout_s, tries, allow_plane_layer_routing, confirm_pour,
+    pad_spokes, fanout, via_in_pad), which win over the arguments here. Schema:
+    ``silkrein.route.intent``; ``router_backends`` lists every dial.
 
     Returns ``autoroute``'s result for ``engine`` (DRC delta, ``drc_clean``)
     plus ``intent_applied`` (per target, read back), ``intent_ignored`` (every
@@ -1289,6 +969,7 @@ def route_with_intent(
         placement_preflight=placement_preflight))
 
 
+# Decisions behind it: SR-2551
 @mcp.tool()
 @records.routes()
 def fanout(
@@ -1302,9 +983,9 @@ def fanout(
     timeout_s: float = 180.0,
     verify: bool = True,
 ) -> dict:
-    """Escape the balls of every area-array part (BGA) with locked copper
-    before a router runs (SR-2551). Board in, board out; the input is never
-    written. Default output: the sibling ``<stem>.fanned.kicad_pcb``.
+    """Escape the balls of every area-array part (BGA) with locked copper before a router runs.
+    Board in, board out; the input is never written. Default output: the sibling
+    ``<stem>.fanned.kicad_pcb``.
 
     ``mode="bga"``: each area array goes to KiCadRoutingTools' ``bga_fanout``
     at the board's ``Default`` class track / clearance / via; inner
@@ -1344,6 +1025,7 @@ def fanout(
         verify=verify, planner=_escape_planner())), pcb_path)
 
 
+# Decisions behind it: SR-3259, #335
 @mcp.tool()
 @records.routes()
 def route_through_waypoints(
@@ -1365,15 +1047,13 @@ def route_through_waypoints(
     ``waypoints``: ``[{"net": str, "x": mm, "y": mm, "layer"?: "F.Cu"|"B.Cu",
     "size_mm"?: 0.3}]``. ``out_pcb`` may be ``pcb_path`` (in place).
 
-    **Only the waypoint nets are routed (SR-3259).** Every other net's copper is
-    locked and comes back as the input had it (``other_nets_touched`` is
-    ``{}``); a net that was already open stays open and is named in
-    ``warnings``. ``route_other_nets=True`` (default False) lets the router
-    finish other open nets too — use it to steer during a whole-board route.
+    **Only the waypoint nets are routed.** Every other net's copper is locked and comes back as the
+    input had it (``other_nets_touched`` is ``{}``); a net that was already open stays open and is
+    named in ``warnings``. ``route_other_nets=True`` (default False) lets the router finish other
+    open nets too — use it to steer during a whole-board route.
 
-    The board's own isolation, ``allow_nets`` keep-out and impedance rules
-    constrain the route as on ``autoroute`` (#335): ``isolation``,
-    ``board_keepout_corridors`` and ``impedance_widths`` report them.
+    The board's own isolation, ``allow_nets`` keep-out and impedance rules constrain the route as on
+    ``autoroute``: ``isolation``, ``board_keepout_corridors`` and ``impedance_widths`` report them.
 
     **Read the verdict, not ``ok``** (``ok`` = the router ran, as on
     ``autoroute``):

@@ -181,6 +181,29 @@ def _parse_pin_map(raw, idx: int) -> dict[str, str]:
     raise ValueError(msg)
 
 
+def _parse_no_connect(raw, idx: int) -> dict[str, str]:
+    """#854: ``parts[].no_connect`` — the pins left open on purpose, with the reason."""
+    if raw is None:
+        return {}
+    if isinstance(raw, dict):
+        return {str(k): str(v or "") for k, v in raw.items()}
+    if isinstance(raw, list) and all(isinstance(p, (str, int)) for p in raw):
+        return {str(p): "" for p in raw}
+    msg = (f"parts[{idx}].no_connect must be a dict of pin → reason or a list of pins, "
+           f"got {raw!r}")
+    raise ValueError(msg)
+
+
+def _check_no_connect(parts: list[PartSpec], pad_owner: dict[tuple[str, str], str]) -> None:
+    """A pin cannot be left open on purpose and be on a net."""
+    for part in parts:
+        for pin in part.no_connect:
+            if net := pad_owner.get((part.ref, pin)):
+                msg = (f"parts[{part.ref!r}].no_connect lists pin {pin}, which is a node of net "
+                       f"{net!r}: remove it from one of the two")
+                raise ValueError(msg)
+
+
 def parse_spec(obj: dict, *, strict: bool = True,
                allow_pad_conflicts: bool = False) -> CircuitSpec:
     """Validate + lift a JSON/dict spec into a ``CircuitSpec``.
@@ -265,6 +288,8 @@ def parse_spec(obj: dict, *, strict: bool = True,
             allow_pad_conflicts=allow_pad_conflicts, nets=nets
         )
 
+    _check_no_connect(parts, pad_owner)                                # #854
+
     metadata, annotations, junctions = _parse_sheet_extras(
         obj=obj
     )
@@ -313,6 +338,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
         ),
         board=board,
         placement_prefs=placement_prefs,
+        placement=_parse_placement(obj.get("placement")),              # #162
         isolation=isolation,
         clusters=clusters,
     )
@@ -745,6 +771,7 @@ def _parse_part_entry(
         label_pins=bool(p.get("label_pins", False)),
         pin_labels=pin_labels_val,
         pin_map=pin_map_val,
+        no_connect=_parse_no_connect(p.get("no_connect"), i),
         isolation_domain=(str(iso_domain_val)
                           if iso_domain_val is not None else None),
         isolation_rating=iso_rating_val,
@@ -940,6 +967,14 @@ def _parse_placement_prefs(raw, part_refs: "set[str]") -> "Optional[PlacementPre
         keep_together=keep_together,
         **_parse_grouping_prefs(raw),
     )
+
+
+def _parse_placement(raw) -> dict | None:
+    """#162: the placement brief, as written; the placer reads and checks its rows."""
+    if raw is not None and not isinstance(raw, dict):
+        bad = f"placement must be an object, got {type(raw).__name__}"
+        raise ValueError(bad)
+    return raw
 
 
 def _parse_grouping_prefs(raw: dict) -> dict:

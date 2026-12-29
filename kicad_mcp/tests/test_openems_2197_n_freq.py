@@ -89,7 +89,7 @@ def test_the_probe_reads_the_pulse_the_engine_cut_not_the_cut():
 
 def test_the_docstring_says_so():
     doc = srv.openems_simulate.__doc__
-    assert "exactly ``n_freq`` points" in doc and "SR-2197" in doc
+    assert "exactly ``n_freq`` points" in doc
     assert "timestep_budget" in doc and "excitation_multiple" in doc
 
 

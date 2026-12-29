@@ -166,6 +166,11 @@ class BoardPart:
     # #908: the same of each side the courtyard is drawn on, "F" | "B": KiCad holds a
     # footprint's F.CrtYd against front courtyards and its B.CrtYd against back ones.
     courtyard_by_side: dict[str, list] = field(default_factory=dict)
+    # #162: the box of what is drawn on the fabrication and silkscreen layers — the only word
+    # on the body of a footprint with no courtyard. ``None`` when nothing is drawn.
+    body_local: Rect | None = None
+    # #162: the box of copper drawn as graphics, not as pads: a printed antenna.
+    drawn_copper_local: Rect | None = None
 
     @property
     def courtyard_method(self) -> str:
@@ -480,6 +485,9 @@ def _courtyard_by_side(nodes: list, whole: list | None) -> dict[str, list]:
             for s, of in sides.items() if of}
 
 
+_DRAWN = ("fp_line", "fp_rect", "fp_circle", "fp_arc", "fp_poly")
+
+
 def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart | None:
     """``ref``: the name to file the part under; its own reference when not given, and
     ``None`` for a footprint that has none."""
@@ -495,6 +503,8 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
     crt: list[tuple[float, float]] = []
     crt_uuids: list[str] = []
     crt_nodes: list = []
+    body: list[tuple[float, float]] = []
+    copper: list[tuple[float, float]] = []
     for node in fp:
         if not isinstance(node, list):
             continue
@@ -512,6 +522,12 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
             crt.extend(_graphic_points(node))
             crt_nodes.append(node)
             crt_uuids.append(str(sexpr.value_of(node, "uuid", "")).strip('"'))
+        elif tag in _DRAWN and any(ly.endswith((".Fab", ".SilkS")) for ly in _layer_names(node)):
+            body.extend(_graphic_points(node))
+        elif tag in _DRAWN and any(ly.endswith(".Cu") for ly in _layer_names(node)):
+            copper.extend(_graphic_points(node))
+    part.body_local = _bbox(body) if body else None
+    part.drawn_copper_local = _bbox(copper) if copper else None
     if crt:
         part.courtyard_local = _bbox(crt)
         part.courtyard_pieces_local = courtyard_pieces(crt_nodes)

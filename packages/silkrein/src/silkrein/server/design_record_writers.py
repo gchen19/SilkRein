@@ -20,6 +20,7 @@ import functools
 import inspect
 import json
 import re
+import shutil
 from collections.abc import Callable
 from contextvars import ContextVar
 from pathlib import Path
@@ -27,6 +28,7 @@ from pathlib import Path
 from silkrein.analysis import design_records as dr
 from silkrein.analysis.traceability import design_inputs, model
 from silkrein.core.check_waivers import WAIVED
+from silkrein.core.report_folder import REPORTS, report_path
 from silkrein.server import check_waiver_record
 from silkrein.server.design_record_hooks import (
     KEY,
@@ -153,11 +155,13 @@ class _Reports:
         return {p: (p.stat().st_mtime_ns, p.stat().st_size) for p in found}
 
     def entry(self, project: dr.Project, record: str, graded: list[Path], tool: str, *,
-              parity: bool = True, waivers: list[dict] | None = None) -> list[dict]:
+              parity: bool = True, waivers: list[dict] | None = None,
+              place: Path | None = None) -> list[dict]:
         """The entry for the report on ``graded[0]`` when the tool wrote one, else ``[]``.
         A report older than a file it graded grades something else by now: it is left as
-        the drift it is. ``waivers``: those given to a review, not on record before it."""
-        report = graded[0].with_suffix(f".{record}.json").resolve()
+        the drift it is. ``waivers``: those given to a review, not on record before it.
+        ``place``: where the report is, when not beside the design."""
+        report = (place or graded[0].with_suffix(f".{record}.json")).resolve()
         now = self._stamps().get(report)
         if now is None or now == self.was.get(report):
             return []
@@ -165,10 +169,22 @@ class _Reports:
         newest = max(project.resolve(r["path"]).stat().st_mtime_ns for r in design["files"])
         if newest > now[0]:
             return []
+        if place is not None:
+            report = _kept(project, report)
         doc = json.loads(report.read_text(encoding="utf-8"))
         return [dr.entry(project, record, path=report, written_by=tool,
                          outcome=_outcome(record, doc, graded[0], parity=parity, waivers=waivers),
                          computed_from={"design": design})]
+
+
+def _kept(project: dr.Project, report: Path) -> Path:
+    """``report`` in the project's records. A review that starts the index (a waiver) wrote
+    it to the cache, and an entry must name a file that travels with the project."""
+    folder = project.root / REPORTS
+    if _same(report.parent, folder):
+        return report
+    folder.mkdir(parents=True, exist_ok=True)
+    return Path(shutil.copy2(report, folder / report.name))
 
 
 def _outcome(record: str, doc: dict, design: Path, *, parity: bool,
@@ -336,7 +352,8 @@ def _design_review(call: dict, tool: str) -> Finish | None:
     basis: dict = {"design": _design(project, graded)}
     if call["spec"]:
         basis["records"] = {"spec": dr.spec_sha256(call["spec"])}
-    reports = _Reports(*{f.parent for f in graded})
+    places = {kind: report_path(f, kind) for kind, f in (("erc", sch), ("drc", pcb)) if f}
+    reports = _Reports(*{p.parent for p in places.values()})
 
     def entries(result: dict) -> list[dict]:
         if "checks" not in result:
@@ -348,10 +365,10 @@ def _design_review(call: dict, tool: str) -> Finish | None:
             **check_waiver_record.accepted_checks(call, result, {"erc": sch, "drc": pcb}),
             "failed": result.get("failed", [])}, computed_from=basis)]
         if sch:
-            rows += reports.entry(project, "erc", [sch], tool,
+            rows += reports.entry(project, "erc", [sch], tool, place=places["erc"],
                                   waivers=check_waivers(call["waivers"], "erc"))
         if pcb:
-            rows += reports.entry(project, "drc", graded, tool,
+            rows += reports.entry(project, "drc", graded, tool, place=places["drc"],
                                   waivers=check_waivers(call["waivers"], "drc"))
         return rows
     return _into(project, tool, entries)

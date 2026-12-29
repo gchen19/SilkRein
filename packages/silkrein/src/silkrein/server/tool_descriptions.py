@@ -11,6 +11,10 @@ The server now sends ``as_sent(docstring)`` on every Python: ``dedent_registered
 rewrites each registered tool's description once registration is done. The
 docstring ratchet, its ledger test and the per-tool length tests measure the
 same function, so the number they check is the number on the wire.
+
+``drop_schema_titles`` takes out the ``title`` pydantic puts on every argument, its name
+in capitals (``pcb_path`` -> ``Pcb Path``): a twelfth of the tool list, and nothing in it
+that the argument's own name does not say (#874).
 """
 from __future__ import annotations
 
@@ -43,5 +47,40 @@ def dedent_registered(mcp: Any) -> int:
         sent = as_sent(tool.description)
         if sent != tool.description:
             tool.description = sent
+            changed += 1
+    return changed
+
+
+def _without_titles(schema: Any) -> Any:
+    """``schema`` without its ``title`` keywords. An argument called ``title`` is a key
+    of ``properties``, not a keyword, and stays; so does any default or enum value."""
+    if isinstance(schema, list):
+        return [_without_titles(s) for s in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out = {}
+    for key, value in schema.items():
+        if key == "title" and isinstance(value, str):
+            continue
+        if key in ("properties", "$defs"):
+            out[key] = {name: _without_titles(sub) for name, sub in value.items()}
+        elif key in ("default", "enum", "const", "examples", "required"):
+            out[key] = value
+        else:
+            out[key] = _without_titles(value)
+    return out
+
+
+def drop_schema_titles(mcp: Any) -> int:
+    """Take the generated ``title`` keywords out of every registered tool's input schema.
+
+    Run after the last registration. A call is validated against the argument model, not
+    against this schema, so what a tool accepts does not change. Returns how many
+    schemas changed."""
+    changed = 0
+    for tool in mcp._tool_manager.list_tools():
+        plain = _without_titles(tool.parameters)
+        if plain != tool.parameters:
+            tool.parameters = plain
             changed += 1
     return changed
