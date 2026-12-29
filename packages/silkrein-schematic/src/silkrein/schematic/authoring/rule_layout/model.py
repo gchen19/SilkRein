@@ -90,9 +90,9 @@ class Model:
         self.osc = {r: o for r, o in oscillators(self).items() if drawable(self, o)}
         self.dev = [r for r in self.dev if r not in self.osc]
         self.flow = directions(self)
-        self.chains = chains(self)
         self.strays = {}  # (chip, pad) -> why the pin is not on its usual side
         self.plan = {r: plan_sides(self, r) for r in self.strip}
+        self.chains = chains(self)
         self.settled = settle(self)  # the boxes whose pin order is not the search's to change
         self.memo = memos(d, self.source)
         self._branches()

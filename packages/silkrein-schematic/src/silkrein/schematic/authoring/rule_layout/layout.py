@@ -17,7 +17,7 @@ from .connectivity import netcheck
 from .copies import as_copies, stage_of
 from .cost import track_spread
 from .counts import metrics
-from .digital import NamesWantedError, stay_named
+from .digital import NamesWantedError, at_once, stay_named
 from .hanging import hang
 from .header_names import join_facing, name_pins
 from .kinks import straighten
@@ -71,15 +71,18 @@ def lay_out(reading, source, max_evals=MAX_EVALS, stop=None, accept=None):
     if not told <= reading.told or not bare <= reading.bare:
         reading = reading.with_names(names, told, bare)
         source = reading.source
-    try:
-        return _tried(reading, source, max_evals, stop, accept)
-    except NamesWantedError as e:
-        named = reading.with_names(e.names)
-    return lay_out(named, named.source, max_evals, stop, accept)
+    nets, names = at_once(Task(reading, source, max_evals, stop, frozenset(reading.told)))
+    while True:
+        if names:
+            reading = reading.with_names(names)
+            source = reading.source
+        try:
+            return _tried(_Tries(reading, source, max_evals, stop, nets), stop, accept)
+        except NamesWantedError as e:  # each round there are fewer signals without a name
+            nets, names = e.nets, e.names
 
 
-def _tried(reading, source, max_evals, stop, accept):
-    tries = _Tries(reading, source, max_evals, stop)
+def _tried(tries, stop, accept):
     if accept is not None:
         stop.trial = functools.partial(_trial, tries, accept)
     try:
@@ -98,9 +101,11 @@ def _trial(tries, accept, start):
 
 
 class _Tries:
-    """The tries of one sheet: what the next one does differently, and how each came out."""
+    """The tries of one sheet: what the next one does differently, and how each came out. The
+    signals of ``named`` go by name in each of them."""
 
-    def __init__(self, reading, source, max_evals, stop):
+    def __init__(self, reading, source, max_evals, stop, named=frozenset()):
+        self.named = named
         self.reading, self.source, self.max_evals, self.stop = reading, source, max_evals, stop
         self.trace = {"evals": 0, "raised": []}
         self.cut, self.wide, self.plain, self.apart, self.tried = \
@@ -112,7 +117,7 @@ class _Tries:
 
     def now(self, start):
         """The result if every search ended here, the one of the current group at ``start``."""
-        end = _Tries(self.reading, self.source, self.max_evals, self.stop.ended())
+        end = _Tries(self.reading, self.source, self.max_evals, self.stop.ended(), self.named)
         end.trace = {**self.trace, "raised": list(self.trace["raised"])}
         end.cut, end.plain, end.apart = set(self.cut), set(self.plain), set(self.apart)
         end.bare, end.wide, end.tried, end.step = set(self.bare), self.wide, list(self.tried), \
@@ -147,13 +152,13 @@ class _Tries:
         return self._best()
 
     def _anew(self):
-        """What a try begins with: nothing, but once the search has ended all of the last try, and
-        after a right one its names."""
+        """What a try begins with: the names there are, but once the search has ended all of the
+        last try, and after a right one its names."""
         if self.task is None:
-            return Found()
+            return Found(self.named)
         if self.again:
             return self.task.found.with_more_room(bool(self.stop.why))
-        return self.task.found.once_more() if self.stop.why else Found()
+        return self.task.found.once_more() if self.stop.why else Found(self.named)
 
     def _roomier(self, right, faults, d):
         """Give the texts of a right drawing more room in the next try. False when they need none,
@@ -215,7 +220,8 @@ class _Tries:
         faults = metrics(d)
         if rank[0] or any(faults.get(k) for k in FATAL):
             raise NoDrawing(_late(self.stop) + _fault(netcheck(d), faults))
-        if (crossed := len(faults.get("crossing", ()))) > TANGLE:
+        crossed = len(faults.get("crossing", ()))
+        if crossed > TANGLE and not self.stop.why:  # one that was cut short is all there is
             raise NoDrawing(_late(self.stop) + _TANGLED.format(crossed))
         return d, m, {**said, **self.trace, "steps": rank[-1], "cut_short": self.stop.why}
 

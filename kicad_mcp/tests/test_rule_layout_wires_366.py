@@ -365,7 +365,15 @@ def test_every_net_of_a_bus_runs_in_it_at_every_part():
     assert _entered(d) == dict.fromkeys(members, 5)
 
 
+def _no_digital_names(monkeypatch):
+    """Without the names that digital signals get on a sheet that is hard to follow (#1006): what
+    the search does with its wires, and names as the last means."""
+    monkeypatch.setattr(layout, "at_once", lambda _task: (frozenset(), {}))
+    monkeypatch.setattr(tangles, "by_name", lambda _task, best: best)
+
+
 def test_turning_headers_adds_no_name_and_no_tangle(monkeypatch):
+    _no_digital_names(monkeypatch)
     seen, face = [], _Search._face
 
     def watched(self):
@@ -475,6 +483,7 @@ def test_a_symbol_that_goes_leaves_its_wire_joined():
 def _asked_in_round(monkeypatch, number):
     """``asked`` for a draw that is told to stop once the search for buses and names has begun its
     round of this ``number``."""
+    _no_digital_names(monkeypatch)
     rounds, real = [], tangles.again
 
     def counted(*args):
@@ -496,7 +505,8 @@ def test_a_stop_while_names_are_tried_gives_the_best_whole_sheet(monkeypatch):
 
 
 def test_a_refused_sheet_lets_the_names_be_tried_to_the_end(monkeypatch):
-    whole, shown = _drawn("nine"), []
+    _no_digital_names(monkeypatch)
+    whole, shown = draw(CIRCUITS["nine"](), max_evals=1500, max_seconds=600).drawing, []
     asked = _asked_in_round(monkeypatch, 1)
     result = draw(CIRCUITS["nine"](), max_evals=1500, max_seconds=600, asked=asked,
                   accept=shown.append)
@@ -690,7 +700,7 @@ def test_a_pull_up_that_cannot_be_wired_is_joined_by_name_in_the_next_try(monkey
 
     monkeypatch.setattr(layout, "netcheck", wrong_at_first)
     # what the tries leave, before a wire takes the place of a name on the finished sheet
-    monkeypatch.setattr(layout, "wire_named", lambda _d, _m: set())
+    monkeypatch.setattr(layout, "wire_named", lambda _d, _m, _short: set())
     result = draw({"parts": [_header("J1", 3), _header("J2", 3), _r("R1")],
                    "nets": _nets({"+5V": "J1.1 J2.1 R1.1", "GND": "J1.3 J2.3",
                                   "ANT": "J1.2 J2.2 R1.2"})})
@@ -901,7 +911,8 @@ def _cost_at(monkeypatch, look, why):
         return real(*args)
 
     monkeypatch.setattr(tangles, "again", counted)
-    monkeypatch.setattr(layout, "wire_named", lambda _d, _m: set())  # only what the search found
+    # only what the search found
+    monkeypatch.setattr(layout, "wire_named", lambda _d, _m, _short: set())
     monkeypatch.setattr(entry, "Stop", _LookedAt)
     monkeypatch.setattr(_LookedAt, "ends", look)
     monkeypatch.setattr(_LookedAt, "looks", 0)

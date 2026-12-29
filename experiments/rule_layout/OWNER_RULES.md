@@ -178,3 +178,39 @@ Later that day the owner saw two more pairs of sheets and chose "1B and 2B":
 
 Which connector a clamp protects is our reading: the one that the purpose of the clamp names. Where the spec does not say it,
 the socket for a cable or a card, then the connector with most of the lines, then the one with the lowest number.
+
+## Sheets of 17 to 33 parts (2026-12-29, #1006)
+
+The owner rated 20 rule-drawn sheets. All 20 ratings are in `experiments/part_limit_1006/RESULTS.md`. These are the
+wishes that hold for more than the sheet they were said about, and the rule each one became.
+
+| the owner's words | the rule |
+|---|---|
+| "if wiring is this complicated for digital traces between chips, it is preferred to use net labels. the wires to the sensors and the optical relay are help to express the actuation." "Wiring helps in the context of analog components." | Digital signals go by name once a sheet is hard to follow (`digital.py`, `signal_names.py`) |
+| "Best to copy a motif structure of the LED and transistor and use for each pump actuator." | Three or more equal stages round a transistor are copies (`copies.py`) |
+| "the wire can be bent so that all component form a straight line, or can be in x rows and y columns" | The chips of a chain stand level (`copies.py`) |
+| "can be simplified to LDO motifs with pwr flags describing their input and output power" | The regulators of a cascade are blocks, with supply symbols at input and output (`copies.py`) |
+| "if this is an R2R cascade, it would be worthwhile to follow a motif" | A resistor ladder has its spine in one line and its rungs under it (`ladder.py`) |
+| "it may be preferred to put C1 closer to the pins it should be connected to"; "the capacitor + inductors are important power components that are needed to be close to it" | A part between two pins of a chip stands beside them (`pin_parts.py`, `sides.py`) |
+
+Our reading, not the owner's words:
+
+- **Hard to follow** is 10 crossings, or 4 wires of more than 100 mm between chips and connectors. The seven accepted sheets
+  have at most 8 and 3. Below that every signal stays the wire it was, so the accepted sheets did not change.
+- Past it, the long signals and those that three others cross get names, and so does the rest of a bundle of which half would.
+  The sheet is searched again, and names that do not make it easier are not kept.
+- A search of one or two seconds comes first. Where it leaves 40 crossings or more, the names are there from the start. Of 111
+  open circuits 12 were so, all 12 were hard to follow after the whole search as well (13 to 66 crossings), and the next one
+  had 21. It saves the long search for a sheet of wires that nobody could follow: 121 s became 19 s and 30 s on two of them.
+- **Digital** is a signal between chips and connectors, a controller or another chip of more than four pins among them. A signal
+  on a transistor, a relay, an amplifier, a regulator, an optocoupler, a crystal or a sensor of a few pins stays wired.
+- A signal nobody named gets the name of the pin it is there for, with its part: `U2_RESET`. That is the one kind of name the
+  layout makes up. It does not write notes.
+- A stage is the transistor with every two-pin part and connector that hangs on it. A copy has its own supply symbols, and the
+  signal that a controller drives it with goes by name. Two equal stages, two linked chips, two regulators or a ladder of
+  three taps are drawn as before.
+- A capacitor counts as between two pins only when nothing else is on either signal. Behind the inductor of a converter there
+  may be capacitors; both pins then face the inductor.
+
+Two faults were found on the same sheets and are now refused: a wire that runs over the drawn line of a pin of another net,
+because it looks joined to it, and a sheet with more than 150 crossings, which goes back to the search engine.

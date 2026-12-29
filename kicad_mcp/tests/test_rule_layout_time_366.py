@@ -459,7 +459,7 @@ def test_no_signal_runs_through_the_symbol_of_a_pin(tmp_path, monkeypatch, net, 
     _faultless(result, spec, tmp_path)
     assert not result.report.faults.get("wire_on_glyph")
     assert not result.report.joined_by_name
-    monkeypatch.setattr(layout, "wire_named", lambda _d, _m: set())
+    monkeypatch.setattr(layout, "wire_named", lambda _d, _m, _short: set())
     result = draw(spec, max_evals=300)
     _faultless(result, spec, tmp_path)
     assert not result.report.faults.get("wire_on_glyph")

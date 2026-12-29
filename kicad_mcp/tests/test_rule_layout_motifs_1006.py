@@ -8,21 +8,25 @@ from collections import Counter
 
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.rule_layout import draw
+from silkrein.schematic.authoring.rule_layout import digital, draw, layout, search, tangles
+from silkrein.schematic.authoring.rule_layout.arrange import Task
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.copies import as_copies, blocks, chains, stages
 from silkrein.schematic.authoring.rule_layout.counts import metrics
+from silkrein.schematic.authoring.rule_layout.digital import CROSSINGS, SHORT, at_once
 from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.pin_parts import between_pins
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.signal_names import names_for, signals
 
 from tests._circuits_366 import written
+from tests.test_rule_layout_wires_366 import CIRCUITS, WORDS
 
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
                                 reason="KiCad's symbol libraries are not installed")
 
 _SOT = "Package_TO_SOT_SMD:SOT-23"
+_SO20 = "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm"
 _SO8 = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
 
 
@@ -162,6 +166,72 @@ def test_a_pump_capacitor_belongs_to_the_chip_whose_pins_it_joins():
 
 
 # --- names for digital signals --------------------------------------------------------
+def _wired(count, step, made_up=False):
+    """A 74HC245 and a header with ``count`` signals between them, their order mixed by ``step``."""
+    pins = [2, 3, 4, 5, 6, 7, 8, 9, 18, 17, 16, 15, 14, 13, 12, 11][:count]
+    called = [f"Net-(U1-Pad{p})" for p in pins] if made_up else WORDS  # no bundle of like names
+    nets = "\n".join(f"{called[i]}: U1.{pins[i]} J1.{i * step % count + 1}" for i in range(count))
+    return written(f"U1 | 74HC245 | 74xx:74HC245 | {_SO20}\nJ1 | BUS | x{count + 2}",
+                   f"+5V: U1.20 J1.{count + 1}\nGND: U1.10 J1.{count + 2}\n{nets}")
+
+
+def test_a_sheet_that_can_be_followed_keeps_its_wires():
+    result = draw(_wired(6, 1), max_evals=2000)
+    assert not result.report.joined_by_name
+    assert not result.report.renamed
+
+
+def test_a_tangle_of_digital_signals_goes_by_name():
+    result = draw(_wired(15, 7), max_evals=2000)
+    named = set(result.report.joined_by_name)
+    assert len(named) >= 8
+    assert len(metrics(result.drawing).get("crossing", ())) < CROSSINGS
+    assert not netcheck(result.drawing)
+
+
+def test_signals_without_a_name_get_that_of_the_pin():
+    result = draw(_wired(15, 7, made_up=True), max_evals=2000)
+    assert len(result.report.renamed) >= 8
+    assert all(new.startswith("U1_") for new in result.report.renamed.values())
+    assert not netcheck(result.drawing)
+
+
+def test_a_short_search_names_the_signals_of_a_hopeless_sheet_only():
+    def asked(spec):
+        reading = Reading(spec)
+        return at_once(Task(reading, reading.source, SHORT))
+    nets, names = asked(CIRCUITS["nine"]())
+    assert len(nets) >= 8
+    assert names == {}
+    assert asked(_wired(6, 1)) == (frozenset(), {})
+
+
+@pytest.mark.parametrize("hopeless", [True, False])
+def test_a_stop_while_digital_signals_are_named_gives_a_right_sheet(monkeypatch, hopeless):
+    """Asked to stop in the search with names, whether they came at once or after the first."""
+    if not hopeless:
+        monkeypatch.setattr(layout, "at_once", lambda _task: (frozenset(), {}))
+    begun, module = [], tangles if hopeless else digital
+    name = "first" if hopeless else "again"
+    real = getattr(module, name)
+
+    def watched(*args):
+        begun.append(1)
+        return real(*args)
+
+    monkeypatch.setattr(module, name, watched)
+    monkeypatch.setattr(search, "ASK_EVERY", 0.0)
+    result = draw(CIRCUITS["nine"](), max_evals=2000, max_seconds=600, asked=lambda: bool(begun))
+    assert result.report.cut_short == search.REQUESTED
+    assert not netcheck(result.drawing)
+
+
+def test_a_sheet_that_nobody_can_follow_is_declined_unless_it_was_cut_short(monkeypatch):
+    monkeypatch.setattr(layout, "TANGLE", -1)
+    assert "nobody can follow" in draw(_wired(6, 1), max_evals=300).report.declined
+    assert draw(_wired(6, 1), max_evals=300, max_seconds=0).drawing is not None
+
+
 def test_a_name_is_that_of_the_pin_and_no_name_is_given_twice():
     spec = _pump()
     m = _model(spec)

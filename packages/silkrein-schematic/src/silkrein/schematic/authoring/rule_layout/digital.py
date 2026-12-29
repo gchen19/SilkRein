@@ -11,6 +11,9 @@ The limits come from 20 sheets of 17 to 33 parts that the owner rated. The seven
 0 to 8 crossings and at most 3 long wires; the six where names were asked for have 11 to 58
 crossings and 4 to 9 long wires.
 
+Where a short search already leaves a tangle, no long one makes a sheet of wires that can be
+followed: the names are there from the start (:func:`at_once`), and the search has an easy sheet.
+
 A signal that nobody named needs a name first. It gets that of the pin it is there for, with the
 part: ``U2_RESET``. :class:`NamesWantedError` asks for it, and the sheet is read again.
 """
@@ -19,8 +22,9 @@ from __future__ import annotations
 
 import itertools
 from collections import defaultdict
+from dataclasses import replace
 
-from .arrange import again, sheet_spec
+from .arrange import again, first, sheet_spec
 from .cost import name_price
 from .counts import crossing
 from .net_use import is_auto_name
@@ -35,14 +39,38 @@ LONG = 100.0  # millimetres of wire that make one long
 CROSSED = 3  # wires that cross one, and it is hard to follow by itself
 SHARE = 0.25  # of the effort of the first search goes into the one with names
 ROUNDS = 3
+#: Drawings of the short search, and the crossings it leaves on a sheet that stays hard to follow.
+#: Of 111 open circuits 12 had 44 or more, and between 13 and 66 after the whole search. The next
+#: one had 21.
+SHORT = 600
+TANGLED = 40
 
 
 class NamesWantedError(Exception):
-    """``names``: ``{net: name}`` for the signals that are to go by name and have none."""
+    """``nets``: the signals that are to go by name; ``names``: ``{net: name}`` for those of them
+    that have none. A net of ``nets`` has its new name already."""
 
-    def __init__(self, names):
+    def __init__(self, nets, names):
         super().__init__("signals without a name are to go by name")
-        self.names = names
+        self.nets, self.names = _renamed(nets, names), names
+
+
+def _renamed(nets, names):
+    return frozenset(names.get(real(n), real(n)) + n[len(real(n)):] for n in nets)
+
+
+def at_once(task):
+    """``(nets, names)`` as in :class:`NamesWantedError` for a sheet that a short search leaves in a
+    tangle; nothing for any other."""
+    if task.ended():
+        return frozenset(), {}
+    best = first(replace(task, max_evals=min(SHORT, task.max_evals)))
+    wires, crossings = _wires(best)
+    if crossings < TANGLED or task.stop.why:
+        return frozenset(), {}
+    nets = _to_name(best, wires, crossings, task.cut | best.m.at_pins)
+    names = names_for(best.m, {n for n in nets if is_auto_name(real(n))})
+    return _renamed(nets, names), names
 
 
 def by_name(task, best):
@@ -54,7 +82,7 @@ def by_name(task, best):
         if not nets or task.ended():
             break
         if fresh := {n for n in nets if is_auto_name(real(n))}:
-            raise NamesWantedError(names_for(best.m, fresh))
+            raise NamesWantedError(best.named | nets, names_for(best.m, fresh))
         price = sum(name_price(best.m, n, r) for n in nets for r in signals(best.m)[n])
         got = again(task, best, best.named | nets, SHARE, -2 * price)
         if got is best:

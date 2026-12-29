@@ -95,3 +95,29 @@ most 3 wires over 100 mm between chips or connectors. The six where the owner wa
 
 The 20 rated circuits are open from here on: rules are made from them. The other 60 have had their one registered
 run. They are not used to tune, and a new claim about the limit needs circuits that nobody has seen.
+
+## The rules made from the ratings
+
+`experiments/rule_layout/OWNER_RULES.md` ("Sheets of 17 to 33 parts") has the rules. Crossings on the 20 sheets, as
+rated and with the rules:
+
+| sheet | rating | as rated | now | signals by name |
+|---|---|---|---|---|
+| lock003, 005, 017, 019, 020, 035, 066 | accept | 3, 0, 3, 2, 8, 0, 1 | the same | 0 |
+| lock011 | small edits | 0 | 0 | 0 |
+| lock040 | small edits | 0 | 0 | 0 |
+| lock074 | small edits | 13 | 1 | 3 |
+| lock080 | small edits | 9 | 0 | 0 |
+| lock022 | redraw | 58 | 0 | 19 |
+| lock031 | redraw | 5 | 0 | 4 |
+| lock052 | redraw | 18 | 3 | 59 |
+| lock057 | redraw | 38 | 7 | 6 |
+| lock058 | redraw | 4 | 4 | 0 |
+| lock069 | redraw | 11 | 0 | 7 |
+| lock070 | redraw | 19 | 1 | 6 |
+| lock071 | redraw | 2 | 0 | 10 |
+| lock078 | redraw | 32 | 2 | 20 |
+
+These are the sheets the rules were made from, so the table says that the wishes are met, not that other circuits
+gain as much. No rule was made for lock058: the comment asks for an explanation of a part of the circuit, and the
+layout has nothing in the spec to take one from.
