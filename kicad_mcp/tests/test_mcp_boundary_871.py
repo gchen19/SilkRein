@@ -16,6 +16,7 @@ from silkrein.server import (
     server,
     tool_effects,
     tool_profiles,
+    tool_titles,
     undeclared_args,
     wire_boundary,
 )
@@ -164,6 +165,37 @@ def test_the_version_and_the_hints_reach_the_client():
     assert hints["strip_tracks_and_vias"].destructiveHint is True
     # it writes its entry in the project's design record
     assert (hints["verify"].readOnlyHint, hints["verify"].destructiveHint) == (False, False)
+
+
+def test_every_tool_has_a_title_of_its_own():
+    """Both places a client may read it from (#1076)."""
+    listed = _over(server.mcp)[1]
+    titles = {t.name: t.title for t in listed}
+    assert {t.name for t in listed if not t.title or t.annotations.title != t.title} == set()
+    assert len(set(titles.values())) == len(titles) > 200
+    assert {n for n, t in titles.items() if "_" in t or len(t) > 50} == set()
+    assert titles["analyze_ac_pdn_tool"] == "Analyze AC PDN"
+    assert titles["openems_simulate_net"] == "openEMS: simulate net"
+
+
+#: Abbreviations a new tool may bring: written in capitals or not at all.
+_CAPITALS = {
+    "ac", "adc", "bga", "bom", "can", "cpl", "dc", "dfm", "dft", "dip", "drc", "emc", "emi",
+    "erc", "esd", "fmea", "fpc", "gnd", "gpio", "i2c", "ibis", "ibom", "ic", "ifa", "ipc",
+    "jtag", "lcsc", "ldo", "led", "mcu", "nfc", "pcb", "pcba", "pdf", "pdn", "pwm", "qfn",
+    "qfp", "rf", "rtl", "soic", "spi", "spice", "swd", "uart", "usb",
+}
+
+
+def test_an_abbreviation_in_a_title_is_in_capitals():
+    """A new abbreviation needs a line in ``tool_titles.SPELLING``."""
+    wrong = {n: w for n in TOOLS for w in re.findall(r"\w+", tool_titles.title(n))
+             if w.lower() in _CAPITALS and w != w.upper()}
+    assert wrong == {}
+
+
+def test_a_title_left_for_a_tool_that_is_gone_is_found():
+    assert set(tool_titles.TITLES) <= set(TOOLS)
 
 
 def test_every_tool_is_in_exactly_one_set():
