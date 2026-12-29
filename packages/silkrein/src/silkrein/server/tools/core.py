@@ -71,7 +71,9 @@ def ensure_project_file(pcb_path: str, rules_from: str | None = None,
     board came from (its sidecars are copied). ``fab_profile``: a
     ``list_fab_profiles`` key; the project gets that fab's floors and default
     net class, as ``build_project`` writes them. Neither: the generic default
-    profile. Never overwrites. Returns ``{ok, project, source, written}``."""
+    profile. Never overwrites; a damaged ``.kicad_pro`` there is ``error:
+    "unreadable_project"``: restore it or move it away.
+    Returns ``{ok, project, source, written}``."""
     from silkrein.authoring.project_file import ensure_project_file as _ensure
     return _ensure(pcb_path, rules_from=rules_from, fab_profile=fab_profile)
 
@@ -112,8 +114,8 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
     ``allow_builtin_rules=True`` (KiCad's built-in rules).
-    A ``.kicad_dru`` KiCad would silently drop is refused too (``error:
-    "rules_file_not_loaded"``; ``reason`` has the line).
+    Nor is one whose ``.kicad_pro`` (``"unreadable_project"``) or ``.kicad_dru``
+    (``"rules_file_not_loaded"``) KiCad would drop.
     ``drc.design_rules.dru_warnings``: rules naming a net or class the board lacks.
     ``design_records``: its index, if any.
     """

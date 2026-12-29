@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..kicad_files import PROJECT, KiCadFileError, check_file
+from ..kicad_files import project_error
 
 #: The ``.kicad_pro`` ``text_variables`` key.
 CORNERS_VAR = "SILKREIN_ANTENNA_CORNERS"
@@ -45,16 +45,8 @@ def text_variables(board) -> dict[str, str]:
 def unreadable(pcb: Path | str) -> str | None:
     """Why the project file beside ``pcb`` does not say whether it asks for the corners.
     ``None`` when it does, and when there is no project file."""
-    pro = Path(pcb).with_suffix(".kicad_pro")
-    try:
-        check_file(pro, PROJECT)
-    except FileNotFoundError:
-        return None
-    except KiCadFileError as exc:
-        why = str(exc)
-    except OSError as exc:
-        why = f"{pro.name} cannot be opened ({exc.strerror})."
-    else:
+    why = project_error(Path(pcb).with_suffix(".kicad_pro"))
+    if why is None:
         return None
     return (f"{why} So it could not be read whether the project requires the antenna's "
             "tolerance corners (board.enforce_antenna_corners)")

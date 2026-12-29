@@ -3004,6 +3004,31 @@ Known limitations:
   whose rules it cannot find; `allow_builtin_rules=True` is the declared
   opt-in. Same caveat for `--refill-zones`: the fill geometry comes from the
   netclass clearances, so filling under the defaults voids sub-default copper.
+- **KiCad takes a `.kicad_pro` it cannot read for an empty one, and so do some readers
+  here (#1046).** A file cut in half, empty, not an object, or with a `NaN` in it: the
+  `usb_uart` board has 0 violations with its project and 68 (57 errors) beside such a file,
+  rc 0, no message. Every DRC surface now refuses it (`error: "unreadable_project"`, the
+  `detached_board` shape), `ensure_project_file` does not overwrite it, and the net facts
+  the spec declared (`describe_project`, the PDN rail voltages) and the isolation net
+  classes raise with the file's name. The test is Python's JSON reader, which is stricter
+  than KiCad's in two places: a project with `//` comments or NUL bytes after its end loads
+  in KiCad and is refused here. A project of `{}` is readable and holds no rules: KiCad's
+  defaults apply and nothing says so.
+  **Still silent** on an unreadable project, read one by one:
+  - *ERC*: `kicad-cli sch erc` falls back too (0 → 39, 47 and 45 violations on three
+    fixture sheets), and `project_lowered_checks` / the ignored-check lists see no
+    severity the project set.
+  - *Records and quotes*: `fab_stackup.recorded_decision` (no stackup decision), quoting's
+    minimum spacing (left out), `run_record`'s rules hash (that of an empty project).
+  - *Net classes*: `diff_pair_coupling.nets_by_pair_class`, `add_copper_thieving`'s classes,
+    `panel_project` (the panel gets no project; its DRC then refuses it),
+    `dru_load.unmatched_names` (class names not checked), `route_verdict`'s routed-width
+    check (it stays off; `checked: false`, no reason), `isolation_dsn` (the router gets no isolation
+    rule), the openEMS board export's pour clearances.
+  - *A KiCad or built-in default in the project's place*: `pad_holes.read_hole_floors`,
+    the IFA edge clearance, `rf_frontend_ground.via_rule`, the hot-loop clearance, and in
+    the router the hole-to-hole, neck-down, pour-confirm and fan-out figures. `autoroute`
+    refuses such a board first; the other callers do not all run a DRC.
 - **`pcb drc` cannot see a short between pad-less copper (SR-3375).** KiCad's
   connectivity pass takes the net of every track, via and netted copper
   graphic from the PADS of the copper it is joined to. A piece of copper whose

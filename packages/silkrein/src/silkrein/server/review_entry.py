@@ -31,7 +31,10 @@ from pathlib import Path
 
 from silkrein.core import ignored_checks
 from silkrein.core.check_waivers import RULE
-from silkrein.core.kicad_files import project_file  # noqa: F401 - design_review takes it from here
+from silkrein.core.kicad_files import (
+    project_error,
+    project_file,  # noqa: F401 - design_review takes it from here
+)
 from silkrein.server import design_review as dr
 from silkrein.server import tool_profiles
 from silkrein.server import verify_summary as vs
@@ -221,6 +224,8 @@ def _again(source: str, **args) -> dict:
 
 
 def _drc(f: _Facts) -> dict:
+    if why := project_error(f.review.pcb.with_suffix(".kicad_pro")):    # #1046
+        return {"file": f"{why.path.name}, whole: {why}"}
     return _call("ensure_project_file", {"fab_profile": f.fab_profiles},
                  "the fab you will order from; or rules_from, the project the board came from")
 
