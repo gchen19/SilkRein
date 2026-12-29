@@ -92,7 +92,7 @@ class Part:
     @property
     def taken(self) -> float:
         """The area it takes of its side: less than its box, for a round one."""
-        return min(self.area, sum(map(shapes.area, self.solids)))
+        return shapes.covered(self.solids)
 
     @property
     def prefix(self) -> str:

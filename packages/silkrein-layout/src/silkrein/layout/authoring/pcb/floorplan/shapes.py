@@ -99,6 +99,19 @@ def area(r: Rect) -> float:
     return max(0.0, r[2] - r[0]) * max(0.0, r[3] - r[1])
 
 
+def covered(rects) -> float:
+    """The area the rectangles take together, what lies in several counted once."""
+    total = 0.0
+    for a, b in pairwise(sorted({x for r in rects for x in (r[0], r[2])})):
+        top = -math.inf
+        for _, y0, _, y1 in sorted(
+            (r for r in rects if r[0] <= a and r[2] >= b), key=lambda r: r[1]
+        ):
+            total += (b - a) * max(0.0, y1 - max(y0, top))
+            top = max(top, y1)
+    return total
+
+
 def joined(a: Rect, b: Rect) -> Rect:
     return min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])
 
