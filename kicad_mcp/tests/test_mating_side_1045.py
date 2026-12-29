@@ -18,6 +18,8 @@ from kicad_mcp.authoring.pcb import footprint_geom as geom
 from kicad_mcp.authoring.pcb.board_placer import place_board
 from kicad_mcp.authoring.pcb.placer_constraints import _orient_pads_outward
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
+from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
+from silkrein.layout.authoring.pcb.floorplan.problem import edge_turns
 
 _OUT = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1)}
 _USB = "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
@@ -41,6 +43,16 @@ def _spec(fp, pads, **j1) -> dict:
 def _part(fp, **j1):
     return parse_spec({"parts": [{"ref": "J1", "value": "J", "footprint": fp, **j1}],
                        "nets": []}).parts[0]
+
+
+def _all_turns(part, fp, edge) -> tuple[float, ...]:
+    """The turn on ``edge`` by each of the three callers: a part's own ``edge``, the
+    automatic arrangement, the placer of a ``placement`` block."""
+    block = parse_spec({"board": {"layers": 2, "size_mm": [200, 200]}, "nets": [],
+                        "parts": [{"ref": "J1", "value": "J", "footprint": fp}]})
+    return (_orient_pads_outward(part, edge),
+            connector_edges.facing_rotation(part, edge, 0.25),
+            edge_turns(problem_from_circuit(block).by_ref["J1"])[edge])
 
 
 def _turned(v, rot) -> tuple[int, int]:
@@ -98,9 +110,8 @@ def test_connectors_the_planner_seats_face_out():
 def test_mounting_tabs_do_not_hide_the_mouth(edge):
     """The two tabs of a two-pin JST SH balance its two contacts: the centre of
     all four pads is the centre of the part. Its contacts are at -y."""
-    part = _part("Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal")
-    for rot in (_orient_pads_outward(part, edge),
-                connector_edges.facing_rotation(part, edge, 0.25)):
+    fp = "Connector_JST:JST_SH_SM02B-SRSS-TB_1x02-1MP_P1.00mm_Horizontal"
+    for rot in _all_turns(_part(fp), fp, edge):
         assert _turned((0, 1), rot) == _OUT[edge]
 
 
@@ -118,8 +129,7 @@ def test_a_part_with_no_mouth_lies_along_its_edge(fp, edge):
     part = _part(fp)
     x0, y0, x1, y1 = geom._drawn_courtyard_bbox(part.footprint)
     long_side = (1, 0) if x1 - x0 > y1 - y0 else (0, 1)
-    for rot in (_orient_pads_outward(part, edge),
-                connector_edges.facing_rotation(part, edge, 0.25)):
+    for rot in _all_turns(part, fp, edge):
         along = _turned(long_side, rot)
         assert along[0] * _OUT[edge][0] + along[1] * _OUT[edge][1] == 0
 
