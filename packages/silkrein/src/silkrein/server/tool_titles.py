@@ -25,7 +25,7 @@ TITLES = {
     "export": "Export with KiCad",
     "export_board_layers_pdf": "Export board layers as PDF",
     "export_pcb_3d": "Export PCB as 3D model",
-    "fanout": "Fan out BGA pads",
+    "fanout": "Fan out BGA and fine-pitch pads",
     "find_parts_all": "Find parts at several suppliers",
     "find_parts_mouser": "Find parts at Mouser",
     "generate_footprint_bga": "Generate BGA footprint",
