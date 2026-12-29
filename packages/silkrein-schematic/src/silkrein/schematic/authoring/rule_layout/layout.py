@@ -46,6 +46,7 @@ from .underside import place_under
 
 FATAL = ("body_overlap", "wire_on_foreign_pin", "unplaced")  # never handed out
 TANGLE = 150  # crossings from which on a sheet is none: the worst that can be read has about 100
+_TANGLED = "{} wires cross, which nobody can follow"
 HARD = (*FATAL, "wire_through_body")
 # each a small thing to read past
 SOFT = ("crossing", "wire_turns_back", "wire_beside_name", "wire_behind_header")
@@ -215,7 +216,7 @@ class _Tries:
         if rank[0] or any(faults.get(k) for k in FATAL):
             raise NoDrawing(_late(self.stop) + _fault(netcheck(d), faults))
         if (crossed := len(faults.get("crossing", ()))) > TANGLE:
-            raise NoDrawing(f"{_late(self.stop)}{crossed} wires cross, which nobody can follow")
+            raise NoDrawing(_late(self.stop) + _TANGLED.format(crossed))
         return d, m, {**said, **self.trace, "steps": rank[-1], "cut_short": self.stop.why}
 
 

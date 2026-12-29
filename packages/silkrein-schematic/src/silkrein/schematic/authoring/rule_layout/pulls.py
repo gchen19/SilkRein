@@ -29,8 +29,8 @@ def pulls(m):
 def kept_wired(m, named):
     """``{net: [(part, pad)]}``: what stays on one wire of the nets of ``named`` with such a
     resistor. That is all its two-pin parts and one pin, of a copied stage or else of a chip if there
-    is one, and of the same part for as many nets as can be. Of a net that a part protects (:mod:`.guards`) it is the
-    pins of that part and of the connector, and the resistor."""
+    is one, and of the same part for as many nets as can be. Of a net that a part protects
+    (:mod:`.guards`) it is the pins of that part and of the connector, and the resistor."""
     pull = pulls(m)
     walled, wanted = m.walled(), set(pull.values()) & set(named)
     guards = guarded(m, set(named) - walled)
@@ -40,7 +40,8 @@ def kept_wired(m, named):
     figure = stage_of(m)
 
     def rank(q):
-        return q[0] not in figure, m.d.kinds.get(q[0]) not in CHIPS, -many[q[0]], q[0], len(q[1]), q[1]
+        ref, pad = q
+        return ref not in figure, m.d.kinds.get(ref) not in CHIPS, -many[ref], ref, len(pad), pad
 
     near = {
         n: [min(on, key=rank), *(q for q in m.nodes_of[n] if q[0] in m.two)]

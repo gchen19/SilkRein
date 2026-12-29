@@ -14,7 +14,8 @@ SENSOR = 4  # a chip of so few pins is a sensor or a driver, and its wire says w
 LOGIC = ("mcu", "ic")
 _ISOLATOR = re.compile(r"Isolator:|Relay|^(EL|PC|TLP|LTV|4N|6N|HCPL|MOC)\d", re.IGNORECASE)
 #: Pin names that say where on a controller a signal is, and not what it is for.
-_PLACE = re.compile(r"(GP)?IO_?[A-Z]?\d+|GP\d+|P[A-Z]?_?\d+([._]\d+)?|[AD]\d+|(PIN)?_?\d*", re.IGNORECASE)
+_PLACE = re.compile(
+    r"(GP)?IO_?[A-Z]?\d+|GP\d+|P[A-Z]?_?\d+([._]\d+)?|[AD]\d+|(PIN)?_?\d*", re.IGNORECASE)
 
 
 def signals(m):

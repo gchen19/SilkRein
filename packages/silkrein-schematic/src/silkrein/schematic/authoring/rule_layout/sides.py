@@ -61,7 +61,9 @@ class _Sides:
         self._talk(placed)
         for n in self.mine:  # where the signal is known to come in or go out
             way = self.m.flow.get((self.ref, n)) if self.m.cls[n] == "S" else None
-            if way and n not in self.after and (n not in placed or self.pin_role[n] & {"input", "output"}):
+            if n in self.after:
+                continue
+            if way and (n not in placed or self.pin_role[n] & {"input", "output"}):
                 self.side[n] = "L" if way == "in" else "R"
                 self.why[n] = "the spec says which way the signal goes"
         self._clocks()

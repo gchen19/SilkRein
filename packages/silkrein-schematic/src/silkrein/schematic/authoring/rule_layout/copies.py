@@ -43,6 +43,18 @@ def _parts(m, group):
     return out
 
 
+def _hung(m, parts):
+    """These two-pin parts, and those in line with them: an indicator behind its resistor."""
+    out, todo = set(parts), list(parts)
+    while todo:
+        own = {n for n in _nets(m, todo.pop()) if m.c(n) == "S"}
+        more = {q for n in own if {q for q, _p in m.nodes_of[n]} <= {*m.two}
+                for q, _p in m.nodes_of[n]} - out  # fmt: skip
+        out |= more
+        todo += more
+    return out
+
+
 def stage_of(m):
     """``{part: (group, number)}`` of the parts of the copied stages."""
     out = {}
@@ -94,7 +106,8 @@ def blocks(m):
     out |= {r: f"link {r}" for row in m.chains for r in row}
     for r in {r for r, _p in m.reading.bare if r in m.conv}:
         gives = {n for _p, n, _t, _a, o in m.dev_pins(r)[0] if n and m.c(n) == "P" and o == (1, 0)}
-        out |= {q: f"supply {r}" for n in gives for q, _p in m.nodes_of[n] if q in m.two}
+        hung = {q for n in gives for q, _p in m.nodes_of[n] if q in m.two}
+        out |= dict.fromkeys(_hung(m, hung), f"supply {r}")
         out[r] = f"supply {r}"
     return out
 

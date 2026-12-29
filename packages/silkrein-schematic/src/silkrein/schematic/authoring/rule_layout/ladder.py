@@ -13,9 +13,10 @@ TAPS = 4  # fewer are a divider with a few inputs
 
 def ladders(m, path, strings):
     """Find the ladders among the lying parts and hang their rungs. ``m.ladders``: the taps of each,
-    from the far end to its output; ``m.ladder_bits``: the signals at the feet. Returns the parts that
-    still lie, and all strings."""
-    edges, rungs = defaultdict(list), defaultdict(list)  # {net, net} -> resistors; tap -> [(r, bit)]
+    from the far end to its output; ``m.ladder_bits``: the signals at the feet. Returns the parts
+    that still lie, and all strings."""
+    # {net, net} -> resistors; tap -> [(r, bit)]
+    edges, rungs = defaultdict(list), defaultdict(list)
     for r, a, b in path:
         if m.kind[r] == "R" and a != b:
             edges[frozenset((a, b))].append(r)
@@ -94,8 +95,10 @@ def irregular(m, s):
             shapes.append([y - piece[0][0] for y, _n in piece] + [first[rung[0]] - piece[0][0]])
             shapes[-1].append(piece[0][0])
         for one, two in itertools.pairwise(shapes):
-            out += sum(min(_ODD, abs(p - q)) for p, q in zip(one, two, strict=False))
+            off = [abs(p - q) for p, q in zip(one, two, strict=False) if p != q]
+            out += sum(min(_ODD, _STEP + v) for v in off)
     return out
 
 
 _ODD = 14.0
+_STEP = 6.0  # even one grid step is seen

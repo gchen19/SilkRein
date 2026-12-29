@@ -183,7 +183,8 @@ def drop_loose(d):
     held = [
         g
         for g in d.powers
-        if (real(g[0]), g[1]) in ends or any(n == g[0] and on_segment(g[1], a, b) for n, a, b in d.wires)
+        if (real(g[0]), g[1]) in ends
+        or any(n == g[0] and on_segment(g[1], a, b) for n, a, b in d.wires)
     ]
     kept = {g[0] for g in held}
     d.powers = [g for g in d.powers if g in held or g[0] not in kept]
