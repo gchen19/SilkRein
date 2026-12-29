@@ -37,8 +37,8 @@ KIND_OF_SUFFIX = {suffix: kind for kind, (_n, suffix, _r) in _KINDS.items()}
 _OTHER_ROOTS = {"kicad_symbol_lib": "symbol library", "kicad_wks": "drawing sheet",
                 "export": "netlist", "kicad_dru": "design-rule file"}
 
-WRONG_KIND, EMPTY, TRUNCATED, NOT_KICAD = (
-    "wrong_file_kind", "empty_file", "truncated_file", "not_a_kicad_file")
+WRONG_KIND, EMPTY, TRUNCATED, NOT_KICAD, UNREADABLE = (
+    "wrong_file_kind", "empty_file", "truncated_file", "not_a_kicad_file", "unreadable_file")
 
 _ROOT = re.compile(rb"\s*\(\s*([A-Za-z_][\w]*)")
 _STRING = re.compile(rb'"[^"\\]*(?:\\.[^"\\]*)*"', re.DOTALL)
@@ -115,12 +115,18 @@ def _check_whole(path: Path, data: bytes) -> None:
             f"more than it opens, so it cannot be parsed; {_RESTORE}.")
 
 
+def _no_constant(name: str) -> None:
+    """``NaN`` / ``Infinity``: Python reads them, KiCad drops the whole file."""
+    msg = f"{name} is not JSON"
+    raise ValueError(msg)
+
+
 def _check_project(path: Path, data: bytes) -> None:
     root = _ROOT.match(data)
     if root and (is_a := _named(root.group(1).decode())):
         raise _wrong_kind(path, PROJECT, is_a)
     try:
-        got = json.loads(data)
+        got = json.loads(data, parse_constant=_no_constant)
     except ValueError as exc:       # bad JSON and bad UTF-8 alike
         if data.lstrip()[:1] == b"{":
             raise KiCadFileError(
@@ -219,6 +225,22 @@ def has_footprint(pcb: Path | str) -> bool:
 
 def _on_board(pcb: Path | str) -> set[bytes]:
     return set(_PLACED.findall(_STRING.sub(b'""', Path(pcb).read_bytes())))
+
+
+def project_error(pro: Path | str) -> KiCadFileError | None:
+    """Why the ``.kicad_pro`` at ``pro`` is there and cannot be read (#1046); ``None`` for a
+    good one and for one that is not there. KiCad says nothing: it takes such a file for an
+    empty one, so its net classes, its rules and what the build recorded in it are gone."""
+    p = Path(pro)
+    try:
+        check_file(p, PROJECT)
+    except (FileNotFoundError, NotADirectoryError):
+        return None
+    except KiCadFileError as exc:
+        return exc
+    except OSError as exc:
+        return KiCadFileError(p, UNREADABLE, f"{p.name} cannot be opened ({exc.strerror}).")
+    return None
 
 
 # --- the project a path names -------------------------------------------------------

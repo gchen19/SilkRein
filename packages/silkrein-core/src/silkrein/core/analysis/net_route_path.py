@@ -6,9 +6,13 @@ and no path. :func:`net_route_path` joins a net's tracks, vias and pads into a
 graph and returns the length only when the graph is one unbranched chain between
 two pads; otherwise it returns why there is no such length.
 
-What joins what follows KiCad's connectivity rule: two items on one layer meet
-where an anchor of one (a track end, a via centre, a pad centre) lies in the
-copper of the other. A chain through a pad is measured to the pad's centre.
+What joins what is KiCad's connectivity rule: two items meet wherever their copper
+overlaps on a layer (:func:`~silkrein.core.copper_overlap.touch`, which the count of a
+net's pieces goes by too). Where an anchor of one (a track end, a via centre, a pad
+centre) lies in the copper of the other, the path goes there. Copper that only overlaps
+beside its anchors (two round track ends, a track over the edge of a pad) is joined last,
+between the nearest points of the two, and only if nothing else joins them (#1048). A
+chain through a pad is measured to the pad's centre.
 
 * A via's barrel counts between the layers the chain uses, middle of copper to
   middle of copper (KiCad's own figure is one copper thickness more per via). A
@@ -22,15 +26,19 @@ copper of the other. A chain through a pad is measured to the pad's centre.
   (teardrops apart) has no measurable path.
 * A net with no pad on the board (a coupon, a test structure) is measured between
   the two ends of its track, and :attr:`RoutePath.pads` says so by being empty.
+* Pads that are one through their part (a jumper) and drawings on the net are not
+  followed: a net that needs one of them to be whole reads as not connected.
 """
 from __future__ import annotations
 
 import math
 from collections import defaultdict
 from dataclasses import dataclass, field
-from itertools import pairwise
+from itertools import combinations, pairwise
 
+from ..copper_overlap import Blob, gap, touch
 from .pad_ties import PadTie, merge_pad_ties
+from .parsed_copper import pad_copper, pad_land, track_copper, via_copper, via_span
 from .pdn_parse import copper_layers_on, pad_rect_of
 
 #: Two points nearer than this are one point: far below any fab's resolution.
@@ -93,8 +101,38 @@ def _line(track) -> _Line:
     return _Line(track, pts, at, true / at[-1] if at[-1] else 1.0)
 
 
-def _copper_distance(pad, p: Point) -> float:
-    return (pad.copper or pad_rect_of(pad)).distance(*p)
+def _holds_point(pad, layer: str, p: Point) -> bool:
+    """Is ``p`` in the pad's copper? In its true shape: the corner of a round pad's
+    rectangle is board."""
+    if not pad.stack and pad_rect_of(pad).distance(*p) > _SAME_MM:
+        return False
+    at = Blob([p])
+    return any(gap(at, on) <= _SAME_MM for on in pad_land(pad, layer))
+
+
+def _nearest_points(a: _Line, b: _Line) -> tuple[float, tuple, tuple]:
+    """``(distance, (along a, point), (along b, point))`` where two centrelines are
+    nearest: where they cross, or at a vertex of one of them."""
+    best = (math.inf, (0.0, a.pts[0]), (0.0, b.pts[0]))
+    for p, s in zip(a.pts, a.at, strict=True):
+        d, t, q = b.nearest(p)
+        best = min(best, (d, (s, p), (t, q)))
+    for q, t in zip(b.pts, b.at, strict=True):
+        d, s, p = a.nearest(q)
+        best = min(best, (d, (s, p), (t, q)))
+    for (p0, p1), s0 in zip(pairwise(a.pts), a.at, strict=False):
+        ux, uy = p1[0] - p0[0], p1[1] - p0[1]
+        for (q0, q1), t0 in zip(pairwise(b.pts), b.at, strict=False):
+            vx, vy = q1[0] - q0[0], q1[1] - q0[1]
+            wx, wy = q0[0] - p0[0], q0[1] - p0[1]
+            turn = ux * vy - uy * vx
+            if turn == 0:
+                continue
+            f, g = (wx * vy - wy * vx) / turn, (wx * uy - wy * ux) / turn
+            if 0 <= f <= 1 and 0 <= g <= 1:
+                x = (p0[0] + f * ux, p0[1] + f * uy)
+                return 0.0, (s0 + f * math.hypot(ux, uy), x), (t0 + g * math.hypot(vx, vy), x)
+    return best
 
 
 def _layer_depths(stackup, copper_layers: list[str], board_mm: float) -> dict[str, float]:
@@ -136,7 +174,7 @@ class _Net:
         self.lines = [_line(t) for t in pcb["tracks"]
                       if t.net_id == net_id and t.width_mm > 0 and t.start != t.end]
         self.vias = [v for v in pcb["vias"] if v.net_id == net_id]
-        self.via_layers = [self._span(v, layers) for v in self.vias]
+        self.via_layers = [via_span(v, layers) for v in self.vias]
         self.pads, self.pad_layers = [], []
         for p in pcb["all_pads"]:
             on = copper_layers_on(p.layers, layers)
@@ -151,22 +189,17 @@ class _Net:
         self._cut_exact()
         self._link_overlaps()
         self._cut_loose()
-
-    @staticmethod
-    def _span(via, layers: list[str]) -> list[str]:
-        """Every copper layer the barrel passes; the file names its two ends."""
-        idx = [layers.index(ly) for ly in via.layers if ly in layers]
-        return layers[min(idx):max(idx) + 1] if idx else []
+        self._link_touching(layers)
 
     # --- joints -------------------------------------------------------------
 
     def _hub(self, p: Point, layer: str) -> tuple[tuple, Point] | None:
         """The pad, else the via, whose copper on ``layer`` holds ``p``."""
         for i, pad in enumerate(self.pads):
-            if layer in self.pad_layers[i] and self._holds(("pad", i), p):
+            if layer in self.pad_layers[i] and self._holds(("pad", i), p, layer):
                 return ("pad", i), pad.world_at
         for i, via in enumerate(self.vias):
-            if layer in self.via_layers[i] and self._holds(("via", i, layer), p):
+            if layer in self.via_layers[i] and self._holds(("via", i, layer), p, layer):
                 return ("via", i, layer), via.at
         return None
 
@@ -243,12 +276,12 @@ class _Net:
         for i, (a, pa, la) in enumerate(hubs):
             for b, pb, lb in hubs[i + 1:]:
                 if la == lb and self.sets.root(a) != self.sets.root(b) and (
-                        self._holds(a, pb) or self._holds(b, pa)):
+                        self._holds(a, pb, la) or self._holds(b, pa, la)):
                     self._link(a, b, math.dist(pa, pb))
 
-    def _holds(self, node: tuple, p: Point) -> bool:
+    def _holds(self, node: tuple, p: Point, layer: str) -> bool:
         if node[0] == "pad":
-            return _copper_distance(self.pads[node[1]], p) <= _SAME_MM
+            return _holds_point(self.pads[node[1]], layer, p)
         via = self.vias[node[1]]
         return math.dist(p, via.at) <= max(via.size_mm / 2, _SAME_MM)
 
@@ -264,12 +297,69 @@ class _Net:
                     continue
                 d, s, q = ln.nearest(p)
                 meets = d <= ln.track.width_mm / 2 + 1e-6 or (
-                    node[0] == "pad" and _copper_distance(self.pads[node[1]], q) <= _SAME_MM)
+                    node[0] == "pad" and self._holds(node, q, layer))
                 if meets and (best is None or d < best[0]):
                     best = (d, s, ln)
             if best is not None:
                 # a pad or via beside a track that runs past it adds no length
                 self._cut(best[2], best[1], node, best[0] if node[0] == "end" else 0.0)
+
+    def _link_touching(self, layers: list[str]) -> None:
+        """What is still apart though its copper overlaps, nearest first."""
+        if len({self._root_of(i) for i in (*self.lines, *(n for n, _p, _ly in self._hubs()))}) < 2:
+            return
+        there: dict[str, list] = defaultdict(list)     # layer -> (pad or via | line, copper)
+        for ln in self.lines:
+            there[ln.track.layer].append((ln, track_copper(ln.track)))
+        for node, _p, ly in self._hubs():
+            on = (pad_copper(self.pads[node[1]], ly, layers) if node[0] == "pad"
+                  else via_copper(self.vias[node[1]], ly, layers))
+            there[ly].append((node, on))
+        found = [(*self._joint(a, b), a, b) for items in there.values()
+                 for (a, on), (b, by) in combinations(items, 2)
+                 if self._root_of(a) != self._root_of(b)
+                 and any(touch(x, y) for x in on for y in by)]
+        for _d, at_a, at_b, a, b in sorted(found, key=lambda f: f[0]):
+            if self._root_of(a) != self._root_of(b):
+                self._join_at(a, at_a, b, at_b)
+
+    def _root_of(self, item):
+        return self.sets.root(item.cuts[0][1] if isinstance(item, _Line) else item)
+
+    def _joint(self, a, b) -> tuple[float, tuple, tuple]:
+        """:func:`_nearest_points` of two items, a pad or a via being its centre."""
+        if isinstance(a, _Line) and isinstance(b, _Line):
+            return _nearest_points(a, b)
+        if isinstance(b, _Line):
+            d, at_b, at_a = self._joint(b, a)
+            return d, at_a, at_b
+        centre = self._centre(b)
+        if isinstance(a, _Line):
+            d, s, q = a.nearest(centre)
+            return d, (s, q), (0.0, centre)
+        return math.dist(self._centre(a), centre), (0.0, self._centre(a)), (0.0, centre)
+
+    def _centre(self, hub: tuple) -> Point:
+        return self.pads[hub[1]].world_at if hub[0] == "pad" else self.vias[hub[1]].at
+
+    def _join_at(self, a, at_a: tuple, b, at_b: tuple) -> None:
+        for ln, (s, _q), hub in ((a, at_a, b), (b, at_b, a)):
+            if isinstance(ln, _Line) and not isinstance(hub, _Line) and (
+                    _SAME_MM < s < ln.at[-1] - _SAME_MM):
+                self._cut(ln, s, hub)       # it runs past: no length, as in _cut_loose
+                return
+        one, other = self._node_at(a, *at_a), self._node_at(b, *at_b)
+        self._link(one, other, math.dist(_point(self, one), _point(self, other)))
+
+    def _node_at(self, item, s: float, p: Point) -> tuple:
+        """The node of the graph there, a new one in the middle of a track."""
+        if not isinstance(item, _Line):
+            return item
+        if s <= _SAME_MM or s >= item.at[-1] - _SAME_MM:
+            return item.cuts[0 if s <= _SAME_MM else 1][1]
+        node = ("end", item.track.layer, round(p[0], 4), round(p[1], 4))
+        self._cut(item, s, node)
+        return node
 
     # --- the graph ----------------------------------------------------------
 

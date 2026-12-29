@@ -340,13 +340,21 @@ def enhanced_erc_report(
     ``support_pins``: bootstrap, compensation and soft-start pins, which ERC
     does not judge because they are passive, and pins of unknown purpose.
 
-    ``enable_tree.control_pins`` and ``cycles.dependencies`` count what those two
-    looked at: 0 is no pass.
+    ``bus_lines``: SDA on SCL, D+ on D-, CANH on CANL, TX on TX, read from the
+    pins and not from the net names. ``part_wiring``: LED with no resistor, too
+    much or too little current, or reversed; reversed flyback diode.
+
+    ``enable_tree.control_pins``, ``cycles.dependencies``, ``bus_lines.bus_pins``,
+    ``.compared`` and ``part_wiring.checked`` count what those looked at: 0 is no
+    pass.
 
     Each regulator against its load is in ``analyze_power_tree``.
     """
+    from silkrein.analysis.analysis import check_bus_lines
     from silkrein.analysis.analysis.i2c_pullups import check_i2c_pullups
-    g = NetGraph.from_describe(describe_project(project_path))
+    from silkrein.authoring.authoring.wiring_checks import part_wiring, schematic_pin_functions
+    described = describe_project(project_path)
+    g = NetGraph.from_describe(described)
     annotate(g, rail_voltages)
     pt = build_power_tree(g)
     et = build_enable_tree(g, causality=pt["causality"])
@@ -365,6 +373,8 @@ def enhanced_erc_report(
         },
         "cycles": {**cycles, "dependencies": verify_summary.dependencies(pt["causality"])},
         "support_pins": check_support_pins(g),
+        "bus_lines": check_bus_lines(g, schematic_pin_functions(described.get("source"), g)),
+        "part_wiring": part_wiring(g),
         **rail_voltage_report(g.nets, rail_voltages),
         "i2c_pullups": check_i2c_pullups(
             g, i2c_bus_speed_hz=i2c_bus_speed_hz,

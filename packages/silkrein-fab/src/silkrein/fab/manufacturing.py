@@ -40,11 +40,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Optional
 
-from silkrein.core.authoring.antenna_corners import required_by_project
+from silkrein.core.authoring.antenna_corners import required_by_project, unreadable
 from silkrein.core.cli import CliResult, KiCadCli
 from silkrein.core.fab_artifact import FabArtifact
 from silkrein.core.fab_artifact import sha256_file as _sha256
-from silkrein.core.kicad_files import has_footprint
+from silkrein.core.kicad_files import KiCadFileError, has_footprint
 from silkrein.core.legacy_schematic import is_legacy_schematic
 from silkrein.core.schematic import origin_schematic, schematic_not_found
 from silkrein.core.unrun_check import TOOL_FAILURES, check_error_warnings, mark, unrun
@@ -644,7 +644,8 @@ def _export_spacing_evidence(
         pkg.errors.append(
             f"safety_spacing_evidence: could not be produced "
             f"({type(exc).__name__}: {exc})")
-        pkg.errors += mark({}, exc, expected=DRC_COULD_NOT_RUN, what="safety_spacing_evidence")
+        pkg.errors += mark({}, exc, expected=(*DRC_COULD_NOT_RUN, KiCadFileError),
+                           what="safety_spacing_evidence")
         return
     if evidence is None:
         return
@@ -670,7 +671,8 @@ def _export_antenna_evidence(
 
     Silent for a board that declares no antenna (every ordinary board), unless its project
     requires the antenna's tolerance corners (#968): then the recorded verdicts are checked
-    without being told, and one that is not there is an error. For a
+    without being told, and one that is not there is an error. A project file that cannot be
+    read may ask for them, so it is an error as well (#981). For a
     board that does, the verdict recorded beside the board by
     :func:`~kicad_mcp.openems.antenna_gate.antenna_gate` is checked against
     the board's hash: a missing, stale or rules-only verdict is a **warning**
@@ -688,6 +690,10 @@ def _export_antenna_evidence(
         return
     antennas = antennas or []
     if checker is None:
+        if unread := unreadable(pcb):
+            pkg.errors.append(f"antenna_gate: {unread}")
+            if not antennas:
+                return
         pkg.errors.append(
             f"antenna_gate: {len(antennas) or 'the recorded'} antenna(s) declared but no "
             f"antenna_checker was passed to export_fab_package, so their "
@@ -718,8 +724,9 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
 
     Unconnected items / DRC errors / parity errors WARN by default and are
     ERRORS under ``strict``. A DRC that could not run always warns: a missing
-    verdict is not a failed one. But for a rules file KiCad drops (#848): a typo in
-    the design, not a missing tool, so ``strict`` refuses it."""
+    verdict is not a failed one. But for a rules or a project file KiCad drops
+    (#848, #1046): a fault in the design's files, not a missing tool, so ``strict``
+    refuses it."""
     from silkrein.fab.fab_drc import board_drc_record, findings, waiver_notes
 
     report = out / "drc.json"
@@ -730,7 +737,8 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
         _record(pkg, report, "drc")
         pkg.drc["report"] = "drc.json"
     msgs = findings(pkg.drc)
-    if strict and (pkg.drc.get("checked") or pkg.drc.get("error") == "rules_file_not_loaded"):
+    if strict and (pkg.drc.get("checked") or pkg.drc.get("error") in (
+            "rules_file_not_loaded", "unreadable_project")):
         pkg.errors += [f"{m} (strict_drc=True)" for m in msgs]
     else:
         pkg.warnings += msgs

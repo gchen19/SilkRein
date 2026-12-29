@@ -127,7 +127,7 @@ def _parity_gap(r: Review, res, cannot: str | None) -> str | None:
 
 
 def _drc(r: Review) -> dict:
-    from silkrein.core.drc import DetachedBoardError
+    from silkrein.core.drc import DetachedBoardError, UnreadableProjectError
     from silkrein.core.schematic import parity_schematic
     if not r.pcb:
         return _na("no PCB found")
@@ -135,6 +135,8 @@ def _drc(r: Review) -> dict:
         # a routed board has no sheet of its own name, the only one kicad-cli reads (#194)
         with parity_schematic(r.pcb) as cannot:
             res = r.cli.drc(r.pcb, rules_from=r.pcb)
+    except UnreadableProjectError as exc:
+        return _na(_short(str(exc)))
     except DetachedBoardError:
         return _na("no .kicad_pro beside the board, so no rules to grade it by "
                    "(ensure_project_file writes one)")

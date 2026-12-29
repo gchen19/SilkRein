@@ -10,7 +10,7 @@ of its own net, or a hair away from the track it joins. So this tool:
   pruned only when exactly the same pads are still connected to each other, and no
   new loose end appears.
 
-Tracks are removed from the file as text, by their uuid; the rest of the file stays
+Tracks and arcs are removed from the file as text, by their uuid; the rest of the file stays
 byte for byte what it was.
 
     python prune_orphan_stubs.py in.kicad_pcb [out.kicad_pcb] [--overwrite]
@@ -106,53 +106,67 @@ def _joined_ends(segments) -> DisjointSets:
     return joined
 
 
-def _trim_leaves(seg_nodes: dict[int, tuple], anchored) -> set[int]:
+def _trim_leaves(tracks: dict, held) -> set:
     """Take off loose tracks, then those that become loose, until none is left.
 
-    ``seg_nodes`` gives the two junctions of each track; ``anchored(node)`` tells
-    whether a track may end there. Returns the tracks taken off."""
+    ``tracks`` gives the junctions of each track in order: two for a straight one, more
+    for an arc, which is one track of many short pieces. ``held`` has the junctions
+    where a track may end. Returns the tracks taken off.
+
+    A piece shorter than the reach of its own ends has one junction only. It has no
+    loose end to start from, so it goes when nothing else is left at that junction."""
     at_node: dict = defaultdict(set)
-    for i, (a, b) in seg_nodes.items():
-        if a != b:                      # a track of no length has no loose end
-            at_node[a].add(i)
-            at_node[b].add(i)
-    held = {node: anchored(node) for node in at_node}
-    removed: set[int] = set()
-    work = [n for n, segs in at_node.items() if len(segs) == 1 and not held[n]]
+    short: dict = defaultdict(set)
+    for track, nodes in tracks.items():
+        if len(set(nodes)) == 1:
+            short[nodes[0]].add(track)
+        else:
+            for node in nodes:
+                at_node[node].add(track)
+
+    def loose_end(track) -> bool:
+        """Whether the track ends on nothing, and joins no two things on its way."""
+        nodes = tracks[track]
+        live = {n for n in nodes if n in held or len(at_node[n]) > 1}
+        return nodes[0] != nodes[-1] and len(live) < 2
+
+    removed: set = set()
+    work = [track for on in at_node.values() if len(on) == 1 for track in on]
     while work:
-        node = work.pop()
-        if not at_node[node]:
-            continue                    # its track went with the other end
-        seg = at_node[node].pop()
-        removed.add(seg)
-        a, b = seg_nodes[seg]
-        far = b if a == node else a
-        at_node[far].discard(seg)
-        if len(at_node[far]) == 1 and not held[far]:
-            work.append(far)
+        track = work.pop()
+        if track in removed or not loose_end(track):
+            continue
+        removed.add(track)
+        for node in set(tracks[track]):
+            at_node[node].discard(track)
+            work.extend(at_node[node])
+    for node, pieces in short.items():
+        if node not in held and not at_node[node]:
+            removed |= pieces
     return removed
 
 
 def select_candidate_stubs(net_id, segments, vias, pads, zones,
                            verbose=False) -> set[str]:
-    """The uuids of the tracks of one net that lead nowhere.
+    """The uuids of the tracks and arcs of one net that lead nowhere.
 
     It leaves a doubtful one in place; :func:`prune_safe_for_net` is what makes
     removing the others safe."""
     joined = _joined_ends(segments)
     anchors = _Anchors(segments, vias, pads, zones)
-
-    def anchored(node) -> bool:
-        i, end = node
-        seg = segments[i]
-        x, y = (seg.end_x, seg.end_y) if end else (seg.start_x, seg.start_y)
-        return anchors.holds(x, y, seg.layer)
-
-    removed = _trim_leaves({i: (joined.find((i, 0)), joined.find((i, 1)))
-                            for i in range(len(segments))}, anchored)
+    held = {joined.find((i, end)) for i, seg in enumerate(segments)
+            for end, x, y in ((0, seg.start_x, seg.start_y), (1, seg.end_x, seg.end_y))
+            if anchors.holds(x, y, seg.layer)}
+    # KRT reads an arc as many straight pieces with one uuid. They stay or go together.
+    tracks: dict = defaultdict(list)
+    for i, seg in enumerate(segments):
+        tracks[("arc", seg.arc) if getattr(seg, "arc", 0) else i] += (
+            joined.find((i, 0)), joined.find((i, 1)))
+    removed = _trim_leaves(tracks, held)
     if verbose and removed:
         print(f"    net {net_id}: {len(removed)} candidate stub segment(s)")
-    return {segments[i].uuid for i in removed if segments[i].uuid}
+    return {seg.uuid for i, seg in enumerate(segments) if seg.uuid
+            and (("arc", seg.arc) if getattr(seg, "arc", 0) else i) in removed}
 
 
 # --------------------------------------------------------------------------- #
@@ -203,7 +217,7 @@ def prune_safe_for_net(net_id, segments, vias, pads, zones,
 # --------------------------------------------------------------------------- #
 # A quoted text is one token: a bracket in a net name is no bracket of the file.
 _TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[()]')
-_SEGMENT = re.compile(r'"(?:[^"\\]|\\.)*"|\(segment\b')
+_TRACK = re.compile(r'"(?:[^"\\]|\\.)*"|\((?:segment|arc)\b')
 
 
 def _block_end(text: str, start: int) -> int:
@@ -224,14 +238,14 @@ def _block_uuid(block: str) -> str | None:
 
 
 def remove_segments_by_uuid(text: str, uuids: set[str]) -> tuple[str, int]:
-    """``(text, count)`` without the ``(segment ...)`` blocks whose uuid is in
-    ``uuids``. Everything else stays as it is."""
+    """``(text, count)`` without the ``(segment ...)`` and ``(arc ...)`` blocks whose
+    uuid is in ``uuids``. Everything else stays as it is."""
     if not uuids:
         return text, 0
     out: list[str] = []
     i = removed = 0
-    for m in _SEGMENT.finditer(text):
-        if m.group() != "(segment":
+    for m in _TRACK.finditer(text):
+        if m.group()[0] != "(":
             continue
         j = m.start()
         end = _block_end(text, j)

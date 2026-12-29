@@ -57,12 +57,23 @@ def test_excludes_only_no_role_placeholders():
             "U1": ("Amplifier_Operational", "LM358")}
     text, excluded = snp.exclude_unsimulatable(DECK, libs)
     assert [(e["ref"], e["role"]) for e in excluded] == [
-        ("J1", "connector"), ("TP1", "test_point"), ("H1", "mounting_hole")]
-    assert excluded[0]["lib_id"] == "Connector:Conn_01x02_Pin"
-    assert excluded[2]["lib_id"] is None            # decided by the reference
+        ("H1", "mounting_hole"), ("J1", "connector"), ("TP1", "test_point")]
+    assert excluded[1]["lib_id"] == "Connector:Conn_01x02_Pin"
+    assert excluded[0]["lib_id"] is None            # decided by the reference
     assert "U1 __U1" in text.splitlines()           # an IC stays, and fails loud
     assert snp.placeholder_refs(text) == ["U1"]
     assert "R1 VIN VOUT 10k" in text and "R2 VOUT GND 10k" in text
+
+
+@pytest.mark.parametrize("order", [("J1", "J2", "J10"), ("J2", "J1", "J10"), ("J10", "J2", "J1")])
+def test_the_list_does_not_follow_the_order_of_the_deck(order):
+    """#977 — kicad-cli lists the parts by where they are on the sheet, so the same
+    two connectors came out as J2, J1 once the sheet was drawn differently."""
+    deck = ".title t\n" + "".join(f"{r} __{r}\n" for r in order) + "R1 a 0 1k\n.end\n"
+    text, excluded = snp.exclude_unsimulatable(deck)
+    assert [e["ref"] for e in excluded] == ["J1", "J2", "J10"]
+    assert [e["line"] for e in excluded] == ["J1 __J1", "J2 __J2", "J10 __J10"]
+    assert snp.placeholder_refs(text) == [] and "R1 a 0 1k" in text
 
 
 def test_a_failure_is_never_an_empty_error_list():
