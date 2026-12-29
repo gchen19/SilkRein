@@ -123,6 +123,17 @@ def test_a_flag_stays_off_titles_and_notes():
         assert (at, rot) != (end, 0)
 
 
+def test_a_turned_note_keeps_its_own_box():
+    """A note turned a quarter turn runs along Y: its box is tall, not wide."""
+    def box(turn):
+        text = f'(text "read me first" (at 100 100 {turn}) (effects (font (size 1.27 1.27))))'
+        x0, y0, x1, y1 = callout_boxes([text])[0]
+        return x1 - x0, y1 - y0
+    (w0, h0), (w90, h90) = box(0), box(90)
+    assert w0 > h0 and h90 > w90
+    assert (round(w90, 3), round(h90, 3)) == (round(h0, 3), round(w0, 3))
+
+
 def test_the_guard_reads_no_worse_sheet_for_a_moved_flag():
     """The selector's last check reads the sheet as shipped, so a flag drawn onto something
     changes the pick, not just the flag."""
@@ -153,7 +164,7 @@ def test_a_flag_handed_to_another_glyph_counts_as_sharing_its_anchor():
 
 
 #: Recorded before this change and not re-recorded with it: their project symbols are not here.
-_NOT_RERECORDED = {"bq25622", "ltm4644", "tps25810", "tps56a37"}
+_NOT_RERECORDED = {"bq25622", "ltm4644", "tps25810"}
 
 
 def test_no_recorded_sheet_has_a_flag_on_another_mark():

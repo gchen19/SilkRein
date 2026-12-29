@@ -142,13 +142,16 @@ def callout_boxes(elements) -> list:
     out = []
     for element in elements:
         node = sexpr.loads(element)
-        x, y = (float(v) for v in sexpr.first(node, "at")[1:3])
+        at = sexpr.first(node, "at")
+        x, y = (float(v) for v in at[1:3])
         size = sexpr.first(node, "size")
         if size is not None:
             out.append((x, y, x + float(size[1]), y + float(size[2])))
         else:
             font = sexpr.first(sexpr.first(sexpr.first(node, "effects"), "font"), "size")
-            out.append(annotation_text_bbox(str(node[1]), (x, y), font_size_mm=float(font[1])))
+            turn = int(float(at[3])) if len(at) > 3 else 0
+            out.append(annotation_text_bbox(str(node[1]), (x, y), font_size_mm=float(font[1]),
+                                            rotation_deg=turn))
     return out
 
 
