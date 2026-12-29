@@ -245,6 +245,44 @@ def test_an_led_nobody_can_judge_is_said_and_not_accused(nets, values, needs):
     assert rep["violations"] == [] and needs in rep["not_assessed"][0]["reason"]
 
 
+def _behind(series: tuple[str, str], *between: str) -> dict[str, list[str]]:
+    """+3V3, then the two-pin part whose two pads are ``series``, D1 and R1 to ground."""
+    return {"+3V3": [series[0]], "S": [series[1], *between, LED], "K": [LED_K, R_IN],
+            "GND": [R_OUT]}
+
+
+DIODE = ("D3.2 A passive", "D3.1 K passive")
+
+
+@pytest.mark.parametrize(("nets", "values", "kinds"), [
+    # (3.3 - 1.6 - 0.2) / 10k = 0.15 mA: dim, and not dark (#1065)
+    (_behind(DIODE), {"D3": "BAT54", "R1": "10k"}, []),
+    (_behind(DIODE), {"D3": "1N4148", "R1": "330"}, []),
+    # wrong whatever the diode takes
+    (_behind(DIODE), {"D3": "BAT54", "R1": "100k"}, ["led_current_low"]),
+    (_behind(DIODE), {"D3": "1N4148", "R1": "3.3"}, []),        # 2.4 + 1.0 V: may be nothing
+    ({**_behind(DIODE), "+5V": [DIODE[0]], "+3V3": []}, {"D3": "BAT54", "R1": "3.3"},
+     ["led_current_high"]),
+    # a second LED takes an LED's voltage: 3.3 V less twice 1.6 V
+    (_behind(("D2.2 A passive", "D2.1 K passive")), {"D2": "RED", "R1": "10k"},
+     ["led_current_low", "led_current_low"]),
+])
+def test_a_diode_in_series_takes_a_diodes_voltage_and_not_an_leds(nets, values, kinds):
+    rep = _led(nets, **values)
+    assert [v["kind"] for v in rep["violations"]] == kinds
+
+
+@pytest.mark.parametrize("zener", ["BZX84C3V3", "Zener 3V3"])
+def test_a_zener_in_series_takes_a_voltage_nobody_reads(zener):
+    """5 V, a 3.3 V Zener and a red LED leave nothing for 33 ohm, which a plain diode does not."""
+    nets = {"+5V": [DIODE[1]], "S": [DIODE[0], LED], "K": [LED_K, R_IN], "GND": [R_OUT]}
+    rep = _led(nets, D3=zener, R1="33")
+    assert rep["violations"] == [] and "forward voltage decides" in rep["not_assessed"][0]["reason"]
+    forward = {**nets, "+5V": [DIODE[0]], "S": [DIODE[1], LED]}
+    (found,) = _led(forward, D3="BAT54", R1="33")["violations"]
+    assert found["kind"] == "led_current_high"
+
+
 # --- diodes across a load -------------------------------------------------------------
 
 COIL = {"+12V": ["K2.1 1 passive", "D3.1 K passive"],

@@ -3447,6 +3447,10 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - LED current and diode polarity (#868, `check_part_wiring`): 30 mA and 0.05 mA are limits for an
   indicator LED, with a forward voltage guessed from the colour word in its value. A driver
   chip, a connector, a bipolar transistor or a node with several parts is `not_assessed`. A
+  diode in series with the LED is taken to drop 0.2 to 1.0 V whatever its type and current
+  (#1065), a second LED as much as the first. A Zener or a TVS diode there is known by its part
+  number or its text, and its voltage is not read: too much current is then never a finding.
+  Whether a diode in series blocks the LED is not looked at. A
   flyback diode is judged across a part that is a relay, a coil or a motor by its library or its
   value; a load behind a connector is not recognised, and a missing diode is not reported.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
