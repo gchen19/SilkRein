@@ -1,0 +1,83 @@
+# An antenna from limits and a drawing (#1085)
+
+`plan_antenna` says what a board can carry before anything is drawn. `construct_antenna` writes,
+solves and tunes a drawing given as data. openEMS then grades the written board.
+
+| step | module (`silkrein.em.openems`) | what it holds |
+|---|---|---|
+| limits → what fits | `antenna_plan`, `antenna_strip` | solved inverted-Fs on boards of many shapes |
+| drawing → copper | `antenna_kit_geometry` | arithmetic over named lengths, and what cannot be built |
+| can it be etched | `antenna_kit_shape` | slots and thin copper in what the pieces make together |
+| first drawings | `antenna_kit_starters` | `ifa`, `loop`, `inverted_l`, `element` |
+| copper → board | `antenna_kit_board` | footprint `AE1`, port, keepout, ground |
+| board → figures | `antenna_kit_tool`, `antenna_match_reading` | EMerge on the written file; a pi of real 0402 parts |
+| figures → next drawing | `antenna_kit_tune` | two forecasts, a trust region, sensitivities |
+
+## What the plan rests on
+
+The first plan filled the strip with one plate, on the argument that the most copper has the
+lowest Q. **That was wrong, and it was dropped.** On a 30 x 42 mm ground with an 8 mm strip the
+plate gave Q 15 at 2.44 GHz, while the tuned inverted-F on the same board holds the bar like a
+resonance of Q 2 to 3; over six openEMS-tuned boards the ratio ran from 0.05 to 1.8. A plate
+1 mm from the ground is mostly a capacitor to it.
+
+So the boards were solved with the inverted-F itself (`scripts/antenna_strip_study.py`). For
+each, `held` reads the widest band it would hold round its own dip once its tap is right. On
+boards openEMS had tuned before, that reading agrees with their own -10 dB bandwidth:
+
+| board | 10 dB band in its record | `held`, alone |
+|---|---|---|
+| `ble_ifa` | 10.7 % | 10.9 % |
+| `lte_mid_r9` | 8.8 % | 9.3 % |
+| `lte_mid_ifa` | 9.1 % | 9.6 % |
+| `lte_low_r7` | 6.5 % | 6.2 % |
+| `lora_r7` | 9.3 %, cut off by its window | 6.5 % |
+| `wifi5_ifa` | none: off its tap | 26.8 % |
+
+(The table of the solved boards goes here once the study is done.)
+
+## How the tuner moves
+
+Each solve gives |S11|, Z and the dip. A move is foretold twice: from the resonance (the dip and
+R, X move with each length) and from S11 itself. Whichever missed less on the solves so far
+chooses the next step, within a trust region that shrinks when both were wrong and grows when
+they were right. The first length sets the frequency, so the first steps after the first solve
+only centre the dip. When the steps stop gaining it starts once more from the centred drawing:
+a drawing far off its band can have the lower |S11| there and lead away from the answer.
+
+On 108 made-up antennas (one resonance or two, with and without a feed's inductance, three starts
+each) 78 can meet -10 dB over 2.4-2.4835 GHz by a search of the whole range. Within 12 solves the
+tuner met it on 74 of them, with 4.5 solves on average. The sensitivities it reports there miss the
+true Z slope by 16 % in the middle case and by over 39 % in one of four.
+
+## Measured runs
+
+All on 1.53 mm FR4, EMerge's `fast` mesh, on a machine busy with other solves.
+
+(Being measured.)
+
+## Against the second solver
+
+(Being measured.)
+
+## What review found
+
+Two rounds of adversarial review ran on the code. The first found 43 defects, all reproduced:
+among them a drawing whose short ended on nothing, a ground via in the feed pad, a gap port with
+no gap, `met: true` for a match that was not on the board, and a sweep file that could overwrite
+a measurement. Each has a test in `test_construct_antenna_1085.py` or
+`test_compare_ceramic_antennas_1086.py`.
+
+The second round reported 42 more; its own check confirmed 36, and those are fixed. The largest
+group was in the rule for folds and gaps. It compared legs and edges in pairs, and so it refused a
+finely stepped arc and a closed ring while it passed a needle, a slot beside a joint and two pieces
+that meet at a point. It was replaced by `antenna_kit_shape`, which lays the pieces over one another
+on a 12.5 um grid and looks at the metal that results. Others: a tuner that followed a start off its
+band, sensitivities with the wrong sign, a dual-band option its own tool refused, a sweep of a
+renamed board that was deleted, and a ground pour that lost half its area at KiCad's next refill.
+
+## What it does not know
+
+- No board drawn with it has been made or measured, and no published trace antenna was rebuilt.
+- A housing, a battery, a hand, the parts beside the antenna.
+- A patch over ground, inner layers, more than one port.

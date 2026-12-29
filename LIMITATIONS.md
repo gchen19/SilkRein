@@ -5094,6 +5094,45 @@ EVB (`design/openems_2223_chip_antenna_surrogate_2026-10-24.md`):
 
 ---
 
+## `compare_ceramic_antennas`: what the board does to a part, not which of two is better (#1086)
+
+The part is a conductor of its outline on its ceramic block, driving the board's ground; the
+inside is one tuning reactance with a Q of 100. Record, with every miss:
+`design/ceramic_antenna_element_1086_2026-12-29.md`.
+
+- **Compared with vendors' published figures only.** 16 efficiencies, 1.1 dB rms, worst
+  -2.9 dB. Five of them are of a metal box, from web search excerpts. No board of ours has been
+  measured.
+- **868 and 915 MHz parts on a 40 x 20 mm ground read 2 to 3 dB low**, and the cause is not
+  known. The metal box on the same ground reads 0.6 dB low, so it is not the ground alone.
+- **The range is wide, and rests on one ceramic.** Only 0830AT54A2200001E is published on two
+  grounds. Foretold from one another they miss by up to 1.7 dB, so every range goes a third or more
+  below the figure, and on an easy board most parts come out `close_to_best`.
+- **|S11| is off by up to 4 dB on the ceramics** and matching values are not predicted: tune
+  on the board, from a VNA.
+- **Not modelled:** a body in from the board's edge or over ground, more than one feed, a
+  housing, a battery, a cable. Those parts are listed with the vendor's figure as `not_modelled`.
+
+## `plan_antenna` and `construct_antenna` (#1085)
+
+- **`plan_antenna` interpolates solved inverted-Fs** on bare FR4 boards. `method_error` has how
+  far it was off on boards left out and on six that openEMS tuned; "too close to call" means solve
+  it. `with_parts` is three ideal parts, so real ones hold less. A loop, an inverted L and a
+  ceramic are judged by the same boards and never better than "too close to call". Components, a
+  battery and a housing are not in it.
+- **`construct_antenna` tunes with EMerge, and its result is no verdict.** Only
+  `openems_antenna_gate` on the written board is. Copper has no loss and no thickness, and the
+  solver mask only where the drawing declares it.
+- **The tuner is local.** It follows the resonance nearest to the band from the drawing it is
+  given. A drawing whose own resonance is far off, or that needs another structure, ends as "no
+  further gain", with the sensitivities to redraw from.
+- **Two layers, one port, one rectangular outline.** No patch over ground, no inner layers, no
+  curved copper but as a polygon.
+- **No published trace antenna has been rebuilt with it.** It is checked against a second solver
+  only: `design/antenna_construction_1085_2026-12-29.md`.
+
+---
+
 ## openEMS antenna tuner vs gate — the resonance is rig-dependent (SR-2189, SR-2206)
 
 `openems_synthesize_ifa` / `tune_ifa` measure on their own rig (`simulate_ifa`:

@@ -4360,6 +4360,8 @@ source = { editable = "packages/silkrein-em" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "silkrein-analysis" },
     { name = "silkrein-core" },
     { name = "silkrein-parts" },
@@ -4368,6 +4370,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "numpy", specifier = ">=1.24" },
+    { name = "scipy", specifier = ">=1.10" },
     { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
     { name = "silkrein-core", editable = "packages/silkrein-core" },
     { name = "silkrein-parts", editable = "packages/silkrein-parts" },
