@@ -41,7 +41,7 @@ given time and with checks off. L cannot, at any setting.
 
 `scorer.py` uses KiCad's own netlist and ERC plus its own geometry, and shares no code with the
 pipeline. It was frozen by SHA-256 before the pipeline was run on any benchmark project, and the hash
-was unchanged at the end.
+was unchanged at the end. (It was frozen again later, see below.)
 
 - 209 of 209 seeded cases gave the required answer: errors were caught, harmless changes stayed silent.
 - A separate reviewer attacked it before the freeze and found 13 defects. Eleven were repaired; the
@@ -235,6 +235,31 @@ result.
 - **Locked data:** while grouping failures, a file search opened one footprint file of a TEST project of
   `hier_corpus_157`, and a text search printed summary rows of that corpus's `results.md`, TEST projects
   included. Neither was used here.
+
+## Frozen again on 2026-12-29 (#1032)
+
+The protocol says a scorer defect is reported, not repaired. This one was repaired on purpose, because it
+makes a **new** run wrong and leaves these results as they are.
+
+- **Defect.** KiCad 10.0.1 gives the places in its ERC report in hundredths of the millimetres it names.
+  10.0.9 gives true millimetres. The scorer always multiplied by 100, so on 10.0.9 every item lay 100
+  times too far out. Where power symbols share one reference and have no uuids of their own, the distance
+  decides which symbol is meant, so the comparison could show errors that are not there.
+- **Repair.** `erc_unit` in `scorer.py` measures the unit from the sheet: it takes the one that puts the
+  items beside what is drawn there. When neither does, the ERC is "not checked". KiCad's version number is
+  not used, because the release that changed the unit was not looked up.
+- **Evidence.** All 116 reports in this repository that have places and lie beside their sheet are read
+  right: 104 of 10.0.0 and 7 of 10.0.1 in hundredths, 5 of 10.0.9 in millimetres.
+- **These results.** On a report in hundredths the new scorer does the same arithmetic as the old one, and
+  on four pairs of sheets from the repository both gave the same ERC comparison, places included. The
+  issue records that the 26 full builds, scored again on 10.0.9 with the old scorer, gave the same
+  `results.json` byte for byte. They were **not** scored with the new one: the full builds are not in the
+  repository, and `test_data/builds.json` holds counts only, no places.
+- **Proof, repeated only in part.** On KiCad 10.0.9 with the new random seed 1032, 185 of 185 seeded cases
+  gave the required answer, in every class, and the three stand-ins fared as they should. This used the 4
+  hosts that are in the repository. The 8 hosts that `seeds.py fetch` downloads were left out, so the full
+  proof of section 4 has **not** been repeated for this version.
+- `scorer.lock.json` keeps the first freeze and its proof under `earlier`.
 
 ## Run it again
 
