@@ -317,7 +317,7 @@ def grade_route_layout(
     (resolves the recipe's pin functions to this design's refs/nets). One grade
     per matched IC.
 
-    Pass ``baseline_routed_pcb`` (the same circuit routed **without** the recipe)
+    Pass ``baseline_pcb_path`` (the same circuit routed **without** the recipe)
     for the anti-Goodhart verdict: ``beats_baseline`` is true only when the recipe
     route has **strictly better** reference-plane continuity and SW→victim
     clearance **not regressed** — i.e. the recipe's adjacent-layer GND plane buys
@@ -378,7 +378,7 @@ def place_board(
     may leave one net open on a large board). ``refine=True`` shortens wirelength, channels kept.
     ⚠ Not ``refine=True`` with ``"global"`` on a large board: it can undo the routability.
 
-    ``<out_path stem>.constraints.json``, if present, pins parts: ``x_mm`` + ``y_mm`` (+
+    ``<out_pcb stem>.constraints.json``, if present, pins parts: ``x_mm`` + ``y_mm`` (+
     ``rotation_deg``); a board ``edge`` (``left`` / ``right`` / ``top`` / ``bottom``, + ``edge_pos``
     0..1; needs an outline); a keep-in ``region`` ``[x0,y0,x1,y1]``. ``lock`` (default true) =
     exact, false = a seed; a ``region`` is always hard.
