@@ -18,7 +18,7 @@ import pytest
 from mcp.server.fastmcp.exceptions import ToolError
 from silkrein.core import kicad_files as kf
 from silkrein.core import path_policy, sexpr
-from silkrein.server import kicad_inputs, mcp_app, server
+from silkrein.server import kicad_inputs, mcp_app, path_names, server
 
 FIXTURES = Path(__file__).resolve().parents[2] / "evals/fixtures/planted_defects"
 TOOLS = {t.name: t for t in server.mcp._tool_manager.list_tools()}
@@ -113,7 +113,9 @@ def _arguments(tool: str, arg: str, bad: Path, files: Path) -> dict:
 def test_the_table_covers_the_server():
     """The figures the issue gives; and no path argument is in neither table."""
     assert len({tool for tool, _arg in CASES}) > 100
-    seen = {a for t in TOOLS.values() for a in t.parameters.get("properties") or {}
+    # an argument is known by its published name and, since #874, by its function's own
+    seen = {a for t in TOOLS.values()
+            for a in (*(t.parameters.get("properties") or {}), *path_names.of(t.name))
             if any(r.kind in (path_policy.PATH, path_policy.NAME_OR_PATH)
                    for r in path_policy.rules_for(t.name, a))}
     assert not seen - set(NO_KICAD_FILE) - set(kicad_inputs.KINDS)
