@@ -75,7 +75,7 @@ def board_design_rules(pcb: Path) -> dict:
     if not pro.exists():
         return rules
     try:
-        data = json.loads(pro.read_text())
+        data = json.loads(pro.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         return rules
     classes = data.get("net_settings", {}).get("classes", [])

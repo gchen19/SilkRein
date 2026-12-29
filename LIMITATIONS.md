@@ -2268,7 +2268,7 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 
 - **No spatial indexing.** `find_footprints(in_rect_mm=...)` and `describe_region` loop over all footprints and all tracks. Fine for solar_charger's 115 footprints + 1181 tracks (~30ms). Boards with thousands of parts would need an R-tree or grid index.
 - **`describe_region` tests copper, not clearance.** Tracks, arcs and vias are tested at their full width and zones by outline and fill (#249), but footprints still by bounding box, and pads are not listed on their own. An empty result means no copper in the rect, not that a part there would clear its neighbours.
-- **The board queries answer the same from a file and from KiCad, with these differences (#873).** Compared in KiCad 10.0.9 on solar_charger, KiCad's demo boards and two boards made of odd cases. With `pcb_path`: a dielectric in the stackup has its name, its material and the thickness of all its sublayers (KiCad's API calls it `undefined` and gives the first sublayer only); a board saved without a stackup has an empty one and a `stackup_note` (the API makes up a default one); `describe_net` lists a net's unfilled zones too (the API leaves them out); a footprint with nothing but texts has a 0.5 mm box, since text sizes need KiCad's fonts; a pad with a chamfered corner is boxed with the corner. A curve (Bezier) in the outline counts with its bulge (KiCad's Python client takes its two ends). An item the file gives no id (a teardrop zone) has `id: null`, and of pads that share one id KiCad renames all but one on opening.. A board saved by a KiCad older than 6.0 is refused.
+- **The board queries answer the same from a file and from KiCad, with these differences (#873).** Compared in KiCad 10.0.9 on solar_charger, KiCad's demo boards and two boards made of odd cases. With `pcb_path`: a dielectric in the stackup has its name, its material and the thickness of all its sublayers (KiCad's API calls it `undefined` and gives the first sublayer only); a board saved without a stackup has an empty one and a `stackup_note` (the API makes up a default one); `describe_net` lists a net's unfilled zones too (the API leaves them out); a footprint with nothing but texts has a 0.5 mm box, since text sizes need KiCad's fonts; a pad with a chamfered corner is boxed with the corner. A curve (Bezier) in the outline counts with its bulge (KiCad's Python client takes its two ends). An item the file gives no id (a teardrop zone) has `id: null`, and of pads that share one id KiCad renames all but one on opening. A board saved by a KiCad older than 6.0 is refused.
 - **`describe_net`'s `metrics.track_length_mm` is copper, not a signal path (#873).** It adds up every track of the net, stubs and parallel branches included, and no via height. What a length match needs is the length tools' routed path.
 - **`describe_net`'s `copper_pieces` counts by the zone fills as stored, and gives no number where it is not certain (#989).** `count` is KiCad's `unconnected_items` for the net plus one, compared per net in KiCad 10.0.9 on solar_charger, five more committed boards and KiCad's demo boards, as they are and with tracks and vias removed. It is null, with `not_decided`, for a net with an unfilled zone, a stale fill that shows (another net's copper in it, or copper outside the zone's outline), copper of another net on it, two items within 0.005 mm of touching, or a track on a land that `remove_unused_layers` may have taken off. A zone that is filled on no layer because others of higher priority cover it reads as unfilled. A fill that is stale in a way the file does not show (a track taken away since, a wider clearance) is counted as it is: fill the zones first. The live board is read from the text KiCad gives of it, by the same function; that path has been tested with a stand-in for KiCad only.
 - **`diff_boards` does not compare everything, and says so (#250).** Footprints, pad nets, tracks, arcs, vias, zones (settings, outline, fill), the outline and other `gr_*` drawings are compared. `not_compared` lists what is not: footprint silkscreen / courtyard / fab drawings and 3D models, pad mask / paste / thermal overrides, pad shapes of a part that changed side, via padstacks and tenting, locks. A differing top-level item outside the sections is only named in `other_changed` (`setup` covers the stackup); a KiCad re-save writes its defaults out, so it names `setup` with nothing edited.
@@ -3447,8 +3447,14 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 - LED current and diode polarity (#868, `check_part_wiring`): 30 mA and 0.05 mA are limits for an
   indicator LED, with a forward voltage guessed from the colour word in its value. A driver
   chip, a connector, a bipolar transistor or a node with several parts is `not_assessed`. A
+  diode in series with the LED is taken to drop 0.2 to 1.0 V whatever its type and current
+  (#1065), a second LED as much as the first. A Zener or a TVS diode there is known by its part
+  number or its text, and its voltage is not read: too much current is then never a finding.
+  Whether a diode in series blocks the LED is not looked at. A
   flyback diode is judged across a part that is a relay, a coil or a motor by its library or its
   value; a load behind a connector is not recognised, and a missing diode is not reported.
+  A diode across a load or from a rail to ground whose pins are not named A and K is
+  `not_assessed`; one with more than two pins gets no row.
 - Mermaid emitters produce human-readable diagrams directly from the annotated graph.
 
 ### Phase 12a — Pull-up detection + diff-pair matching caveats
@@ -5649,7 +5655,7 @@ what it is.
   (`autorouter/krt_hole_rule.py`, #1018); the caller's file and the shipped one do not
   change. **It is off by default, so a KRT route still breaks the board's own hole
   clearance.** On, solar_charger goes from 0 open and 96 hole errors to 2 open and none,
-  headstage-adapter from 8 and 167 to 10 and none; 73 of the 76 boards measured do not
+  headstage-adapter from 8 and 163 to 10 and none; 73 of the 76 boards measured do not
   change (`design/router_bench/2026-12-29-1018-krt-hole-rule.md`). No MCP tool takes the
   option: there, write the rule into the board's `.kicad_dru`. Only `route.py` runs have
   it, not the pair router, the plane steps or the routability probe. When KRT holds the
