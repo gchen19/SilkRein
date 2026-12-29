@@ -10,6 +10,9 @@ source of every number.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
+from itertools import pairwise
+
 from silkrein.parts.footprints.generators import PadSite, land_pattern
 from silkrein.parts.footprints.writer import Footprint, Pad
 
@@ -176,4 +179,187 @@ def vqfn_hr10_rpa0010a(*, name: str = "RPA0010A") -> Footprint:
     for x, y, w, h in RPA0010A_PASTE:
         fp.append(Pad(number="", type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
                       at=[x, y], size=[w, h], layers=["F.Paste"]))
+    return fp
+
+
+#: Non-solder-mask-defined lands of VBD0033A: the mask opening is drawn "0.05 MAX ALL
+#: AROUND" outside the metal. Pins 10-15 are the other way round: their metal is drawn
+#: "0.05 MIN ALL AROUND" outside the opening.
+VBD0033A_MASK_MARGIN_MM = 0.05
+
+#: The rows each side pin and each top or bottom pin sits on, from the two PKG centre lines.
+_VBD_SIDE_ROWS = (-2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0)
+_VBD_END_COLUMNS = (-1.25, -0.75, -0.25, 0.25, 0.75, 1.25)
+
+#: ``(number, x, y, size_x, size_y)`` of every land of VBD0033A but pins 10-15, in mm,
+#: KiCad screen coordinates (+y down), origin at the package centre, turned as TI draws the
+#: board: pin 1 top left, seen from above.
+VBD0033A_LANDS: tuple[tuple[str, float, float, float, float], ...] = (
+    # 24X (0.575) x 24X (0.25): the columns (1.913) from the centre, the top row (2.413).
+    *((str(1 + i), -1.913, y, 0.575, 0.25) for i, y in enumerate(_VBD_SIDE_ROWS)),
+    *((str(24 - i), 1.913, y, 0.575, 0.25) for i, y in enumerate(_VBD_SIDE_ROWS)),
+    *((str(30 - i), x, -2.413, 0.25, 0.575) for i, x in enumerate(_VBD_END_COLUMNS)),
+    # Under the body, 3X (2.25) wide: (1.475) high, (0.988) above the centre, and two of
+    # (0.7), 0.5 and 1.5 below it.
+    ("31", 0.0, -0.988, 2.25, 1.475),
+    ("32", 0.0, 0.5, 2.25, 0.7),
+    ("33", 0.0, 1.5, 2.25, 0.7),
+)
+
+#: Pins 10-15 are one comb. Its mask opening, ``(x, y, size_x, size_y)``: a bar from (2.125)
+#: to 5X (2.375) below the centre, and a tooth 6X (0.25) wide per pin, on to (2.7).
+VBD0033A_COMB_BAR = (0.0, 2.25, 2.75, 0.25)
+VBD0033A_COMB_TEETH: tuple[tuple[float, float, float, float], ...] = tuple(
+    (x, 2.5375, 0.25, 0.325) for x in _VBD_END_COLUMNS)
+
+#: The paste windows from the EXAMPLE STENCIL DESIGN page: 4X (1) x 4X (0.66) and 2X (1) x
+#: 2X (1.34), 3X (0.6) either side of the centre, on pads 31-33 ("81%", "84%"); on the comb,
+#: a bar over each pair of teeth and the six teeth themselves ("89%").
+VBD0033A_PASTE: tuple[tuple[float, float, float, float], ...] = (
+    *((x, -0.988, 1.0, 1.34) for x in (-0.6, 0.6)),
+    *((x, y, 1.0, 0.66) for y in (0.5, 1.5) for x in (-0.6, 0.6)),
+    *((x, 2.25, 0.75, 0.25) for x in (-1.0, 0.0, 1.0)),
+    *VBD0033A_COMB_TEETH,
+)
+
+
+def _vbd0033a_comb_copper() -> list[PadSite]:
+    """The metal under the comb's mask, drawn as one plain rectangle, cut half way between
+    the pins so that each pin has its own land. The six touch: they are one net, SW."""
+    x, y, w, h = VBD0033A_COMB_BAR
+    grow = VBD0033A_MASK_MARGIN_MM
+    top = y - h / 2 - grow
+    bottom = VBD0033A_COMB_TEETH[0][1] + VBD0033A_COMB_TEETH[0][3] / 2 + grow
+    cuts = [x - w / 2 - grow, -1.0, -0.5, 0.0, 0.5, 1.0, x + w / 2 + grow]
+    return [PadSite(str(10 + i), round((a + b) / 2, 6), round((top + bottom) / 2, 6),
+                    round(b - a, 6), round(bottom - top, 6), layers=("F.Cu",))
+            for i, (a, b) in enumerate(pairwise(cuts))]
+
+
+def _apertures(fp: Footprint, layer: str,
+               windows: Iterable[tuple[float, float, float, float]]) -> None:
+    """Add unnumbered openings on ``layer`` alone, each ``(x, y, size_x, size_y)``."""
+    fp.extend(Pad(number="", type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
+                  at=[x, y], size=[w, h], layers=[layer]) for x, y, w, h in windows)
+
+
+def wqfn_fcrlf33_vbd0033a(*, name: str = "VBD0033A") -> Footprint:
+    """TI WQFN-FCRLF-33 VBD0033A (4 x 5 mm, 0.7 mm max), the TPS546C25's package.
+
+    Source: TI SLVSH95A (July 2024, revised September 2025), drawing 4229673/A 05/2023:
+    pages "PACKAGE OUTLINE", "EXAMPLE BOARD LAYOUT" and "EXAMPLE STENCIL DESIGN" (PDF pages
+    161 to 163). Each constant above names the dimension it came from.
+
+    Pins 10-15 (SW) share one solder-mask-defined comb: each has a slice of its metal, and
+    the opening is drawn on unnumbered mask pads. Lands 31-33 and the comb take the stencil
+    page's windows on unnumbered paste pads. Not reproduced: the (R0.05) corners, drawn
+    square here, and the twelve vias of 0.2 mm in lands 31-33.
+    """
+    split = {"31", "32", "33"}
+    sites = [PadSite(n, x, y, w, h,
+                     layers=("F.Cu", "F.Mask") if n in split else PadSite.layers)
+             for n, x, y, w, h in VBD0033A_LANDS]
+    fp = land_pattern(
+        name=name, pad_sites=[*sites, *_vbd0033a_comb_copper()],
+        body_length_mm=4.0, body_width_mm=5.0,
+        pin1_marker_xy_mm=(-2.2, -2.45),
+        description=(
+            "TI WQFN-FCRLF-33 (VBD0033A) land pattern, TPS546C25. From TI SLVSH95A drawing "
+            "4229673/A, example board layout and stencil design. SW comb 10-15; AGND 31, "
+            "PVIN 32 and PGND 33 under the body."
+        ),
+        tags="WQFN-FCRLF 33 TI VBD0033A TPS546C25",
+    )
+    for node in fp.of(Pad):
+        if "F.Mask" in node.layers:
+            node.solder_mask_margin = VBD0033A_MASK_MARGIN_MM
+    _apertures(fp, "F.Mask", (VBD0033A_COMB_BAR, *VBD0033A_COMB_TEETH))
+    _apertures(fp, "F.Paste", VBD0033A_PASTE)
+    return fp
+
+
+#: RHL0020A: pads 1-20 are non-solder-mask-defined, the opening drawn "0.07 MAX ALL AROUND"
+#: outside the metal. Pad 21 is solder-mask-defined, its metal "0.07 MIN ALL AROUND" outside
+#: the opening.
+RHL0020A_MASK_MARGIN_MM = 0.07
+
+_RHL_SIDE_ROWS = (-1.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 1.75)
+
+#: ``(number, x, y, size_x, size_y)`` of pads 1-20 of RHL0020A, in mm, KiCad screen
+#: coordinates (+y down), origin at the package centre, turned as TI draws the board: pins 1
+#: and 20 at the top, seen from above. 20X (0.6) x 20X (0.24); the columns (3.3) apart on a
+#: 14X (0.5) pitch, the end rows (4.3) apart with 2X (1.5) between their two pads.
+RHL0020A_LANDS: tuple[tuple[str, float, float, float, float], ...] = (
+    ("1", -0.75, -2.15, 0.24, 0.6),
+    *((str(2 + i), -1.65, y, 0.6, 0.24) for i, y in enumerate(_RHL_SIDE_ROWS)),
+    ("10", -0.75, 2.15, 0.24, 0.6),
+    ("11", 0.75, 2.15, 0.24, 0.6),
+    *((str(19 - i), 1.65, y, 0.6, 0.24) for i, y in enumerate(_RHL_SIDE_ROWS)),
+    ("20", 0.75, -2.15, 0.24, 0.6),
+)
+
+#: Pad 21's mask opening, as distances from the centre: the body (2.05) x (3.05); a neck at
+#: each end as wide as two fingers 4X (0.2) on 2X (0.55) centres; the notch between the
+#: fingers 2X (0.4) beyond the body. The land page gives no length for the fingers. The
+#: stencil page does: its end window starts 2X (0.25) short of the notch and is 2X (0.775)
+#: long, to the fingers' tips. That is level with the outer ends of the pads beside them.
+RHL0020A_EP_BODY_HALF = (2.05 / 2, 3.05 / 2)
+RHL0020A_EP_FINGER_X = (0.55 / 2 - 0.2 / 2, 0.55 / 2 + 0.2 / 2)
+RHL0020A_EP_NOTCH_Y = 3.05 / 2 + 0.4
+RHL0020A_EP_TIP_Y = RHL0020A_EP_NOTCH_Y - 0.25 + 0.775
+
+#: ``(x, y, size_x, size_y)`` of pad 21's paste windows from the EXAMPLE STENCIL DESIGN page:
+#: 6X (0.92) x 6X (0.85), (0.56) either side of the centre and (1.05) apart, and at each end
+#: a U of a (0.25) high bar and two fingers ("75% PRINTED COVERAGE BY AREA").
+RHL0020A_PASTE: tuple[tuple[float, float, float, float], ...] = (
+    *((x, y, 0.92, 0.85) for y in (-1.05, 0.0, 1.05) for x in (-0.56, 0.56)),
+    *((0.0, y, 0.75, 0.25) for y in (-1.8, 1.8)),
+    *((x, y, 0.2, 0.525) for y in (-2.1875, 2.1875) for x in (-0.275, 0.275)),
+)
+
+
+def _rhl0020a_ep_site() -> PadSite:
+    """Pad 21's metal as one custom land: the opening's outline, moved out by the mask
+    margin, on a round anchor inside the body."""
+    grow = RHL0020A_MASK_MARGIN_MM
+    half_w, half_h = (v + grow for v in RHL0020A_EP_BODY_HALF)
+    inner, outer = RHL0020A_EP_FINGER_X[0] - grow, RHL0020A_EP_FINGER_X[1] + grow
+    notch, tip = RHL0020A_EP_NOTCH_Y + grow, RHL0020A_EP_TIP_Y + grow
+    # The lower half, right to left; the upper half is the same turned round.
+    lower = [(half_w, half_h), (outer, half_h), (outer, tip), (inner, tip), (inner, notch),
+             (-inner, notch), (-inner, tip), (-outer, tip), (-outer, half_h), (-half_w, half_h)]
+    outline = [*lower, *((-x, -y) for x, y in lower)]
+    return PadSite("21", 0.0, 0.0, 2.0, 2.0, layers=("F.Cu", "F.Mask"),
+                   poly_pts_mm=tuple((round(x, 6), round(y, 6)) for x, y in outline))
+
+
+def vqfn20_rhl0020a(*, name: str = "RHL0020A") -> Footprint:
+    """TI VQFN-20 RHL0020A (3.5 x 4.5 mm, 1 mm max), the TPS61088's package.
+
+    Source: TI SLVSE52A (TPS61088-Q1, September 2018, revised November 2018), drawing
+    4219071/A 05/2017: pages "PACKAGE OUTLINE", "EXAMPLE BOARD LAYOUT" and "EXAMPLE STENCIL
+    DESIGN" (PDF pages 32 to 34). Each constant above names the dimension it came from.
+
+    Pad 21 (PGND) is solder-mask-defined, with two fingers at each end between the corner
+    pins; it takes the stencil page's windows on unnumbered paste pads. The fingers' metal is
+    0.185 mm from pads 1, 10, 11 and 20, so a board needs a clearance no larger than that
+    there. Not reproduced: the (R0.05) corners, drawn square here, and the eight optional
+    vias of 0.2 mm in pad 21.
+    """
+    fp = land_pattern(
+        name=name,
+        pad_sites=[*(PadSite(*land) for land in RHL0020A_LANDS), _rhl0020a_ep_site()],
+        body_length_mm=3.5, body_width_mm=4.5,
+        pin1_marker_xy_mm=(-1.45, -2.45),
+        description=(
+            "TI VQFN-20 (RHL0020A) land pattern, TPS61088. From TI SLVSE52A drawing "
+            "4219071/A, example board layout and stencil design. Solder-mask-defined PGND "
+            "pad 21 with two fingers at each end."
+        ),
+        tags="VQFN 20 TI RHL0020A TPS61088",
+    )
+    for node in fp.of(Pad):
+        smd = node.number == "21"
+        node.solder_mask_margin = -RHL0020A_MASK_MARGIN_MM if smd else RHL0020A_MASK_MARGIN_MM
+    _apertures(fp, "F.Paste", RHL0020A_PASTE)
     return fp

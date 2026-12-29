@@ -41,7 +41,7 @@ tiers:
    footprints :func:`wqfn_fcrlf33`, :func:`qfn18_udcf`,
    :func:`vqfn_rhl0020a` — those are specific real parts with irregular pad
    maps, not families; they take no meaningful parameters.
-   ``land_patterns_ti.py`` holds more of them, read off TI's drawings (#445);
+   ``land_patterns_ti.py`` holds those read off TI's drawings (#445, #1114);
    :func:`vqfn_hr10_rpa` is another name for one of those.
 """
 from __future__ import annotations
@@ -1329,7 +1329,8 @@ def vqfn_hr10_rpa(*, name: str = "VQFN-HR-10_RPA") -> Footprint:
 # tests/datasets/hand_authored_references/ (measured off the goldens — the
 # honest source for a "generator reproduces golden" bar; where each golden
 # comes from is in its builder's docstring). All coordinates in mm, KiCad
-# screen coords (+y down).
+# screen coords (+y down). Neither TI one agrees with TI's drawing: use the
+# builder in land_patterns_ti.py that its docstring names.
 
 
 def wqfn_fcrlf33(*, name: str = "WQFN-FCRLF-33") -> Footprint:
@@ -1342,8 +1343,13 @@ def wqfn_fcrlf33(*, name: str = "WQFN-FCRLF-33") -> Footprint:
     evenly across 4 sides and emits a single square EP.
 
     Dimensions measured from the golden
-    ``tps546c25/footprints/WQFN-FCRLF-33.kicad_mod`` (hand-authored from
-    the TI datasheet recommended land pattern): 4.0×5.0 mm body.
+    ``tps546c25/footprints/WQFN-FCRLF-33.kicad_mod``: 4.0×5.0 mm body.
+
+    Not TI's land pattern, though that file says so. Drawing 4229673/A has a
+    0.5 mm pitch on every side, the columns 1.913 mm from the centre, lands 32
+    and 33 at 0.5 and 1.5 mm below it, a larger land 31, and pins 10-15 as one
+    comb. Pins 1, 9, 16 and 24 are 0.2 mm off along the column. For a board, use
+    :func:`~silkrein.parts.footprints.land_patterns_ti.wqfn_fcrlf33_vbd0033a`.
     """
     sites = (
         # Left column: pins 1-9 top→bottom, 0.45 mm pitch.
@@ -1428,9 +1434,14 @@ def vqfn_rhl0020a(*, name: str = "RHL0020A") -> Footprint:
     (``soic()``) nor a quad (``qfn()``) fits.
 
     Dimensions measured from the golden
-    ``tps61088/footprints/RHL0020A.kicad_mod`` (hand-authored from the TI
-    datasheet outline + land pattern): 3.5×4.5 mm body, column pads
+    ``tps61088/footprints/RHL0020A.kicad_mod``: 3.5×4.5 mm body, column pads
     0.6×0.24, edge pads 0.24×0.6.
+
+    Not TI's land pattern, though that file says so. Drawing 4219071/A has the
+    columns at x=±1.65 and the end pads at y=±2.15, so these lands are 0.15 and
+    0.10 mm nearer the body, and its thermal pad is 2.05 mm wide with two fingers
+    at each end. For a board, use
+    :func:`~silkrein.parts.footprints.land_patterns_ti.vqfn20_rhl0020a`.
     """
     sites = (
         [PadSite("1", -0.75, -2.05, 0.24, 0.6)]    # top edge, left
