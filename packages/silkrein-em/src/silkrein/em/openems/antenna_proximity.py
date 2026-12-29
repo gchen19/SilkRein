@@ -675,7 +675,7 @@ def check_antenna_proximity(
     mpn: str | None = None,
     f0_hz: float | None = None,
 ) -> dict:
-    """What on this board is too close to the antenna, how far, and why; ranked.
+    """Check what on this board is too close to the antenna, how far, and why; ranked.
 
     Reads the ``.kicad_pcb`` only: no solver, about 1 s. ``antenna_ref`` is the
     antenna footprint (``AE1``). Looks for other nets' copper inside the

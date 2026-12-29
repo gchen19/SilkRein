@@ -511,7 +511,11 @@ class BoardPlacement:
     back_posed_refs: frozenset = field(default_factory=frozenset)
 
     def apply_to(self, circuit: CircuitSpec) -> CircuitSpec:
-        """Return a copy of ``circuit`` with each placed part's board pose set."""
+        """Return a copy of ``circuit`` with each placed part's board pose set.
+
+        A ``placement`` block is answered by these poses, so the copy has none (#162): building
+        the copy must not place it again.
+        """
         new_parts = []
         for p in circuit.parts:
             if p.ref in self.positions:
@@ -536,5 +540,5 @@ class BoardPlacement:
                 ))
             else:
                 new_parts.append(p)
-        return replace(circuit, parts=new_parts)
+        return replace(circuit, parts=new_parts, placement=None)
 

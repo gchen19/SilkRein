@@ -23,9 +23,7 @@ spice_models.use_supply_lookup(resolve_supply)
 
 @mcp.tool()
 def spice_backend_diagnostics() -> dict:
-    """Phase 7a — report ngspice executable location + version, or a clean
-    remediation message if it's missing.
-    """
+    """Report ngspice's location and version, or what to install if it is missing."""
     return simulation.SpiceBackend().available()
 
 
@@ -127,6 +125,7 @@ def spice_compare_candidates(
     return compare_candidates(bench, candidates, out_dir=out_dir, timeout_s=timeout_s)
 
 
+# Decisions behind it: SR-2615
 @mcp.tool()
 def spice_sweep_parameter(
     source: str,
@@ -139,7 +138,7 @@ def spice_sweep_parameter(
     timeout_s: int = 60,
     full_data: bool = False,
 ) -> dict:
-    """Phase 7a — run a SPICE analysis over a parameter sweep.
+    """Run a SPICE analysis over a parameter sweep.
 
     Equivalent to ngspice's ``.step``; each point is a ``spice_simulate`` result,
     shortened so that all points together stay small (``full_data`` as there).
@@ -154,7 +153,7 @@ def spice_sweep_parameter(
       mismatch is a failure. Define them in ``directives``, or as vendor
       ``models`` entries with ``subckt`` and no ``nodes`` (each point loads
       only its own). Other device lines are refused. Values follow the
-      SCHEMATIC convention (SR-2615): M is mega, m is milli, ``4k7`` is
+      SCHEMATIC convention: M is mega, m is milli, ``4k7`` is
       4.7k; each point's ``netlist_value`` is the SPICE spelling written
       (``"1M"`` → ``1Meg``).
     * ``{"kind": "source", "ref": "V1", "field": "dc_v",
@@ -209,8 +208,8 @@ def spice_monte_carlo(
     error_terms: dict | str | None = None,
     temperatures_c: list | None = None,
 ) -> dict:
-    """Monte Carlo over component tolerances: distribution of one measured
-    scalar, pass rate against ``limits``, dominant components.
+    """Run a Monte Carlo over component tolerances: distribution of one measured scalar, pass rate
+    against ``limits``, dominant components.
 
     ``source``/``analysis``/``sources``/``probes``/``models``/``directives``
     are ``spice_simulate``'s (kind ``op``|``ac``|``tran``|``dc``).
@@ -275,8 +274,7 @@ def spice_worst_case(
     error_terms: dict | str | None = None,
     temperatures_c: list | None = None,
 ) -> dict:
-    """Worst case of one measured scalar over component tolerances, by
-    corner analysis.
+    """Find the worst case of one measured scalar over component tolerances, by corner analysis.
 
     ``source``/``analysis``/``sources``/``probes``/``models``/``directives``
     are ``spice_simulate``'s (kind ``op``|``ac``|``tran``|``dc``);

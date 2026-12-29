@@ -40,6 +40,8 @@ dependencies = [
     "mcp>=1.22.0,<2",
     # The event-loop thread offload (SR-244) imports it directly.
     "anyio>=4.0",
+    # The boundary rewrites its ValidationError (#871); `mcp` needs a newer one anyway.
+    "pydantic>=2.0",
 ]
 
 [project.optional-dependencies]

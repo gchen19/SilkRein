@@ -200,7 +200,9 @@ def test_autoroute_records_the_routed_board(demo, router):
     assert "demo.kicad_pcb" in {f["path"] for f in entry["computed_from"]["design"]["files"]}
     assert _checked(demo)["ok"]
     core.verify(str(demo.home / "demo.routed.kicad_pcb"))
-    assert _index(demo)["drc"]["path"] == "demo.routed.drc.json" and _checked(demo)["ok"]
+    assert _index(demo)["drc"]["path"] == (
+        "demo.kicad_mcp.records/reports/demo.routed.drc.json")
+    assert _checked(demo)["ok"]
     board = demo.home / "demo.kicad_pcb"
     board.write_text(board.read_text() + "\n")
     assert _stale(demo) == {"route"}                # routed from a board that changed
@@ -231,9 +233,20 @@ def test_a_board_under_another_name_still_finds_its_index(demo):
     assert _checked(demo)["ok"] and _checked(demo, "bare.kicad_pcb")["ok"]
 
 
+def _drc_beside_the_board(p: dr.Project) -> None:
+    """The index as a routing step, or a ``verify`` before #872, left it: its DRC report is
+    beside the board."""
+    entry = _index(p)["drc"]
+    beside = p.home / "demo.drc.json"
+    shutil.copy2(p.resolve(entry["path"]), beside)
+    dr.put_entry(p, {**entry, "path": p.stored(beside)})
+    assert _checked(p)["ok"]
+
+
 @needs_kicad
 def test_a_drc_report_a_routing_step_overwrites_is_indexed_again(demo, monkeypatch):
     pcb = demo.home / "demo.kicad_pcb"
+    _drc_beside_the_board(demo)
 
     def grades_in_place(pcb_in, *args, **kw):
         KiCadCli().drc(pcb_in, schematic_parity=False, rules_from=pcb_in)
@@ -248,6 +261,8 @@ def test_a_drc_report_a_routing_step_overwrites_is_indexed_again(demo, monkeypat
 
 @needs_kicad
 def test_a_report_older_than_its_board_is_left_as_drift(demo, monkeypatch):
+    _drc_beside_the_board(demo)
+
     def grades_then_writes(pcb_in, *_args, out_pcb, **_kw):
         KiCadCli().drc(pcb_in, schematic_parity=False, rules_from=pcb_in)
         # The board is unchanged, so this report differs from verify's only in KiCad's

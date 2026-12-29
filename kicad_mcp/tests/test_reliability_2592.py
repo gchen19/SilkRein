@@ -450,7 +450,9 @@ def test_tools_are_registered_grouped_and_opt_in():
              if "estimate_reliability" in p.read_text(encoding="utf-8")
              or "build_fmea_skeleton" in p.read_text(encoding="utf-8")]
     assert sorted(users) == ["analysis/fmea.py", "analysis/reliability.py",
-                             "server.py", "tools/reliability.py"]
+                             "server.py",
+                             "tool_effects.py",          # names it, calls nothing (#871)
+                             "tools/reliability.py"]
 
 
 # --- solar_charger (the real board; kicad-cli netlist) ----------------------

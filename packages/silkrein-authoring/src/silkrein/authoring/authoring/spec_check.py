@@ -35,8 +35,10 @@ import warnings
 from collections import Counter
 
 from silkrein.authoring.authoring.sheet_layout import spec_reason
+from silkrein.authoring.authoring.spec_check_buildable import buildable_rows
 from silkrein.authoring.authoring.spec_check_motifs import forecast_motifs
 from silkrein.authoring.authoring.spec_check_pinout import pinout_mismatches
+from silkrein.authoring.authoring.spec_check_supply import SymbolPins, supply_rows
 from silkrein.authoring.authoring.spec_check_values import polarity_suspects
 from silkrein.core.authoring.spec_keys import SpecKeyError, spec_key_findings
 from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
@@ -55,6 +57,11 @@ RULES: dict[str, str] = {
     "structure.empty_net": "error",
     "structure.single_node_net": "warning",
     "structure.part_in_no_net": "warning",
+    "structure.node_without_pad": "error",
+    "structure.supply_pin_unwired": "error",
+    "structure.supply_pin_doubtful": "warning",
+    "structure.pin_not_in_spec": "warning",
+    "structure.part_shorted": "warning",
     "sheets.mixed_sheet_assignment": "warning",
     "sheets.tiny_sheet": "warning",
     "sheets.over_capacity": "warning",
@@ -66,6 +73,13 @@ RULES: dict[str, str] = {
     "netplan.direction_conflicts_driver": "warning",
     "netplan.hier_no_direction": "warning",
     "netplan.power_name_no_symbol": "warning",
+    "netplan.rail_without_source": "error",
+    "netplan.rail_source_unknown": "warning",
+    "netplan.rail_spelled_twice": "warning",
+    "netplan.names_differ_by_case": "warning",
+    "parts.symbol_not_found": "error",
+    "parts.value_unreadable": "warning",
+    "parts.value_wrong_unit": "warning",
     "parts.polarity_suspect": "warning",
     "parts.pinout_mismatch": "warning",
     **SYMBOL_RULES,
@@ -82,8 +96,10 @@ RULES: dict[str, str] = {
 #: The rules about the drawing alone, which say nothing of a build that draws no sheet.
 SHEET_ONLY_RULES = frozenset(
     {r for r in RULES if r.startswith(("sheets.", "netplan.", "motif."))}
-    | {"structure.multi_unit_sheet_conflict", "poses.body_overlap", "poses.symbol_unresolved",
-       *SYMBOL_RULES})
+    - {"netplan.rail_without_source", "netplan.rail_source_unknown",      # #854: the circuit's
+       "netplan.rail_spelled_twice", "netplan.names_differ_by_case"}
+    | {"parts.symbol_not_found", "structure.multi_unit_sheet_conflict", "poses.body_overlap",
+       "poses.symbol_unresolved", *SYMBOL_RULES})
 
 
 def _finding(rule: str, message: str, *, refs=(), nets=(), sheet=None) -> dict:
@@ -525,8 +541,10 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
     """Check ``spec`` without building it. Read-only: no KiCad process, no file written.
 
     Returns ``{ok, counts, findings, sheets, hierarchical, auto_split, sheet_layout,
-    net_plan, motif_forecast, seconds}``. ``ok`` is ``False`` when any finding is an ``error``.
+    net_plan, motif_forecast, pins_not_in_spec, seconds}``. ``ok`` is
+    ``False`` when any finding is an ``error``.
     ``forecast=False`` skips the motif forecast (the slowest part on a large spec).
+    ``pins_not_in_spec`` is ``{ref: [pin]}``: what the sheet marks no-connect unasked.
     ``schematic=False`` is for a board-only build: no :data:`SHEET_ONLY_RULES` finding.
     """
     t0 = time.perf_counter()
@@ -541,6 +559,9 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
         return _result(findings, t0)
     findings += (_structure(circuit) + _no_connect_pins(circuit, lib_symbols)
                  + _multi_unit_conflicts(circuit))
+    symbols = SymbolPins(circuit, lib_symbols)
+    supply, left_out = supply_rows(circuit, symbols)
+    findings += [_finding(**row) for row in (*supply, *buildable_rows(circuit, symbols))]
     planned, hierarchical, info, plan_error = _plan(circuit)
     findings += _sheet_findings(circuit, planned, hierarchical, info)
     net_plan, net_findings = _net_plan(planned, hierarchical, lib_symbols)
@@ -564,6 +585,7 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
         "motif_forecast": motifs,
         "parts": len({p.ref for p in circuit.parts}),
         "nets": len(circuit.nets),
+        "pins_not_in_spec": left_out,
     })
 
 

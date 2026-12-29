@@ -160,8 +160,8 @@ def check_part_selections(
     spec_or_project: dict | str,
     records_dir: str | None = None,
 ) -> dict:
-    """Does the design still use the parts that were chosen? Compares the part number of each
-    recorded reference with ``record_part_selection``'s records.
+    """Check whether the design still uses the parts that were chosen. Compares the part number of
+    each recorded reference with ``record_part_selection``'s records.
 
     ``spec_or_project``: a ``.kicad_pro`` / ``.kicad_sch``, whose records lie beside it (read
     through kicad-cli), or a circuit spec, which needs ``records_dir``.

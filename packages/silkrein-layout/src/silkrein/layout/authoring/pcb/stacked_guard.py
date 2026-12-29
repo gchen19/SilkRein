@@ -90,7 +90,8 @@ def resolve_stacked_default(
 
     Returns ``(place_board, extra_constraints, info)``. With no stack — or with
     ``place_board`` already on — the inputs come back untouched and ``info`` is
-    ``None``, so the build is byte-identical to before. An explicit
+    ``None``, so the build is byte-identical to before. A spec with a ``placement``
+    block is placed by it unless ``place_board=False``, stacked or not. An explicit
     ``place_board=False`` keeps the stack (same bytes as before) but appends
     the warning. Otherwise (``place_board=None``, the default)
     ``place_board`` comes back ``True``, the positioned parts (if any) are added
@@ -100,6 +101,12 @@ def resolve_stacked_default(
     """
     if place_board:
         return place_board, extra_constraints, None
+    if circuit.placement is not None:      # #162: the block asks for the placement itself
+        if place_board is None:
+            return True, extra_constraints, None
+        warnings_out.append(
+            "the spec's placement block was not used: place_board=False was passed. Omit "
+            "place_board (or pass True) to have the board placed by it.")
     stacks = find_stacks(circuit.parts)
     if not stacks:
         return place_board, extra_constraints, None

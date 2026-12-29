@@ -60,18 +60,21 @@ def test_these_changes_do_not(scope, path):
 
 @pytest.mark.parametrize(("path", "runs"), [
     ("packages/silkrein-fab/src/silkrein/fab/fab_bundle.py", True),
+    ("packages/silkrein-analysis/src/silkrein/analysis/analysis/power_cycles.py", True),
     ("evals/fixtures/planted_defects/buck_5v_2a/project/buck_5v.kicad_pcb", True),
     ("kicad_mcp/tests/goldens/tool_replay/buck_5v_2a.json", True),
     ("README.md", False),
 ])
 def test_what_can_change_a_recorded_tool_call_runs_the_replay(scope, monkeypatch, path, runs):
-    """#903: and a re-recorded golden runs it without the whole suite."""
+    """#903, and the planted faults with it (#857): a re-recorded golden runs them without
+    the whole suite."""
     monkeypatch.setattr(scope.ci_affected, "changed_files", lambda *_: [path])
     monkeypatch.setattr(scope, "affected", lambda *_: "")
     chosen = scope.scope("base", "head")
     assert chosen is not None
-    assert (scope.REPLAY in chosen) is runs
-    assert (scope.TESTS_DIR.parent / scope.REPLAY).is_file()
+    for test in (scope.REPLAY, scope.PLANTED):
+        assert (test in chosen) is runs
+        assert (scope.TESTS_DIR.parent / test).is_file()
 
 
 AUTHORING = "packages/silkrein-authoring/src/silkrein/authoring/authoring/"
