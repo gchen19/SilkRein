@@ -400,8 +400,9 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
 
     Returns ``{ok, errors, warnings, verdict_basis, rules: {name: {severity,
     count, rows}}, measured: {crystals, companions, connectors}}``. ``ok`` is
-    ``errors == 0``. ``shapes`` as in :func:`.board_score.score_board`. ``measured`` lists what was measured and passed too, so a
+    ``errors == 0``. ``measured`` lists what was measured and passed too, so a
     rule that found nothing can be told from a rule that had nothing to look at.
+    ``shapes`` as in :func:`.board_score.score_board`.
     """
     parts = _unique(circuit.parts)
     nets = list(circuit.nets)

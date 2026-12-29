@@ -12,7 +12,6 @@ from silkrein.core.constraints import constraints_path_for
 from silkrein.layout.authoring.pcb.floorplan.brief import (
     Brief,
     BriefError,
-    corners,
     corners_at,
 )
 from silkrein.layout.authoring.pcb.floorplan.drawn import Shape, gap, rect

@@ -22,8 +22,8 @@ from .brief import MET_MM, corners, corners_at, keepout_name, standing
 from .drawn import Shape, gap, rect
 from .edges import RASTER, Edge, Map
 from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
-from .shapes import covered, turned
 from .problem import COURTYARD_MM, GAP_MM
+from .shapes import covered, turned
 
 W = {
     "overlap": 40.0,

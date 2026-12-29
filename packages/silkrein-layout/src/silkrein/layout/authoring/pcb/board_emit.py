@@ -1087,6 +1087,15 @@ def _hpwl_before_after(placement_report: dict, score) -> dict:
     return out
 
 
+def _requested_outline(placement, board) -> tuple | None:
+    """SR-1994: the outline the score was taken against, for the locked parts it found off the
+    board: ``(rect, polygon, cutouts)``. ``None`` when the spec asks for none: only a requested
+    one can be left."""
+    if board is None or (board.size_mm is None and board.outline_polygon is None):
+        return None
+    return placement.outline_bbox, board.outline_polygon, [c.polygon for c in board.cutouts]
+
+
 def _pcb_place(
     *,
     place_board,
@@ -1202,22 +1211,17 @@ def _pcb_place(
         # SR-2448: judged against the nets the board will carry — a no-connect pad
         # a later parity sync names ``unconnected-(…)`` is a net to KiCad.
         _nets = with_no_connect_nets(circuit.nets, no_connect_nets)
-        _pb = getattr(circuit, "board", None)
-        _asked = _pb is not None and (
-            _pb.size_mm is not None or _pb.outline_polygon is not None)
-        # SR-1994: the outline the score was taken against, for the locked parts
-        # it found off the board — only a requested one can be left.
-        _outline = (_placement.outline_bbox, _pb.outline_polygon,
-                    [c.polygon for c in _pb.cutouts]) if _asked else None
+        _outline = _requested_outline(_placement, getattr(circuit, "board", None))
         # SR-2031: pads of two nets closer than the board's clearance rule are a
         # KiCad ``clearance`` error; judge them at the rules DRC will use.
         from . import clearance_rules as _clr
         _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
                   else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
         from .floorplan.verdict import by_shape
+        from .placer_keepouts import emit_keepout_verdict
         _shapes = by_shape(circuit)
         _legal, _legal_warn = placement_legality(
-            _placement.score, outline_requested=_asked,
+            _placement.score, outline_requested=_outline is not None,
             parts=circuit.parts, nets=_nets, outline=_outline,
             locked_refs=_placement.report.get("locked_anchors") or (),
             clearance=_rules, shapes=_shapes)
@@ -1230,7 +1234,6 @@ def _pcb_place(
         # board-level such area is emitted where the spec put it and the placer
         # kept parts out of it there: a recentre (below) would move the parts and
         # not the area, so it pins the coordinates like an explicit outline.
-        from .placer_keepouts import emit_keepout_verdict
         _area_pinned = emit_keepout_verdict(placement_report, circuit, warnings_out, _shapes)
         label_placement_notes(placement_report["board_score"], _placement.score,
                               circuit.parts, _nets, _outline, _rules, _shapes)
