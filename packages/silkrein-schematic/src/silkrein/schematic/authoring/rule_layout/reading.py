@@ -31,6 +31,7 @@ from .net_use import left_open, net_uses, with_uses
 from .rail_names import is_supply_name
 from .sheet import Drawing
 from .stacked import with_stacked
+from .supply_in import feeds_the_chip
 from .unnamed import box_pads, fits_pads, guess_stands, usual_symbol
 from .values import CHIPS, REGULATORS, value_num
 
@@ -107,15 +108,21 @@ class Reading:
 
     def role(self, ref, pad):
         """What the pin does, one of the roles of the identity; ``None`` when nobody knows. The
-        input of a regulator is a ``supply``: it feeds the chip."""
+        input of a regulator is a ``supply``: it feeds the chip. So is the ``IN`` of a chip that
+        nothing else feeds (:mod:`.supply_in`)."""
         pin = self.pin(ref, pad)
         if pin is None or pin.role in ("unknown", "signal"):
             return None
         if pin.role == "supply" and "VOUT" in str(pin.net).upper() and "net's name" in pin.evidence:
             return None  # a chip that nobody knows may just as well make its VOUT
-        if pin.role == "input" and self.parts[ref].kind in REGULATORS:
+        if pin.role == "input" and (self.parts[ref].kind in REGULATORS or self._fed_by(ref, pin)):
             return "supply"
         return pin.role
+
+    def _fed_by(self, ref, pin):
+        """Is the chip fed by this input? One gate of a package does not show all its pins."""
+        return self.kind(ref) in CHIPS and ref in self.whole \
+            and feeds_the_chip(self.parts[ref], pin, self._is_supply)
 
     def gives(self, ref, pad):
         """Is this the output or the switch pin of a regulator, or the output of another chip
