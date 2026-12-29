@@ -47,7 +47,11 @@ from silkrein.parts.footprints.generators import (
     wqfn_fcrlf33,
 )
 from silkrein.parts.footprints.kicad_builtin import KicadBuiltinBackend
-from silkrein.parts.footprints.land_patterns_ti import vqfn_hr9_rwl0009a, vqfn_hr10_rpa0010a
+from silkrein.parts.footprints.land_patterns_ti import (
+    vqfn_hr9_rwl0009a,
+    vqfn_hr10_rpa0010a,
+    wqfn_fcrlf33_vbd0033a,
+)
 from silkrein.parts.footprints.lcsc import LCSCBackend
 from silkrein.parts.footprints.library import (
     save_current_format,
@@ -162,4 +166,5 @@ __all__ = [
     "vqfn_hr9_rwl0009a",
     "vqfn_rhl0020a",
     "wqfn_fcrlf33",
+    "wqfn_fcrlf33_vbd0033a",
 ]

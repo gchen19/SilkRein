@@ -10,6 +10,9 @@ source of every number.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
+from itertools import pairwise
+
 from silkrein.parts.footprints.generators import PadSite, land_pattern
 from silkrein.parts.footprints.writer import Footprint, Pad
 
@@ -176,4 +179,100 @@ def vqfn_hr10_rpa0010a(*, name: str = "RPA0010A") -> Footprint:
     for x, y, w, h in RPA0010A_PASTE:
         fp.append(Pad(number="", type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
                       at=[x, y], size=[w, h], layers=["F.Paste"]))
+    return fp
+
+
+#: Non-solder-mask-defined lands of VBD0033A: the mask opening is drawn "0.05 MAX ALL
+#: AROUND" outside the metal. Pins 10-15 are the other way round: their metal is drawn
+#: "0.05 MIN ALL AROUND" outside the opening.
+VBD0033A_MASK_MARGIN_MM = 0.05
+
+#: The rows each side pin and each top or bottom pin sits on, from the two PKG centre lines.
+_VBD_SIDE_ROWS = (-2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0)
+_VBD_END_COLUMNS = (-1.25, -0.75, -0.25, 0.25, 0.75, 1.25)
+
+#: ``(number, x, y, size_x, size_y)`` of every land of VBD0033A but pins 10-15, in mm,
+#: KiCad screen coordinates (+y down), origin at the package centre, turned as TI draws the
+#: board: pin 1 top left, seen from above.
+VBD0033A_LANDS: tuple[tuple[str, float, float, float, float], ...] = (
+    # 24X (0.575) x 24X (0.25): the columns (1.913) from the centre, the top row (2.413).
+    *((str(1 + i), -1.913, y, 0.575, 0.25) for i, y in enumerate(_VBD_SIDE_ROWS)),
+    *((str(24 - i), 1.913, y, 0.575, 0.25) for i, y in enumerate(_VBD_SIDE_ROWS)),
+    *((str(30 - i), x, -2.413, 0.25, 0.575) for i, x in enumerate(_VBD_END_COLUMNS)),
+    # Under the body, 3X (2.25) wide: (1.475) high, (0.988) above the centre, and two of
+    # (0.7), 0.5 and 1.5 below it.
+    ("31", 0.0, -0.988, 2.25, 1.475),
+    ("32", 0.0, 0.5, 2.25, 0.7),
+    ("33", 0.0, 1.5, 2.25, 0.7),
+)
+
+#: Pins 10-15 are one comb. Its mask opening, ``(x, y, size_x, size_y)``: a bar from (2.125)
+#: to 5X (2.375) below the centre, and a tooth 6X (0.25) wide per pin, on to (2.7).
+VBD0033A_COMB_BAR = (0.0, 2.25, 2.75, 0.25)
+VBD0033A_COMB_TEETH: tuple[tuple[float, float, float, float], ...] = tuple(
+    (x, 2.5375, 0.25, 0.325) for x in _VBD_END_COLUMNS)
+
+#: The paste windows from the EXAMPLE STENCIL DESIGN page: 4X (1) x 4X (0.66) and 2X (1) x
+#: 2X (1.34), 3X (0.6) either side of the centre, on pads 31-33 ("81%", "84%"); on the comb,
+#: a bar over each pair of teeth and the six teeth themselves ("89%").
+VBD0033A_PASTE: tuple[tuple[float, float, float, float], ...] = (
+    *((x, -0.988, 1.0, 1.34) for x in (-0.6, 0.6)),
+    *((x, y, 1.0, 0.66) for y in (0.5, 1.5) for x in (-0.6, 0.6)),
+    *((x, 2.25, 0.75, 0.25) for x in (-1.0, 0.0, 1.0)),
+    *VBD0033A_COMB_TEETH,
+)
+
+
+def _vbd0033a_comb_copper() -> list[PadSite]:
+    """The metal under the comb's mask, drawn as one plain rectangle, cut half way between
+    the pins so that each pin has its own land. The six touch: they are one net, SW."""
+    x, y, w, h = VBD0033A_COMB_BAR
+    grow = VBD0033A_MASK_MARGIN_MM
+    top = y - h / 2 - grow
+    bottom = VBD0033A_COMB_TEETH[0][1] + VBD0033A_COMB_TEETH[0][3] / 2 + grow
+    cuts = [x - w / 2 - grow, -1.0, -0.5, 0.0, 0.5, 1.0, x + w / 2 + grow]
+    return [PadSite(str(10 + i), round((a + b) / 2, 6), round((top + bottom) / 2, 6),
+                    round(b - a, 6), round(bottom - top, 6), layers=("F.Cu",))
+            for i, (a, b) in enumerate(pairwise(cuts))]
+
+
+def _apertures(fp: Footprint, layer: str,
+               windows: Iterable[tuple[float, float, float, float]]) -> None:
+    """Add unnumbered openings on ``layer`` alone, each ``(x, y, size_x, size_y)``."""
+    fp.extend(Pad(number="", type=Pad.TYPE_SMT, shape=Pad.SHAPE_RECT,
+                  at=[x, y], size=[w, h], layers=[layer]) for x, y, w, h in windows)
+
+
+def wqfn_fcrlf33_vbd0033a(*, name: str = "VBD0033A") -> Footprint:
+    """TI WQFN-FCRLF-33 VBD0033A (4 x 5 mm, 0.7 mm max), the TPS546C25's package.
+
+    Source: TI SLVSH95A (July 2024, revised September 2025), drawing 4229673/A 05/2023:
+    pages "PACKAGE OUTLINE", "EXAMPLE BOARD LAYOUT" and "EXAMPLE STENCIL DESIGN" (PDF pages
+    161 to 163). Each constant above names the dimension it came from.
+
+    Pins 10-15 (SW) share one solder-mask-defined comb: each has a slice of its metal, and
+    the opening is drawn on unnumbered mask pads. Lands 31-33 and the comb take the stencil
+    page's windows on unnumbered paste pads. Not reproduced: the (R0.05) corners, drawn
+    square here, and the twelve vias of 0.2 mm in lands 31-33.
+    """
+    split = {"31", "32", "33"}
+    sites = [PadSite(n, x, y, w, h,
+                     layers=("F.Cu", "F.Mask") if n in split else PadSite.layers)
+             for n, x, y, w, h in VBD0033A_LANDS]
+    fp = land_pattern(
+        name=name, pad_sites=[*sites, *_vbd0033a_comb_copper()],
+        body_length_mm=4.0, body_width_mm=5.0,
+        pin1_marker_xy_mm=(-2.2, -2.45),
+        description=(
+            "TI WQFN-FCRLF-33 (VBD0033A) land pattern, TPS546C25. From TI SLVSH95A drawing "
+            "4229673/A, example board layout and stencil design. SW comb 10-15; AGND 31, "
+            "PVIN 32 and PGND 33 under the body."
+        ),
+        tags="WQFN-FCRLF 33 TI VBD0033A TPS546C25",
+    )
+    for node in fp.of(Pad):
+        if "F.Mask" in node.layers:
+            node.solder_mask_margin = VBD0033A_MASK_MARGIN_MM
+    _apertures(fp, "F.Mask", (VBD0033A_COMB_BAR, *VBD0033A_COMB_TEETH))
+    _apertures(fp, "F.Paste", VBD0033A_PASTE)
     return fp
