@@ -49,6 +49,11 @@ from .edge_outline import band_areas, outline_ring
 
 _BOUNDARY = re.compile(
     r"\(boundary\s*\(path\s+pcb\s+[-\d.]+\s+(?P<coords>[-\d.\s]+)\)", re.DOTALL)
+_FURTHER_PATH = re.compile(r"\s*\(path\s+pcb\s+[-\d.]+\s+(?P<coords>[-\d.\s]+)\)", re.DOTALL)
+#: How KiCad writes a cut-out in the outline. A rule area or an unplated hole names a
+#: copper layer where this says ``signal``.
+_CUTOUT = re.compile(
+    r'\(keepout\s+""\s*\(polygon\s+signal\s+[-\d.]+\s+(?P<coords>[-\d.\s]+)\)', re.DOTALL)
 
 KICAD_DEFAULT_EDGE_CLEARANCE_MM = 0.5
 
@@ -89,14 +94,36 @@ def boundary_points_mm(dsn_text: str) -> list[tuple[float, float]]:
     """The DSN boundary path as KiCad-frame mm points (y down). Empty when
     the DSN carries no ``(boundary (path pcb …))``."""
     m = _BOUNDARY.search(dsn_text)
-    if not m:
-        return []
+    return _points_mm(m, _UNIT_TO_UM[_detect_unit(dsn_text)] / 1000.0) if m else []
+
+
+def _points_mm(m: re.Match, scale: float) -> list[tuple[float, float]]:
     raw = m.group("coords").split()
     if len(raw) < 4 or len(raw) % 2:
         return []
-    scale = _UNIT_TO_UM[_detect_unit(dsn_text)] / 1000.0   # DSN units → mm
     return [(float(raw[i]) * scale, -float(raw[i + 1]) * scale)
             for i in range(0, len(raw), 2)]
+
+
+def board_rings(dsn_text: str) -> list[list[tuple[float, float]]]:
+    """Every edge of the board: the outline first, then any further one and the cut-outs,
+    each with the board on its left (:mod:`.edge_outline`). Empty when the outline itself
+    encloses nothing or crosses itself; a cut-out that does is left out."""
+    m = _BOUNDARY.search(dsn_text)
+    if not m:
+        return []
+    scale = _UNIT_TO_UM[_detect_unit(dsn_text)] / 1000.0
+    first = outline_ring(_points_mm(m, scale))
+    if first is None:
+        return []
+    rings, at = [first], m.end()
+    while more := _FURTHER_PATH.match(dsn_text, at):
+        rings.append(outline_ring(_points_mm(more, scale)))
+        at = more.end()
+    for cut in _CUTOUT.finditer(dsn_text):
+        ring = outline_ring(_points_mm(cut, scale))
+        rings.append(ring[::-1] if ring else None)
+    return [r for r in rings if r]
 
 
 def _is_axis_aligned_rect(pts: list[tuple[float, float]], tol: float = 1e-3) -> bool:
@@ -315,8 +342,8 @@ def edge_keepout_areas_from_dsn(dsn_text: str, clearance_mm: float, *,
         return {**none, "reason": "no (boundary (path pcb …)) in DSN"}
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
-    ring = None if _is_axis_aligned_rect(pts) else outline_ring(pts)
-    if ring is None and not _is_axis_aligned_rect(pts):
+    rect, rings = _is_axis_aligned_rect(pts), board_rings(dsn_text)
+    if not rings and not rect:
         return {**none, "outline_mm": (x0, y0, x1, y1),
                 "reason": f"the {len(pts)}-point outline encloses nothing or crosses itself"}
     scale = _UNIT_TO_UM[_detect_unit(dsn_text)] / 1000.0
@@ -336,12 +363,17 @@ def edge_keepout_areas_from_dsn(dsn_text: str, clearance_mm: float, *,
     # A pad whose copper comes within band + router clearance of an edge would
     # be inside the wall or in violation against it; give it a window.
     halo, gap, pads = band + rc, rc + def_w * scale, pad_boxes_mm(dsn_text)
-    if ring is None:
+    shape, areas, spared = "outline", [], []
+    if rect:
         shape = "rectangular outline"
         areas, spared = _rect_band_areas((x0, y0, x1, y1), band, halo, gap, pads)
-    else:
-        shape = "outline"
-        areas, spared = band_areas(ring, band, halo, gap, pads)
+    if cuts := len(rings) - 1 if rings else 0:
+        shape += f" and {cuts} more edge loop(s)"
+    for i, ring in enumerate(rings):
+        if i or not rect:
+            more, near = band_areas(ring, band, halo, gap, pads)
+            areas += [{**a, "name": f"{a['name']}_{i}"} for a in more]
+            spared = sorted({*spared, *near})
     reason = (f"{len(areas)} band(s) of {band:g} mm inside the {shape} "
               f"({c:g} mm rule minus {rc:g} mm router clearance)")
     if spared:

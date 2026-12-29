@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import re
 
-from .edge_outline import CHORD_ERROR_MM, clear_point
+from .edge_outline import CHORD_ERROR_MM, clear_point, track_distance
 
 #: Extra distance (mm) past the rule a nudged point is given: KiCad reports and
 #: compares at 0.1 µm, and a point clamped exactly onto the rule can read as
@@ -180,23 +180,42 @@ def _apply_moves(pcb_text: str, items: list[dict], moves: dict) -> tuple[str, in
     return "".join(out), n_items
 
 
-def _clear_spot(x: float, y: float, inset: float, box, ring) -> tuple[float, float] | None:
-    """The nearest spot ``inset`` clear of the outline; ``None`` when there is none."""
-    if ring is not None:
-        return clear_point(ring, x, y, inset + CHORD_ERROR_MM)
+def _clear_spot(x: float, y: float, inset: float, box, rings,
+                reach: float) -> tuple[float, float] | None:
+    """The nearest spot ``inset`` clear of the outline; ``None`` when there is none (beside
+    ``rings``: none within ``reach``)."""
+    if rings:
+        return clear_point(rings, x, y, inset + CHORD_ERROR_MM, reach)
     x0, y0, x1, y1 = box
     if x1 - x0 <= 2 * inset or y1 - y0 <= 2 * inset:
         return None
     return min(max(x, x0 + inset), x1 - inset), min(max(y, y0 + inset), y1 - inset)
 
 
+def _worse_items(items: list[dict], moves: dict, rings, rule_mm: float) -> list[dict]:
+    """The moved tracks and vias that end nearer an edge than they were, and nearer than
+    the rule. Both ends of a track can be clear while the copper between them lies on a
+    slot, and KiCad counts one error for a track however far into the slot it is."""
+    out = []
+    for it in items:
+        was = [(x, y) for _, x, y in it["pts"]]
+        now = [moves.get(_key(*p), p) for p in was]
+        if it["fixed"] or now == was:
+            continue
+        gap = track_distance(rings, now[0], now[-1])
+        if gap < rule_mm + it["half"] and gap < track_distance(rings, was[0], was[-1]) - 1e-6:
+            out.append(it)
+    return out
+
+
 def nudge_off_edge(pcb_text: str, uuids, outline_mm, rule_mm: float, *,
                    safety_mm: float = NUDGE_SAFETY_MM,
                    max_nudge_mm: float = MAX_NUDGE_MM,
-                   protected=(), ring=None) -> tuple[str, dict]:
+                   protected=(), rings=None) -> tuple[str, dict]:
     """``(new_text, info)`` — ``pcb_text`` with the copper named by ``uuids``
     moved ``rule_mm`` clear of the rectangle ``outline_mm = (x0, y0, x1, y1)``, or
-    of ``ring`` (:func:`.edge_outline.outline_ring`) when the board is not one.
+    of ``rings`` (:func:`.edge_keepout.board_rings`) when the board is not one or has
+    a cut-out. A move that would bring copper nearer another edge is not made.
 
     For each named track or via, each of its points (track ends, via centre)
     is clamped into the outline inset by ``rule_mm + r + safety_mm``, where
@@ -244,9 +263,10 @@ def nudge_off_edge(pcb_text: str, uuids, outline_mm, rule_mm: float, *,
                 continue
             r = max(o["half"] for o in here)
             inset = float(rule_mm) + r + safety_mm
-            spot = _clear_spot(x, y, inset, box, ring)
+            spot = _clear_spot(x, y, inset, box, rings, max_nudge_mm)
             if spot is None:
-                skipped.append({"uuid": it["uuid"], "why": "outline too small"})
+                skipped.append({"uuid": it["uuid"], "why": (
+                    f"no clear spot within {max_nudge_mm:g} mm" if rings else "outline too small")})
                 continue
             nx, ny = spot
             shift = ((nx - x) ** 2 + (ny - y) ** 2) ** 0.5
@@ -260,6 +280,13 @@ def nudge_off_edge(pcb_text: str, uuids, outline_mm, rule_mm: float, *,
             moved.append({"from": (x, y), "to": (round(nx, 6), round(ny, 6)),
                           "shift_mm": round(shift, 6),
                           "items": sorted({o["uuid"] or "?" for o in here})})
+
+    while rings and (worse := _worse_items(items, moves, rings, float(rule_mm))):
+        for it in worse:
+            skipped.append({"uuid": it["uuid"], "why": "the move brings it nearer another edge"})
+            for _, x, y in it["pts"]:
+                moves.pop(_key(x, y), None)
+        moved = [m for m in moved if _key(*m["from"]) in moves]
 
     info = {"moved": moved, "n_items": 0, "skipped": skipped,
             "not_copper": sorted(wanted - found)}

@@ -1357,14 +1357,13 @@ def _try_edge_nudge(p: _AutoroutePass, rule_mm: float) -> dict:
     out (:mod:`edge_nudge`), re-grade, and keep the nudged board only when it is
     strictly better. On refusal the routed board and ``p.result`` are put back
     byte for byte. Returns ``{tried, adopted, reason, moved, skipped}``."""
-    from .edge_keepout import _is_axis_aligned_rect, boundary_points_mm
+    from .edge_keepout import _is_axis_aligned_rect, board_rings, boundary_points_mm
     from .edge_nudge import (
         edge_offender_uuids,
         input_copper_uuids,
         nudge_is_better,
         nudge_off_edge,
     )
-    from .edge_outline import outline_ring
     out = {"tried": False, "adopted": False, "reason": None, "moved": [], "skipped": []}
     named = edge_offender_uuids(p.result.get("drc_after"))
     board = getattr(p, "pcb_out_tmp", None)
@@ -1372,11 +1371,13 @@ def _try_edge_nudge(p: _AutoroutePass, rule_mm: float) -> dict:
         out["reason"] = "not tried — the DRC report names no copper to move"
         return out
     try:
-        pts = boundary_points_mm(Path(p.dsn_path).read_text())
+        dsn = Path(p.dsn_path).read_text()
     except OSError:
-        pts = []
-    ring = None if _is_axis_aligned_rect(pts) else outline_ring(pts)
-    if ring is None and not _is_axis_aligned_rect(pts):
+        dsn = ""
+    pts, rings = boundary_points_mm(dsn), board_rings(dsn)
+    if len(rings) == 1 and _is_axis_aligned_rect(pts):
+        rings = []                                  # one rectangle: clamped into it
+    if not rings and not _is_axis_aligned_rect(pts):
         out["reason"] = "not tried — no usable outline in the DSN"
         return out
     board = Path(board)
@@ -1391,7 +1392,7 @@ def _try_edge_nudge(p: _AutoroutePass, rule_mm: float) -> dict:
     routed = saved.decode("utf-8")
     xs, ys = [q[0] for q in pts], [q[1] for q in pts]
     text, moved = nudge_off_edge(routed, named, (min(xs), min(ys), max(xs), max(ys)),
-                                 rule_mm, protected=input_copper_uuids(routed, given), ring=ring)
+                                 rule_mm, protected=input_copper_uuids(routed, given), rings=rings)
     out["moved"], out["skipped"] = moved["moved"], moved["skipped"]
     if not moved["moved"]:
         out["reason"] = "not tried — no routed track or via named by the errors could be moved"
