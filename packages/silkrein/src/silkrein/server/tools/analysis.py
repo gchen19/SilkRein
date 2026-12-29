@@ -350,7 +350,8 @@ def enhanced_erc_report(
     (``{"U3": 0x76}``, 7-bit) is for a part the built-in table does not know.
 
     ``opamp_inputs``: does an op-amp's feedback go to IN-, or are its inputs
-    exchanged?
+    exchanged? ``decoupling_presence``: is there a capacitor to ground on each supply net of
+    a chip? Per net, not per pin and not how close.
 
     ``enable_tree.control_pins`` and ``cycles.dependencies`` count what those two
     looked at: 0 is no pass.
@@ -358,6 +359,7 @@ def enhanced_erc_report(
     Each regulator against its load is in ``analyze_power_tree``.
     """
     from silkrein.analysis.analysis.crystal_load import check_crystal_load
+    from silkrein.analysis.analysis.decoupling_presence import check_decoupling_presence
     from silkrein.analysis.analysis.i2c_pullups import check_i2c_pullups
     from silkrein.analysis.analysis.opamp_inputs import check_opamp_inputs
     from silkrein.analysis.analysis.usb_c_cc import check_usb_c_cc
@@ -390,6 +392,7 @@ def enhanced_erc_report(
         "crystal_load": check_crystal_load(g, crystals=crystals),
         "i2c_addresses": check_i2c_addresses(g, i2c_addresses=i2c_addresses),
         "opamp_inputs": check_opamp_inputs(g),
+        "decoupling_presence": check_decoupling_presence(g),
     }
 
 

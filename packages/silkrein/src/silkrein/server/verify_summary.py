@@ -1,9 +1,10 @@
 """The two summary blocks ``verify`` adds to ERC and DRC (#402).
 
-``bring_up`` runs the eleven board-start checks an agent otherwise has to know
+``bring_up`` runs the twelve board-start checks an agent otherwise has to know
 by name (boot straps, boot sequence, power cycles, floating control pins,
 voltage mismatches, BOOT / COMP / SS wiring, supply pins left open, USB-C CC
-resistors, crystal load capacitors, I2C addresses, op-amp inputs) on ONE net graph.
+resistors, crystal load capacitors, I2C addresses, op-amp inputs, a capacitor on each
+supply net) on ONE net graph.
 ``legibility`` counts what
 ``score_schematic(lens="eyeball")`` calls LETHAL or HARD, on every sheet of the
 project. Both give counts, a few worst rows and the name of the tool that
@@ -321,6 +322,11 @@ def _opamp_inputs(b: _Board) -> dict:
     return _wiring_row(check_opamp_inputs(b.graph), "amplifiers")
 
 
+def _decoupling_presence(b: _Board) -> dict:
+    from silkrein.analysis.analysis.decoupling_presence import check_decoupling_presence
+    return _wiring_row(check_decoupling_presence(b.graph), "supplies")
+
+
 #: check -> (the tool with the full result, the summary of it)
 CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "strap_conflicts": ("check_strap_conflicts_tool", _straps),
@@ -334,6 +340,7 @@ CHECKS: dict[str, tuple[str, Callable[[_Board], dict]]] = {
     "crystal_load": ("enhanced_erc_report", _crystal_load),
     "i2c_addresses": ("enhanced_erc_report", _i2c_addresses),
     "opamp_inputs": ("enhanced_erc_report", _opamp_inputs),
+    "decoupling_presence": ("enhanced_erc_report", _decoupling_presence),
 }
 
 

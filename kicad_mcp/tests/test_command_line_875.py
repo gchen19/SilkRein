@@ -409,18 +409,20 @@ def test_a_check_that_recognised_nothing_is_not_clean(monkeypatch, name):
 
 
 def _i2c_board(*more):
-    """Two sensors on a bus with good pull-ups; no enable pin, no regulator."""
+    """Two sensors on a bus with good pull-ups, and one capacitor; no enable pin, no regulator."""
     def pin(ref, number, name="~", kind="passive"):
         return {"ref": ref, "pin": number, "pinfunction": name, "pintype": kind}
 
     def line(name, r, number):
         return {"name": name, "nodes": [pin(r, "2")] + [
             pin(u, number, name, "bidirectional") for u in ("U1", "U2")]}
-    supply = [pin("R1", "1"), pin("R2", "1"), *(pin(u, "1", "VDD", "power_in")
+    supply = [pin("R1", "1"), pin("R2", "1"), pin("C1", "1"), *(pin(u, "1", "VDD", "power_in")
                                                for u in ("U1", "U2"))]
     return {"components": [{"ref": r, "value": v} for r, v in (
-                ("R1", "10k"), ("R2", "10k"), ("U1", "SENSOR"), ("U2", "SENSOR"))],
-            "nets": [{"name": "+3V3", "nodes": supply}, line("SDA", "R1", "2"),
+                ("R1", "10k"), ("R2", "10k"), ("U1", "SENSOR"), ("U2", "SENSOR"),
+                ("C1", "100nF"))],
+            "nets": [{"name": "+3V3", "nodes": supply},
+                     {"name": "GND", "nodes": [pin("C1", "2")]}, line("SDA", "R1", "2"),
                      line("SCL", "R2", "3"),
                      *({"name": n, "nodes": [pin(*x) for x in nodes]} for n, nodes in more)]}
 

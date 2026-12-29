@@ -27,15 +27,18 @@ PARTS = {
     "U1": ("STM32F030F4P6", "MCU_ST_STM32F0:STM32F030F4Px"),
     "U2": ("AP2112K-3.3", "Regulator_Linear:AP2112K-3.3"),
     "Y1": ("8MHz", "Device:Crystal"), "C6": ("20pF", "Device:C"), "C7": ("20pF", "Device:C"),
+    "C1": ("1uF", "Device:C"), "C2": ("1uF", "Device:C"),
     "U3": ("BME280", "Sensor:BME280"), "U5": ("BME280", "Sensor:BME280"),
 }
 NETS = {
-    "VBUS": "J1.A4.VBUS.passive J1.B4.VBUS.passive U2.1.VIN.power_in U2.3.EN.input",
+    "VBUS": "J1.A4.VBUS.passive J1.B4.VBUS.passive U2.1.VIN.power_in U2.3.EN.input "
+            "C1.1.~.passive",
     "GND": "J1.A1.GND.passive J1.B12.GND.passive R1.2.~.passive R2.2.~.passive "
            "U2.2.GND.power_in U1.15.VSS.power_in C6.2.~.passive C7.2.~.passive "
-           "U3.1.GND.power_in U3.5.SDO.bidirectional U5.1.GND.power_in",
+           "U3.1.GND.power_in U3.5.SDO.bidirectional U5.1.GND.power_in C1.2.~.passive "
+           "C2.2.~.passive",
     "+3V3": "U2.5.VOUT.power_out U1.16.VDD.power_in U3.8.VDD.power_in U3.2.CSB.input "
-            "U5.8.VDD.power_in U5.2.CSB.input U5.5.SDO.bidirectional",
+            "U5.8.VDD.power_in U5.2.CSB.input U5.5.SDO.bidirectional C2.1.~.passive",
     "CC1": "J1.A5.CC1.bidirectional R1.1.~.passive",
     "CC2": "J1.B5.CC2.bidirectional R2.1.~.passive",
     "OSC_IN": "U1.2.PF0.bidirectional Y1.1.1.passive C6.1.~.passive",
