@@ -218,7 +218,6 @@ class _Work:
         flags = rail_flags(fine, at, self.net_class, flags, rank.get)
         for job, (sign, job.refs, job.nets) in zip(self.jobs, found, strict=True):
             own, facts = flags.get(job.key, {}), job.block.facts
-            asked = sorted((n, v) for n, v in own.items() if v)
             said = [
                 sorted(x.items())
                 for x in (facts.readers, facts.feeds, facts.decouples, facts.titles)
@@ -227,10 +226,20 @@ class _Work:
                 sorted(x)
                 for x in (job.block.around.alike & {p.get("symbol") for p in job.spec["parts"]},)
             ]
-            job.sign = repr((sign, asked, said, around, symbols_of(job.spec)))
             for n in job.spec["nets"]:
                 if (was := n.pop("_was")) in own:
                     n["pwr_flag"] = own[was]
+            nets = sorted(_said_of(n, job.nets[n["name"]], job.block.around)
+                          for n in job.spec["nets"])  # fmt: skip
+            job.sign = repr((sign, nets, said, around, symbols_of(job.spec)))
+
+
+def _said_of(net: dict, slot: int, around: Outside) -> tuple:
+    """All that steers the drawing of a net but its name and its pins, for the key of the block: a
+    correction of any of it has to give a new drawing."""
+    said = {k: v for k, v in net.items() if k not in ("name", "nodes") and v is not None}
+    name = net["name"]
+    return slot, name in around.away, name in around.rails, repr(sorted(said.items()))
 
 
 def _with_sheets(spec, sheet_of) -> dict:
@@ -337,6 +346,9 @@ def _first_page(sheet: str) -> str:
     return re.sub(r"_p\d+$", "", sheet)
 
 
+_ABOUT_PARTS = "texts", "symbols_replaced", "rules_missed"  # these name parts and nets
+
+
 def _copy_of(entry: dict, job: _Job) -> dict:
     """The row of another drawing of the same circuit, with the names of this one."""
     row = {**entry["row"], "sheet": job.sheet, "block": job.title, "seconds": 0.0}
@@ -346,7 +358,7 @@ def _copy_of(entry: dict, job: _Job) -> dict:
                                {n: nets[i] for n, i in entry["nets"].items()})  # fmt: skip
         names = {n: nets[i] for n, i in entry["nets"].items()}
         names |= {r: refs[i] for r, i in entry["refs"].items()}
-        row["texts"] = [renamed(t, names) for t in row["texts"]]
+        row.update({k: [renamed(t, names) for t in row.get(k) or ()] for k in _ABOUT_PARTS})
     return row
 
 

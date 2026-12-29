@@ -50,7 +50,14 @@ def without_paths(spec: dict) -> dict:
         return "_".join(said[k:])
 
     short = collections.Counter(own(n) for n in names)
-    plain = {n: own(n) if short[own(n)] == 1 else "_".join(cut.get(n, [n])) for n in names}
+    plain = {n: own(n) for n in names if n not in cut or short[own(n)] == 1}
+    taken = set(plain.values())
+    for n in names:  # two would have one name: the whole path, and a number where that is taken too
+        if n not in plain:
+            whole = "_".join(cut[n])
+            plain[n] = next(x for x in (whole, *(f"{whole}_{k}" for k in range(2, 10**6)))
+                            if x not in taken)  # fmt: skip
+            taken.add(plain[n])
     return {**spec, "nets": [{**n, "name": plain[n["name"]]} for n in spec["nets"]]}
 
 

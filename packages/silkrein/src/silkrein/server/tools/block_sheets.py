@@ -54,6 +54,7 @@ def compose_sheets(
     * ``erc`` — ``error_list``, ``warning_list`` and the counts of both.
     * ``sheets[]`` — ``png`` of each page, and its ``blocks``: ``result`` (``drawn``,
       ``declined`` with ``why``), ``flaws`` (crossings, detours), ``texts`` that touch something,
+      ``symbols_replaced`` (drawn with another symbol than the spec's; read each), ``rules_missed``,
       ``reused`` (kept, or a copy of an equal block).
       Look at every page once. ``part_of``: a sheet too full for one page became several.
     * ``parts_not_drawn`` — of declined blocks; their frame on the page says NOT DRAWN. Divide

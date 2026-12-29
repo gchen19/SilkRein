@@ -10,7 +10,7 @@ from pathlib import Path
 
 from ..rule_layout.counts import metrics
 from ..rule_layout.document import ink_boxes
-from ..rule_layout.outside import Outside
+from ..rule_layout.outside import STAND_IN, Outside
 from ..sch.rule_bridge import draw_sheet, layout_spec
 from .passes import Facts, finished
 from .sections import UNTITLED, on_its_paper
@@ -86,6 +86,12 @@ def draw_block(block: Block, out: Path) -> dict:
         "text": text,
         "faults": {k: v for k, v in metrics(drawing)["counts"].items() if v},
         "missed": [m.id for m in report.missed],
+        "rules_missed": _missed(report),
+        "symbols_replaced": [
+            f"{s.ref}: {s.old or 'none'} -> {s.new or s.how} ({s.why})"
+            for s in report.substitutions
+            if not s.ref.startswith(STAND_IN)
+        ],
         "cut_short": report.cut_short,
         "ink": [pick(b[i] for b in ink) for i, pick in enumerate((min, min, max, max))],
         "ports_without_label": sorted({n for n, v in ports.items() if v} - shown),
@@ -95,6 +101,16 @@ def draw_block(block: Block, out: Path) -> dict:
             k.removeprefix(UNTITLED) for k in done if k.startswith(UNTITLED)
         ),
     }
+
+
+def _missed(report) -> list[str]:
+    """The rules that the drawing breaks, without what is said of the stand-ins for ports."""
+    out = []
+    for rule in report.missed:
+        said = [f for f in rule.findings if STAND_IN not in f]
+        if said or not rule.findings:
+            out.append(f"{rule.id}: {'; '.join(said[:3]) or rule.text}")
+    return out
 
 
 # the page of the block's sheet replaces both (page.page_text)

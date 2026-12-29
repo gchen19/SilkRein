@@ -6,7 +6,11 @@ import collections
 import hashlib
 import re
 
+from silkrein.core.sexpr import escape
+
 from .wiring import natural
+
+_QUOTED = r'((?:[^"\\]|\\.)+)'  # what stands between two quotes in a KiCad file
 
 # what names a part or places it
 _PLACED = {"ref", "sheet", "subsystem", "at_mm", "rotation_deg", "pcb_at_mm", "pcb_rotation_deg"}
@@ -56,19 +60,21 @@ def renamed(said: str, names: dict) -> str:
 
 def reworded(text: str, refs: dict, nets: dict) -> str:
     """The sheet of one copy as that of another: only names change."""
+    # as they stand in the file
+    refs, nets = ({escape(a): escape(b) for a, b in x.items()} for x in (refs, nets))
     for word in ("label", "hierarchical_label"):
         text = re.sub(
-            rf'\({word} "([^"]+)"', lambda m, w=word: f'({w} "{nets.get(m[1], m[1])}"', text
+            rf'\({word} "{_QUOTED}"', lambda m, w=word: f'({w} "{nets.get(m[1], m[1])}"', text
         )
     text = re.sub(
-        r'\(property "Reference" "([^"]+)"',
+        rf'\(property "Reference" "{_QUOTED}"',
         lambda m: f'(property "Reference" "{refs.get(m[1], m[1])}"', text,
     )  # fmt: skip
     text = re.sub(
-        r'\(reference "([^"]+)"\)', lambda m: f'(reference "{refs.get(m[1], m[1])}")', text
+        rf'\(reference "{_QUOTED}"\)', lambda m: f'(reference "{refs.get(m[1], m[1])}")', text
     )
 
     def comment(m):
         return '(text "' + re.sub(r"[A-Za-z]+\d+", lambda t: refs.get(t[0], t[0]), m[1]) + '"'
 
-    return re.sub(r'\(text "([^"]+)"', comment, text)
+    return re.sub(rf'\(text "{_QUOTED}"', comment, text)

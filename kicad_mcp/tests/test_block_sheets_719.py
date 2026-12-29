@@ -10,14 +10,16 @@ from types import SimpleNamespace
 
 import pytest
 from silkrein.authoring.sheets import check_sheets, compose, compose_sheets
+from silkrein.authoring.sheets.division import repaired_division
+from silkrein.core import sexpr
 from silkrein.core.authoring.netlist_partition import _export_netlist
 from silkrein.core.cli import KiCadCli
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.stock_symbols import stock_index
-from silkrein.schematic.authoring.block_sheets import Circuit, between, project
+from silkrein.schematic.authoring.block_sheets import Circuit, between, block, project
 from silkrein.schematic.authoring.block_sheets.circuit import without_paths
 from silkrein.schematic.authoring.block_sheets.page import pack
-from silkrein.schematic.authoring.block_sheets.same_circuit import signature
+from silkrein.schematic.authoring.block_sheets.same_circuit import reworded, signature
 from silkrein.schematic.authoring.block_sheets.sections import PAPERS
 from silkrein.schematic.authoring.block_sheets.supply_notes import power_map
 from silkrein.schematic.authoring.rule_layout import bodies
@@ -257,6 +259,69 @@ def test_erc_that_did_not_run_and_pins_kicad_does_not_know_are_said(monkeypatch,
     assert "ERC did not run" in got["next"] and "unverified_pins" in _codes(got["warnings"])
 
 
+def _signs(spec) -> dict:
+    divided = repaired_division(spec, parse_spec(spec, strict=False))[0]
+    bare = {k: v for k, v in spec.items() if k not in ("clusters", "sheets")}
+    work = project._Work(project._divided(bare, divided), divided, project.Options())
+    return {j.title: j.sign for j in work.jobs}
+
+
+@pytest.mark.parametrize(("key", "value"), [
+    ("pwr_flag", True), ("length_class", "short"), ("purpose", "programming")])
+def test_a_correction_of_a_net_inside_one_block_gives_a_new_drawing(key, value):
+    """Its other blocks are kept. The key once held names and pins only (review of #1058)."""
+    spec, before = two_sheets(), _signs(two_sheets())
+    next(n for n in spec["nets"] if n["name"] == "UPDI")[key] = value
+    after = _signs(spec)
+    assert {t for t in before if before[t] != after[t]} == {"Controller"}
+    assert before["Lamp 1"] == before["Lamp 2"], "equal blocks still share one drawing"
+
+
+def test_two_names_that_differ_by_a_slash_stay_two():
+    nets = [{"name": n, "nodes": []} for n in ("VPP/MCLR", "VPP_MCLR", "A/VPP/MCLR", "VPP_MCLR_2")]
+    names = [n["name"] for n in without_paths({"parts": [], "nets": nets})["nets"]]
+    assert len(set(names)) == 4 and names[1] == "VPP_MCLR" and names[3] == "VPP_MCLR_2"
+    assert not any("/" in n for n in names)
+
+
+def test_a_symbol_that_joins_two_nets_is_an_error_and_not_a_crash(tmp_path):
+    spec = two_sheets()  # A4 and B9 of the USB socket stand on one point of its symbol
+    nets = {n["name"]: n["nodes"] for n in spec["nets"]}
+    nets["VBUS"].remove(["J1", "B9"])
+    nets["GND"].append(["J1", "B9"])
+    got = check_sheets(saved(tmp_path, spec))
+    assert not got["ok"] and _codes(got["errors"]) == {"circuit"}
+    assert "J1" in got["errors"][0]["message"]
+
+
+def test_wrong_nets_are_said_before_anything_else():
+    got = {"blocks": [{"result": "declined"}, {"result": "not asked for"}]}
+    assert "do not use" in compose._next(got, {"checked": True, "ok": False}, {"checked": True})
+    assert "divide" in compose._next(got, {"checked": True, "ok": True}, {"checked": True})
+
+
+def test_replaced_symbols_and_missed_rules_are_said_of_a_copy_too():
+    entry = {"row": {"text": '(property "Reference" "Q1"', "texts": [], "faults": {},
+                     "result": "drawn", "symbols_replaced": ["Q1: A:B -> C:D (no pins)"],
+                     "rules_missed": ["R7: Q1 beside R1"]},
+             "refs": {"Q1": 0, "R1": 1}, "nets": {}}
+    job = SimpleNamespace(sheet="s", title="t", refs={"Q2": 0, "R12": 1}, nets={})
+    said = compose._block(project._copy_of(entry, job))
+    assert said["symbols_replaced"] == ["Q2: A:B -> C:D (no pins)"]
+    assert said["rules_missed"] == ["R7: Q2 beside R12"]
+
+
+def test_nothing_is_said_of_the_stand_ins_for_ports():
+    rule = SimpleNamespace(id="O2", text="one rail", findings=("PORT900 pin 1 is low", "U1 is low"))
+    only = SimpleNamespace(id="O3", text="flow", findings=("PORT901 is on the left",))
+    assert block._missed(SimpleNamespace(missed=(rule, only))) == ["O2: U1 is low"]
+
+
+def test_a_copy_renames_a_net_with_a_quote_in_its_name():
+    text = f'(label {sexpr.quote(chr(34) + "A")} (at 0 0 0))'
+    assert sexpr.loads(reworded(text, {}, {'"A': 'B"\\'}))[1] == 'B"\\'
+
+
 def test_sheets_whose_names_give_one_file_name_get_two(tmp_path):
     spec = two_sheets()
     names = {"power": "Main I/O", "control": "main i.o"}
@@ -401,13 +466,18 @@ def test_a_supply_behind_a_small_resistor_comes_from_that_resistor():
 def test_the_command_has_both_tools_and_their_exit_codes(tmp_path):
     def run(spec):
         path = saved(tmp_path, spec)
-        call = [sys.executable, "-m", "silkrein.server.command", "check_sheets", path]
-        return subprocess.run(call, capture_output=True, text=True, check=False).returncode
+        # kicad_mcp puts the packages of this checkout on the path
+        call = [sys.executable, "-c", "from kicad_mcp.command import main; main()",
+                "check_sheets", path]
+        return subprocess.run(call, capture_output=True, text=True, check=False,
+                              cwd=Path(__file__).parents[1])
 
-    assert run(two_sheets()) == 0
+    good = run(two_sheets())
+    assert good.returncode == 0, good.stdout + good.stderr
     spec = two_sheets()
     _no_block(spec)
-    assert run(spec) != 0
+    bad = run(spec)
+    assert bad.returncode != 0 and "D2" in bad.stdout, bad.stdout + bad.stderr
 
 
 def test_asking_the_rule_layout_for_a_hierarchy_is_answered():

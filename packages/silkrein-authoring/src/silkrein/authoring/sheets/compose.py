@@ -178,8 +178,9 @@ def _block(b: dict) -> dict:
     flaws = {k: v for k, v in b["faults"].items() if v and k != "glyph_on_text"}
     if flaws:
         row["flaws"] = flaws
-    if b.get("texts"):
-        row["texts"] = b["texts"][:5]
+    for k in ("texts", "symbols_replaced", "rules_missed"):
+        if b.get(k):
+            row[k] = b[k][:5] + ([f"and {len(b[k]) - 5} more"] if len(b[k]) > 5 else [])
     return row
 
 
@@ -209,21 +210,31 @@ def _file_warnings(placed: dict) -> list[dict]:
 
 
 def _next(got, netlist, erc) -> str:
-    failed = [b for b in got["blocks"] if b["result"] not in ("drawn", "not asked for")]
-    if failed:
-        return (
-            "divide the blocks that were not drawn into smaller ones (clusters), then call again; "
-            "the others are kept"
-        )
-    if any(b["result"] == "not asked for" for b in got["blocks"]):
-        return "look at the sheets, then call without 'sheets' for the whole project"
-    if not netlist.get("ok"):
-        return (
-            "do not use this schematic: its nets are not the spec's, or could not be compared; "
-            "warnings name the copies of an earlier one"
-        )
-    if not erc.get("checked"):
-        return "ERC did not run (erc.reason): have it run before you rely on the circuit"
-    if erc.get("errors"):
-        return "read erc.error_list and correct the circuit in the spec"
-    return "look at every page once; change the division only where a page reads badly"
+    """What to do about the first of these that is so; wrong nets come before all."""
+    results = {b["result"] for b in got["blocks"]}
+    wrong = (
+        "do not use this schematic: its nets are not the spec's, or could not be compared; "
+        "warnings name the copies of an earlier one"
+    )
+    todo = (
+        (netlist.get("checked") and not netlist.get("ok"), wrong),
+        (
+            results - {"drawn", "not asked for"},
+            (
+                "divide the blocks that were not drawn into smaller ones (clusters), then call "
+                "again; the others are kept"
+            ),
+        ),
+        (
+            "not asked for" in results,
+            "look at the sheets, then call without 'sheets' for the whole project",
+        ),
+        (not netlist.get("ok"), wrong),
+        (
+            not erc.get("checked"),
+            "ERC did not run (erc.reason): have it run before you rely on the circuit",
+        ),
+        (erc.get("errors"), "read erc.error_list and correct the circuit in the spec"),
+    )
+    look = "look at every page once; change the division only where a page reads badly"
+    return next((text for so, text in todo if so), look)

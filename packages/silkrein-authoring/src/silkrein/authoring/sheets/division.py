@@ -111,11 +111,14 @@ def division_of(spec: Mapping, circuit) -> dict:
 
 def repaired_division(spec: Mapping, circuit) -> tuple[dict, Circuit]:
     """The division with its blocks repaired, and the circuit it was read from."""
-    division = division_of(spec, circuit)
     bare = {k: v for k, v in spec.items() if k not in ("clusters", "sheets", "board")}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # load has them already
-        read = Circuit(bare)
+        try:
+            read = Circuit(bare)
+        except ValueError as e:  # a symbol that joins two nets, a supply pin nobody wired
+            raise DivisionError([_error("circuit", str(e))]) from e
+        division = division_of(spec, circuit)
         out = repaired(read, division)
     title = {s["name"]: s["title"] for s in division["sheets"]}
     for s in out["sheets"]:
