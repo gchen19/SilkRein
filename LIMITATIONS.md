@@ -3467,10 +3467,13 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   indicator LED, with a forward voltage guessed from the colour word in its value. A driver
   chip, a connector, a bipolar transistor or a node with several parts is `not_assessed`. A
   diode in series with the LED is taken to drop 0.2 to 1.0 V whatever its type and current
-  (#1065), a second LED as much as the first. That is a diode the same way round as the LED, by
-  the A and K pins of both. One in reverse blocks the LED or breaks down at a voltage that is not
-  read, so the LED is `not_assessed` whatever the part number (#1100), and a diode fitted
-  backwards by mistake is no finding of its own; `led_current_low` is still given where the
+  (#1065), a second LED as much as the first. That is a diode or an LED the same way round as the
+  LED, by the A and K pins of both. One in reverse blocks the LED or breaks down at a voltage that
+  is not read, so the LED is `not_assessed` whatever the part number (#1100, #1113), and a diode
+  fitted backwards by mistake is no finding of its own. Of two LEDs that face each other, each is
+  `not_assessed` and its reason names the other as the one in reverse; `led_reversed` says which
+  one is backwards only where its cathode is on a supply or its anode on ground and the two do
+  not touch. `led_current_low` is still given where the
   resistor alone keeps the LED dark. The part number or the text is still read in two cases: a
   diode or an LED whose pins are not named A and K, where only a Zener or TVS of a listed family
   is known as one, and one of an unlisted family is taken for a plain diode, which can give a

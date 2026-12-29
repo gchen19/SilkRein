@@ -10,10 +10,11 @@ one of these is ``not_assessed``, never a finding.
 
 A second LED in series takes an LED's voltage as well. Another diode there takes 0.2 V (a
 Schottky at a fraction of a milliamp) to 1.0 V (a small silicon diode at 10 mA and more). That
-is a diode the same way round as the LED, by the A and K pins of both. One in reverse blocks the
-LED, or breaks down at a voltage that is not read (a Zener, a TVS), so the LED is
-``not_assessed``, whatever the part number (#1100). Only where a resistor alone keeps the LED dark
-is it a finding still: a diode takes from the current and adds nothing. Without those pin names,
+is an LED or a diode the same way round as the LED, by the A and K pins of both. One in reverse
+blocks the LED, or breaks down at a voltage that is not read (a Zener, a TVS, an LED at a few
+volts), so the LED is ``not_assessed``, whatever the part number (#1100, #1113).
+Only where a resistor alone keeps the LED dark is it a finding still:
+a diode takes from the current and adds nothing. Without those pin names,
 or with a two-way TVS, the text and the part number say what may break down: such a part may
 take any part of the supply, so an LED behind it is never found to get too much.
 
@@ -219,14 +220,15 @@ def _follow(c: _Circuit, start: str, led: str) -> _End:
                 unread.append(ref)
             else:
                 ohms += read
-        elif _is_led(comp):
-            leds += 1
-        elif _is_diode(comp):
+        elif _is_led(comp) or _is_diode(comp):
             forward = _is_forward(c, ref, net, led, start)
-            plain = forward if forward is not None else not _may_break_down(comp)
-            diodes.append(_DIODE_V if plain else _ZENER_V)
-            if forward is False:
+            if forward is False:        # an LED too: it takes no forward voltage (#1113)
                 reverse.append(ref)
+                diodes.append(_ZENER_V)
+            elif _is_led(comp):
+                leds += 1
+            else:
+                diodes.append(_DIODE_V if forward or not _may_break_down(comp) else _ZENER_V)
         net = step
     return _End("unknown", f"more than {_MAX_HOPS} parts are in series", None, ohms,
                 tuple(resistors), tuple(unread), leds, tuple(diodes), tuple(reverse))
@@ -243,8 +245,8 @@ def _may_break_down(comp: dict) -> bool:
 
 
 def _is_forward(c: _Circuit, ref: str, net: str, led: str, start: str) -> bool | None:
-    """Whether the diode ``ref``, met at ``net`` on the way from the LED's net ``start``, is the
-    same way round in the loop as the LED; None when the pins do not say."""
+    """Whether the diode or LED ``ref``, met at ``net`` on the way from the LED's net
+    ``start``, is the same way round in the loop as the LED; None when the pins do not say."""
     if _is_two_way(c.comp(ref)):
         return None
     met_at_anode, from_anode = c.anode_on(ref, net), c.anode_on(led, start)
@@ -257,7 +259,10 @@ def _terminal(c: _Circuit, net: str, seen: set[str]) -> _End | tuple[str, str]:
     if kind in ("power", "ground"):
         volts = 0.0 if kind == "ground" else c.graph.net_tags[net].voltage_nominal_v
         return _End("rail" if kind == "power" else "ground", net, volts)
-    others = [(r, p) for r, p in c.on(net, but=seen) if not _parallel(c, r, p, seen)]
+    on = c.on(net, but=seen)
+    others = [(r, p) for r, p in on if not _parallel(c, r, p, seen)]
+    if not others and len(on) == 1 and c.anode_cathode(on[0][0]):
+        others = on         # nothing else feeds the net: in series, back to back (#1113)
     if len(others) != 1:
         what = ", ".join(r for r, _p in others)
         return _End("unknown", f"{what} are all on {net}" if others else f"nothing drives {net}")
