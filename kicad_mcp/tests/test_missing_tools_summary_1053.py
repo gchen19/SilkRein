@@ -70,6 +70,15 @@ def test_inside():
     pass
 '''
 
+_NO_KICAD = '''
+import pytest
+
+
+@pytest.mark.skip(reason="needs ngspice + kicad-cli to re-run the simulation")
+def test_needs_both():
+    pass
+'''
+
 
 def _run(tmp_path: Path, files: dict[str, str], *args: str, ngspice: bool = False,
          step_summary: bool = True) -> tuple[str, str]:
@@ -121,9 +130,10 @@ def test_no_ngspice_skip_writes_nothing(tmp_path):
 
 
 def test_with_ngspice_installed_nothing_is_claimed(tmp_path):
-    out, summary = _run(tmp_path, {"test_other.py": _OTHER, "test_spice.py": _SPICE},
-                        ngspice=True)
-    assert "3 passed" in out
+    """Also not for a test that skips because the other tool it names is absent."""
+    out, summary = _run(tmp_path, {"test_other.py": _OTHER, "test_spice.py": _SPICE,
+                                   "test_no_kicad.py": _NO_KICAD}, ngspice=True)
+    assert "3 passed, 3 skipped" in out
     assert TITLE not in out
     assert summary == "earlier step\n"
 
