@@ -141,6 +141,8 @@ def without_ignored(rule: Rule, result: dict) -> dict:
 _ROUTE = Rule(wrong=("netclass_floor_check.below_floor>0",), open=("route_nets_absent>0",))
 _BUILD = ("placement.pcb_pose_overridden>0", "fiducials.pattern.shape=insufficient",
           "schematic_sync.synced=false", "draw.entries[].decision=declined", "warnings~^spec: ")
+#: an error of ``check_spec`` that did not stop the build
+_SPEC = "spec_check.counts.by_severity.error>0"
 _SYMBOL = Rule(wrong=("lex_delta.regressed=true",))
 _NO_RUN = Rule(open=("measured_failed>0",), stop=("ok=false & errors>0",))
 _COMPARE = Rule(void=("verdict.state=unchecked",),
@@ -167,12 +169,12 @@ RULES: dict[str, Rule] = {
     # the build, and edits of a board or a sheet
     "build_project": Rule(
         wrong=("lethal_visual_short.total>0", "lethal_wire_on_body.total>0",
-               "lethal_other.total>0", "spec_check.counts.error>0", "antenna.rules_ok=false"),
+               "lethal_other.total>0", _SPEC, "antenna.rules_ok=false"),
         open=_BUILD),
     "build_pcb": Rule(open=_BUILD),
     "place_board": Rule(open=("placement.pcb_pose_overridden>0", "pcb_pose_overridden>0")),
     "place_to_match_datasheet": Rule(
-        wrong=("schematic_erc.errors>0",),
+        wrong=("schematic_erc.errors>0", _SPEC),
         open=("warnings~did NOT drive placement",)),
     "move_symbol": _SYMBOL,
     "rotate_symbol": _SYMBOL,
