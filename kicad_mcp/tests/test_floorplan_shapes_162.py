@@ -747,3 +747,31 @@ def test_solve_lines_up_and_stays_legal():
     got = solve(problem(*parts), moves=4000)
     assert got.legal and got.report["lined_up"] >= 4
     assert got.positions == solve(problem(*parts), moves=4000).positions
+
+
+#: bulges from x = 15 to x = 26.25, over the hollow between its ends
+BULGE = ((15, 5), (30, 12), (30, 18), (15, 25))
+#: ends where it began, round about (20, 12)
+LOOP = ((20, 24), (0, 0), (40, 0), (20, 24))
+
+
+@pytest.mark.parametrize("fill", ["", "(fill no)", "(fill yes)"])
+@pytest.mark.parametrize(
+    ("points", "at", "layer", "off"),
+    [
+        (((20, 8), (20, 12), (20, 18), (20, 22)), (21, 15), "F.Cu", True),  # as a line is
+        (BULGE, (26.25, 15), "F.Cu", True),
+        (BULGE, (23, 9.5), "F.Cu", True),
+        (BULGE, (29, 15), "F.Cu", False),  # beside it
+        (BULGE, (26.25, 15), "B.Cu", False),  # on the other side
+        (BULGE, (18, 15), "F.Cu", False),  # in the hollow, which KiCad never fills
+        (LOOP, (20, 6), "F.Cu", True),
+        (LOOP, (20, 12), "F.Cu", False),
+    ],
+)
+def test_a_curve_in_copper_is_kept_clear(tmp_path, points, at, layer, off, fill):
+    """Like a line of its width (#1121)."""
+    art = curve(*points, layer="F.Cu")[:-1] + fill + ")"
+    body = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
+    p = saved(tmp_path, footprint("C1", at, body, layer), art)
+    assert bool(State(p, Brief()).off_board()) == off

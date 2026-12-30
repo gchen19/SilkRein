@@ -722,7 +722,7 @@ def _text_box(node) -> list[tuple[float, float]]:
     return [(x + a, y + b) for a, b in (_rotate2(flip * u, v, turn) for u, v in box)]
 
 
-_DRAWN_ON_BOARD = ("gr_text", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly")
+_DRAWN_ON_BOARD = ("gr_text", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly", "gr_curve")
 
 
 def _strip(a, b, half: float) -> list[tuple[float, float]]:
@@ -751,7 +751,8 @@ def _art_shapes(node, tag: str) -> list[list[tuple[float, float]]]:
     if tag == "gr_text":
         return [_text_box(node)]
     shapes = drawn_paths([node])
-    if str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none"):
+    filled = str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none")
+    if filled and tag != "gr_curve":          # KiCad plots the stroke of a curve only (#1121)
         return shapes
     stroke = _number(sexpr.first(node, "stroke") or [], "width")
     half = max(stroke or _number(node, "width") or 0.0, 0.1) / 2
