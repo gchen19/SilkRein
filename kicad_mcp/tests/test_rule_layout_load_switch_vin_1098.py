@@ -73,3 +73,16 @@ def test_a_supply_that_only_goes_through_is_not_made_by_the_chip():
     nets["+5V"]["nodes"] += nets["USBC3_VBUS"]["nodes"]
     spec["nets"].remove(nets["USBC3_VBUS"])
     assert not Reading(spec).gives("U18", "1")
+
+
+@pytest.mark.parametrize("signal", ["CTS", "IN"])
+def test_a_signal_tied_to_a_supply_makes_no_switch(signal):
+    """A chip on ``VDD`` with an inner supply brought out: its input is a signal, tied high."""
+    spec = _hub(IN="VDD", OUT="3V3OUT", EN=signal)
+    for net in spec["nets"]:
+        net["nodes"] = [n for n in net["nodes"] if n != ["U18", "4"]]
+    next(n for n in spec["nets"] if n["name"] == "+5V")["nodes"].append(["U18", "4"])
+    reading = Reading(spec)
+    assert reading.role("U18", "4") == "input"
+    assert not reading.gives("U18", "1")
+    assert _roles(spec) == [None, None]

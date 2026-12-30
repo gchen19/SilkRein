@@ -134,9 +134,7 @@ class Reading:
         return (
             part.kind == "ic"
             and role == "output"
-            and (part.pins[pad].type == "power_out"
-                 or bool(re.match(r"V_?OUT", (part.pins[pad].net or "").upper())))
-            and passes_on(part, part.pins[pad], self._is_supply)
+            and passes_on(part, part.pins[pad], self._is_supply, ref in self.whole)
         )
 
     def name(self, ref, pad):

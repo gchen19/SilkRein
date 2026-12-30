@@ -52,14 +52,22 @@ def feeds_the_chip(part, pin, is_supply):
     )
 
 
-def passes_on(part, pin, is_supply):
+def passes_on(part, pin, is_supply, whole=True):
     """Does ``part`` turn a supply into the rail at its output ``pin``? It does with an input on a
-    supply. The ``VIN`` of a load switch reads as a supply pin, as the ``VDD`` of any chip does, so
-    there the names and the types of both pins have to say it: a chip may bring out an inner supply
-    for no more than its own capacitor."""
+    supply when the net is called ``VOUT``. Whatever the net is called it does when the pin is typed
+    as a power output and an input feeds the chip; a signal that is only tied to a supply does not.
+    The ``VIN`` of a load switch reads as a supply pin, as the ``VDD`` of any chip does, so there
+    the names of both pins have to say it: a chip may bring out an inner supply for no more than its
+    own capacitor. ``whole``: are these all the pins of the package?"""
     fed = [p for p in part.pins.values() if is_supply(p.net or "")]
-    return any(p.role == "input" for p in fed) or (
-        pin.type == "power_out" and bool(_OUT.fullmatch(_bare(pin)))
-        and any(p.role == "supply" and p.type == "power_in" and p.net != pin.net
-                and _IN.fullmatch(_bare(p)) for p in fed)
+    inputs = [p for p in fed if p.role == "input"]
+    if inputs and re.match(r"V_?OUT", (pin.net or "").upper()):
+        return True
+    if pin.type != "power_out":
+        return False
+    if any(p.type == "power_in" or (whole and feeds_the_chip(part, p, is_supply)) for p in inputs):
+        return True
+    return bool(_OUT.fullmatch(_bare(pin))) and any(
+        p.role == "supply" and p.type == "power_in" and p.net != pin.net
+        and _IN.fullmatch(_bare(p)) for p in fed
     )  # fmt: skip
