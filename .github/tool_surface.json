@@ -831,6 +831,11 @@
    "ref": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "zephyr_base": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}
   },
+  "export_router_brief": {
+   "out_dir": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"required": true, "type": "string"},
+   "sets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null}
+  },
   "extract_characteristic_curves": {
    "caption": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "curves_dir": {"required": true, "type": "string"},

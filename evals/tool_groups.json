@@ -317,6 +317,7 @@
         "delete_tracks",
         "diagnose_routability",
         "explain_route",
+        "export_router_brief",
         "fanout",
         "list_unrouted_nets",
         "patch_route",

@@ -1,0 +1,155 @@
+{
+ "what": "boards for causes/CAUSES.md; none is in the held-out half",
+ "boards": [
+  {
+   "name": "c01",
+   "list": "kicad10-4l",
+   "board": "rxadc_14_rxadc_14",
+   "why": "mask"
+  },
+  {
+   "name": "c02",
+   "list": "kicad10-4l",
+   "board": "HID_PID_controller",
+   "why": "ring"
+  },
+  {
+   "name": "c03",
+   "list": "kicad10-4l",
+   "board": "1Bitsy_1bitsy",
+   "why": "hole distance"
+  },
+  {
+   "name": "c04",
+   "list": "kicad10-4l",
+   "board": "wavegen_rev3",
+   "why": "mask, hole distance"
+  },
+  {
+   "name": "c05",
+   "list": "kicad10-4l",
+   "board": "typec-charger_TypeC-DC-Charger",
+   "why": "mask, keepouts, pads with their own clearance"
+  },
+  {
+   "name": "c06",
+   "list": "kicad10-4l",
+   "board": "HamShield09_HamShield09",
+   "why": "mask, own clearance; Freerouting, KRT and Trouting all fail"
+  },
+  {
+   "name": "c07",
+   "list": "kicad10-4l",
+   "board": "VB-IoT1_VB-IoT1_v1",
+   "why": "mask, hole distance"
+  },
+  {
+   "name": "c08",
+   "list": "kicad10-4l",
+   "board": "front-end-modules_LimeSDR_Sony",
+   "why": "ring, hole distance, own clearance"
+  },
+  {
+   "name": "c09",
+   "list": "kicad10-4l",
+   "board": "SAMPad_SAMPad",
+   "why": "mask, keepouts, 124 bare holes"
+  },
+  {
+   "name": "c10",
+   "list": "kicad10-4l",
+   "board": "kitspace_dropbot-front-panel",
+   "why": "mask; Freerouting, KRT and Trouting all fail"
+  },
+  {
+   "name": "c11",
+   "list": "kicad10-4l",
+   "board": "96boards-robomezzi_96boards-robomezzi",
+   "why": "drawn copper; two of the three fail"
+  },
+  {
+   "name": "c12",
+   "list": "kicad10-4l",
+   "board": "iotuz-esp32-hardware_IoTuz",
+   "why": "mask, keepouts"
+  },
+  {
+   "name": "c13",
+   "list": "outside",
+   "board": "f3-backplane",
+   "why": "ring, bare holes, cutout, custom rules"
+  },
+  {
+   "name": "c14",
+   "list": "outside",
+   "board": "trellis-core",
+   "why": "hole distance"
+  },
+  {
+   "name": "c15",
+   "list": "outside",
+   "board": "pocketbeagle",
+   "why": "mask, hole distance"
+  },
+  {
+   "name": "c16",
+   "list": "outside",
+   "board": "xerxes",
+   "why": "mask, keepout, own clearance"
+  },
+  {
+   "name": "c17",
+   "list": "outside",
+   "board": "ecp5-mini",
+   "why": "keepouts, own clearance"
+  },
+  {
+   "name": "c18",
+   "list": "outside",
+   "board": "cm5-minima-3",
+   "why": "keepout, bare holes, own clearance"
+  },
+  {
+   "name": "c19",
+   "list": "outside",
+   "board": "reform2-rk3588",
+   "why": "mask, hole distance; dense"
+  },
+  {
+   "name": "c20",
+   "list": "outside",
+   "board": "rk3328-som-evb-rev-a",
+   "why": "91 pours on signal layers, own clearance"
+  },
+  {
+   "name": "c21",
+   "list": "outside",
+   "board": "moteus-x1",
+   "why": "20 pours on signal layers"
+  },
+  {
+   "name": "c22",
+   "list": "outside",
+   "board": "h616-devboard",
+   "why": "keepouts, drawn copper, custom rules"
+  },
+  {
+   "name": "c23",
+   "list": "outside",
+   "board": "tigard",
+   "why": "an original of a KRT test board"
+  },
+  {
+   "name": "c24",
+   "list": "outside",
+   "board": "kit-dev-coldfire-xilinx-5213",
+   "why": "an original of a KRT test board"
+  },
+  {
+   "name": "c25",
+   "list": "outside",
+   "board": "watchy",
+   "why": "an original of a KRT test board; in place of c02, whose project asks for vias of 22.6 mm"
+  }
+ ]
+}

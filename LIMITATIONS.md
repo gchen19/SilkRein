@@ -2141,6 +2141,44 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
 ---
 
+### `export_router_brief` (#1054)
+
+What each set was worth on human-routed boards is in `experiments/router_brief_1054/README.md`.
+
+- **A figure that agrees with people's boards is not yet a figure that helps.** The
+  congestion map says where people's tracks are; it does not say which boards routers fail on.
+- **`called_a_plane_because: zone_coverage` is a guess.** The layer is typed `signal` and a pour
+  covers it. On 35 of 109 such layers people also routed signals there. `declared_power` is the
+  designer's own word: 12 of 100.
+- **Each pad is judged alone** (`escape`), with no other track laid. `surface` means a way out
+  exists, not that all pads can take theirs at once. `walled` can also mean that the pads of
+  the part stand closer than the net class allows: then the rule is what to look at.
+- **`escape` works on a raster of 0.05 mm, a quarter of that where a pad looks closed.** A way
+  with less room to spare than that is missed: 12 of the 929 pads called closed that were solved
+  again without a raster.
+- **`keep` in the problem file is not every rule.** It holds clearance, mask
+  opening and hole distance. Hole to hole (`via_hole_to_hole`), custom rules and openings drawn in the
+  mask outside the pads (a logo on `F.Mask`) are not in it. Where a
+  pad allows less than a via's hole needs, the net has `via_hole_keep` besides. On 25 boards KiCad
+  reported 3 of 2,983 test tracks laid 4 um further off than `keep`, all three laid badly by the test,
+  and 2,966 of 2,985 laid 4 um nearer; for the other 19 `keep` asks for more than KiCad does.
+- **`escape` and `congestion` judge clearance, not solder mask.** On 44 of the 234 boards some pads
+  have a mask opening wider than their clearance, and KiCad reports foreign copper inside it.
+  `rules.mask` and each pad's `mask_margin` in the problem file say where.
+- **`nets_that_must_cross` leaves nets out on purpose**: one with a pour of its own, and one with a
+  pad on the line. It is a floor. `tracks_that_fit` counts tracks of the size most nets have
+  (`tracks_counted_at`) and ignores the tracks already spent on getting there.
+- **`congestion` does not count drawn copper** (lines and texts on a copper layer); `escape` does.
+- **`pads_under_the_pour` means inside its outline.** The fill can still be cut off by tracks,
+  clearances or `island` rules: on one pilot board all 86 AGND pads lie under their pour, and KiCad
+  leaves 14 of them open before any track is drawn. Where only the edge of a pour lies on a pad
+  (0.02 to 0.1 mm), KiCad joins some and not others, and the count can be off by one or two.
+- **An outline that is not one closed shape is a box** (`outline_is_closed: false`). KiCad's
+  own check calls that `invalid_outline`.
+- **`pairs` go by net names.** On some boards people drew most of them side by side, on others few.
+- **Custom rules (`.kicad_dru`) are quoted in `rules`, not evaluated.** The problem file only says that
+  there are some.
+
 ### Router dials, `explain_route` and `patch_route` (#143)
 
 `router_backends` lists the dials each router honours; `route_with_intent` takes them

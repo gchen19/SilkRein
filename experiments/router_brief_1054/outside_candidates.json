@@ -1,0 +1,620 @@
+{
+ "boards": [
+  {
+   "id": "glasgow",
+   "source": "https://github.com/GlasgowEmbedded/glasgow",
+   "commit": "d884af4b22846c96c4dba9b1c347e62207ea6c8d",
+   "path": "hardware/boards/glasgow/glasgow.kicad_pcb",
+   "licence": "0BSD OR Apache-2.0",
+   "krt_input": true,
+   "routing_origin": "human (KRT treats it as the human reference; no .dsn/.ses/freerouting file in the repo tree at this commit)",
+   "note": "an earlier revision is in the PCBench part, development half"
+  },
+  {
+   "id": "watchy",
+   "source": "https://github.com/sqfmi/watchy-hardware",
+   "commit": "5f147972aa2148d4971f3c41fc3ce39ff8c48131",
+   "path": "Watchy.kicad_pcb",
+   "licence": "MIT",
+   "krt_input": true,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "chainlinkdriver",
+   "source": "https://github.com/scottbez1/splitflap",
+   "commit": "d9bad5614b7e70db0629d85bbf191c7bf50c3b07",
+   "path": "electronics/chainlinkDriver/chainlinkDriver.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": true,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "tigard",
+   "source": "https://github.com/tigard-tools/tigard",
+   "commit": "0dd58e710374880a3ae988f2ddfeb46f5ec8061d",
+   "path": "tigard.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": true,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "orangecrab",
+   "source": "https://github.com/orangecrab-fpga/orangecrab-hardware",
+   "commit": "c511d569fe2af39467041f888bc231020f40c6ac",
+   "path": "hardware/orangecrab_r0.2/OrangeCrab.kicad_pcb",
+   "licence": "CERN-OHL-1.2",
+   "krt_input": true,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "flat-hierarchy",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "9.0.0",
+   "path": "demos/flat_hierarchy/flat_hierarchy.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": true,
+   "routing_origin": "unknown/likely human (KiCad demo; origin not documented in what I read)"
+  },
+  {
+   "id": "interf-u",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "10.0.4",
+   "path": "demos/interf_u/interf_u.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": true,
+   "routing_origin": "unknown/likely human"
+  },
+  {
+   "id": "sonde-xilinx",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "10.0.4",
+   "path": "demos/sonde xilinx/sonde xilinx.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": true,
+   "routing_origin": "unknown/likely human"
+  },
+  {
+   "id": "kit-dev-coldfire-xilinx-5213",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "10.0.4",
+   "path": "demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": true,
+   "routing_origin": "unknown/likely human"
+  },
+  {
+   "id": "pic-programmer",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "10.0.4",
+   "path": "demos/pic_programmer/pic_programmer.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": false,
+   "routing_origin": "likely human; Koppar describes its set as professionally routed"
+  },
+  {
+   "id": "zynq7020-ad9364-v2",
+   "source": "https://github.com/kangyuzhe666/ZYNQ7010-7020_AD9363",
+   "commit": "ba254079060fb049ac71c4bf345ce1aab7dfb7d2",
+   "path": "kicad/ZYNQ7020_AD9364_V2.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": true,
+   "routing_origin": "human: KRT awx/boards/NOTICE.md says 'routed by its designer'"
+  },
+  {
+   "id": "h616-devboard",
+   "source": "https://github.com/Kononenko-K/Allwinner_H616_Devboard",
+   "commit": "94fe1071ff3d7c2e6a227a3e4dfccb6acae305c4",
+   "path": "Hardware/H616_LPDDR4/H616_devboard.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "kintex-pcie",
+   "source": "https://github.com/piotr-binkowski/kintex-pcie-board",
+   "commit": "056792c009a8920d4ef11e76ba3284ee58376078",
+   "path": "kintex-pcie.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "sdi-mipi-video-converter",
+   "source": "https://github.com/antmicro/sdi-mipi-video-converter-hw",
+   "commit": "5e181748d4a3a20ef88889025bc3085ef7652e36",
+   "path": "sdi-mipi-video-converter.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "zynq-som",
+   "source": "https://github.com/pinguz97/Zynq-SoM",
+   "commit": "ad96951a225fbf9f263b555ef070a536b09ff710",
+   "path": "Zynq_SoM.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "rk3328-som-evb-rev-a",
+   "source": "https://github.com/OLIMEX/RK3328-SOM-EBV",
+   "commit": "0b6bb8aefd9b1f46acbfe0997752294316314ef4",
+   "path": "HARDWARE/RK3328-SOM-EVB_Rev-A/RK3328-SOM-EVB_Rev_A.kicad_pcb",
+   "licence": "GPL-3.0 / CERN-OHL-1.2",
+   "krt_input": false,
+   "routing_origin": "human (Koppar: professionally routed); no autorouter files in the repo tree"
+  },
+  {
+   "id": "scalenode-cm4-baseboard",
+   "source": "https://github.com/antmicro/scalenode-cm4-baseboard",
+   "commit": "77f5bf281d13e43154cac9645f7cc22a82e56971",
+   "path": "scalenode-cm4-baseboard.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human (Koppar: professionally routed); no autorouter files in the repo tree"
+  },
+  {
+   "id": "stmp15x-base-som-evb-rev-b",
+   "source": "https://github.com/OLIMEX/STMP157-BASE-SOM-EVB",
+   "commit": "75648b2100a4b125dc0a1575a7d5913c11e080d4",
+   "path": "HARDWARE/STMP157-BASE-SOM-EVB-Rev.B/STMP15x-BASE-SOM-EVB_Rev_B.kicad_pcb",
+   "licence": "GPL-3.0",
+   "krt_input": false,
+   "routing_origin": "human (Koppar: professionally routed)"
+  },
+  {
+   "id": "imx8mplus-som-evb-rev-b",
+   "source": "https://github.com/OLIMEX/iMX8MP-SOM-EVB",
+   "commit": "54724b6c9ba75aaab09046f3e3a27aca5d20024d",
+   "path": "HARDWARE/iMX8MP-SOM-EVB-rev.b/iMX8MPLUS-SOM-EVB_Rev_B.kicad_pcb",
+   "licence": "GPL-3.0",
+   "krt_input": false,
+   "routing_origin": "human (Koppar: professionally routed)"
+  },
+  {
+   "id": "water-level",
+   "source": "https://github.com/Srushti-D-Hebbar/arduino-water-level-monitor",
+   "commit": "7b47f46949e99d8075590de0c5a08a550d646d84",
+   "path": "hardware/water_level.kicad_pcb",
+   "licence": "MIT",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "loadcellsensor",
+   "source": "https://github.com/jujojujo2003/Ender-3-3DPrinter-Load-Cell-Bed-Leveling-Sensor",
+   "commit": "eae5c6f3e67d0b7f83a500bfb3d1aef38cb69b0b",
+   "path": "PCB/LoadcellSensor.kicad_pcb",
+   "licence": "MIT",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "trellis-core",
+   "source": "https://github.com/protolux-electronics/trellis_core",
+   "commit": "db4fe71623c14bcea47d7457d0db4c99d3899124",
+   "path": "src/trellis_core.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "argos-demo",
+   "source": "https://github.com/CNES/argos-demo-board",
+   "commit": "1eccb3f20cb9004c046dba82b72bf85c500efcaa",
+   "path": "ARGOS DEMO.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "jtagprogrammer",
+   "source": "https://github.com/anthony-bernaert/ftdi-jtag-programmer",
+   "commit": "c33005ef528526c137ba8fd1e9cf4e8ceab63a1f",
+   "path": "JTAGProgrammer/JTAGProgrammer.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "cm4-lvds-adapter",
+   "source": "https://github.com/antmicro/cm4-baseboard-lvds-adapter",
+   "commit": "4af945ed558e58e4b8aea6fe909fc33d78b63f6f",
+   "path": "cm4-lvds-adapter.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed (Antmicro); no autorouter files in the repo tree"
+  },
+  {
+   "id": "xerxes",
+   "source": "https://github.com/rapidanalysis/xerxes",
+   "commit": "43abf5730d092358bc6d10e9faa7233818b5412e",
+   "path": "Xerxes/Xerxes.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "stm32h7-hdmi-board-sodimm-module",
+   "source": "https://github.com/antmicro/stm32h7-hdmi-board-sodimm",
+   "commit": "27e3ac9968983f236155c288ded30beb1a2d24a1",
+   "path": "stm32h7-hdmi-board-sodimm-module.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed (Antmicro); no autorouter files in the repo tree"
+  },
+  {
+   "id": "emberone",
+   "source": "https://github.com/256foundation/emberone00-pcb",
+   "commit": "b21b32ca49710b99cb75f86406b0df5190c9beb4",
+   "path": "emberone.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "praline",
+   "source": "https://github.com/greatscottgadgets/hackrf-pro",
+   "commit": "359b98f2451395408bc25dae64efa9fc518e93d0",
+   "path": "praline.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "lpddr4-testbed",
+   "source": "https://github.com/antmicro/lpddr4-testbed",
+   "commit": "93e67cfc3f267443d9b637073688457e8f5c1f91",
+   "path": "lpddr4-testbed.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed (Antmicro); no autorouter files in the repo tree"
+  },
+  {
+   "id": "ecp5-mini",
+   "source": "https://github.com/joshajohnson/ecp5-mini",
+   "commit": "d137402f453477d6929667393363196ec0d24243",
+   "path": "hardware/0.2/ecp5-mini.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "butterstick",
+   "source": "https://github.com/gregdavill/butterstick",
+   "commit": "0694ddfa9824a07f0c6c6981186e45f80187659c",
+   "path": "hardware/ButterStick_r1.0/ButterStick.kicad_pcb",
+   "licence": "CERN-OHL-1.2",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree"
+  },
+  {
+   "id": "vme-wren",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "f7414d419cae5df2d00e7eaacb16fc0e803799bc",
+   "path": "demos/vme-wren/vme-wren.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": false,
+   "routing_origin": "unknown from the file; assumed human (CERN production design)"
+  },
+  {
+   "id": "jetson-agx-thor-baseboard",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "f7414d419cae5df2d00e7eaacb16fc0e803799bc",
+   "path": "demos/jetson-agx-thor-baseboard/jetson-agx-thor-baseboard.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "unknown from the file; assumed human (Antmicro)"
+  },
+  {
+   "id": "cm5-minima-3",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "f7414d419cae5df2d00e7eaacb16fc0e803799bc",
+   "path": "demos/cm5_minima/CM5_MINIMA_3.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "unknown from the file; assumed human"
+  },
+  {
+   "id": "ecp5-dc-scm",
+   "source": "https://github.com/antmicro/ecp5-dc-scm",
+   "commit": "0019313fd2e214f618788e5e61636a4a023ee361",
+   "path": "ecp5-dc-scm.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "unknown from the file; human reference in autorouter-bench"
+  },
+  {
+   "id": "rp2040-pico-pc-rev-d",
+   "source": "https://github.com/OLIMEX/RP2040-PICO-PC",
+   "commit": "ed0402adcdf9395f33c8d50def897c33ce96b5c3",
+   "path": "HARDWARE/RP2040-PICO-PC hardware revision D/RP2040-PICO-PC_rev_D.kicad_pcb",
+   "licence": "GPL-3.0",
+   "krt_input": false,
+   "routing_origin": "unknown: no autorouter mention in README or commit messages; single upload commit"
+  },
+  {
+   "id": "cheap-focer-2-60mm",
+   "source": "https://github.com/shamansystems/Cheap-FOCer-2",
+   "commit": "c6852fba7ad925dff2006687ad09305694e4694d",
+   "path": "source/Cheap FOCer 2 60mm.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": false,
+   "routing_origin": "unknown: source/BLDC_4.dsn is in the repo, but it holds 0 wires, is named after the upstream VESC board, and there is no .ses"
+  },
+  {
+   "id": "stickhub",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "f9cca15266c75960aa158244b92205d8d0c6a3f9",
+   "path": "demos/stickhub/StickHub.kicad_pcb",
+   "licence": "CC-BY-NC-SA-4.0 with a commercial-use exemption",
+   "krt_input": false,
+   "routing_origin": "unknown: demo history not checked; 180 arc tracks"
+  },
+  {
+   "id": "mainboard-mini",
+   "source": "https://github.com/llange/openinverter-hw-mainboard-mini",
+   "commit": "3902301daa3ad6725eb58531bc4758f33cea9303",
+   "path": "mainboard-mini.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": false,
+   "routing_origin": "unknown: no autorouter mention in README or commit messages; single commit for the file"
+  },
+  {
+   "id": "antmicro-hdmi-mipi-bridge-hw",
+   "source": "https://github.com/antmicro/hdmi-mipi-bridge",
+   "commit": "6c683289a3191ee6c92cf4f9065ca9b6cb2c0784",
+   "path": "antmicro-hdmi-mipi-bridge-hw.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "likely human: 23 commits on the file, 324 arc tracks, no autorouter mention"
+  },
+  {
+   "id": "gatematea1-evb-rev-c",
+   "source": "https://github.com/OLIMEX/GateMateA1-EVB",
+   "commit": "a2b3e4132a7db64adb5faff1b7263e4c48e14bc7",
+   "path": "HARDWARE/GateMateA1-EVB-Rev.C/GateMateA1-EVB_Rev_C.kicad_pcb",
+   "licence": "GPL-3.0",
+   "krt_input": false,
+   "routing_origin": "unknown: single upload commit, no autorouter mention"
+  },
+  {
+   "id": "hackrf-one",
+   "source": "https://github.com/greatscottgadgets/hackrf",
+   "commit": "6166455ade2685559d2472e8ec8e178f5279bd14",
+   "path": "hardware/hackrf-one/hackrf-one.kicad_pcb",
+   "licence": "GPL-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 2013 commits step through 'clock signal routing', 'started back side routing', 'finished the trickiest digital signal routing'"
+  },
+  {
+   "id": "bms-c1",
+   "source": "https://github.com/LibreSolar/bms-c1",
+   "commit": "7c2dcc1c4f266ce2a977c386ddaa4319f1ed1095",
+   "path": "kicad/bms-c1.kicad_pcb",
+   "licence": "CERN-OHL-W-2.0",
+   "krt_input": false,
+   "routing_origin": "unknown: 13 commits (2022-2026), one 'improve routing', no autorouter mention"
+  },
+  {
+   "id": "inv-board",
+   "source": "https://github.com/davidmolony/MESC_FOC_ESC",
+   "commit": "0894c6b28ff915d71f7fb4fb8f169e0d44fd1a05",
+   "path": "INV_Board.kicad_pcb",
+   "licence": "BSD-3-Clause with an added stipulation",
+   "krt_input": false,
+   "routing_origin": "unknown: 17 commits, no autorouter mention"
+  },
+  {
+   "id": "rp2040-base",
+   "source": "https://github.com/Twisted-Fields/rp2040-motor-controller",
+   "commit": "d51dc5441ad7371df24abd6f7f8783ccf11461ff",
+   "path": "RP2040_base/RP2040_base.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "unknown: 12 commits, no autorouter mention"
+  },
+  {
+   "id": "mobo",
+   "source": "https://github.com/opulo-inc/lumenpnp",
+   "commit": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+   "path": "src/PCB/mobo/mobo.kicad_pcb",
+   "licence": "CERN-OHL-W-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 2023 commit 'most routing, about to dive into stepper driver pin routing' and later routing clean-ups"
+  },
+  {
+   "id": "pocketbeagle",
+   "source": "https://github.com/beagleboard/pocketbeagle",
+   "commit": "d793a63f48dd3041e333362d5ec870377d255f89",
+   "path": "KiCAD/PocketBeagle.kicad_pcb",
+   "licence": "CC-BY-4.0",
+   "krt_input": false,
+   "routing_origin": "unknown: 6 commits, no autorouter mention"
+  },
+  {
+   "id": "sparkpnt-gpsdo",
+   "source": "https://github.com/sparkfun/SparkFun_GNSSDO",
+   "commit": "668c84f92eb229f3ab3cb0a73a247c39dd34e61d",
+   "path": "Hardware/GNSSDO/SparkPNT_GPSDO.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": false,
+   "routing_origin": "unknown: 2 commits, no autorouter mention"
+  },
+  {
+   "id": "f3-backplane",
+   "source": "https://github.com/arnarg/f3_backplane",
+   "commit": "572418112540718542c2215f02c97bd1c61a6bf0",
+   "path": "f3_backplane.kicad_pcb",
+   "licence": "Solderpad Hardware License 2.1",
+   "krt_input": false,
+   "routing_origin": "likely human: 2024 commits 'More routing' and 'Routing power', no autorouter mention"
+  },
+  {
+   "id": "cynthion",
+   "source": "https://github.com/greatscottgadgets/cynthion-hardware",
+   "commit": "40cbd9df5fc5237e8046e6e7c6f387bdbd8d226e",
+   "path": "cynthion.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 2019 commits 'get most of the major routing done' and 'get our routing significantly more complete', 2023 'Improve USB D+/D- signal routing'"
+  },
+  {
+   "id": "moteus-x1",
+   "source": "https://github.com/mjbots/moteus",
+   "commit": "5d9c6693123a68a71894b2b1acdaa12868313307",
+   "path": "hw/x1/moteus_x1.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "unknown, with a warning: the same author's 2018 and 2020 EAGLE boards have commits 'r4.4 autorouted' and 'Autorouting and final silk placement'. Nothing says so",
+   "note": "the author wrote of autorouting other boards; origin of this one unknown"
+  },
+  {
+   "id": "thunderscope-rev5-3",
+   "source": "https://github.com/EEVengers/ThunderScope",
+   "commit": "cbcece0018b1c86109eba6a193d4ebe7c6f52e0a",
+   "path": "Hardware/Thunderscope_Rev5.3/Thunderscope_Rev5.3.kicad_pcb",
+   "licence": "MIT",
+   "krt_input": false,
+   "routing_origin": "human: 2025 commits 'Final signal routing WIP', 'Finished all signal routing', 'Routed Attenuator'"
+  },
+  {
+   "id": "pocket-reform-motherboard",
+   "source": "https://source.mnt.re/reform/pocket-reform",
+   "commit": "462abcd7dd200fdf354d9c647274ba20897d7860",
+   "path": "pocket-reform-motherboard/pocket-reform-motherboard.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 'motherboard: first routing' 2022-06-08, then many routing snapshots, 'D-2 fully routed' 2023, 'mb1.5 routing snapshot (115)' 2026"
+  },
+  {
+   "id": "jetson-orin-baseboard",
+   "source": "https://github.com/antmicro/jetson-orin-baseboard",
+   "commit": "34f0e7f5fbca441191e20ed55d93cf8614e12bed",
+   "path": "jetson-orin-baseboard.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 329 commits on the file, including 'Routed USB 2.0; Routed 5V and 3V3 power rails' and 'Fixed HS routing'; 1720 arc tracks"
+  },
+  {
+   "id": "kria-k26-devboard",
+   "source": "https://github.com/antmicro/kria-k26-devboard",
+   "commit": "9ead4dfc5b29fa9308206ccdfe013dd8f6d93b67",
+   "path": "kria-k26-devboard.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 2022 commits 'PMOD, SD 3.0, PCIE and DP initial routing', 'Progress in USB HUB routing'"
+  },
+  {
+   "id": "lpddr4-test-board",
+   "source": "https://github.com/antmicro/lpddr4-test-board",
+   "commit": "5c8b5d3c27d6f3e802dc2d9022a1b1e87b725e5b",
+   "path": "lpddr4-test-board.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 155 commits on the file, including 'Fix routing of CLK to diff pair' and 'Placement and routing of FT4232H'"
+  },
+  {
+   "id": "artix-dc-scm",
+   "source": "https://github.com/antmicro/artix-dc-scm",
+   "commit": "b9856f78179fce0739a4955dd4ed5f912619efe6",
+   "path": "artix-dc-scm.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 181 commits on the file, including 'DDR routing in progress', 'Started routing SGPIO', 'Add JTAG routing'"
+  },
+  {
+   "id": "ecp5-mainboard",
+   "source": "https://github.com/gatecat/TrellisBoard",
+   "commit": "54e073cb5775e6312db093f4fdbd762250d38ff2",
+   "path": "hardware/ecp5_mainboard/ecp5_mainboard.kicad_pcb",
+   "licence": "Modified ISC",
+   "krt_input": false,
+   "routing_origin": "human: 73 commits on the file, daily 'Misc routing' and 'Power routing' up to 'All routed' on 2019-02-23"
+  },
+  {
+   "id": "reform2-rk3588",
+   "source": "https://source.mnt.re/reform/mnt-reform-rk3588-som",
+   "commit": "e906cc0c34a907505a8c2a0875071ba9df0693d7",
+   "path": "reform2-rk3588.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human: commits count down 'routing snapshot at 129', '64', '50', '0' (January-February 2024), then 'fully routed R-1 snapshot before intra pair matching' and 'r"
+  },
+  {
+   "id": "maxwell-main",
+   "source": "https://github.com/azonenberg/starshipraider",
+   "commit": "93b2d0d19ce35fa745e3cf6889a3ea70b23e41a1",
+   "path": "boards/MAXWELL/maxwell-main/maxwell-main.kicad_pcb",
+   "licence": "BSD-3-Clause",
+   "krt_input": false,
+   "routing_origin": "human: 62 commits on the file, including 'Began routing pod 6' and 'Continued MCU routing' (July 2020)"
+  },
+  {
+   "id": "hdmi2usb",
+   "source": "https://github.com/timvideos/HDMI2USB-numato-opsis-hardware",
+   "commit": "3cc555b58036da5fc018a13213d938d4ecdb912a",
+   "path": "board/HDMI2USB.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": false,
+   "routing_origin": "likely human: 45 commits (2014-2017), 'Cypress routing' 2015, no autorouter mention"
+  },
+  {
+   "id": "sodimm-ddr5-tester",
+   "source": "https://github.com/antmicro/sodimm-ddr5-tester",
+   "commit": "05b265a75b87d63862323082bfdcb62949d22647",
+   "path": "sodimm-ddr5-tester.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human: December 2023 commits 'Add FTDI routing', 'Add HDMI routing', 'Add PCIe routing', 'Finalize routing'"
+  }
+ ],
+ "left_out": [
+  {
+   "board": "ulx3s",
+   "source": "https://github.com/emard/ulx3s",
+   "why": "its commits say Freerouting did much of the routing"
+  },
+  {
+   "board": "ESP-PROG_Rev.C",
+   "source": "https://github.com/OLIMEX/ESP-PROG",
+   "why": "licence questioned when KRT's copy was removed from our fork"
+  },
+  {
+   "board": "allwinner-h3",
+   "source": "https://github.com/hvwyl/allwinner-h3-ddr3-16x1-kicad",
+   "why": "no licence found, 44 open"
+  },
+  {
+   "board": "CM5IO.kicad_pcb (inside the RP-008099-DD-1 zip)",
+   "source": "https://pip.raspberrypi.com/categories/1098-design-files",
+   "why": "only inside a zip file, no commit to pin"
+  },
+  {
+   "board": "RP2040_minimal_r2",
+   "source": "https://web.archive.org/web/20240521000034/https://datasheets.raspberrypi.com/rp2040/Minimal-KiCAD.zip",
+   "why": "only inside a zip file, no commit to pin"
+  },
+  {
+   "board": "pico_vga_sd_aud",
+   "source": "https://web.archive.org/web/20211203134822/https://datasheets.raspberrypi.com/rp2040/VGA-KiCAD.zip",
+   "why": "only inside a zip file, no commit to pin"
+  },
+  {
+   "board": "hwtest",
+   "source": "https://github.com/cnlohr/discretesim",
+   "why": "may be drawn by a script"
+  },
+  {
+   "board": "homebrew_486",
+   "source": "https://github.com/maniekx86/M8SBC-486",
+   "why": "no licence for the board"
+  },
+  {
+   "board": "A64-OlinuXino_Rev_H",
+   "source": "https://github.com/OLIMEX/OLINUXINO",
+   "why": "no hardware licence found"
+  }
+ ]
+}

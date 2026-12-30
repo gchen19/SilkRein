@@ -1,0 +1,4028 @@
+{
+ "corpus": "router-brief-1054",
+ "boards": [
+  {
+   "pcbench": "1-Wire-Wing-pcb_1-Wire_Wing",
+   "source": "https://github.com/j3270/1-Wire-Wing-pcb",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "22215da008fbe1d7752d267500675c6a2d1588f94a5c59d30b8c10167b08bd52",
+   "layers": 2,
+   "size_mm": [
+    70.0,
+    24.3
+   ],
+   "parts": 23,
+   "connections": 48,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "starved_thermal": 3,
+    "solder_mask_bridge": 11
+   }
+  },
+  {
+   "pcbench": "16x12-bits-I2C_I2C_Servo",
+   "source": "https://github.com/cherault/16x12-bits-I2C",
+   "licenses": [],
+   "sha256": "1fc0de393b8fdc58f50fd15c06cacc96e8b04a69980fa4c83dc8addaa9732383",
+   "layers": 2,
+   "size_mm": [
+    73.8,
+    45.9
+   ],
+   "parts": 55,
+   "connections": 112,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "solder_mask_bridge": 26
+   }
+  },
+  {
+   "pcbench": "1Bitsy_1bitsy",
+   "source": "https://github.com/1Bitsy/1bitsy-hardware",
+   "licenses": [],
+   "sha256": "891a877a1604cbf423e848add21dab154acf99b6f98284caf509c4030768c3d4",
+   "layers": 4,
+   "size_mm": [
+    38.2,
+    17.9
+   ],
+   "parts": 108,
+   "connections": 160,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 2,
+   "pours": 4,
+   "human_errors": {
+    "hole_clearance": 21,
+    "courtyards_overlap": 29,
+    "pth_inside_courtyard": 17,
+    "copper_edge_clearance": 9,
+    "starved_thermal": 3
+   }
+  },
+  {
+   "pcbench": "4_digit_hex_display_4_digit_display",
+   "source": "https://github.com/RobertBaruch/4_digit_hex_display",
+   "licenses": [],
+   "sha256": "9459c4be647dd9dc6278e1a6cca39db2870ccd63ef94e6c12a69a4b941efe383",
+   "layers": 4,
+   "size_mm": [
+    62.4,
+    21.7
+   ],
+   "parts": 46,
+   "connections": 108,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 2,
+   "pours": 2,
+   "human_errors": {
+    "clearance": 10,
+    "copper_edge_clearance": 3,
+    "solder_mask_bridge": 71
+   }
+  },
+  {
+   "pcbench": "6N137-TTL-Serial-Optoisolator_6N137-TTL-Serial-Optoisolator",
+   "source": "https://github.com/pepaslabs/6N137-TTL-Serial-Optoisolator",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "3672a3a60c15563ad5fd6c9b931aff6bb3a9e23afd590a394a67f28b70dea967",
+   "layers": 2,
+   "size_mm": [
+    40.7,
+    23.0
+   ],
+   "parts": 19,
+   "connections": 28,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 4,
+    "copper_edge_clearance": 5,
+    "starved_thermal": 2
+   }
+  },
+  {
+   "pcbench": "74Logic_SA_ADC_SA-ADC",
+   "source": "https://github.com/schilkp/74Logic_SA_ADC",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "56cb2cd5bb23b0dd75948d87409b874300db73e09c1f236b0fed06e0a6c69d4e",
+   "layers": 2,
+   "size_mm": [
+    95.9,
+    69.3
+   ],
+   "parts": 191,
+   "connections": 449,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "copper_edge_clearance": 11,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 96
+   }
+  },
+  {
+   "pcbench": "96boards-robomezzi_96boards-robomezzi",
+   "source": "https://github.com/mwelling/96boards-robomezzi",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "755749843d3303345258a8f9e99bf3d76c110567457bea426b70278b82c4d22a",
+   "layers": 4,
+   "size_mm": [
+    85.1,
+    54.1
+   ],
+   "parts": 119,
+   "connections": 282,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 2,
+   "pours": 2,
+   "human_errors": {
+    "clearance": 4,
+    "courtyards_overlap": 25
+   }
+  },
+  {
+   "pcbench": "ABOVISP_ABOVISP",
+   "source": "https://github.com/jglim/ABOVISP",
+   "licenses": [],
+   "sha256": "31a2632baf2a6acc0f18bf3d718f9c0a86d71c27330c6b68b76adc1b0a7784d5",
+   "layers": 2,
+   "size_mm": [
+    17.9,
+    30.6
+   ],
+   "parts": 16,
+   "connections": 31,
+   "min_pitch_mm": 0.95,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "courtyards_overlap": 9,
+    "copper_edge_clearance": 31,
+    "starved_thermal": 5,
+    "solder_mask_bridge": 4
+   }
+  },
+  {
+   "pcbench": "ADC-PCM4202_ADC-PCM4202",
+   "source": "https://github.com/ohdsp/ADC-PCM4202",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "27494467333400100a28c96f85f4b2a00772809f587f06b0d960b85930df165a",
+   "layers": 2,
+   "size_mm": [
+    100.2,
+    100.2
+   ],
+   "parts": 237,
+   "connections": 436,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 8,
+   "human_errors": {
+    "solder_mask_bridge": 26
+   }
+  },
+  {
+   "pcbench": "ATtiny461Breakout_ATTiny461DevBoard",
+   "source": "https://github.com/ffleurey/ATtiny461Breakout",
+   "licenses": [
+    "GNU Lesser General Public License v3.0"
+   ],
+   "sha256": "384f77552cee9d0dbc2a97dd1022675a21dc2018bd30cc07886b7b88331f1bd6",
+   "layers": 2,
+   "size_mm": [
+    24.3,
+    33.2
+   ],
+   "parts": 12,
+   "connections": 38,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "courtyards_overlap": 2
+   }
+  },
+  {
+   "pcbench": "AVR-ZIF-Programmer_AVR-ZIF-Prog",
+   "source": "https://github.com/jbtronics/AVR-ZIF-Programmer",
+   "licenses": [],
+   "sha256": "28235c657e0016dc3875fa2f03246f19044d105f8d65482d8efc0d9daedd4ac4",
+   "layers": 2,
+   "size_mm": [
+    96.7,
+    76.3
+   ],
+   "parts": 35,
+   "connections": 87,
+   "min_pitch_mm": 0.8,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "solder_mask_bridge": 3
+   }
+  },
+  {
+   "pcbench": "Apple-M0110-BT_Apple M0110",
+   "source": "https://github.com/anthonyagarza/Apple-M0110-BT",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "2e80d365ad16cfcc4755fae00f2b47cd892ffce4ecd831c95d0d9e979130618f",
+   "layers": 2,
+   "size_mm": [
+    275.4,
+    98.1
+   ],
+   "parts": 132,
+   "connections": 224,
+   "min_pitch_mm": 2.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "hole_clearance": 9,
+    "starved_thermal": 2,
+    "solder_mask_bridge": 10
+   }
+  },
+  {
+   "pcbench": "Arduino-Theremin_arduino-theremin-v1",
+   "source": "https://github.com/wickerbox/Arduino-Theremin",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "1a01ed7ee3786f6ab67f981ca0277ac848c20d54fd9cb8d253f3960b553b9164",
+   "layers": 2,
+   "size_mm": [
+    71.3,
+    53.5
+   ],
+   "parts": 15,
+   "connections": 27,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "npth_inside_courtyard": 2,
+    "pth_inside_courtyard": 31,
+    "courtyards_overlap": 10
+   }
+  },
+  {
+   "pcbench": "Arduino_Lipo_Storage_Discharger_Lipo_Storage_Discharger",
+   "source": "https://github.com/KaeptnBalu/Arduino_Lipo_Storage_Discharger",
+   "licenses": [],
+   "sha256": "14974706ba434a5e928f901c1e06525476e7de721c03d1103356f1157c41257d",
+   "layers": 2,
+   "size_mm": [
+    99.2,
+    49.1
+   ],
+   "parts": 42,
+   "connections": 72,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 5,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "Aria_Aria",
+   "source": "https://github.com/adamjvr/Aria",
+   "licenses": [],
+   "sha256": "833d057d5d690846fd1c75339f664f00669cf48a034470afbb4974f784fa3316",
+   "layers": 4,
+   "size_mm": [
+    81.2,
+    27.1
+   ],
+   "parts": 91,
+   "connections": 239,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 2,
+   "pours": 17,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 13,
+    "starved_thermal": 3,
+    "solder_mask_bridge": 102
+   }
+  },
+  {
+   "pcbench": "BB-PWR-8009_BB-PWR-8009_revA",
+   "source": "https://github.com/OLIMEX/BB-PWR-8009",
+   "licenses": [
+    "Apache License 2.0"
+   ],
+   "sha256": "00f2d98174e8f41854c3bf222386fd21020b2c5ec5599baa0b2eb882700a7b7c",
+   "layers": 2,
+   "size_mm": [
+    11.7,
+    11.7
+   ],
+   "parts": 17,
+   "connections": 23,
+   "min_pitch_mm": null,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 1,
+    "copper_edge_clearance": 16,
+    "starved_thermal": 1
+   }
+  },
+  {
+   "pcbench": "BLDC-controller_BLDC_controller",
+   "source": "https://github.com/WarmT/BLDC-controller",
+   "licenses": [],
+   "sha256": "289516a256fc7c4ef10d18d154c31e0189df778b900740016b55a15e4031478a",
+   "layers": 4,
+   "size_mm": [
+    49.1,
+    32.1
+   ],
+   "parts": 262,
+   "connections": 443,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 10,
+   "pours": 22,
+   "human_errors": {
+    "courtyards_overlap": 6,
+    "pth_inside_courtyard": 6,
+    "copper_edge_clearance": 10,
+    "starved_thermal": 3
+   }
+  },
+  {
+   "pcbench": "Board-RZA1L_BoardRZA1",
+   "source": "https://github.com/martinribelotta/Board-RZA1L",
+   "licenses": [],
+   "sha256": "ca4749820b92dff440852e0bf07ebb7d34dbc1f50f148b085cbcfc0a0ed76896",
+   "layers": 4,
+   "size_mm": [
+    85.6,
+    80.0
+   ],
+   "parts": 154,
+   "connections": 504,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 5,
+   "pours": 15,
+   "human_errors": {
+    "courtyards_overlap": 4,
+    "copper_edge_clearance": 4
+   }
+  },
+  {
+   "pcbench": "ChirpHardware_chirp",
+   "source": "https://github.com/lemtronix/ChirpHardware",
+   "licenses": [],
+   "sha256": "923c952d2dd965c84ffb354bdccfc6194ff5cb5e355a4e31bbe5ef1b89d001b4",
+   "layers": 4,
+   "size_mm": [
+    53.5,
+    49.1
+   ],
+   "parts": 40,
+   "connections": 100,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 2,
+   "pours": 3,
+   "human_errors": {
+    "solder_mask_bridge": 29
+   }
+  },
+  {
+   "pcbench": "CoreOne-xCORE200-Original_CoreOne",
+   "source": "https://github.com/ohdsp/CoreOne-xCORE200-Original",
+   "licenses": [],
+   "sha256": "3957032a796ac0671b5db099618729f0c92ea77f7854ef03ff416fd85d47a8fd",
+   "layers": 4,
+   "size_mm": [
+    100.1,
+    100.1
+   ],
+   "parts": 389,
+   "connections": 816,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 4,
+   "pours": 8,
+   "human_errors": {
+    "hole_clearance": 2,
+    "copper_edge_clearance": 2,
+    "starved_thermal": 22
+   }
+  },
+  {
+   "pcbench": "DAC-ADAU1966_DAC-ADAU1966",
+   "source": "https://github.com/ohdsp/DAC-ADAU1966",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "96778deb8b72ed92a7a1bcd5c8f21bf11eaa24ec810206efc95dfed5cbcf87d7",
+   "layers": 4,
+   "size_mm": [
+    100.2,
+    100.2
+   ],
+   "parts": 306,
+   "connections": 623,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 7,
+   "pours": 16,
+   "human_errors": {
+    "starved_thermal": 2,
+    "solder_mask_bridge": 79
+   }
+  },
+  {
+   "pcbench": "DSP-ADAU1452_DSP-ADAU1452",
+   "source": "https://github.com/ohdsp/DSP-ADAU1452",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "ab5b377f921cbdaac2fc26b7f2867f4e37cc937511811b112bc266088ccc84c5",
+   "layers": 4,
+   "size_mm": [
+    100.1,
+    100.1
+   ],
+   "parts": 377,
+   "connections": 744,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 7,
+   "pours": 13,
+   "human_errors": {
+    "starved_thermal": 5
+   }
+  },
+  {
+   "pcbench": "DasBlinkinput_Das Blinkinput",
+   "source": "https://github.com/ContextualElectronics/DasBlinkinput",
+   "licenses": [],
+   "sha256": "bf33ba731fc0ed004ae330d5f9ba1d8bc508608ad0e93412ea4e98f6777d4eeb",
+   "layers": 4,
+   "size_mm": [
+    25.5,
+    50.9
+   ],
+   "parts": 36,
+   "connections": 72,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 3,
+   "pours": 3,
+   "human_errors": {
+    "copper_edge_clearance": 3
+   }
+  },
+  {
+   "pcbench": "Dekada_dekada_TopoR_curves",
+   "source": "https://github.com/zigastegu/Dekada",
+   "licenses": [],
+   "sha256": "291e023eacb32805ad3349ffa1fc771b8623ca7cccf4cee34a5a9bc2192f814f",
+   "layers": 2,
+   "size_mm": [
+    50.0,
+    33.2
+   ],
+   "parts": 43,
+   "connections": 117,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 5
+   }
+  },
+  {
+   "pcbench": "DoroidOscillo-Board_Android_Oscilloscope",
+   "source": "https://github.com/aroerina/DoroidOscillo-Board",
+   "licenses": [],
+   "sha256": "6cd16167edb1591ea8c3d9a52afe276ee523389ec3b579c214e5597eb920b332",
+   "layers": 4,
+   "size_mm": [
+    70.2,
+    43.1
+   ],
+   "parts": 134,
+   "connections": 309,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 1,
+   "pours": 1,
+   "human_errors": {
+    "copper_edge_clearance": 5,
+    "solder_mask_bridge": 48
+   }
+  },
+  {
+   "pcbench": "ESP07-Breakout_ESP07-Breakout",
+   "source": "https://github.com/jbtronics/ESP07-Breakout",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "4147e3d4245e4722cd28ded703383b3ce6a6718bd9f69cf72cb059ea44e34e3c",
+   "layers": 2,
+   "size_mm": [
+    31.9,
+    49.7
+   ],
+   "parts": 25,
+   "connections": 65,
+   "min_pitch_mm": 2.0,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "copper_edge_clearance": 6,
+    "starved_thermal": 2
+   }
+  },
+  {
+   "pcbench": "ESP32-board_esp32_board",
+   "source": "https://github.com/iwCircuitDesign/ESP32-board",
+   "licenses": [],
+   "sha256": "3eef580cb050ce2c2028b1b0f884f4786830b98bfed09e91ac1dc7e5484815e6",
+   "layers": 2,
+   "size_mm": [
+    32.1,
+    91.2
+   ],
+   "parts": 53,
+   "connections": 129,
+   "min_pitch_mm": 0.62,
+   "inner_pours": 0,
+   "pours": 10,
+   "human_errors": {
+    "zones_intersect": 2,
+    "copper_edge_clearance": 40,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 53
+   }
+  },
+  {
+   "pcbench": "ESP_BaPoTeSta_ESP_BaPoTeSta",
+   "source": "https://github.com/schumar/ESP_BaPoTeSta",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "47ae24103e90320c821ce8dd84dedc2be5305bddbd9f1a614ef8fa67a94fdf39",
+   "layers": 2,
+   "size_mm": [
+    39.5,
+    49.7
+   ],
+   "parts": 50,
+   "connections": 108,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 4,
+   "human_errors": {
+    "malformed_courtyard": 6,
+    "courtyards_overlap": 14,
+    "starved_thermal": 2,
+    "solder_mask_bridge": 37
+   }
+  },
+  {
+   "pcbench": "HIDIRT-for-STM32F103C8T6-DevBoard_STM32F103C8T6-DEV-BOARD-addon",
+   "source": "https://github.com/pikim/HIDIRT-for-STM32F103C8T6-DevBoard",
+   "licenses": [],
+   "sha256": "4cd39a5a97d3a845aa0e02c941bbe26533f03d124a4066b42111b853b4c3c7b7",
+   "layers": 2,
+   "size_mm": [
+    53.0,
+    61.0
+   ],
+   "parts": 33,
+   "connections": 57,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "clearance": 2,
+    "pth_inside_courtyard": 2,
+    "courtyards_overlap": 1,
+    "solder_mask_bridge": 9
+   }
+  },
+  {
+   "pcbench": "HID_PID_controller",
+   "source": "https://github.com/pholat/HID_PID",
+   "licenses": [],
+   "sha256": "3c70d54ec8879289c4772602940ceb44259363b719e50e31052f13bacfa8238c",
+   "layers": 2,
+   "size_mm": [
+    50.1,
+    50.1
+   ],
+   "parts": 62,
+   "connections": 126,
+   "min_pitch_mm": 0.79,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "copper_edge_clearance": 5,
+    "track_width": 199,
+    "starved_thermal": 2,
+    "via_diameter": 14
+   }
+  },
+  {
+   "pcbench": "HY-AI7688H-RevA_HY-AI7688H",
+   "source": "https://github.com/HYknight/HY-AI7688H-RevA",
+   "licenses": [],
+   "sha256": "3d6ff6f6f18137f1317c403eec8b2899068275a1c7b927f8767c7c987646e4fe",
+   "layers": 2,
+   "size_mm": [
+    97.2,
+    82.2
+   ],
+   "parts": 217,
+   "connections": 382,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 7,
+   "human_errors": {
+    "annular_width": 4,
+    "hole_clearance": 6,
+    "pth_inside_courtyard": 19,
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 6,
+    "solder_mask_bridge": 15
+   }
+  },
+  {
+   "pcbench": "HamShield09_HamShield09",
+   "source": "https://github.com/EnhancedRadioDevices/HamShield09",
+   "licenses": [],
+   "sha256": "faddcc7695f400fe3f26c7e1711a867e48cb35a3bb3f39547fc3b5b925bb73c0",
+   "layers": 4,
+   "size_mm": [
+    53.7,
+    69.0
+   ],
+   "parts": 173,
+   "connections": 390,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 2,
+   "pours": 4,
+   "human_errors": {
+    "annular_width": 2,
+    "courtyards_overlap": 72,
+    "copper_edge_clearance": 8,
+    "starved_thermal": 7,
+    "solder_mask_bridge": 66
+   }
+  },
+  {
+   "pcbench": "Hornbill-ESP32-DEV_Hornbill Devboard",
+   "source": "https://github.com/ExploreEmbedded/Hornbill-ESP32-DEV",
+   "licenses": [],
+   "sha256": "0a8d2f3d515b7e5b6289ead68117d7a261f22bcebd6b5bf479278f3d3f95e65e",
+   "layers": 2,
+   "size_mm": [
+    25.6,
+    61.0
+   ],
+   "parts": 51,
+   "connections": 121,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 8,
+   "human_errors": {
+    "clearance": 2,
+    "courtyards_overlap": 5,
+    "pth_inside_courtyard": 1,
+    "copper_edge_clearance": 40,
+    "solder_mask_bridge": 81
+   }
+  },
+  {
+   "pcbench": "IR-Transponder-ATTiny85-v2_Transponder_v2",
+   "source": "https://github.com/Aether4E0A/IR-Transponder-ATTiny85-v2",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "4955afacfe957011096b2c2e3534e791335f49b551a42c40bc196ce3aecdc18e",
+   "layers": 2,
+   "size_mm": [
+    19.1,
+    23.1
+   ],
+   "parts": 12,
+   "connections": 21,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "starved_thermal": 1,
+    "solder_mask_bridge": 2
+   }
+  },
+  {
+   "pcbench": "Inhibition_amplifier",
+   "source": "https://github.com/MarinosK/Inhibition",
+   "licenses": [],
+   "sha256": "324a3d00d013ab8021db30559b098a2c81e5ad922f27aa1fecbd83b835cbddc4",
+   "layers": 2,
+   "size_mm": [
+    99.2,
+    99.2
+   ],
+   "parts": 75,
+   "connections": 150,
+   "min_pitch_mm": 2.41,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 16,
+    "courtyards_overlap": 18,
+    "pth_inside_courtyard": 6,
+    "starved_thermal": 4
+   }
+  },
+  {
+   "pcbench": "JLink-SWD_JLink-SWD",
+   "source": "https://github.com/baoshi/JLink-SWD",
+   "licenses": [],
+   "sha256": "44dd3c9f68c469311b71b7d20385db12d94ebb14ff9a31ed333cb19d2eff4c84",
+   "layers": 2,
+   "size_mm": [
+    32.4,
+    30.6
+   ],
+   "parts": 16,
+   "connections": 45,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 3,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "JavierIH_kameshield",
+   "source": "https://github.com/JavierIH/miniKame",
+   "licenses": [],
+   "sha256": "02c2d39460bea7e165e9dd1654b6dca49cdf57a002aff0a9e8668f4a90aa63a7",
+   "layers": 2,
+   "size_mm": [
+    31.9,
+    68.1
+   ],
+   "parts": 11,
+   "connections": 29,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "clearance": 106,
+    "courtyards_overlap": 6,
+    "pth_inside_courtyard": 12
+   }
+  },
+  {
+   "pcbench": "Keyboard_PCB_Keyboard",
+   "source": "https://github.com/namlit/Keyboard_PCB",
+   "licenses": [],
+   "sha256": "0c556c0c1e7b2bd6325343d0762abd904f44735870e1272dc922e8bfe840e94f",
+   "layers": 2,
+   "size_mm": [
+    290.1,
+    190.2
+   ],
+   "parts": 391,
+   "connections": 534,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 4,
+   "human_errors": {
+    "annular_width": 4,
+    "hole_clearance": 1,
+    "malformed_courtyard": 2,
+    "pth_inside_courtyard": 10,
+    "npth_inside_courtyard": 2,
+    "starved_thermal": 2
+   }
+  },
+  {
+   "pcbench": "KiwiSDR_PCB_kiwi",
+   "source": "https://github.com/mfkiwl/KiwiSDR_PCB",
+   "licenses": [],
+   "sha256": "a5a86c954b06b41bba18305096fdfd59d32faa2771b2f6fed8b563477549a481",
+   "layers": 6,
+   "size_mm": [
+    117.0,
+    55.0
+   ],
+   "parts": 173,
+   "connections": 555,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 11,
+   "pours": 23,
+   "human_errors": {
+    "copper_edge_clearance": 6,
+    "starved_thermal": 59
+   }
+  },
+  {
+   "pcbench": "LAUNCHXL-F28027-isolation-PCB_project1",
+   "source": "https://github.com/stawiski/LAUNCHXL-F28027-isolation-PCB",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "0c79fda98a5dd14e952d8cb059eaedbbc6976b96c6e47ae9417942d617acec49",
+   "layers": 2,
+   "size_mm": [
+    49.6,
+    20.1
+   ],
+   "parts": 19,
+   "connections": 35,
+   "min_pitch_mm": 2.84,
+   "inner_pours": 0,
+   "pours": 3,
+   "human_errors": {
+    "copper_edge_clearance": 39
+   }
+  },
+  {
+   "pcbench": "LVDS2TMDS_LVDS2TMDS",
+   "source": "https://github.com/chriz2600/LVDS2TMDS",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "0072717b4b3c850b1c2770ca14fabba466d11ac2fcdb694c341a0e1522a8d1be",
+   "layers": 2,
+   "size_mm": [
+    43.9,
+    19.1
+   ],
+   "parts": 26,
+   "connections": 47,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "solder_mask_bridge": 18
+   }
+  },
+  {
+   "pcbench": "LibreSolar_MPPT_charger_20A",
+   "source": "https://github.com/LibreSolar/mppt-2420-lc",
+   "licenses": [
+    "Creative Commons Attribution Share Alike 4.0 International"
+   ],
+   "sha256": "0ce214ea33c56f232627222a363d2202e894525c8faf276071362cbc3c206866",
+   "layers": 2,
+   "size_mm": [
+    114.7,
+    60.6
+   ],
+   "parts": 149,
+   "connections": 380,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 25,
+   "human_errors": {
+    "clearance": 3,
+    "courtyards_overlap": 32,
+    "pth_inside_courtyard": 4,
+    "copper_edge_clearance": 16
+   }
+  },
+  {
+   "pcbench": "Librecalc-Hardware__autosave-calculator",
+   "source": "https://github.com/pparent76/Librecalc-Hardware",
+   "licenses": [],
+   "sha256": "4a390a5bd1607967b2925405497cad9b536cd79fa7037ff1caaa306867b7cf0c",
+   "layers": 4,
+   "size_mm": [
+    100.2,
+    50.2
+   ],
+   "parts": 146,
+   "connections": 500,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 2,
+   "pours": 6,
+   "human_errors": {
+    "annular_width": 2,
+    "copper_edge_clearance": 11,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 199
+   }
+  },
+  {
+   "pcbench": "LoRaCatKitty_NodeLoRaGroveKitty",
+   "source": "https://github.com/ElectronicCats/LoRaCatKitty",
+   "licenses": [
+    "GNU Affero General Public License v3.0"
+   ],
+   "sha256": "4df066e5f07125a33b2c81ae812e1a68de71ffbcb3e41fd34999987dace49b91",
+   "layers": 2,
+   "size_mm": [
+    50.1,
+    50.1
+   ],
+   "parts": 42,
+   "connections": 110,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "clearance": 3,
+    "malformed_courtyard": 6,
+    "copper_edge_clearance": 27,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 4
+   }
+  },
+  {
+   "pcbench": "LoRaPP_loramod",
+   "source": "https://github.com/daveshah1/LoRaPP",
+   "licenses": [],
+   "sha256": "f73ea565479272c17a8f37279568f338aad3e9ec78a8dde4713af88785c8a80b",
+   "layers": 4,
+   "size_mm": [
+    50.1,
+    18.1
+   ],
+   "parts": 78,
+   "connections": 187,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 2,
+   "pours": 4,
+   "human_errors": {
+    "courtyards_overlap": 4,
+    "copper_edge_clearance": 36,
+    "starved_thermal": 7,
+    "solder_mask_bridge": 131
+   }
+  },
+  {
+   "pcbench": "LongPixel_AnalogDriverMini",
+   "source": "https://github.com/ManiacalLabs/LongPixel",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "1b8fef75c41b9f3cf49dbc4d46afecba0ea7bdf33d2205c3d751c6c8c6b386e3",
+   "layers": 2,
+   "size_mm": [
+    49.2,
+    28.6
+   ],
+   "parts": 20,
+   "connections": 45,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 5,
+   "human_errors": {
+    "annular_width": 2,
+    "courtyards_overlap": 1
+   }
+  },
+  {
+   "pcbench": "MAVRIC_Hardware_pcieduino",
+   "source": "https://github.com/ISU-MAVRIC/MAVRIC_Hardware",
+   "licenses": [],
+   "sha256": "2a677afdb99c587cef4b76ddc230e7444d36bffe845ed88d74ca40863fba9914",
+   "layers": 2,
+   "size_mm": [
+    51.0,
+    30.1
+   ],
+   "parts": 32,
+   "connections": 103,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "copper_edge_clearance": 54,
+    "starved_thermal": 10
+   }
+  },
+  {
+   "pcbench": "NeoWall_NeoWall",
+   "source": "https://github.com/baoshi/NeoWall",
+   "licenses": [],
+   "sha256": "11f0a0d8527cec426138b8c493b11623a70a8674f80c42a15846b947be511d78",
+   "layers": 2,
+   "size_mm": [
+    70.2,
+    70.2
+   ],
+   "parts": 15,
+   "connections": 32,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 6,
+   "human_errors": {
+    "starved_thermal": 2
+   }
+  },
+  {
+   "pcbench": "Omega2-mini-dock_Omega2 mini-dock",
+   "source": "https://github.com/WereCatf/Omega2-mini-dock",
+   "licenses": [],
+   "sha256": "52a0ffa76fcb9065c20e9130b7315caa0b6cbc18abea15ee07add02eddd305ef",
+   "layers": 2,
+   "size_mm": [
+    38.2,
+    61.1
+   ],
+   "parts": 17,
+   "connections": 76,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "starved_thermal": 3,
+    "solder_mask_bridge": 5
+   }
+  },
+  {
+   "pcbench": "OpenHardwareExG_ActiveElectrode_OpenHardwareExG_ActiveElectrode",
+   "source": "https://github.com/OpenElectronicsLab/OpenHardwareExG_ActiveElectrode",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "e8894973037d51d066decfe2ac54d516de56f0faaee81f8332c8473608234924",
+   "layers": 4,
+   "size_mm": [
+    19.4,
+    19.4
+   ],
+   "parts": 14,
+   "connections": 26,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 2,
+   "pours": 4,
+   "human_errors": {
+    "copper_edge_clearance": 13
+   }
+  },
+  {
+   "pcbench": "OpenHardwareExG_Shield_OpenHardwareExG_Shield_Test_Board",
+   "source": "https://github.com/OpenElectronicsLab/OpenHardwareExG_Shield",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "a4794a1f20cc80fdd30e16969e0d81745661039cbaabfaedfbde2381ae5e5299",
+   "layers": 4,
+   "size_mm": [
+    147.4,
+    81.4
+   ],
+   "parts": 139,
+   "connections": 238,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 4,
+   "human_errors": {
+    "starved_thermal": 8
+   }
+  },
+  {
+   "pcbench": "OricMouse_OricMouse",
+   "source": "https://github.com/986-Studio/OricMouse",
+   "licenses": [],
+   "sha256": "3b6638b0871f8e2a1a6f2ead988456be33e998cb01fc9b3ed508e53dfca647d0",
+   "layers": 2,
+   "size_mm": [
+    85.2,
+    71.3
+   ],
+   "parts": 43,
+   "connections": 151,
+   "min_pitch_mm": 2.05,
+   "inner_pours": 0,
+   "pours": 3,
+   "human_errors": {
+    "annular_width": 4,
+    "courtyards_overlap": 9,
+    "copper_edge_clearance": 4,
+    "drill_out_of_range": 16
+   }
+  },
+  {
+   "pcbench": "PDB_OSD_HARDWARE_Quadcopter Power Board",
+   "source": "https://github.com/ckflight/PDB_OSD_HARDWARE",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "b7058c230a9901c1998d8cd4c2d398eafc511088da270df9b6940cf4fd581f75",
+   "layers": 4,
+   "size_mm": [
+    38.1,
+    44.7
+   ],
+   "parts": 140,
+   "connections": 214,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 2,
+   "pours": 5,
+   "human_errors": {
+    "hole_clearance": 4
+   }
+  },
+  {
+   "pcbench": "PSU-5V-6V-Dual9V_PSU-5V-6V-Dual9V",
+   "source": "https://github.com/ohdsp/PSU-5V-6V-Dual9V",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "0b0a773500afe4febc03d47f6ed2b59ce5180092c274fdbc93e3d99ddb028505",
+   "layers": 2,
+   "size_mm": [
+    100.2,
+    100.2
+   ],
+   "parts": 103,
+   "connections": 177,
+   "min_pitch_mm": 0.95,
+   "inner_pours": 0,
+   "pours": 8,
+   "human_errors": {
+    "solder_mask_bridge": 8
+   }
+  },
+  {
+   "pcbench": "Phased-Array-Microphone-using-FPGA_SateliteMicrophone",
+   "source": "https://github.com/LeastSignificantBit/Phased-Array-Microphone-using-FPGA",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "319f50c66139a7f1d82c90822406d2c37f74aa6811f0881feeef14393a00b475",
+   "layers": 2,
+   "size_mm": [
+    16.1,
+    40.1
+   ],
+   "parts": 21,
+   "connections": 33,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "copper_edge_clearance": 1,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 12
+   }
+  },
+  {
+   "pcbench": "Planet_Vocab",
+   "source": "https://github.com/WorldWilderLab/Planet",
+   "licenses": [],
+   "sha256": "1683ecc5de2b05beeed52724932590103664a35b34c8e9826d6bc8452cc851b9",
+   "layers": 2,
+   "size_mm": [
+    53.5,
+    68.7
+   ],
+   "parts": 33,
+   "connections": 59,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "tracks_crossing": 1
+   }
+  },
+  {
+   "pcbench": "PocketBone_pocketbone-kicad",
+   "source": "https://github.com/jadonk/PocketBone",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "44255319c29f0092bb186b66a1af955e2125046c9147055be87f9e6d3bbe80b3",
+   "layers": 4,
+   "size_mm": [
+    55.1,
+    35.1
+   ],
+   "parts": 65,
+   "connections": 202,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 2,
+   "pours": 4,
+   "human_errors": {
+    "annular_width": 151,
+    "hole_clearance": 25,
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 10
+   }
+  },
+  {
+   "pcbench": "Prototyping_Workshop_Prototyping_PCB",
+   "source": "https://github.com/Drc3p0/Prototyping_Workshop",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "437ae7e3181e6a346204ee6d54622a6bdd532caf595fba6c90494ec4afa5c183",
+   "layers": 2,
+   "size_mm": [
+    160.1,
+    32.7
+   ],
+   "parts": 47,
+   "connections": 80,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "courtyards_overlap": 3,
+    "copper_edge_clearance": 9
+   }
+  },
+  {
+   "pcbench": "R1002_R1002",
+   "source": "https://github.com/pluggee/R1002",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "45ba7aa9d25e587c4cb954d3ed11d0e1eaa23e2f4f738089a66f99ee16a0ba87",
+   "layers": 2,
+   "size_mm": [
+    47.1,
+    33.5
+   ],
+   "parts": 13,
+   "connections": 86,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 3,
+   "human_errors": {
+    "copper_edge_clearance": 8
+   }
+  },
+  {
+   "pcbench": "RC2014_RC2014 Tandy Sound Card",
+   "source": "https://github.com/tebl/RC2014",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "0ba3abd82b2b1bee9e971893ae6b56e1d7916e54a0d87770acb5633ea9a7dc01",
+   "layers": 2,
+   "size_mm": [
+    99.2,
+    49.7
+   ],
+   "parts": 32,
+   "connections": 125,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "courtyards_overlap": 12,
+    "copper_edge_clearance": 46,
+    "starved_thermal": 1
+   }
+  },
+  {
+   "pcbench": "RFM69-PowerMonitor_RFM69-PowerMonitor",
+   "source": "https://github.com/jasiek/RFM69-PowerMonitor",
+   "licenses": [],
+   "sha256": "0f22ecf179b134c1fc44a528aced9816f829826c57a05487049dba5131ddd6e8",
+   "layers": 2,
+   "size_mm": [
+    29.1,
+    57.1
+   ],
+   "parts": 19,
+   "connections": 37,
+   "min_pitch_mm": 1.84,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 23,
+    "solder_mask_bridge": 2
+   }
+  },
+  {
+   "pcbench": "RF_SIGNAL_GENERATOR_HARDWARE_RF Signal Generator",
+   "source": "https://github.com/ckflight/RF_SIGNAL_GENERATOR_HARDWARE",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "5eaaf70a6ad3e3fff6922b85850f219f1e2cb94418171254bb6b056a701fe798",
+   "layers": 4,
+   "size_mm": [
+    46.7,
+    22.9
+   ],
+   "parts": 98,
+   "connections": 298,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 2,
+   "pours": 9,
+   "human_errors": {
+    "copper_edge_clearance": 54
+   }
+  },
+  {
+   "pcbench": "Radar-System_fmcw_radar",
+   "source": "https://github.com/wvat/Radar-System",
+   "licenses": [],
+   "sha256": "e0a9e195b45481f930d56656cddb17c585c460cd1b91562ef4706060aca3cf23",
+   "layers": 4,
+   "size_mm": [
+    51.1,
+    25.1
+   ],
+   "parts": 30,
+   "connections": 95,
+   "min_pitch_mm": 0.49,
+   "inner_pours": 2,
+   "pours": 5,
+   "human_errors": {
+    "annular_width": 1,
+    "zones_intersect": 1,
+    "courtyards_overlap": 2,
+    "copper_edge_clearance": 10,
+    "drill_out_of_range": 20,
+    "starved_thermal": 3
+   }
+  },
+  {
+   "pcbench": "S1G-Mod_S1G_Mod_868",
+   "source": "https://github.com/adamjvr/S1G-Mod",
+   "licenses": [],
+   "sha256": "3f232eed5c28fd7f011fc5b587fe40453ec839346a96f70cec95fc9136b811e2",
+   "layers": 4,
+   "size_mm": [
+    60.1,
+    33.5
+   ],
+   "parts": 91,
+   "connections": 253,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 3,
+   "pours": 14,
+   "human_errors": {
+    "zones_intersect": 5,
+    "copper_edge_clearance": 87,
+    "solder_mask_bridge": 92
+   }
+  },
+  {
+   "pcbench": "SAMPad_SAMPad",
+   "source": "https://github.com/mohitg11/SAMPad",
+   "licenses": [],
+   "sha256": "06176fac861f99d35ba829354c198e9e6dc01432dbba425272cbbb35dc349e1a",
+   "layers": 2,
+   "size_mm": [
+    73.3,
+    116.1
+   ],
+   "parts": 154,
+   "connections": 361,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 60,
+    "hole_clearance": 145,
+    "clearance": 24,
+    "copper_edge_clearance": 18,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 54
+   }
+  },
+  {
+   "pcbench": "STM32F373_LQFP48_STM32_LQFP48",
+   "source": "https://github.com/meerstern/STM32F373_LQFP48",
+   "licenses": [],
+   "sha256": "0a52e194ffa7b26cf5eed23ac5eccbc587329f4aee1c3f1512e7d7aa13d7e7fa",
+   "layers": 2,
+   "size_mm": [
+    50.1,
+    26.6
+   ],
+   "parts": 20,
+   "connections": 83,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "copper_edge_clearance": 45,
+    "starved_thermal": 3,
+    "solder_mask_bridge": 95
+   }
+  },
+  {
+   "pcbench": "Shift-out-32-HC595_Shift-out",
+   "source": "https://github.com/lhartmann/Shift-out-32-HC595",
+   "licenses": [],
+   "sha256": "1d9efb98078c78cc0671c3db8a8b2260cc0347214df13ddf07094f3c7ea78bf8",
+   "layers": 2,
+   "size_mm": [
+    117.0,
+    33.2
+   ],
+   "parts": 27,
+   "connections": 178,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "courtyards_overlap": 8,
+    "starved_thermal": 12
+   }
+  },
+  {
+   "pcbench": "Solar_Project_Solar",
+   "source": "https://github.com/nickcengel/Solar_Project",
+   "licenses": [],
+   "sha256": "3eebab8b359e6107c08569451a13413c6a7384858412c308dec42eae7ee9c297",
+   "layers": 4,
+   "size_mm": [
+    143.9,
+    80.4
+   ],
+   "parts": 132,
+   "connections": 328,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 3,
+   "pours": 36,
+   "human_errors": {
+    "clearance": 4,
+    "courtyards_overlap": 1,
+    "pth_inside_courtyard": 1,
+    "solder_mask_bridge": 4
+   }
+  },
+  {
+   "pcbench": "SunLeaf_SunLeaf_V2",
+   "source": "https://github.com/HydroPWNics/SunLeaf",
+   "licenses": [],
+   "sha256": "d2a7f7ca88958c0f08d511c47126a6015e916a7b6f891e9aa56ca8e10eae5911",
+   "layers": 4,
+   "size_mm": [
+    77.6,
+    40.1
+   ],
+   "parts": 158,
+   "connections": 347,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 2,
+   "pours": 21,
+   "human_errors": {
+    "copper_edge_clearance": 17,
+    "solder_mask_bridge": 85
+   }
+  },
+  {
+   "pcbench": "SynthDrumTrigger_Synth Drum Trigger",
+   "source": "https://github.com/dqmcdonald/SynthDrumTrigger",
+   "licenses": [],
+   "sha256": "385e5ec21a9fad36c688411e442dbceac39c2670e6fc76fd7b3467203c1df7df",
+   "layers": 2,
+   "size_mm": [
+    52.1,
+    48.1
+   ],
+   "parts": 31,
+   "connections": 51,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "TB6600StepperDriver_DEW_TB6600-V1",
+   "source": "https://github.com/dewhisna/TB6600StepperDriver",
+   "licenses": [],
+   "sha256": "5067f6041e5f40d7a588d63d1b9f8b4d41c90f31c1215cc71e446e667e79645a",
+   "layers": 2,
+   "size_mm": [
+    86.5,
+    66.8
+   ],
+   "parts": 75,
+   "connections": 164,
+   "min_pitch_mm": 1.0,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "text_on_edge_cuts": 1,
+    "copper_edge_clearance": 1
+   }
+  },
+  {
+   "pcbench": "TLPHnodeV2_TLPHnodeV2",
+   "source": "https://github.com/jdunmire/TLPHnodeV2",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "03603127de5dc1b2563d21ce9b8aae6e9bea99625b39413e8d9bb68d712d029e",
+   "layers": 4,
+   "size_mm": [
+    28.2,
+    20.7
+   ],
+   "parts": 35,
+   "connections": 96,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 2,
+   "pours": 2,
+   "human_errors": {
+    "malformed_courtyard": 6,
+    "solder_mask_bridge": 81
+   }
+  },
+  {
+   "pcbench": "TX5823_TX5823",
+   "source": "https://github.com/ep092/TX5823",
+   "licenses": [],
+   "sha256": "a6288c7ba8d954d196cff3a3b02426fe9f68fe56d6c867c790afd9ed6994cc2a",
+   "layers": 4,
+   "size_mm": [
+    50.2,
+    50.2
+   ],
+   "parts": 98,
+   "connections": 282,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 5,
+   "pours": 18,
+   "human_errors": {
+    "courtyards_overlap": 8,
+    "copper_edge_clearance": 5,
+    "solder_mask_bridge": 128
+   }
+  },
+  {
+   "pcbench": "Teensy-Hats_Teensy-LCD-LiDAR-Hat",
+   "source": "https://github.com/wickerbox/Teensy-Hats",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "3cdc87e58c470398830ad00c25adbc830f342449da613525c5f0ad746f48b3c3",
+   "layers": 2,
+   "size_mm": [
+    80.2,
+    36.3
+   ],
+   "parts": 16,
+   "connections": 49,
+   "min_pitch_mm": 1.1,
+   "inner_pours": 0,
+   "pours": 3,
+   "human_errors": {
+    "copper_edge_clearance": 3,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 3
+   }
+  },
+  {
+   "pcbench": "TeensyProtoboard_TeensyProtoboard",
+   "source": "https://github.com/NorbotNorway/TeensyProtoboard",
+   "licenses": [],
+   "sha256": "4cec5ba93309c4a08b74b6cdaed12a8051e9ceacd513687ce15c88ccc4e161ae",
+   "layers": 2,
+   "size_mm": [
+    48.4,
+    62.4
+   ],
+   "parts": 43,
+   "connections": 119,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "courtyards_overlap": 32
+   }
+  },
+  {
+   "pcbench": "Thremal-Printer_thermal printer",
+   "source": "https://github.com/gpthimble/Thremal-Printer",
+   "licenses": [],
+   "sha256": "19b04048f303db619c51efb2868d7566c4e1fb282fc290124f14d4029448b724",
+   "layers": 2,
+   "size_mm": [
+    82.0,
+    43.0
+   ],
+   "parts": 17,
+   "connections": 74,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 9,
+    "hole_clearance": 3,
+    "clearance": 10,
+    "starved_thermal": 6
+   }
+  },
+  {
+   "pcbench": "TinyTracker_ub-minimal",
+   "source": "https://github.com/daveshah1/TinyTracker",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "b0c17253371c7bb63d4fd2c9999464af33eb3ef94fb81f7aedac9f61254efd1d",
+   "layers": 4,
+   "size_mm": [
+    38.1,
+    16.1
+   ],
+   "parts": 65,
+   "connections": 161,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 2,
+   "pours": 4,
+   "human_errors": {
+    "courtyards_overlap": 9,
+    "copper_edge_clearance": 87,
+    "starved_thermal": 5,
+    "solder_mask_bridge": 145
+   }
+  },
+  {
+   "pcbench": "VB-IoT1_VB-IoT1_v1",
+   "source": "https://github.com/venseytech/VB-IoT1",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "0575ae1eeb1c6ce4bfa9867a614bf485ecd7c82f3af46e3cbb23b1d4a046747d",
+   "layers": 4,
+   "size_mm": [
+    66.1,
+    86.1
+   ],
+   "parts": 178,
+   "connections": 586,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 3,
+   "pours": 5,
+   "human_errors": {
+    "hole_clearance": 199,
+    "zones_intersect": 1,
+    "copper_edge_clearance": 2,
+    "starved_thermal": 20,
+    "solder_mask_bridge": 2
+   }
+  },
+  {
+   "pcbench": "WHCS-Base-Station_base-station",
+   "source": "https://github.com/WHCS-UCF/WHCS-Base-Station",
+   "licenses": [],
+   "sha256": "35bd98382b33b776439738bc3ddd90ab34ecbfd6ee34c22fa2ea6231342267ac",
+   "layers": 2,
+   "size_mm": [
+    85.8,
+    87.3
+   ],
+   "parts": 69,
+   "connections": 128,
+   "min_pitch_mm": 0.8,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "starved_thermal": 2
+   }
+  },
+  {
+   "pcbench": "Youyue-858D-plus-MCU-adapter_youyue-858d-plus-mcu-adapter",
+   "source": "https://github.com/madworm/Youyue-858D-plus-MCU-adapter",
+   "licenses": [],
+   "sha256": "49a9fb6a8698d5f713fc4b06c9470d9410858e0a19ecd244af35f34e2c1b7576",
+   "layers": 2,
+   "size_mm": [
+    20.4,
+    46.0
+   ],
+   "parts": 14,
+   "connections": 123,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "a123-battery-integration_BCM",
+   "source": "https://github.com/MITEVT/a123-battery-integration",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "ed3bd8633b5f6edd6f6ec2847dfc057dd933412c19ad0c625ea7fc4e8052091c",
+   "layers": 4,
+   "size_mm": [
+    66.1,
+    73.8
+   ],
+   "parts": 67,
+   "connections": 165,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 4,
+   "pours": 17,
+   "human_errors": {
+    "zones_intersect": 1,
+    "starved_thermal": 4
+   }
+  },
+  {
+   "pcbench": "analogevse_AnalogEVSE",
+   "source": "https://github.com/helmutheinz2002/analogevse",
+   "licenses": [
+    "BSD 2-Clause \"Simplified\" License"
+   ],
+   "sha256": "122b5018d63d5d5f79f54dfaf9e0180f7be2130fb91657daa1790ad96269c2c7",
+   "layers": 2,
+   "size_mm": [
+    101.8,
+    84.8
+   ],
+   "parts": 80,
+   "connections": 148,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 9,
+   "human_errors": {
+    "annular_width": 4,
+    "zones_intersect": 1
+   }
+  },
+  {
+   "pcbench": "atmel-programmer_atmel_programmer",
+   "source": "https://github.com/stackmagic/atmel-programmer",
+   "licenses": [
+    "Apache License 2.0"
+   ],
+   "sha256": "43c2a9d8db89a12e16a8d0c876240b2a15900534cf2552a2a6ca61f05cb246e7",
+   "layers": 2,
+   "size_mm": [
+    76.3,
+    58.5
+   ],
+   "parts": 12,
+   "connections": 39,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "audprog_audprog_v2",
+   "source": "https://github.com/v-ladimir/audprog",
+   "licenses": [],
+   "sha256": "421755fc90def167d3589235f098ee152a4bdad638332495c5e1554c0e705eb4",
+   "layers": 2,
+   "size_mm": [
+    45.1,
+    30.1
+   ],
+   "parts": 33,
+   "connections": 87,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "solder_mask_bridge": 31
+   }
+  },
+  {
+   "pcbench": "avr_frs_shield_avr_frs",
+   "source": "https://github.com/4x1md/avr_frs_shield",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "25c2184d52f7bd9d591ed7a902c9a9293151e897ced691939f77081cf7aca378",
+   "layers": 2,
+   "size_mm": [
+    68.7,
+    53.5
+   ],
+   "parts": 34,
+   "connections": 62,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "clearance": 2,
+    "courtyards_overlap": 8
+   }
+  },
+  {
+   "pcbench": "badge2016_Badge_init",
+   "source": "https://github.com/bornhack/badge2016",
+   "licenses": [],
+   "sha256": "0d1c7d1004cbea2755b84e4d97bc5af7701513afbae39e0fbf1ca69194099ec4",
+   "layers": 2,
+   "size_mm": [
+    100.2,
+    57.5
+   ],
+   "parts": 650,
+   "connections": 84,
+   "min_pitch_mm": null,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "solder_mask_bridge": 199
+   }
+  },
+  {
+   "pcbench": "balena-rover-wide-hat_resin-rover",
+   "source": "https://github.com/balena-io-experimental/balena-rover-wide-hat",
+   "licenses": [],
+   "sha256": "20718da198da30af110d536127a136282ab99f1069b420dd2b271758bccd627e",
+   "layers": 2,
+   "size_mm": [
+    85.2,
+    58.1
+   ],
+   "parts": 116,
+   "connections": 220,
+   "min_pitch_mm": 0.48,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "starved_thermal": 6,
+    "solder_mask_bridge": 81
+   }
+  },
+  {
+   "pcbench": "basic_esp_board_basic_esp_board",
+   "source": "https://github.com/wolfeidau/basic_esp_board",
+   "licenses": [],
+   "sha256": "4d0ab589123abee1c220f610399528d45aec9378247b0e401fc0c77c871a87ea",
+   "layers": 2,
+   "size_mm": [
+    67.0,
+    44.5
+   ],
+   "parts": 27,
+   "connections": 84,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "malformed_courtyard": 8,
+    "starved_thermal": 1
+   }
+  },
+  {
+   "pcbench": "blinky-badge_blinky",
+   "source": "https://github.com/electronut/blinky-badge",
+   "licenses": [],
+   "sha256": "17ed928fd977e1fd5b770a13628e151d8b248353a2fff5e2dca7eb4e11d3d031",
+   "layers": 2,
+   "size_mm": [
+    40.1,
+    40.0
+   ],
+   "parts": 18,
+   "connections": 94,
+   "min_pitch_mm": 2.04,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "bms-8s50-ic_bms-8s50-ic",
+   "source": "https://github.com/LibreSolar/bms-8s50-ic",
+   "licenses": [
+    "Creative Commons Attribution Share Alike 4.0 International"
+   ],
+   "sha256": "07a97c6228b2ac2f48a3b4a626272fdd4bb886577c46d0f9ab13be4ae72bb23e",
+   "layers": 2,
+   "size_mm": [
+    110.1,
+    60.1
+   ],
+   "parts": 168,
+   "connections": 454,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 0,
+   "pours": 30,
+   "human_errors": {
+    "hole_clearance": 1,
+    "courtyards_overlap": 2,
+    "copper_edge_clearance": 7,
+    "solder_mask_bridge": 88
+   }
+  },
+  {
+   "pcbench": "bmw-ibus-bluetooth_bmw_bt_cdcemu_digital",
+   "source": "https://github.com/the-vty/bmw-ibus-bluetooth",
+   "licenses": [
+    "GNU Lesser General Public License v3.0"
+   ],
+   "sha256": "27867f3318c94426522c46b2693d298dd333cf49466e416998f9f0a7c488a023",
+   "layers": 2,
+   "size_mm": [
+    60.1,
+    40.1
+   ],
+   "parts": 58,
+   "connections": 125,
+   "min_pitch_mm": 0.8,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "courtyards_overlap": 3,
+    "copper_edge_clearance": 2,
+    "solder_mask_bridge": 36
+   }
+  },
+  {
+   "pcbench": "boatcontrol_NonLatchingNO30A",
+   "source": "https://github.com/antevens/boatcontrol",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "ef154278e1555b52e8cd2bed482257ee96c2cf6a08401ae379d5affb1d4b6b56",
+   "layers": 4,
+   "size_mm": [
+    153.1,
+    114.0
+   ],
+   "parts": 27,
+   "connections": 87,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "bullion_bullion",
+   "source": "https://github.com/coddingtonbear/bullion",
+   "licenses": [],
+   "sha256": "29de2855390a859bf530cf440389fe2ee84383d2ddc7c60198e03f86c0384acc",
+   "layers": 2,
+   "size_mm": [
+    45.3,
+    33.7
+   ],
+   "parts": 21,
+   "connections": 51,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 3,
+   "human_errors": {
+    "annular_width": 5,
+    "clearance": 74,
+    "copper_edge_clearance": 6,
+    "solder_mask_bridge": 35
+   }
+  },
+  {
+   "pcbench": "card_card",
+   "source": "https://github.com/Hylian/card",
+   "licenses": [],
+   "sha256": "09f27c0fb2d28979c1e39488243d71213db18d25b8edd47089d8984b1a9455c9",
+   "layers": 2,
+   "size_mm": [
+    55.1,
+    85.1
+   ],
+   "parts": 10,
+   "connections": 32,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 8,
+   "human_errors": {
+    "clearance": 4,
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 19
+   }
+  },
+  {
+   "pcbench": "ciurlys_ciurlys",
+   "source": "https://github.com/Miceuz/ciurlys",
+   "licenses": [],
+   "sha256": "393fd41d6a386c75331c383f9c574da8c42ee071ed36ba973f0c234ba5346b99",
+   "layers": 2,
+   "size_mm": [
+    41.1,
+    12.2
+   ],
+   "parts": 17,
+   "connections": 34,
+   "min_pitch_mm": 0.95,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 17,
+    "starved_thermal": 3,
+    "solder_mask_bridge": 4
+   }
+  },
+  {
+   "pcbench": "custom_cpu--ALU_custom_cpu--ALU",
+   "source": "https://github.com/lelandbatey/custom_cpu--ALU",
+   "licenses": [],
+   "sha256": "28a358211aae36327442a99733c646084ee7b5325fd05459ff59a06df0c6a2ba",
+   "layers": 2,
+   "size_mm": [
+    100.2,
+    60.1
+   ],
+   "parts": 25,
+   "connections": 83,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "copper_edge_clearance": 7
+   }
+  },
+  {
+   "pcbench": "data-manager_data-manager",
+   "source": "https://github.com/LibreSolar/data-manager",
+   "licenses": [
+    "Creative Commons Attribution Share Alike 4.0 International"
+   ],
+   "sha256": "1fa81df47afda81b5f9659481b5629d5f8c2a4019b4445d51198b57dc7601841",
+   "layers": 2,
+   "size_mm": [
+    74.2,
+    38.1
+   ],
+   "parts": 38,
+   "connections": 98,
+   "min_pitch_mm": 0.63,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "courtyards_overlap": 8,
+    "npth_inside_courtyard": 2,
+    "copper_edge_clearance": 3,
+    "solder_mask_bridge": 20
+   }
+  },
+  {
+   "pcbench": "disco-dongle_DiscoDongle",
+   "source": "https://github.com/jgillick/disco-dongle",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "2c7120afa01093c15b46dbd5a3af764791415f1e91daee4fa6b4699c3d67be64",
+   "layers": 2,
+   "size_mm": [
+    49.5,
+    15.9
+   ],
+   "parts": 22,
+   "connections": 55,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "copper_edge_clearance": 13,
+    "starved_thermal": 1
+   }
+  },
+  {
+   "pcbench": "draco_draco",
+   "source": "https://github.com/xdandys/draco",
+   "licenses": [],
+   "sha256": "1fbbe4a5be3001c101680e159123f437e62ed9a9c0d0e1643b532fa33360faf3",
+   "layers": 4,
+   "size_mm": [
+    47.6,
+    62.1
+   ],
+   "parts": 172,
+   "connections": 418,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 1,
+   "pours": 2,
+   "human_errors": {
+    "clearance": 6,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 6
+   }
+  },
+  {
+   "pcbench": "dust_sensor_dust_sensor",
+   "source": "https://github.com/kadamski/dust_sensor",
+   "licenses": [],
+   "sha256": "26263938c452e89e262a1ec93ec967a566f50d072b57d629879e059fa1c4d541",
+   "layers": 2,
+   "size_mm": [
+    50.1,
+    45.1
+   ],
+   "parts": 32,
+   "connections": 79,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 4,
+    "malformed_courtyard": 8,
+    "copper_edge_clearance": 4,
+    "starved_thermal": 12,
+    "solder_mask_bridge": 6
+   }
+  },
+  {
+   "pcbench": "eeg_brainboardv1",
+   "source": "https://github.com/gskelly/eeg",
+   "licenses": [],
+   "sha256": "98d6d56b3f813267d1bc5c6d1e8a6fef157c9d9bd85e468ca395404d319fa3d1",
+   "layers": 4,
+   "size_mm": [
+    86.7,
+    55.0
+   ],
+   "parts": 116,
+   "connections": 331,
+   "min_pitch_mm": 0.49,
+   "inner_pours": 4,
+   "pours": 7,
+   "human_errors": {
+    "annular_width": 1,
+    "clearance": 10,
+    "copper_edge_clearance": 19,
+    "starved_thermal": 6
+   }
+  },
+  {
+   "pcbench": "esp-serial-terminal_esp-com",
+   "source": "https://github.com/dima-ch/esp-serial-terminal",
+   "licenses": [
+    "GNU General Public License v2.0"
+   ],
+   "sha256": "32ae64ecaa916de86a59934dba9be6b6bca1e91ff45a2fb4c07577348ddc90e0",
+   "layers": 2,
+   "size_mm": [
+    66.3,
+    34.7
+   ],
+   "parts": 27,
+   "connections": 59,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "esp32-cantroller_EltekController",
+   "source": "https://github.com/neggles/esp32-cantroller",
+   "licenses": [
+    "Creative Commons Attribution Share Alike 4.0 International"
+   ],
+   "sha256": "2e789e25451c1c6629093395c31cd803f7edf480e9b1ce7abcf513eb5d905cae",
+   "layers": 2,
+   "size_mm": [
+    65.0,
+    37.5
+   ],
+   "parts": 36,
+   "connections": 126,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 5,
+   "human_errors": {
+    "clearance": 4,
+    "hole_clearance": 4,
+    "courtyards_overlap": 5,
+    "pth_inside_courtyard": 1,
+    "starved_thermal": 3,
+    "solder_mask_bridge": 2
+   }
+  },
+  {
+   "pcbench": "eurorack_headphones_eurorack_headphones",
+   "source": "https://github.com/russellmcc/eurorack_headphones",
+   "licenses": [],
+   "sha256": "1825347dcdeaeea04c1220c0ae9f13c3c1bd25ffe1858cc99f799c4990daab38",
+   "layers": 2,
+   "size_mm": [
+    97.7,
+    41.6
+   ],
+   "parts": 30,
+   "connections": 70,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 6,
+    "malformed_courtyard": 1,
+    "copper_edge_clearance": 6,
+    "starved_thermal": 2
+   }
+  },
+  {
+   "pcbench": "f4fc_f4fc",
+   "source": "https://github.com/chickadee-tech/f4fc",
+   "licenses": [
+    "Creative Commons Attribution 4.0 International"
+   ],
+   "sha256": "e48a2147e5b0775b38a920ad7bdc1f5f3de2820413c52d4106980c98e315ea0e",
+   "layers": 4,
+   "size_mm": [
+    36.1,
+    36.1
+   ],
+   "parts": 63,
+   "connections": 208,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 2,
+   "pours": 3,
+   "human_errors": {
+    "annular_width": 4,
+    "courtyards_overlap": 4,
+    "copper_edge_clearance": 39,
+    "starved_thermal": 1
+   }
+  },
+  {
+   "pcbench": "fan_controller_fan_controller",
+   "source": "https://github.com/slightlynybbled/fan_controller",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "39450c48bdfa861692edffd064018b825d80cd34e1ce052d28cfe064bd38734d",
+   "layers": 2,
+   "size_mm": [
+    60.1,
+    37.1
+   ],
+   "parts": 66,
+   "connections": 115,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 7,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "freeDSP-CLASSIC-SMD-BALANCED_FreeDSP_BAL",
+   "source": "https://github.com/freeDSP/freeDSP-CLASSIC-SMD-BALANCED",
+   "licenses": [],
+   "sha256": "01580f98a35c7d71f7950c9032aec09bbaa2c7b9f594825488feeefd71496bd5",
+   "layers": 2,
+   "size_mm": [
+    100.1,
+    100.1
+   ],
+   "parts": 215,
+   "connections": 472,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 1,
+    "courtyards_overlap": 6,
+    "starved_thermal": 5
+   }
+  },
+  {
+   "pcbench": "front-end-modules_LimeSDR_Sony",
+   "source": "https://github.com/myriadrf/front-end-modules",
+   "licenses": [],
+   "sha256": "acbce34ad958b29a89c03d24f77587b8605ae45a7c220a594076fdf26393c008",
+   "layers": 6,
+   "size_mm": [
+    40.2,
+    40.2
+   ],
+   "parts": 529,
+   "connections": 858,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 13,
+   "pours": 28,
+   "human_errors": {
+    "annular_width": 90,
+    "hole_clearance": 199,
+    "clearance": 88,
+    "copper_edge_clearance": 78,
+    "item_on_disabled_layer": 1,
+    "solder_mask_bridge": 199
+   }
+  },
+  {
+   "pcbench": "gdrom_adapter_board_adapter",
+   "source": "https://github.com/zeldin/gdrom_adapter_board",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "118b59c12e23f99a15360646b3cd09ccf4c900cf8a5158d6f18ade0151a417d1",
+   "layers": 2,
+   "size_mm": [
+    100.1,
+    80.1
+   ],
+   "parts": 10,
+   "connections": 109,
+   "min_pitch_mm": 1.0,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "solder_mask_bridge": 48
+   }
+  },
+  {
+   "pcbench": "hamityanik_ULP-Weather-Logger",
+   "source": "https://github.com/hamityanik/ULP-Weather-Logger",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "310d2d7812a34823986c0c8108881aee8792787cf2c22a7c01a7afca7f42c7bf",
+   "layers": 2,
+   "size_mm": [
+    37.2,
+    66.2
+   ],
+   "parts": 94,
+   "connections": 179,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 4,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 4,
+    "starved_thermal": 2,
+    "solder_mask_bridge": 59
+   }
+  },
+  {
+   "pcbench": "headstage-adapter_headstage adapter",
+   "source": "https://github.com/bburan/headstage-adapter",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "d2a9bfa518d23a73da30d6682c2e3e9a9fe3c265a0e62e61b9270262b87abc41",
+   "layers": 4,
+   "size_mm": [
+    21.6,
+    53.0
+   ],
+   "parts": 12,
+   "connections": 110,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 2,
+   "pours": 3,
+   "human_errors": {
+    "annular_width": 8,
+    "copper_edge_clearance": 34,
+    "solder_mask_bridge": 199
+   }
+  },
+  {
+   "pcbench": "hotstick_Wand",
+   "source": "https://github.com/robot-army/hotstick",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "b7cf65e1c207bd072b6e95b4d4bb7ee868ae394f6a45cd96ff28027c12614ed5",
+   "layers": 4,
+   "size_mm": [
+    50.1,
+    7.2
+   ],
+   "parts": 20,
+   "connections": 57,
+   "min_pitch_mm": 0.45,
+   "inner_pours": 1,
+   "pours": 4,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 65,
+    "solder_mask_bridge": 67
+   }
+  },
+  {
+   "pcbench": "iotuz-esp32-hardware_IoTuz",
+   "source": "https://github.com/CCHS-Melbourne/iotuz-esp32-hardware",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "3856a4dccf951005fc09698dfb29ced9727e74c443185fb69d4d2fedd29a2ffe",
+   "layers": 2,
+   "size_mm": [
+    150.1,
+    95.1
+   ],
+   "parts": 154,
+   "connections": 441,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 4,
+   "human_errors": {
+    "annular_width": 4,
+    "copper_edge_clearance": 78,
+    "starved_thermal": 5,
+    "solder_mask_bridge": 165
+   }
+  },
+  {
+   "pcbench": "keyboard_converter_converter",
+   "source": "https://github.com/tmk/keyboard_converter",
+   "licenses": [],
+   "sha256": "05378972b5b73b2ab00ca788650272495174fbd54b3d652d182c5105bd5237ff",
+   "layers": 2,
+   "size_mm": [
+    26.4,
+    37.4
+   ],
+   "parts": 61,
+   "connections": 112,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 4,
+    "solder_mask_bridge": 36
+   }
+  },
+  {
+   "pcbench": "keytee_pcb",
+   "source": "https://github.com/trebb/keytee",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "42cb4e4c30e232f1ab3bc78180a1dc6d57c16e0cde402f6e5c535da443c4a145",
+   "layers": 2,
+   "size_mm": [
+    32.6,
+    11.4
+   ],
+   "parts": 38,
+   "connections": 58,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "clearance": 2,
+    "courtyards_overlap": 3,
+    "copper_edge_clearance": 83,
+    "solder_mask_bridge": 155
+   }
+  },
+  {
+   "pcbench": "kika-in-space_DS8500",
+   "source": "https://github.com/skopjehacklab/kika-in-space",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "4b7274d39d32a22cdde6c5e165829d344315f8001ab8009b650b3369cb858eb2",
+   "layers": 2,
+   "size_mm": [
+    45.9,
+    21.7
+   ],
+   "parts": 21,
+   "connections": 44,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "starved_thermal": 5,
+    "solder_mask_bridge": 14
+   }
+  },
+  {
+   "pcbench": "kitspace_120-channel-test-board",
+   "source": "https://github.com/sci-bots/dropbot-120-channel-test-board.kicad",
+   "licenses": [
+    "Creative Commons"
+   ],
+   "sha256": "01b0be899519ec9a5e8d28419a1ad35317304e5e20b13acf7af7d446930024ee",
+   "layers": 2,
+   "size_mm": [
+    76.4,
+    51.2
+   ],
+   "parts": 258,
+   "connections": 249,
+   "min_pitch_mm": null,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "solder_mask_bridge": 132
+   }
+  },
+  {
+   "pcbench": "kitspace_40-channel-hv-switching-board",
+   "source": "https://github.com/sci-bots/dropbot-40-channel-HV-switching-board.kicad",
+   "licenses": [
+    "Creative Commons"
+   ],
+   "sha256": "d30b551479dec054f5abf9c587066ef0d6c1eb55330192c9a786fb15f078b5c3",
+   "layers": 4,
+   "size_mm": [
+    84.1,
+    92.1
+   ],
+   "parts": 204,
+   "connections": 604,
+   "min_pitch_mm": 0.8,
+   "inner_pours": 3,
+   "pours": 5,
+   "human_errors": {
+    "courtyards_overlap": 4,
+    "copper_edge_clearance": 4,
+    "solder_mask_bridge": 199
+   }
+  },
+  {
+   "pcbench": "kitspace_BQ25570_Harvester",
+   "source": "https://github.com/kitspace-forks/BQ25570_Harvester",
+   "licenses": [
+    "License not found"
+   ],
+   "sha256": "110681f0a9a964a74b796e2b604b3af10ab4a2fbe557462cad85431183f46c32",
+   "layers": 2,
+   "size_mm": [
+    12.8,
+    21.0
+   ],
+   "parts": 20,
+   "connections": 54,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 6,
+   "human_errors": {
+    "courtyards_overlap": 2,
+    "copper_edge_clearance": 7
+   }
+  },
+  {
+   "pcbench": "kitspace_BalthazarKeyboard3-keycaps",
+   "source": "https://github.com/balthazar-space/balthazarKeyboard3",
+   "licenses": [
+    "CERN"
+   ],
+   "sha256": "09d25a8c35cb996b396f26d22df42a0e3ed2f0a4dfc6d44e64d04cd01d6d3ecc",
+   "layers": 4,
+   "size_mm": [
+    290.7,
+    127.1
+   ],
+   "parts": 199,
+   "connections": 319,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 2,
+   "pours": 2,
+   "human_errors": {
+    "hole_clearance": 2,
+    "courtyards_overlap": 2,
+    "pth_inside_courtyard": 3,
+    "copper_edge_clearance": 49
+   }
+  },
+  {
+   "pcbench": "kitspace_Heltec_Node",
+   "source": "https://github.com/morgulbrut/LoRa32_Node",
+   "licenses": [
+    "License not found"
+   ],
+   "sha256": "486f62ca7381c5f0b18feb1be2f79a7f5281cc22b1074e262adba2c225c5d4d1",
+   "layers": 2,
+   "size_mm": [
+    71.2,
+    89.2
+   ],
+   "parts": 35,
+   "connections": 37,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "courtyards_overlap": 2,
+    "solder_mask_bridge": 110
+   }
+  },
+  {
+   "pcbench": "kitspace_PSLab",
+   "source": "https://github.com/fossasia/pslab-hardware",
+   "licenses": [
+    "Apache"
+   ],
+   "sha256": "e4c7e40f495a8c7139583e7b13b2698cb95d526e4e34dc77aea6b45dabb14ede",
+   "layers": 4,
+   "size_mm": [
+    73.0,
+    53.7
+   ],
+   "parts": 144,
+   "connections": 339,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "courtyards_overlap": 8,
+    "copper_edge_clearance": 5,
+    "starved_thermal": 6
+   }
+  },
+  {
+   "pcbench": "kitspace_Potentiometer_mount_24LED",
+   "source": "https://github.com/BadenLab/LED-Zappelin",
+   "licenses": [
+    "CERN",
+    "GNU"
+   ],
+   "sha256": "2c5e5747efc92fc77219792ee269794dbcb7164bd92c362c91b8fb5d6a772cd1",
+   "layers": 2,
+   "size_mm": [
+    143.8,
+    36.7
+   ],
+   "parts": 27,
+   "connections": 48,
+   "min_pitch_mm": 2.0,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "clearance": 1
+   }
+  },
+  {
+   "pcbench": "kitspace_T32_ref",
+   "source": "https://github.com/sci-bots/teensy-3.2-clone.kicad",
+   "licenses": [
+    "MIT"
+   ],
+   "sha256": "32094acf286f262907798ab257a205c7ec0cb73d60fa721fb7a49884d8fdb129",
+   "layers": 4,
+   "size_mm": [
+    71.3,
+    25.6
+   ],
+   "parts": 89,
+   "connections": 137,
+   "min_pitch_mm": 0.48,
+   "inner_pours": 1,
+   "pours": 1,
+   "human_errors": {
+    "annular_width": 124,
+    "hole_clearance": 21,
+    "solder_mask_bridge": 77
+   }
+  },
+  {
+   "pcbench": "kitspace_USB-C-Screen-Adapter",
+   "source": "https://github.com/Jana-Marie/OtterScreenAdapter",
+   "licenses": [
+    "GNU"
+   ],
+   "sha256": "1c7ea97b4aadfea7381d7434ab977dec838c585a9ac516b53335998e1abdce92",
+   "layers": 4,
+   "size_mm": [
+    40.2,
+    21.0
+   ],
+   "parts": 65,
+   "connections": 199,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 1,
+   "pours": 7,
+   "human_errors": {
+    "annular_width": 4,
+    "hole_clearance": 43,
+    "courtyards_overlap": 13,
+    "copper_edge_clearance": 31,
+    "starved_thermal": 6,
+    "solder_mask_bridge": 83
+   }
+  },
+  {
+   "pcbench": "kitspace_USBee32-S2",
+   "source": "https://github.com/dhairyashah1/USBee32-S2",
+   "licenses": [
+    "MIT"
+   ],
+   "sha256": "46e5100aff41ab81c26fdada9bc9541af0dc95db14e4c66f939127ac0faf910b",
+   "layers": 4,
+   "size_mm": [
+    28.2,
+    68.3
+   ],
+   "parts": 53,
+   "connections": 159,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 3,
+   "pours": 4,
+   "human_errors": {
+    "clearance": 1,
+    "hole_clearance": 3,
+    "copper_edge_clearance": 6
+   }
+  },
+  {
+   "pcbench": "kitspace_XassetteAsterisk",
+   "source": "https://github.com/SdtElectronics/Xassette-Asterisk",
+   "licenses": [
+    "CERN"
+   ],
+   "sha256": "255171520509b787254d737c825ba6444e14a3d47ad1160916ff47d51ad3d363",
+   "layers": 2,
+   "size_mm": [
+    56.0,
+    56.0
+   ],
+   "parts": 145,
+   "connections": 443,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "tracks_crossing": 6,
+    "hole_clearance": 78,
+    "malformed_courtyard": 2,
+    "courtyards_overlap": 31,
+    "npth_inside_courtyard": 2,
+    "copper_edge_clearance": 2,
+    "starved_thermal": 1
+   }
+  },
+  {
+   "pcbench": "kitspace_ardfpga",
+   "source": "https://github.com/bru4bas/gelatino-board",
+   "licenses": [
+    "GNU"
+   ],
+   "sha256": "3adf61c26cd5c66b7303590dbf27a1f54b04a57ddb531bb23029138c85480657",
+   "layers": 2,
+   "size_mm": [
+    69.2,
+    53.9
+   ],
+   "parts": 76,
+   "connections": 214,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 5,
+   "human_errors": {
+    "hole_clearance": 4,
+    "starved_thermal": 2,
+    "solder_mask_bridge": 70
+   }
+  },
+  {
+   "pcbench": "kitspace_dropbot-front-panel",
+   "source": "https://github.com/sci-bots/dropbot-front-panel.kicad",
+   "licenses": [
+    "Creative Commons"
+   ],
+   "sha256": "495611b808b2c2ff59cb046beba98c5ef29931dcdbd9d8077d3af182aa7e7751",
+   "layers": 4,
+   "size_mm": [
+    108.2,
+    68.9
+   ],
+   "parts": 29,
+   "connections": 205,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 5,
+   "pours": 8,
+   "human_errors": {
+    "courtyards_overlap": 2,
+    "copper_edge_clearance": 3,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 50
+   }
+  },
+  {
+   "pcbench": "kitspace_dropbot_control_board",
+   "source": "https://github.com/sci-bots/dropbot-control-board.kicad",
+   "licenses": [
+    "Creative Commons"
+   ],
+   "sha256": "a52fbac1e1f64e1aca3efbe32836dc05b0eed64b24a8d3d0991976556b7a6787",
+   "layers": 4,
+   "size_mm": [
+    115.1,
+    92.1
+   ],
+   "parts": 141,
+   "connections": 307,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 4,
+   "pours": 13,
+   "human_errors": {
+    "hole_clearance": 2,
+    "courtyards_overlap": 41,
+    "copper_edge_clearance": 4,
+    "starved_thermal": 10,
+    "solder_mask_bridge": 170
+   }
+  },
+  {
+   "pcbench": "kitspace_flypi",
+   "source": "https://github.com/amchagas/Flypi",
+   "licenses": [
+    "GNU"
+   ],
+   "sha256": "36c4f6c1916f35eb85f9f7af80835bc79492a3a0512517ec72921919c5a76dc6",
+   "layers": 2,
+   "size_mm": [
+    57.3,
+    146.7
+   ],
+   "parts": 53,
+   "connections": 134,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "starved_thermal": 4
+   }
+  },
+  {
+   "pcbench": "kitspace_glasgow",
+   "source": "https://github.com/GlasgowEmbedded/glasgow",
+   "licenses": [
+    "Apache",
+    "BSD"
+   ],
+   "sha256": "6b1eead22e17f70c4181dd436f4cf478d4c2329061565d427b2b9a014763b1f4",
+   "layers": 4,
+   "size_mm": [
+    80.1,
+    49.1
+   ],
+   "parts": 267,
+   "connections": 892,
+   "min_pitch_mm": 0.3,
+   "inner_pours": 6,
+   "pours": 31,
+   "human_errors": {
+    "hole_clearance": 24,
+    "courtyards_overlap": 68,
+    "copper_edge_clearance": 3
+   }
+  },
+  {
+   "pcbench": "kitspace_lpa96",
+   "source": "https://github.com/kb-consulting/pt101a",
+   "licenses": [
+    "License not found"
+   ],
+   "sha256": "4c464c532ef8dda11d156cbbd2c114bdff4157317beadd7e924bd74f7cbba0b0",
+   "layers": 4,
+   "size_mm": [
+    143.1,
+    74.1
+   ],
+   "parts": 161,
+   "connections": 341,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 2,
+   "pours": 9,
+   "human_errors": {
+    "annular_width": 2,
+    "copper_edge_clearance": 1,
+    "starved_thermal": 2
+   }
+  },
+  {
+   "pcbench": "kitspace_mppt-1210-hus",
+   "source": "https://github.com/LibreSolar/mppt-1210-hus",
+   "licenses": [
+    "CERN",
+    "GPL"
+   ],
+   "sha256": "1804304f68d5fe7f57b351e57465771fccc4fdb30b734f8b321d2b65753e1dd3",
+   "layers": 2,
+   "size_mm": [
+    90.2,
+    85.2
+   ],
+   "parts": 135,
+   "connections": 368,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 22,
+   "human_errors": {
+    "zones_intersect": 1,
+    "courtyards_overlap": 10,
+    "copper_edge_clearance": 1
+   }
+  },
+  {
+   "pcbench": "kitspace_pmt_combiner",
+   "source": "https://github.com/Sussex-Neuroscience/pmt-combiner",
+   "licenses": [
+    "GNU"
+   ],
+   "sha256": "1069d742684c4f5f02f5863cf81e0f4a4011ae7ffd80da8f7effb53bb8040313",
+   "layers": 2,
+   "size_mm": [
+    80.0,
+    64.5
+   ],
+   "parts": 19,
+   "connections": 35,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "kitspace_spike_n_hold",
+   "source": "https://github.com/Sussex-Neuroscience/odour-stimulator",
+   "licenses": [
+    "Creative Commons",
+    "GNU"
+   ],
+   "sha256": "34a579f4970555587c6dee177c4623b1acb31786d8c0184abc62a47cbb0a03e6",
+   "layers": 2,
+   "size_mm": [
+    63.0,
+    110.5
+   ],
+   "parts": 54,
+   "connections": 90,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "copper_edge_clearance": 5
+   }
+  },
+  {
+   "pcbench": "kitspace_sympetrum-v2%20FF1.1",
+   "source": "https://github.com/borgel/sympetrum-v2",
+   "licenses": [
+    "MIT"
+   ],
+   "sha256": "11ff6808a9215794d9f8edd4a1d15fac7b546fd932f133c7e0fbd8f148ca91d5",
+   "layers": 2,
+   "size_mm": [
+    98.9,
+    77.4
+   ],
+   "parts": 67,
+   "connections": 146,
+   "min_pitch_mm": 0.8,
+   "inner_pours": 0,
+   "pours": 4,
+   "human_errors": {
+    "courtyards_overlap": 2,
+    "copper_edge_clearance": 50,
+    "starved_thermal": 2,
+    "solder_mask_bridge": 135
+   }
+  },
+  {
+   "pcbench": "kitspace_teensy-fx",
+   "source": "https://github.com/mattvenn/teensy-audio-fx",
+   "licenses": [
+    "License not found"
+   ],
+   "sha256": "869148a70b896c87df37ffa1203904ec166552746ccd22c9f824c71667625a09",
+   "layers": 4,
+   "size_mm": [
+    60.0,
+    100.0
+   ],
+   "parts": 82,
+   "connections": 196,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 2,
+   "pours": 2,
+   "human_errors": {
+    "hole_clearance": 2,
+    "courtyards_overlap": 2,
+    "solder_mask_bridge": 109
+   }
+  },
+  {
+   "pcbench": "komputer-klavier_KomputerKlavier",
+   "source": "https://github.com/haramcore/komputer-klavier",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "5016b12f95d1e10365be4f75239cef20083cb8315ba03a6db82df23a28140f7b",
+   "layers": 2,
+   "size_mm": [
+    58.5,
+    50.9
+   ],
+   "parts": 19,
+   "connections": 87,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "starved_thermal": 1
+   }
+  },
+  {
+   "pcbench": "laptimer58_Chickadee",
+   "source": "https://github.com/chickadee-tech/laptimer58",
+   "licenses": [],
+   "sha256": "2e89b2cb3d9a9b7a0d6137ddf3f1e5f5de0c23c5fe903a2ce10770371c759839",
+   "layers": 2,
+   "size_mm": [
+    34.6,
+    67.3
+   ],
+   "parts": 39,
+   "connections": 79,
+   "min_pitch_mm": 0.95,
+   "inner_pours": 0,
+   "pours": 5,
+   "human_errors": {
+    "annular_width": 2,
+    "zones_intersect": 2,
+    "malformed_courtyard": 8,
+    "starved_thermal": 5
+   }
+  },
+  {
+   "pcbench": "led_array_atmega8_led_array",
+   "source": "https://github.com/jnduli/led_array_atmega8",
+   "licenses": [],
+   "sha256": "49ad8b96ac4ef6dad6e2f58325a2b2e41d7514329df8b6200b2d80ca0d11dd5e",
+   "layers": 2,
+   "size_mm": [
+    99.8,
+    49.7
+   ],
+   "parts": 63,
+   "connections": 128,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "memsarray_mems_array",
+   "source": "https://github.com/lfochamon/memsarray",
+   "licenses": [],
+   "sha256": "441716d628e4fd187ce8b0719255cf90f860ace723de5a48afcd3a211c1b92c0",
+   "layers": 4,
+   "size_mm": [
+    350.1,
+    190.2
+   ],
+   "parts": 61,
+   "connections": 245,
+   "min_pitch_mm": 0.63,
+   "inner_pours": 2,
+   "pours": 2,
+   "human_errors": {
+    "malformed_courtyard": 4,
+    "solder_mask_bridge": 103
+   }
+  },
+  {
+   "pcbench": "moonpunchorg_pcieduino",
+   "source": "https://github.com/moonpunchorg/pcieduino",
+   "licenses": [],
+   "sha256": "2a677afdb99c587cef4b76ddc230e7444d36bffe845ed88d74ca40863fba9914",
+   "layers": 2,
+   "size_mm": [
+    51.0,
+    30.1
+   ],
+   "parts": 32,
+   "connections": 103,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "copper_edge_clearance": 54,
+    "starved_thermal": 10
+   }
+  },
+  {
+   "pcbench": "mppt-2420-hc_mppt-2420-hc",
+   "source": "https://github.com/LibreSolar/mppt-2420-hc",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "9cc787c4bf72e3a620f9054a10706196fd90bd5cfd4e7b544694c52b9341b28b",
+   "layers": 4,
+   "size_mm": [
+    100.2,
+    100.2
+   ],
+   "parts": 172,
+   "connections": 323,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 6,
+   "pours": 37,
+   "human_errors": {
+    "courtyards_overlap": 8,
+    "pth_inside_courtyard": 4,
+    "npth_inside_courtyard": 1,
+    "starved_thermal": 1
+   }
+  },
+  {
+   "pcbench": "mppt-2420-hpx_mppt-2420-hpx",
+   "source": "https://github.com/LibreSolar/mppt-2420-hpx",
+   "licenses": [
+    "Creative Commons Attribution Share Alike 4.0 International"
+   ],
+   "sha256": "4ef70acdecc7475f6d1783243ea048ec7aeecc3ef1b0d44eaab6fe8194e4f8c9",
+   "layers": 4,
+   "size_mm": [
+    120.2,
+    100.2
+   ],
+   "parts": 191,
+   "connections": 409,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 5,
+   "pours": 33,
+   "human_errors": {
+    "hole_clearance": 1,
+    "courtyards_overlap": 4,
+    "pth_inside_courtyard": 3,
+    "copper_edge_clearance": 4
+   }
+  },
+  {
+   "pcbench": "mppt-2420-rc_mppt-2420-rc",
+   "source": "https://github.com/LibreSolar/mppt-2420-rc",
+   "licenses": [
+    "Creative Commons Attribution Share Alike 4.0 International"
+   ],
+   "sha256": "f7c458e838c5afdea41030512f01fa0522e8a1de74558d05425f1e1e56a964ce",
+   "layers": 4,
+   "size_mm": [
+    67.8,
+    86.5
+   ],
+   "parts": 121,
+   "connections": 247,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 4,
+   "pours": 29,
+   "human_errors": {
+    "zones_intersect": 1,
+    "courtyards_overlap": 3,
+    "copper_edge_clearance": 4
+   }
+  },
+  {
+   "pcbench": "navelino-leaf_navelino-leaf",
+   "source": "https://github.com/HackerspaceVLC/navelino-leaf",
+   "licenses": [],
+   "sha256": "48d311a60c8bf8c3252739973a75300d27fa74b50e5cae1e9195caa0fb596aba",
+   "layers": 2,
+   "size_mm": [
+    54.1,
+    62.6
+   ],
+   "parts": 13,
+   "connections": 29,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "copper_edge_clearance": 4
+   }
+  },
+  {
+   "pcbench": "nikon_gps_nikon_gps",
+   "source": "https://github.com/4x1md/nikon_gps",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "0b727e38afaa5af7048d498767e83f2e6aef8fb41302c9d41b23b65c60637e7f",
+   "layers": 2,
+   "size_mm": [
+    28.1,
+    28.1
+   ],
+   "parts": 34,
+   "connections": 57,
+   "min_pitch_mm": 0.95,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 8,
+    "solder_mask_bridge": 7
+   }
+  },
+  {
+   "pcbench": "nrf52-kicad_nrf51x22_qfax_dcdc",
+   "source": "https://github.com/jacobrosenthal/nrf52-kicad",
+   "licenses": [],
+   "sha256": "3da154ae7e6879fa7ff254d3ef7d32c43ca3157e0013560e956fce5755a5b6f9",
+   "layers": 2,
+   "size_mm": [
+    17.4,
+    15.2
+   ],
+   "parts": 54,
+   "connections": 90,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "clearance": 1,
+    "pth_inside_courtyard": 2,
+    "copper_edge_clearance": 54,
+    "drill_out_of_range": 55,
+    "track_width": 124,
+    "starved_thermal": 4,
+    "via_diameter": 3,
+    "solder_mask_bridge": 46
+   }
+  },
+  {
+   "pcbench": "onion2-breakout_onion2 breakout",
+   "source": "https://github.com/washingtonian88/onion2-breakout",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "46f3205f8b0a9dcae2bb7a33dec41dc40b9f41c43c7d49cdb60d9b2c001766c8",
+   "layers": 2,
+   "size_mm": [
+    39.8,
+    52.0
+   ],
+   "parts": 14,
+   "connections": 62,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 2,
+    "solder_mask_bridge": 4
+   }
+  },
+  {
+   "pcbench": "pcb-covox-amp-v2_pcb-covox-amp-v2",
+   "source": "https://github.com/yeokm1/pcb-covox-amp-v2",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "23b119f97c8906b2841893aeb8c5a14e7638a695591eeb6d44bced75f8fdb990",
+   "layers": 2,
+   "size_mm": [
+    87.2,
+    56.1
+   ],
+   "parts": 61,
+   "connections": 125,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "starved_thermal": 2,
+    "solder_mask_bridge": 31
+   }
+  },
+  {
+   "pcbench": "pcb_HDMI2RGB_HDMI2RGB",
+   "source": "https://github.com/seniorDesignMAY1607/pcb_HDMI2RGB",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "3c9282d284343eea49ad6e13290e3fd15ef154b9b496adf47356aaa9f998d2db",
+   "layers": 4,
+   "size_mm": [
+    58.5,
+    63.6
+   ],
+   "parts": 115,
+   "connections": 371,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 1,
+   "pours": 5,
+   "human_errors": {
+    "annular_width": 6,
+    "hole_clearance": 3,
+    "zones_intersect": 1,
+    "courtyards_overlap": 7,
+    "copper_edge_clearance": 7,
+    "starved_thermal": 4
+   }
+  },
+  {
+   "pcbench": "phone_amp_phone_amp",
+   "source": "https://github.com/iocapa/phone_amp",
+   "licenses": [],
+   "sha256": "42b5c92ffa6f0d6685fa24ef3729fe4d7d590768f934ccbd7aaff2cfa1d49e20",
+   "layers": 2,
+   "size_mm": [
+    11.7,
+    56.2
+   ],
+   "parts": 42,
+   "connections": 88,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "clearance": 8,
+    "hole_clearance": 2,
+    "malformed_courtyard": 82,
+    "copper_edge_clearance": 169,
+    "starved_thermal": 10,
+    "solder_mask_bridge": 31
+   }
+  },
+  {
+   "pcbench": "phone_rtty_interface_phone_rtty_rev_b",
+   "source": "https://github.com/4x1md/phone_rtty_interface",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "50a261dd5c56ffe7e5072d036da0837ffbb25d68a503f307d2b031696409b207",
+   "layers": 2,
+   "size_mm": [
+    50.1,
+    50.1
+   ],
+   "parts": 38,
+   "connections": 67,
+   "min_pitch_mm": 2.1,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "courtyards_overlap": 18,
+    "copper_edge_clearance": 6
+   }
+  },
+  {
+   "pcbench": "pmod-rgmii_pmod-rgmii-RTL8211E-module",
+   "source": "https://github.com/mithro/pmod-rgmii",
+   "licenses": [],
+   "sha256": "b7a335834e397d80b28045b4e502615ea8095d6f7b9d244dbf535d7fb8da8327",
+   "layers": 4,
+   "size_mm": [
+    57.2,
+    84.0
+   ],
+   "parts": 70,
+   "connections": 212,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 2,
+   "pours": 4,
+   "human_errors": {
+    "clearance": 44,
+    "starved_thermal": 4,
+    "solder_mask_bridge": 199
+   }
+  },
+  {
+   "pcbench": "pocketbone-kicad_pocketbone-kicad",
+   "source": "https://github.com/mwelling/pocketbone-kicad",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "7a51a6eef6771d35af908c89175645c1c40971abc1c785d0073fb6313d4c3212",
+   "layers": 4,
+   "size_mm": [
+    55.1,
+    35.1
+   ],
+   "parts": 65,
+   "connections": 196,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 2,
+   "pours": 4,
+   "human_errors": {
+    "annular_width": 151,
+    "hole_clearance": 30,
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 10,
+    "solder_mask_bridge": 6
+   }
+  },
+  {
+   "pcbench": "prog-cc-100mA_prog-cc-100mA",
+   "source": "https://github.com/pepaslabs/prog-cc-100mA",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "23f3d29f875c1da5a1e3201d4859f2e6fdd8eefdc84a4ab6960485765a5c2331",
+   "layers": 2,
+   "size_mm": [
+    49.7,
+    49.7
+   ],
+   "parts": 40,
+   "connections": 66,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "pwm-2420-lus_pwm-2420-lus",
+   "source": "https://github.com/LibreSolar/pwm-2420-lus",
+   "licenses": [
+    "Creative Commons Attribution Share Alike 4.0 International"
+   ],
+   "sha256": "3c7d8a4c8519aeea578c96cb8b1ae577fb5e328d90e91e93dc2a755100f2e7e0",
+   "layers": 2,
+   "size_mm": [
+    90.2,
+    85.2
+   ],
+   "parts": 130,
+   "connections": 314,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 20,
+   "human_errors": {
+    "courtyards_overlap": 3,
+    "starved_thermal": 2,
+    "solder_mask_bridge": 44
+   }
+  },
+  {
+   "pcbench": "radio_antenna-iridium",
+   "source": "https://github.com/hedj/radio",
+   "licenses": [
+    "GNU General Public License v2.0"
+   ],
+   "sha256": "cbf6809a0a67c47a7e4991ca22b9d114e8101ce787972fa5fa9bead26f896313",
+   "layers": 4,
+   "size_mm": [
+    60.1,
+    60.1
+   ],
+   "parts": 37,
+   "connections": 82,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 2,
+   "pours": 4,
+   "human_errors": {
+    "courtyards_overlap": 5,
+    "pth_inside_courtyard": 2,
+    "copper_edge_clearance": 2,
+    "solder_mask_bridge": 12
+   }
+  },
+  {
+   "pcbench": "rc2014_bank_switcher_z80_cpm_mmu",
+   "source": "https://github.com/mooped/rc2014_bank_switcher",
+   "licenses": [],
+   "sha256": "02e791d89c0feb55e25830b4eae1ee19619369a64647f6bb16a3ac658a9b1a6e",
+   "layers": 2,
+   "size_mm": [
+    103.0,
+    23.0
+   ],
+   "parts": 17,
+   "connections": 55,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "rgb2ypbpr_rgb2ypbpr",
+   "source": "https://github.com/UzixLS/rgb2ypbpr",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "0d1a05a6ae0ba03259f2a1f29702edbd3243b7fd8b86af4f78a6d4dbba21cde9",
+   "layers": 2,
+   "size_mm": [
+    70.8,
+    89.2
+   ],
+   "parts": 49,
+   "connections": 106,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "malformed_courtyard": 6,
+    "copper_edge_clearance": 3,
+    "starved_thermal": 2,
+    "solder_mask_bridge": 33
+   }
+  },
+  {
+   "pcbench": "rk86kngmd_rk86kngmd",
+   "source": "https://github.com/timtashpulatov/rk86kngmd",
+   "licenses": [],
+   "sha256": "51170e0252cd89010eccd970b57e972be518c827fdc499c1b9d48a04b6d24a09",
+   "layers": 2,
+   "size_mm": [
+    226.3,
+    67.9
+   ],
+   "parts": 39,
+   "connections": 219,
+   "min_pitch_mm": 2.5,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "pth_inside_courtyard": 3,
+    "courtyards_overlap": 12,
+    "copper_edge_clearance": 60
+   }
+  },
+  {
+   "pcbench": "rxadc_14_rxadc_14",
+   "source": "https://github.com/emeb/rxadc_14",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "8ee798d073a244402ee02d81f15205955071d55f6d58eaa8c78ca4b39c04c0c3",
+   "layers": 4,
+   "size_mm": [
+    32.9,
+    39.3
+   ],
+   "parts": 51,
+   "connections": 127,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 3,
+   "pours": 6,
+   "human_errors": {
+    "courtyards_overlap": 10,
+    "pth_inside_courtyard": 15,
+    "copper_edge_clearance": 3,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 96
+   }
+  },
+  {
+   "pcbench": "scimpy_amp",
+   "source": "https://github.com/maqifrnswa/scimpy",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "4dfa8f31a862fa204728a111e47bdf9e1685136dca04e40d591d340bd89d02e9",
+   "layers": 2,
+   "size_mm": [
+    104.3,
+    52.0
+   ],
+   "parts": 51,
+   "connections": 90,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "starved_thermal": 3
+   }
+  },
+  {
+   "pcbench": "server_lader_server_lader",
+   "source": "https://github.com/ep092/server_lader",
+   "licenses": [],
+   "sha256": "24f3a29108c7c26322039aa1f454e34f25fb233fe83049d7951682c0a34ddfd8",
+   "layers": 2,
+   "size_mm": [
+    100.4,
+    80.4
+   ],
+   "parts": 66,
+   "connections": 159,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 4,
+   "human_errors": {
+    "clearance": 9
+   }
+  },
+  {
+   "pcbench": "stm32-network-rs232_stm32-network-rs232",
+   "source": "https://github.com/joeferner/stm32-network-rs232",
+   "licenses": [],
+   "sha256": "3b24d3798f250178b9772795eb39a541c3285cd800555c297856934979a2186b",
+   "layers": 2,
+   "size_mm": [
+    85.3,
+    47.3
+   ],
+   "parts": 57,
+   "connections": 148,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 6,
+    "starved_thermal": 6
+   }
+  },
+  {
+   "pcbench": "stm32_ccd_camera_ccd",
+   "source": "https://github.com/trlsmax/stm32_ccd_camera",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "2f34cdf18721daf66038ba26c8bdfacb973e211670cff57c857f7ccbba0ef730",
+   "layers": 2,
+   "size_mm": [
+    37.1,
+    37.1
+   ],
+   "parts": 30,
+   "connections": 102,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "courtyards_overlap": 10,
+    "copper_edge_clearance": 1,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 71
+   }
+  },
+  {
+   "pcbench": "sv650sds_sds_tool",
+   "source": "https://github.com/synfinatic/sv650sds",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "1d969d42a683515ffc7a638d15fb74ecca441f8669894e1a11997bf9ff7ced25",
+   "layers": 2,
+   "size_mm": [
+    29.5,
+    40.0
+   ],
+   "parts": 17,
+   "connections": 38,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {}
+  },
+  {
+   "pcbench": "sweet-sixteen_sweet-sixteen",
+   "source": "https://github.com/MaZderMind/sweet-sixteen",
+   "licenses": [
+    "BSD 2-Clause \"Simplified\" License"
+   ],
+   "sha256": "41c05b3c279ef4287bd7f2b27e16ca22accbfe99c5632f74afa0c0a7b026d0d1",
+   "layers": 2,
+   "size_mm": [
+    116.1,
+    105.1
+   ],
+   "parts": 87,
+   "connections": 329,
+   "min_pitch_mm": 1.27,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "copper_edge_clearance": 24,
+    "starved_thermal": 4,
+    "solder_mask_bridge": 10
+   }
+  },
+  {
+   "pcbench": "tbd_tbd",
+   "source": "https://github.com/al177/tbd",
+   "licenses": [
+    "Creative Commons Attribution 4.0 International"
+   ],
+   "sha256": "1d8c9a3bd24ae24995e45d46559b75a687baea7f1cbd87a7eaef44319687cda4",
+   "layers": 2,
+   "size_mm": [
+    20.4,
+    12.1
+   ],
+   "parts": 12,
+   "connections": 40,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "courtyards_overlap": 2,
+    "copper_edge_clearance": 11
+   }
+  },
+  {
+   "pcbench": "thingBot-LoRa_thingBot-LoRa_v1P0",
+   "source": "https://github.com/automote/thingBot-LoRa",
+   "licenses": [
+    "GNU General Public License v3.0"
+   ],
+   "sha256": "0a8ffb5cd96c9c6095b792aeb6c4c266803e34e1a738a6eb978b34a6928e80fa",
+   "layers": 2,
+   "size_mm": [
+    24.5,
+    33.0
+   ],
+   "parts": 45,
+   "connections": 65,
+   "min_pitch_mm": 2.0,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "copper_edge_clearance": 25,
+    "starved_thermal": 2
+   }
+  },
+  {
+   "pcbench": "timecircuits-hardware_BTTF-TimeCircuits",
+   "source": "https://github.com/twam/timecircuits-hardware",
+   "licenses": [],
+   "sha256": "0bd6a46333b3abbe08c19b55d1da923a228c415a606a0abfd6268ce39b5110c6",
+   "layers": 2,
+   "size_mm": [
+    320.1,
+    50.1
+   ],
+   "parts": 102,
+   "connections": 446,
+   "min_pitch_mm": 0.63,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 14,
+    "courtyards_overlap": 4,
+    "copper_edge_clearance": 2,
+    "solder_mask_bridge": 199
+   }
+  },
+  {
+   "pcbench": "tinyFISH_tinyFISH",
+   "source": "https://github.com/fishpepper/tinyFISH",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "200f4da0fb63a9b0120abd3c276d6b08272bd5e43676bf4da9fa4815e631920a",
+   "layers": 2,
+   "size_mm": [
+    20.1,
+    20.1
+   ],
+   "parts": 88,
+   "connections": 201,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "hole_clearance": 4,
+    "courtyards_overlap": 62,
+    "copper_edge_clearance": 95,
+    "starved_thermal": 1
+   }
+  },
+  {
+   "pcbench": "tinyisp-micro_tinyispmicro",
+   "source": "https://github.com/cnlohr/tinyisp-micro",
+   "licenses": [],
+   "sha256": "51948d530270783ccccbdb41ab2a900a8125021d33dddb3b6a2976d0fcee1ba6",
+   "layers": 2,
+   "size_mm": [
+    36.9,
+    16.6
+   ],
+   "parts": 16,
+   "connections": 54,
+   "min_pitch_mm": 0.76,
+   "inner_pours": 0,
+   "pours": 1,
+   "human_errors": {
+    "copper_edge_clearance": 9
+   }
+  },
+  {
+   "pcbench": "typec-charger_TypeC-DC-Charger",
+   "source": "https://github.com/Scottapotamas/typec-charger",
+   "licenses": [],
+   "sha256": "10f207b8910990cd92514b6a80788fa5f839ac16391c0df600cd3df964ed0b43",
+   "layers": 4,
+   "size_mm": [
+    48.1,
+    56.1
+   ],
+   "parts": 99,
+   "connections": 256,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 1,
+   "pours": 25,
+   "human_errors": {
+    "clearance": 6,
+    "malformed_courtyard": 186,
+    "copper_edge_clearance": 9,
+    "starved_thermal": 4,
+    "solder_mask_bridge": 155
+   }
+  },
+  {
+   "pcbench": "vatx_vatx",
+   "source": "https://github.com/jerome-labidurie/vatx",
+   "licenses": [],
+   "sha256": "38eb7f09cbcff43e9f71678ef4c4c8a34b97390e48d0e19432012e3826b5ad86",
+   "layers": 2,
+   "size_mm": [
+    50.1,
+    50.2
+   ],
+   "parts": 31,
+   "connections": 64,
+   "min_pitch_mm": 2.0,
+   "inner_pours": 0,
+   "pours": 4,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 3,
+    "starved_thermal": 4
+   }
+  },
+  {
+   "pcbench": "wavegen_rev3",
+   "source": "https://github.com/Fifty-Nine/wavegen",
+   "licenses": [
+    "Other"
+   ],
+   "sha256": "2cb0dd7eacb89340af5213e29ea09b97fa4251395267e7899c287fcf932329f0",
+   "layers": 4,
+   "size_mm": [
+    56.0,
+    76.3
+   ],
+   "parts": 289,
+   "connections": 544,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 2,
+   "pours": 4,
+   "human_errors": {
+    "annular_width": 32,
+    "courtyards_overlap": 62,
+    "pth_inside_courtyard": 21,
+    "copper_edge_clearance": 15,
+    "starved_thermal": 26,
+    "solder_mask_bridge": 199
+   }
+  },
+  {
+   "pcbench": "wifi-iot-core-hw_wifi-iot-core-hw",
+   "source": "https://github.com/genuine-engineering/wifi-iot-core-hw",
+   "licenses": [],
+   "sha256": "0455226033dd6f43afc3b01d7b8a31fae221356b71af435f1657ebe2d18227c0",
+   "layers": 2,
+   "size_mm": [
+    31.9,
+    58.6
+   ],
+   "parts": 52,
+   "connections": 143,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "clearance": 174,
+    "hole_clearance": 2,
+    "malformed_courtyard": 8,
+    "courtyards_overlap": 15,
+    "copper_edge_clearance": 3,
+    "drill_out_of_range": 2,
+    "starved_thermal": 6,
+    "solder_mask_bridge": 199
+   }
+  },
+  {
+   "pcbench": "wifi_pstn_cid_tel_interf",
+   "source": "https://github.com/aniline/wifi_pstn_cid",
+   "licenses": [],
+   "sha256": "10688b3def24e31d2a3dcadb2d3b55a2510333b1ba810ec872baf0e77a547b89",
+   "layers": 2,
+   "size_mm": [
+    86.5,
+    66.1
+   ],
+   "parts": 55,
+   "connections": 114,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 0,
+   "human_errors": {
+    "clearance": 2,
+    "malformed_courtyard": 6
+   }
+  },
+  {
+   "pcbench": "wiggleport_wiggle-spine",
+   "source": "https://github.com/wiggleport/wiggle-spine",
+   "licenses": [],
+   "sha256": "489f06e620ad01004844ae46497ffcd1f91692c172b61aa14cf0d706590e6737",
+   "layers": 2,
+   "size_mm": [
+    89.2,
+    114.6
+   ],
+   "parts": 190,
+   "connections": 609,
+   "min_pitch_mm": 0.5,
+   "inner_pours": 0,
+   "pours": 9,
+   "human_errors": {
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 14
+   }
+  },
+  {
+   "pcbench": "wt-rpm_rasp_side",
+   "source": "https://github.com/mupuf/wt-rpm",
+   "licenses": [],
+   "sha256": "1d0ca2924f8ab9ba2515a8dd4b46ff8638c13d3b134b6370be1242b377fc5bea",
+   "layers": 2,
+   "size_mm": [
+    99.8,
+    99.8
+   ],
+   "parts": 84,
+   "connections": 151,
+   "min_pitch_mm": 2.54,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "annular_width": 10,
+    "clearance": 38,
+    "starved_thermal": 1,
+    "solder_mask_bridge": 25
+   }
+  },
+  {
+   "pcbench": "xmasOrn_xmasOrn",
+   "source": "https://github.com/agrede/xmasOrn",
+   "licenses": [],
+   "sha256": "2ac395ad30e7c77f1695c7e8492b2a3c568d4d589def9584f60331af52909737",
+   "layers": 2,
+   "size_mm": [
+    81.8,
+    96.0
+   ],
+   "parts": 272,
+   "connections": 343,
+   "min_pitch_mm": 0.65,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "courtyards_overlap": 4,
+    "pth_inside_courtyard": 5,
+    "copper_edge_clearance": 8,
+    "starved_thermal": 4,
+    "solder_mask_bridge": 63
+   }
+  },
+  {
+   "pcbench": "zx-sizif-128_sizif128",
+   "source": "https://github.com/UzixLS/zx-sizif-128",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "1772de20f67d3dd44fc39942e338ab290082d574c66ebe6ec372ab984e303518",
+   "layers": 2,
+   "size_mm": [
+    140.1,
+    85.1
+   ],
+   "parts": 112,
+   "connections": 326,
+   "min_pitch_mm": 2.5,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "hole_clearance": 2,
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 22,
+    "starved_thermal": 9,
+    "solder_mask_bridge": 12
+   }
+  },
+  {
+   "pcbench": "zx-sizif-512-ext_sizif512ext",
+   "source": "https://github.com/UzixLS/zx-sizif-512-ext",
+   "licenses": [
+    "MIT License"
+   ],
+   "sha256": "24a51be90ae9fb033d226dd76d9b3ccf75d973e31e3581ab7db607532c5f2c40",
+   "layers": 2,
+   "size_mm": [
+    213.1,
+    64.1
+   ],
+   "parts": 156,
+   "connections": 519,
+   "min_pitch_mm": 0.4,
+   "inner_pours": 0,
+   "pours": 2,
+   "human_errors": {
+    "hole_clearance": 1,
+    "courtyards_overlap": 8,
+    "pth_inside_courtyard": 22,
+    "copper_edge_clearance": 63,
+    "starved_thermal": 20,
+    "solder_mask_bridge": 182
+   }
+  }
+ ]
+}

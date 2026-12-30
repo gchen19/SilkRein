@@ -1553,6 +1553,8 @@ authoring and the server.
     far does not have)
   - `describe_placement_context`, `check_placement`, `report_placement_channels`,
     `report_board_craft` and `report_bga_escape`
+- `router_brief.py` defines `export_router_brief` (#1054); the work is in
+  `silkrein.layout.authoring.pcb.router_brief`
 - `fab.py` defines these tools:
   - `dft_coverage`, `plan_test_points` and `validate_against_fab`, imported in `mcp_app.py:121-131`
     from `pcb/dft` and `pcb/assembly_review`
@@ -1701,6 +1703,10 @@ Separate placement-adjacent pieces:
 - `bga_escape.py:report_bga_escape` (SR-2550) checks dogbone, via-in-pad and channel-fit
   arithmetic per area array and net class against the board's rules. `bga_escape_build` copies the
   same verdict into the `build_project` result.
+- `router_brief/` (#1054) measures a placed board for somebody who writes or picks a router:
+  `view.py` reads it once, `sets.py`, `access.py` (pad exits) and `cuts.py` (congestion) compute
+  the information sets, `problem.py` writes the board as plain numbers. Backtest and agent pilot:
+  `experiments/router_brief_1054`.
 - `dft.py` (1,016 lines) handles `dft_coverage`, `plan_test_points` and `insert_test_points`.
 - `assembly_review.validate_against_fab` wraps the core validator and adds stencil and test
   coverage (SR-3087).
