@@ -13,7 +13,7 @@ Judged on the openEMS gate by the rule below, which was committed before the fir
 | DN023, L6 = 9 mm | 861.8 MHz | 861.4 | 0.0 %, agrees | none, fails |
 | DN023, L6 = 3 mm | 885.4 MHz | 897.2 | -1.3 %, agrees | none, fails |
 | DN023, L6 = 1 mm | 891.7 MHz | 911.2 | -2.1 %, agrees | none, fails |
-| CC2430DB, 2.4 GHz | being run again, see the end | 2424.1 | pending | pending |
+| CC2430DB, 2.4 GHz | 2283.0 MHz | 2424.1 | -5.8 %, close | 301 MHz against 378 (-20 %), passes |
 
 * **A millimetre of DN023's arm: fails.** 4.0 MHz solved, 6.2 measured (-35 %, and 15 % was allowed).
 * **The match of DN023: fails.** It is -4.6 to -5.3 dB at the dip, where TI measured -26 to -31 dB. The
@@ -160,9 +160,15 @@ What the two runs gave:
 | | stopped at -32 dB | run to the gate's end | |
 |---|---|---|---|
 | DN023, L6 = 3 mm | refused (884.8 MHz, -5.3 dB) | 885.4 MHz, -4.7 dB | accepted, -49.8 dB at the cap |
-| CC2430DB | 2286.8 MHz, 294 MHz wide | running | |
+| CC2430DB | 2286.8 MHz, 294 MHz wide | 2283.0 MHz, 301 MHz wide | stopped at two hours, -41.0 dB |
 
-So the two DN023 rows that were kept may be 0.6 MHz or so low and half a decibel too deep. No verdict
+The CC2430DB did not reach the gate's end: the two-hour limit on the job stopped it at step 60,088, and
+its row was read from the record, as at L6 = 9 mm. Its energy was then swinging between -47 and -41 dB.
+Over the last 8,000 steps its dip moved by 0.5 MHz and its -10 dB edges by 0.1 MHz. "Close" ends at 2278.7
+MHz, 4.3 MHz lower.
+
+So the two DN023 rows that were kept may be 0.6 MHz or so low and half a decibel too deep, and the
+drawing with its port at the feed point, stopped at -32 dB too, may be 4 MHz high. No verdict
 here is that close to a bar. Do not shorten the gate's ring-down to save time on a board that rings.
 
 A run stopped by the job's time limit is read by `antenna_published_bench.py recover`. On the 1 mm case,

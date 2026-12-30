@@ -5229,9 +5229,10 @@ inside is one tuning reactance with a Q of 100. Record, with every miss:
 - **Two layers, one port, one rectangular outline.** No patch over ground, no inner layers, no
   curved copper but as a polygon.
 - **Two published antennas have been rebuilt with it, and only the frequency holds.** On the gate, with
-  nothing tuned, a TI 868 MHz antenna at four lengths came within 2.1 % of its measured dip, and a 2.4 GHz one
-  within 6 %, 3 mm of feed line in the wrong place being the likely cause. The 868 MHz board never reached -10 dB where TI measured -26 to -31 dB, and a millimetre
-  of its arm was worth a third less than measured. On a ground much smaller than a quarter wave the
+  nothing tuned, a TI 868 MHz antenna at four lengths came within 2.1 % of its measured dip, and a
+  2.4 GHz one within 6 %, 3 mm of feed line in the wrong place being the likely cause. The 868 MHz
+  board never reached -10 dB where TI measured -26 to -31 dB, and a millimetre of its arm was worth
+  a third less than measured. On a ground much smaller than a quarter wave the
   measuring cable is part of the antenna, so neither figure settles the other. Both are by one maker:
   `design/antenna_published_1085_2026-12-30.md`.
 - **The board it writes declares a solder mask on the top face only.** The gate then coats that face
