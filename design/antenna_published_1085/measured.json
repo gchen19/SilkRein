@@ -1,0 +1,148 @@
+{
+ "schema": "silkrein.published_antennas/1",
+ "about": "Published antennas with a measured S11, as read from their documents before anything was solved. Figures only: the documents and plots stay with their publisher.",
+ "rule": {
+  "written_before_solving": true,
+  "judged_on": "openems_antenna_gate at its default cell, on the board construct_antenna writes from the drawing, untuned, eps_r 4.5, tan delta 0.02, a solder mask of the thickness JLCPCB publishes",
+  "dip_frequency_pct": {
+   "agrees": 3.0,
+   "close": 6.0
+  },
+  "bandwidth_at_-10_db_pct": 30.0,
+  "trend_mhz_per_mm_pct": 15.0,
+  "depth": "not judged beyond reaching -10 dB: under -20 dB a change of 2 ohm moves it by several dB, and TI gives its own cable 3 to 4 dB"
+ },
+ "antennas": {
+  "dn023": {
+   "drawing": "dn023.json",
+   "document": "Texas Instruments DN023, SWRA228C",
+   "sha256": "40c48e497e30d6f7a6a8991041767fb52e073894597029ed6a34391b65a3ed8b",
+   "url": "https://www.ti.com/lit/an/swra228c/swra228c.pdf",
+   "geometry_from": "figure 2 and table 1, page 4; laminate 0.8 mm FR-4, page 3",
+   "measured_from": "figure 10, page 9: at the end of a 15 mm 50 ohm line",
+   "read": "600 dpi render, axes from the tick marks; a pixel is 0.12 MHz and 0.02 dB",
+   "reading_error": {
+    "mhz": 1.0,
+    "db": 0.3
+   },
+   "band_hz": [
+    863000000.0,
+    870000000.0
+   ],
+   "sweep_hz": [
+    700000000.0,
+    1000000000.0
+   ],
+   "not_stated": [
+    "eps_r of the laminate",
+    "how the cable was fixed, and any ferrite on it",
+    "solder mask thickness",
+    "copper of the back layer"
+   ],
+   "cases": {
+    "L6=11": {
+     "values": {
+      "L6": 11.0
+     },
+     "dip_mhz": 849.0,
+     "dip_db": -27.1,
+     "edges_-10_mhz": [
+      823.6,
+      874.4
+     ],
+     "edges_-6_mhz": [
+      807.0,
+      894.5
+     ]
+    },
+    "L6=9": {
+     "values": {
+      "L6": 9.0
+     },
+     "dip_mhz": 861.4,
+     "dip_db": -31.3,
+     "edges_-10_mhz": [
+      835.6,
+      888.1
+     ],
+     "edges_-6_mhz": [
+      817.6,
+      908.3
+     ]
+    },
+    "L6=3": {
+     "values": {
+      "L6": 3.0
+     },
+     "dip_mhz": 897.2,
+     "dip_db": -30.6,
+     "edges_-10_mhz": [
+      869.4,
+      924.4
+     ],
+     "edges_-6_mhz": [
+      850.0,
+      943.8
+     ]
+    },
+    "L6=1": {
+     "values": {
+      "L6": 1.0
+     },
+     "dip_mhz": 911.2,
+     "dip_db": -26.2,
+     "edges_-10_mhz": [
+      883.7,
+      938.5
+     ],
+     "edges_-6_mhz": [
+      863.7,
+      957.5
+     ]
+    }
+   }
+  },
+  "cc2430db": {
+   "drawing": "cc2430db.json",
+   "document": "Texas Instruments DN0007, SWRU120D",
+   "sha256": "171aee519c0ed50ce162970b0135c2303762d2f1f6e36cedf79f6449e86a7529",
+   "url": "https://www.ti.com/lit/an/swru120d/swru120d.pdf",
+   "geometry_from": "table 1-1, and layer 1, 2, 4 and drill gerbers of the CC2430DB, SWRR034, sha256 9a9ed115099cc1492131ad04e5153f858e915e2bddf7aa2016a96445021c6c7b",
+   "measured_from": "figure 2-8, page 10",
+   "read": "the plot at its own size, 626 x 610 pixels between the axes",
+   "reading_error": {
+    "mhz": 3.0,
+    "db": 0.3
+   },
+   "band_hz": [
+    2400000000.0,
+    2483500000.0
+   ],
+   "sweep_hz": [
+    2000000000.0,
+    3000000000.0
+   ],
+   "not_stated": [
+    "whether the two AA cells and the headers were on the board",
+    "how the cable was fixed",
+    "solder mask thickness"
+   ],
+   "cases": {
+    "as built": {
+     "values": {},
+     "dip_mhz": 2424.1,
+     "dip_db": -24.2,
+     "edges_-10_mhz": [
+      2266.8,
+      2639.0
+     ],
+     "edges_-15_mhz": [
+      2350.0,
+      2507.0
+     ],
+     "note": "a shelf at -10 dB from 2200 to 2267 MHz: the lower edge is where the curve leaves it"
+    }
+   }
+  }
+ }
+}
