@@ -14,6 +14,8 @@ from silkrein.schematic.authoring.rule_layout import digital, draw, folds, layou
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
 from silkrein.schematic.authoring.rule_layout.folds import _starts
 from silkrein.schematic.authoring.rule_layout.legend import signals
+from silkrein.schematic.authoring.rule_layout.notes import notes
+from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.sch_gd.serialize_emit import _under
 
 from tests._circuits_366 import written
@@ -160,6 +162,15 @@ def test_a_remark_stands_at_its_parts_and_one_on_the_whole_circuit_under_them():
     assert max(x0 - texts["Lamp"][0], texts["Lamp"][0] - x1, 0) < 20
     assert max(y0 - texts["Lamp"][1], texts["Lamp"][1] - y1, 0) < 20
     assert texts["A tester."][1] > max(d.body(r)[3] for r in d.parts)
+
+
+def test_a_remark_is_not_taken_for_the_note_that_its_part_has():
+    """`C1: X7R only` was dropped without a word where the sheet said `C1: bypass` already."""
+    spec = _noted()
+    d = draw(spec).drawing
+    d.notes.append(("D1: lamp", d.body("D1")[:2]))
+    left = notes(d, spec, Reading(spec), [("D1: red only", ["D1"])])
+    assert "D1: red only" in [*left, *dict(d.notes)]
 
 
 def test_an_annotation_needs_a_text_and_no_place():

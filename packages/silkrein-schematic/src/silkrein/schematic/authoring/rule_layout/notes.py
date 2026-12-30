@@ -391,7 +391,7 @@ def _num(r):
 def notes(d, spec, reading, said=()):
     """Write the notes, and what the author ``said`` of some parts, ``[(text, parts)]``. Returns
     the texts that found no room."""
-    todo = [*said]  # (text, refs it is about)
+    todo = []  # (text, refs it is about)
     by = defaultdict(list)
     for what, caps in _bypass(d, spec, reading).items():
         by[what.split(" pin ")[0]].append((what, caps))
@@ -429,7 +429,7 @@ def notes(d, spec, reading, said=()):
             todo.append((f"{d.parts[r].ref}: placement critical", whole))
     done = {re.match(r"[^:]*", t)[0] for t, _at in d.notes}  # placed with its part already
     todo = [(t, rs) for t, rs in todo if re.match(r"[^:]*", t)[0] not in done or "bypass" in t]
-    return _placed(d, spec, todo)
+    return _placed(d, spec, [*said, *todo])
 
 
 def _placed(d, spec, todo):

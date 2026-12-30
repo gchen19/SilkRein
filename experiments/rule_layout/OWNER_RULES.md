@@ -219,6 +219,11 @@ Our reading, not the owner's words:
 Two faults were found on the same sheets and are now refused: a wire that runs over the drawn line of a pin of another net,
 because it looks joined to it, and a sheet with more than 150 crossings, which goes back to the search engine.
 
+Supplies side by side on the top of a chip (O4, our reading of "wired beside the pin", 2026-12-30): the capacitors of the
+outer supplies hang to the left and to the right on the lower level, those of the inner ones stand higher, between them.
+One over the other, the lead of a pin ran through the name of the supply symbol beside it. A supply whose pins stand between
+two pins of another goes over that one (`chip_element.py`).
+
 ### The second look (2026-12-29, #1006)
 
 The owner looked again at the 13 sheets not accepted at first, as the rules above draw them: 7 accept, 6 small edits. Where

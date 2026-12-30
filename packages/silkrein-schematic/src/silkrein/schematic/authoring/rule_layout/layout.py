@@ -232,7 +232,7 @@ class _Tries:
         if rank[0] or any(faults.get(k) for k in FATAL):
             raise NoDrawing(_late(self.stop) + _fault(netcheck(d), faults))
         crossed = len(faults.get("crossing", ()))
-        if crossed > TANGLE and not self.stop.why:  # one that was cut short is all there is
+        if crossed > TANGLE and self.stop.why != REQUESTED:  # who asks to stop wants what there is
             raise NoDrawing(_late(self.stop) + _TANGLED.format(crossed))
         return d, m, {**said, **self.trace, "steps": rank[-1], "cut_short": self.stop.why}
 

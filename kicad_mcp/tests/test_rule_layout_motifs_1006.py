@@ -243,10 +243,14 @@ def test_a_sheet_with_its_names_from_the_start_gets_a_third_of_the_search(
     assert efforts[:2] == [900, 900 // share]  # the short search asks for less by itself
 
 
-def test_a_sheet_that_nobody_can_follow_is_declined_unless_it_was_cut_short(monkeypatch):
+@pytest.mark.parametrize("seconds", [None, 0])
+def test_a_sheet_that_nobody_can_follow_is_declined_also_when_the_time_ran_out(
+        monkeypatch, seconds):
+    """After the time limit the search engine can still draw it. Who asks to stop gets it."""
     monkeypatch.setattr(layout, "TANGLE", -1)
-    assert "nobody can follow" in draw(_wired(6, 1), max_evals=300).report.declined
-    assert draw(_wired(6, 1), max_evals=300, max_seconds=0).drawing is not None
+    how = {} if seconds is None else {"max_seconds": seconds}
+    assert "nobody can follow" in draw(_wired(6, 1), max_evals=300, **how).report.declined
+    assert draw(_wired(6, 1), max_evals=300, asked=lambda: True).drawing is not None
 
 
 def test_a_name_is_that_of_the_pin_and_no_name_is_given_twice():

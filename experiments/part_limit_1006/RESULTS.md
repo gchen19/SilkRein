@@ -224,3 +224,29 @@ Every netlist is right, no sheet has a new ERC error, and no count of faults ros
 057, 069, 070 and 078; lock069 has 17 % less wire on 29 % less paper, lock070 12 % less wire on 23 % less. The owner has
 not seen them yet. Of the 15 small sheets that changed, dev049 did so because of main, not of these rules: it writes the
 names of a differential pair that KiCad named on their wires.
+
+### The repository's own circuits (2026-12-30)
+
+Another branch had measured the sheets of 16 to 24 parts in this repository and set the limit to 18, for two faults at 19 and
+20 parts: on 5 of 24 sheets a wire ran over the name of a supply symbol, and `esp32c3` was declined. The owner's limit of 25
+stands, and both faults are fixed:
+
+- Three or more supplies side by side on a chip had their capacitors one row over the other, and the lead of a pin ran through
+  the name beside it. The outer ones now hang low to both sides, the inner ones stand higher between them.
+- The capacitor of a supply between two pins of another stood on a lead of the other. That supply now goes over the other one.
+- A lone supply symbol steps aside from the lead of the supply beside it.
+- The marks that tell the halves of a net apart counted as drawn letters, so a name could stand under a symbol.
+
+"Before" is the version right before these four, with main merged in.
+
+| circuits | drawn before | drawn now | same sheet | crossings before | crossings now | sheets with more crossings |
+|---|---|---|---|---|---|---|
+| 53 of this repository, 15 to 24 parts | 48 | 49 | 37 | 147 | 150 | `fe1_1s` 4 to 5; `esp32c3`, drawn now, has 2 |
+| the 20 rated ones | 20 | 20 | 11 | 26 | 25 | none |
+| 38 of 16 to 40 parts | 38 | 38 | 23 | 200 | 200 | none |
+| 150 of up to 15 parts | 150 | 150 | 135 | 311 | 313 | dev093 0 to 5 |
+
+On the 53, wires over the name of a supply symbol went from 6 to 0. The four not drawn lack a symbol library (3) or a value (1).
+dev093 went by name and is wired now: with the right width of its names it is just under the measure for "hard to follow".
+Two of the 38 (big006, big037) are declined later, by the checks of a build, and count here as drawn. The owner has not seen
+the changed sheets.
