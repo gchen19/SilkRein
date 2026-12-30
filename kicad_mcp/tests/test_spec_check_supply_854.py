@@ -80,6 +80,21 @@ def test_plan_placement_answers_the_refusal_instead_of_raising(tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
+def test_a_part_in_no_net_at_all_is_warned_of_and_not_refused(tmp_path):
+    """The gate's rows are of parts the spec wires somewhere. A chip listed with nothing on
+    it builds, and the result says it has no supply."""
+    spec = sensor()
+    for row in spec["nets"]:
+        row["nodes"] = [n for n in row["nodes"] if n[0] != "U1"]
+    found = _check(spec)
+    assert found["ok"] is True
+    assert "structure.part_in_no_net" in {f["rule"] for f in found["findings"]}
+    assert "structure.supply_pin_unwired" not in {f["rule"] for f in found["findings"]}
+    res = build_project(spec, tmp_path, project_name="p")
+    assert res["ok"] is True
+    assert any(w.startswith("U1 has no supply:") for w in res["warnings"])
+
+
 def test_every_ground_left_out_is_named():
     rows = _found(sensor(cut("U1", "1", "7")))["structure.supply_pin_unwired"]
     assert len(rows) == 2 and "U1.1 (GND)" in rows[0] and "U1.7 (GND)" in rows[1]

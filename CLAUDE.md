@@ -107,7 +107,8 @@ steps run every time, in order**:
    Since #693 so does a spec node whose pin has no pad on its footprint
    (`node_without_pad`, before the search; `nodes_without_pad` in the report):
    give the part a `pin_map`. So does a supply pin in no net (`supply_pin_unwired`, #854):
-   wire it, or list it in the part's `no_connect: {pin: why}`. Pins stacked on a wired pin (a module's hidden GND
+   wire it, or list it in the part's `no_connect: {pin: why}`. A part in no net at all is not
+   refused: it builds with a "has no supply" warning. Pins stacked on a wired pin (a module's hidden GND
    pins) get its net on the board, as in KiCad's netlist.
    Since SR-1974 the same report also compares the schematic's net NAMES
    with the names on the board's pads: a `renamed` entry (what

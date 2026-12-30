@@ -6,6 +6,11 @@ The rows are the spec check's own ``structure.supply_pin_unwired``: only a pin t
 types ``power_in``, on a part that is no connector, not stacked on a wired pin, and no
 thermal pad beside a wired ground. The doubtful ones stay warnings.
 
+A part that is in no net at all is not refused either: the rows are of parts the spec
+wires somewhere. Such a part is ``structure.part_in_no_net`` (a warning), and the build
+says that it has no supply. Whether a listed part with nothing on it is a forgotten chip or
+a spare is not something the spec says.
+
 A pin meant to be open is declared in the part's ``no_connect``. Like ``node_without_pad``
 the gate answers to ``strict_net_merge``: ``False`` builds and warns,
 as a board-only build does. A rail nothing feeds
