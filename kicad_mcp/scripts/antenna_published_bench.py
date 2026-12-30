@@ -101,7 +101,7 @@ def by_emerge(board: Path, port: dict, entry: dict, bodies: list | None = None) 
         return r
     z = np.array(r["re"]) + 1j * np.array(r["im"])
     return {"ok": True, "freq_hz": r["freq_hz"], "s11": (z - 50) / (z + 50),
-            "engine": r["engine_version"], "size": r["size"], "efficiency": r["efficiency"]}
+            "solver": r["engine_version"], "size": r["size"], "efficiency": r["efficiency"]}
 
 
 def by_openems(board: Path, entry: dict, sim_dir: str, **options: object) -> dict:
@@ -116,7 +116,7 @@ def by_openems(board: Path, entry: dict, sim_dir: str, **options: object) -> dic
         return {"ok": False, "error": str(why)}
     z = sweep["z"]
     return {"ok": True, "freq_hz": sweep["freq_hz"], "s11": (z - 50) / (z + 50),
-            "engine": "openEMS", "size": {"cells": (r.get("mesh") or {}).get("cells"),
+            "solver": "openEMS", "size": {"cells": (r.get("mesh") or {}).get("cells"),
                                           "cell_mm": r.get("mesh_cell")},
             "mask": (r.get("solder_mask") or {}).get("drawn"),
             "health": r.get("engine_health")}
@@ -125,11 +125,12 @@ def by_openems(board: Path, entry: dict, sim_dir: str, **options: object) -> dic
 def summary(got: dict) -> dict:
     """What a row keeps: the figures, and the sweep at 5 or so points a dip's width."""
     f, s = np.asarray(got["freq_hz"], dtype=float), np.asarray(got["s11"])
-    db = 20 * np.log10(np.maximum(np.abs(s), 1e-6))
+    z = 50 * (1 + s) / (1 - s)
     keep = np.unique(np.linspace(0, len(f) - 1, min(len(f), 61)).round().astype(int))
-    return {**figures(f, s), **{k: got[k] for k in ("engine", "size", "mask", "efficiency",
+    return {**figures(f, s), **{k: got[k] for k in ("solver", "size", "mask", "efficiency",
                                                     "health") if got.get(k) is not None},
-            "s11": [[round(f[i] / 1e6, 1), round(float(db[i]), 2)] for i in keep]}
+            "mhz_re_im_ohm": [[round(f[i] / 1e6, 1), round(float(z[i].real), 2),
+                               round(float(z[i].imag), 2)] for i in keep]}
 
 
 def solve(args: argparse.Namespace) -> int:
@@ -157,7 +158,7 @@ def solve(args: argparse.Namespace) -> int:
                 failed, row["error"] = failed + 1, got["error"]
         with args.rows.open("a") as out:
             out.write(json.dumps(row) + "\n")
-        print(json.dumps({k: v for k, v in row.items() if k != "s11"}), flush=True)
+        print(json.dumps({k: v for k, v in row.items() if k != "mhz_re_im_ohm"}), flush=True)
     return int(bool(failed))
 
 
