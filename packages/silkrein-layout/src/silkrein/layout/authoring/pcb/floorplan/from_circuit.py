@@ -321,9 +321,9 @@ def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPla
 
 
 def rows_at(circuit, constraints=None) -> tuple[list[dict], list[str], dict | None]:
-    """The constraint rows of a circuit's block for the poses its parts have now, the parts whose
-    other constraints the block overrides, and how close the sides of an isolation barrier are: a placement plan somebody has edited is asked
-    again, not placed again."""
+    """The constraint rows of a circuit's block for the poses its parts have now, the parts
+    whose other constraints the block overrides, and how close the sides of an isolation barrier
+    are: a placement plan somebody has edited is asked again, not placed again."""
     circuit = replace(circuit, parts=footprint_parts(circuit.parts))
     problem = problem_from_circuit(circuit, placed=True)
     brief, lost = whole_brief(circuit, constraints, problem)
