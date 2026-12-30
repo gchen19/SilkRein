@@ -114,10 +114,10 @@ ORDER
     tree length instead 0.865 [0.780, 0.907] n=45
     crossings minus length -0.008 [-0.027, 0.017] n=45; better on 19, worse on 26
 PAIRS
-  share of a pair's length beside its partner 0.897 [0.753, 0.949] n=758 on 41 boards
-    beside other nets of the same two parts 0.000 [0.000, 0.000] n=877 on 26 boards
-    of these, pairs that share two parts or more 0.909 [0.743, 0.956] n=595 on 34 boards
-  pairs drawn together (> half): 600 of 758; others: 4 of 877
+  share of a pair's length beside its partner 0.897 [0.753, 0.949] n=759 on 41 boards
+    beside other nets of the same two parts 0.000 [0.000, 0.000] n=878 on 27 boards
+    of these, pairs that share two parts or more 0.908 [0.743, 0.956] n=596 on 34 boards
+  pairs drawn together (> half): 600 of 759; others: 4 of 878
 
 ===== TOTALS
   signal track: typical factor off on 91 held boards

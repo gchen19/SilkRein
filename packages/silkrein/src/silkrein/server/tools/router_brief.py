@@ -12,8 +12,8 @@ from silkrein.server.mcp_app import mcp
 def export_router_brief(pcb_path: str, sets: list[str] | None = None,
                         out_dir: str | None = None) -> dict:
     """Measure what an agent needs to know of a placed board to write a router for it, or to
-    choose one: one information set per design decision. Read-only. Tracks and vias already on
-    the board are counted and listed, and change no other figure.
+    choose one: one information set per design decision. The board is left as it is. Tracks and
+    vias already on it are counted and listed, and change no other figure.
 
     ``sets`` picks from (default all):
 
