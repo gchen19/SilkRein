@@ -293,4 +293,8 @@ too, and the search does not find it.
 
 A review of the first version found that it held only on sheets like these: with the supply pins on the left, with a supply
 called VCC, or with chips one over the other, two chips still shared a wire or the capacitors stood in one row at the first
-chip. `test_rule_layout_own_ground_1190.py` has each of these. The owner has not seen the changed sheets.
+chip. `test_rule_layout_own_ground_1190.py` has each of these.
+
+Chips one over the other are not solved for every sheet. Of six made-up ones, four have every capacitor wired to its own chip
+now, one of them with three crossings where it had none. On the other two some capacitors still stand nearer to another chip
+than to their own: the search weighs this and does not always avoid it. The owner has not seen the changed sheets.
