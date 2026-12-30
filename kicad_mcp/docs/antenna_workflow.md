@@ -413,7 +413,7 @@ the band and no single Q describes it. Measured runs: `design/antenna_constructi
   expect the depth or the width of the match to: the outside of the measuring cable radiates too. Ask for
   a measurement with a choke or ferrites on the cable before you change the copper.
 - Leave the gate's ring-down as it is. A meandered 868 MHz board took it 1.5 to 2 hours; stopped early, it
-  came out over 0 dB and was refused. `antenna_estimate`'s `openems_quick` engine saves nothing there:
+  came out over 0 dB and was refused. `antenna_estimate`'s quick openEMS engine saves nothing there:
   its time step was half as long as the gate's.
 
 ## 2e. Which ceramic, on this board (#1086)
