@@ -35,6 +35,7 @@ the emitted board stays the authority on legality.
 from __future__ import annotations
 
 import math
+from itertools import combinations
 
 from . import footprint_geom as geom
 from .decap_distance import DECOUPLER_FAR_MM, decoupler_distance_rows
@@ -413,7 +414,8 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     nets = list(circuit.nets)
     positions, rotations = _poses(parts)
     rules: dict[str, dict] = {}
-    stacks = [{"refs": g, "at": [_r(v) for v in positions[g[0]]]} for g in find_stacks(parts)]
+    stacks = [{"refs": g, "at": [_r(v) for v in positions[g[0]]]} for g in find_stacks(parts)
+              if shapes is None or any(not shapes.apart(*p) for p in combinations(g, 2))]
     rules["stacked"] = _rule("error", stacks)
     collisions, spacing = _overlaps(parts, nets, positions, rotations, clearance, shapes)
     rules["collisions"] = _rule("error", collisions)

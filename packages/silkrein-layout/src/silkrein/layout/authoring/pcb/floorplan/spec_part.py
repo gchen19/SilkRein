@@ -15,7 +15,7 @@ from ..keepout_field import library_areas
 from ..pad_clash import pad_shapes_world
 from ..placement_board import read_footprint
 from .brief import corners
-from .drawn import as_box
+from .drawn import THROUGH, as_box
 from .problem import COURTYARD_MM, Pad, Part, takes
 from .shapes import around
 
@@ -30,7 +30,7 @@ def _shapes(source: str) -> dict:
             "",
             *q.copper_local_at,
             *q.local_size,
-            q.drill_mm > 0 or not {"*.Cu", "B.Cu"}.isdisjoint(q.layers),
+            q.drill_mm > 0 or not {*THROUGH, "B.Cu"}.isdisjoint(q.layers),
         )
         for q in bp.pads
     ]

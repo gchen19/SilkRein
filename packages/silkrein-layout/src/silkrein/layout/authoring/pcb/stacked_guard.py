@@ -34,6 +34,7 @@ Either way the caller is told which refs had no position and what was done.
 """
 from __future__ import annotations
 
+from itertools import combinations
 from pathlib import Path
 
 from silkrein.core.constraints import Constraint, Constraints
@@ -78,6 +79,20 @@ def _ref_list(refs: list[str]) -> str:
     return ", ".join(refs[:_MAX_REFS_IN_WARNING]) + f", … (+{more} more)"
 
 
+def _not_placed(circuit, stacks, place_board) -> list[list[str]]:
+    """#162: without the stacks the spec's ``placement`` block made. It may put two parts on one
+    point; they are not placed again, and are worth a word only when they meet there."""
+    from .floorplan.verdict import by_shape
+    posed = {p.ref for p in circuit.parts if p.pcb_at_mm is not None}
+    shapes = by_shape(circuit)
+
+    def meet(group):
+        return shapes is None or any(not shapes.apart(*p) for p in combinations(group, 2))
+
+    return [g for g in stacks
+            if not posed.issuperset(g) or (place_board is False and meet(g))]
+
+
 def resolve_stacked_default(
     circuit,
     *,
@@ -99,8 +114,7 @@ def resolve_stacked_default(
     is appended to ``warnings_out``, and ``info`` describes the decision for
     ``result["placement"]["auto_placed"]``.
     """
-    # #162: a part that was placed by the spec's block may share its point with another one
-    if place_board or (place_board is None and circuit.by_shape):
+    if place_board:
         return place_board, extra_constraints, None
     if circuit.placement is not None:      # #162: the block asks for the placement itself
         if place_board is None:
@@ -109,6 +123,8 @@ def resolve_stacked_default(
             "the spec's placement block was not used: place_board=False was passed. Omit "
             "place_board (or pass True) to have the board placed by it.")
     stacks = find_stacks(circuit.parts)
+    if stacks and circuit.by_shape:
+        stacks = _not_placed(circuit, stacks, place_board)
     if not stacks:
         return place_board, extra_constraints, None
 

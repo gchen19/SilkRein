@@ -37,6 +37,10 @@ FILLED = (
     '(fp_rect (start 2 -1) (end 4 1) (stroke (width 1) (type solid)) (fill solid) (layer "F.Cu"))'
 )
 SLOT = '(pad "1" np_thru_hole oval (at 0 0) (size 3 1) (drill oval 3 1) (layers "*.Cu" "*.Mask"))'
+THIN = (
+    '(pad "1" thru_hole circle (at 0 0) (size 1.2 1.2) (drill 1) (layers "*.Cu" "*.Mask")'
+    " (clearance 0.05))"
+)
 PEG_ASKEW = (
     '(pad "1" np_thru_hole circle (at 0 0 30) (size 2 2) (drill 2) (layers "*.Cu" "*.Mask"))'
 )
@@ -74,6 +78,15 @@ FOOTPRINTS = {
     "Behind": [
         *(LAND.format(1, "rect", 0, 0, 1, 1), RECT.format(-1, -1, 1, 1)),
         '(pad "2" smd rect (at 4 0) (size 1 1) (layers "B.Cu" "B.Mask"))',
+    ],
+    "Vendor": [LAND.format(1, "circle", 0, 0, 2, 2).replace('"F.Cu"', '"F&B.Cu"')],
+    "Thin": [THIN],
+    # copper beside the slot of an unplated pad
+    "Fat": ['(pad "1" np_thru_hole oval (at 0 0) (size 2 2) (drill oval 1 2) (layers "*.Cu"))'],
+    # its courtyard on the back is far wider than the part
+    "Wide": [
+        *(LAND.format(1, "rect", 0, 0, 1, 1), RECT.format(-1, -1, 1, 1)),
+        RECT.format(-3, -3, 3, 3).replace("F.CrtYd", "B.CrtYd"),
     ],
     "Lead": [LEAD.format(1, 0), RECT.format(-1, -1, 1, 1)],
     "Chip": [
@@ -206,6 +219,12 @@ def test_fixed_round_parts_whose_boxes_overlap_are_taken_and_legal(tmp_path):
         ({"C1": "Asks", "C2": "Square"}, {"A": "C1.1 C2.1"}, (12.5, 10), None),
         # the wide end of a trapezoid
         ({"C1": "Wedge", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (11.7, 10.3), "copper"),
+        # both outer layers in one name
+        ({"C1": "Vendor", "C2": "Vendor"}, {"A": "C1.1", "B": "C2.1"}, (11.5, 10), "copper"),
+        # a ring narrower than what copper keeps from a hole
+        ({"C1": "Thin", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (11.66, 10), "its clearance"),
+        ({"C1": "Thin", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (11.78, 10), None),
+        ({"C1": "Fat", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (11.9, 10), "copper"),
         # a land that lies askew is smaller than its box; copper on the back meets none in front
         ({"C1": "Askew", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (12, 12), None),
         ({"C1": "Askew", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (12, 10), "copper"),
@@ -346,11 +365,59 @@ def test_a_mounting_hole_goes_through_the_board(tmp_path):
         assert bool(between_parts(tmp_path / "b.kicad_pcb")) is not ok, (name, at)
 
 
+def test_two_mounting_holes_of_one_name_are_both_there(tmp_path):
+    holes = [{"at_mm": [10, 10], "diameter_mm": 3, "ref": "MH2"}]
+    holes.append({"at_mm": [30, 20], "diameter_mm": 3})
+    raw = spec({"C1": "Square"}, {"A": "C1.1"}, {"C1": (12.4, 10)}, board={"mounting_holes": holes})
+    assert build(raw, tmp_path)["placement"]["legal"] is False
+
+
+def test_a_courtyard_on_the_back_may_hang_over_the_edge(tmp_path):
+    raw = spec({"C1": "Wide", "C2": "Chip"}, {"A": "C1.1 C2.1"}, {"C1": (1.5, 1.5)}, (14, 10))
+    got = build(raw, tmp_path)
+    assert got["placement"]["legal"] is True and got["outline_fit"]["ok"] is True
+    assert not between_parts(tmp_path / "b.kicad_pcb")
+
+
+def test_a_free_pair_that_collides_fails_the_build(tmp_path):
+    got = build(spec({"C1": "Can", "C2": "Can"}, {"A": "C1.1 C2.1"}, {}, (14, 14)), tmp_path)
+    assert got["placement"]["legal"] is False and got["ok"] is False
+    assert got["outline_fit"]["placement_collisions"][0]["kind"] == "courtyards_overlap"
+
+
+def test_a_part_on_the_back_is_not_judged_as_one_in_front(tmp_path):
+    raw = spec({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1 C2.1"}, {})
+    for p, layer in zip(raw["parts"], ("F.Cu", "B.Cu"), strict=True):
+        p.update(pcb_at_mm=[10, 10], layer=layer)
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=False)
+    assert plan["ok"] is True, plan["rules"]
+
+
+def test_a_part_the_plan_does_not_have_is_still_placed(tmp_path):
+    raw = spec({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1 C2.1"}, {})
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)
+    raw["parts"] += [{**raw["parts"][0], "ref": r} for r in ("C3", "C4")]
+    got = build_pcb(apply_placement_plan(raw, plan)[0], tmp_path / "b.kicad_pcb")
+    assert got["ok"] is True and any("STACKED" in w for w in got["warnings"])
+    assert not between_parts(tmp_path / "b.kicad_pcb")
+
+
+def test_a_pair_the_rules_forbid_is_named_for_what_it_is(tmp_path):
+    raw = spec({"C1": "Pegged", "C2": "Square"}, {"A": "C2.1"}, {})
+    circuit = parse_spec(raw)
+    placed = Placed(circuit, {"C1": (10, 10), "C2": (10, 17)})
+    assert placed.collisions([("C1", "C2")])[0]["kind"] == "pads_clearance"
+
+
 def test_drawn_copper_over_the_edge_is_not_legal(tmp_path):
     raw = spec({"C1": "Rail"}, {"A": "C1.1"}, {"C1": (6, 5)}, (10, 10))
     got = build(raw, tmp_path)
     assert got["placement"]["legal"] is False
     assert got["placement"]["locked_off_board_parts"][0]["pads_over_edge"] == ["drawn copper"]
+    raw["placement"]["fixed"]["C1"]["at_mm"] = [8.9, 5]
+    got = build(raw, tmp_path)
+    assert got["ok"] is False
+    assert got["placement"]["locked_off_board_parts"][0]["pads_off_board"] == ["drawn copper"]
     raw["placement"]["fixed"]["C1"]["at_mm"] = [4.9, 5]
     assert build(raw, tmp_path)["placement"]["legal"] is True
 

@@ -5,14 +5,14 @@ that box a placement of real shapes would be refused where KiCad accepts it.
 
 from __future__ import annotations
 
+import math
 from functools import cached_property
 from itertools import combinations
 
 from ...net_settings import _board_net_settings
 from .. import clearance_rules
-from ..board_walls import hole_name
 from ..footprint_geom import aabb_overlap_area
-from ..keepout_field import HOLE
+from ..keepout_field import HOLE, is_back
 from .drawn import (
     CLEARANCE,
     COPPER,
@@ -43,8 +43,11 @@ KINDS = {
 
 def by_shape(circuit, rules=None) -> Placed | None:
     """For a circuit whose spec has a ``placement`` block, or that was placed by one; ``None`` for
-    any other. ``rules``: the :class:`~..clearance_rules.ClearanceRules` the board is held to."""
+    any other. ``rules``: the :class:`~..clearance_rules.ClearanceRules` the board is held to.
+    The block places the front only: a circuit with a part on the back was not placed by it."""
     if not circuit.by_shape and circuit.placement is None:
+        return None
+    if any(map(is_back, circuit.parts)):
         return None
     return Placed(circuit, rules=rules)
 
@@ -67,8 +70,7 @@ class Placed:
             _board_net_settings(circuit), source="build"
         )
         self.widest = max(self.rules.min_clearance, *self.rules.classes.values())
-        holes = getattr(circuit.board, "mounting_holes", None) or ()
-        self.holes = {hole_name(i, hole): hole for i, hole in enumerate(holes)}
+        self.holes = list(getattr(circuit.board, "mounting_holes", None) or ())
         self._whole: dict[str, list[Shape]] = {}
 
     def whole(self, ref: str) -> list[Shape]:
@@ -82,8 +84,10 @@ class Placed:
 
     def depth_in(self, ref: str, obstacle) -> float:
         """How deep the part is in an :class:`~..keepout_field.Obstacle`; 0.0 when clear."""
-        if obstacle.kind == HOLE and obstacle.name in self.holes:
-            return self._on_hole(ref, self.holes[obstacle.name])
+        if obstacle.kind == HOLE and self.holes:
+            a, b, c, d = obstacle.box  # two holes may have one name
+            there = (a + c) / 2, (b + d) / 2
+            return self._on_hole(ref, min(self.holes, key=lambda h: math.dist(h.at_mm, there)))
         both = len(obstacle.sides) > 1
         mine = self.whole(ref) if both else self.part[ref].drawn.here(self.at[ref])
         deep = max(
@@ -113,13 +117,20 @@ class Placed:
     def on_board(self, ref: str, inside, edges) -> bool:
         """Whether all of the part is on the board: ``inside(x, y)`` says it of a point, ``edges``
         are the polygons of the outline and the cutouts."""
-        return self._on_board(self.whole(ref), inside, edges)
+        return self._on_board(self._under(ref), inside, edges)
 
-    def art_over(self, ref: str, inside, edges) -> list[str]:
-        """The copper of the part that is no pad and not all on the board."""
+    def art_over(self, ref: str, inside, edges) -> tuple[list[str], list[str]]:
+        """The copper of the part that is no pad: what is off the board, and what is over its
+        edge."""
         art = [n.shape for n in self.part[ref].drawn.lands if not n.num and not n.bare]
         art = [s.at(*self.at[ref]) for s in art]
-        return [] if self._on_board(art, inside, edges) else ["drawn copper"]
+        if self._on_board(art, inside, edges):
+            return [], []
+        some = any(inside(*p) for s in art for p in s.points)
+        return ([], ["drawn copper"]) if some else (["drawn copper"], [])
+
+    def _under(self, ref: str) -> list[Shape]:
+        return self.part[ref].drawn.whole(self.at[ref], backs=False)
 
     @staticmethod
     def _on_board(shapes, inside, edges) -> bool:

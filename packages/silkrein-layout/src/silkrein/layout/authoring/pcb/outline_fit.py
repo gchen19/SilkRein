@@ -219,7 +219,8 @@ def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=(),
             for s, v in _overhang(rect, outline).items():
                 sides[s] = max(sides.get(s, 0.0), v)
                 pad_reach = max(pad_reach, v)
-        over += [] if shapes is None else shapes.art_over(part.ref, _inside, walls)
+        if shapes is not None:
+            off, over = map(list.__add__, (off, over), shapes.art_over(part.ref, _inside, walls))
         crt = (geom.courtyard_rect_world(part, at=(bx, by), rot_deg=rot) if shapes is None
                else shapes.box(part.ref))
         crt_over = _overhang(crt, outline)
@@ -606,7 +607,8 @@ def unjudged_courtyard_pairs(parts, pairs) -> list[list[str]]:
     return out
 
 
-def apply_placement_verdict(fit: dict, board_score: dict | None, parts, nets) -> None:
+def apply_placement_verdict(fit: dict, board_score: dict | None, parts, nets,
+                            shapes=None) -> None:
     """SR-1914 — fold the placer's verdict into a requested outline's ``fit``.
 
     Call ONLY for a board this build placed: ``board_score`` is that
@@ -645,8 +647,10 @@ def apply_placement_verdict(fit: dict, board_score: dict | None, parts, nets) ->
     if not overlaps:
         return
     fit["placement_overlap_refs"] = [list(v["refs"]) for v in overlaps]
-    hits = [h for h in placement_collisions(parts, nets, fit["placement_overlap_refs"])
-            if h["kind"] in _BUILD_FATAL]
+    hits = placement_collisions(parts, nets, fit["placement_overlap_refs"])
+    if shapes is not None:
+        hits = shapes.collisions(fit["placement_overlap_refs"], hits)
+    hits = [h for h in hits if h["kind"] in _BUILD_FATAL]
     fit["placement_collisions"] = hits
     if hits:
         fit["severity"] = "error"
@@ -698,16 +702,19 @@ def _contact_verdict(score, parts, nets, clearance=None, shapes=None) -> dict:
     return _overlap_verdict(pairs, parts, nets, clearance, shapes)
 
 
-def _contact_collision_warning(hits: list[dict], unjudged: list, locked_refs=()) -> str:
+def _contact_collision_warning(hits: list[dict], unjudged: list, locked_refs=(),
+                               shapes=None) -> str:
     locked = set(locked_refs or ())
     pinned = [h["refs"] for h in hits if all(r in locked for r in h["refs"])]
     out = []
     if hits:
         out.append(
-            f"PLACEMENT IS NOT LEGAL — {len(hits)} pair(s) of parts collide where their "
-            "spacing envelopes overlap by under 0.01 mm² — too little for the placer's "
-            "score to list, enough for KiCad (courtyards_overlap fires from 0.01 mm "
-            "deep): " + "; ".join(_collisions_by_kind(hits))
+            f"PLACEMENT IS NOT LEGAL — {len(hits)} pair(s) of parts collide "
+            + ("as KiCad DRC compares them, at the clearances of this board: "
+               if shapes is not None else
+               "where their spacing envelopes overlap by under 0.01 mm² — too little for the "
+               "placer's score to list, enough for KiCad (courtyards_overlap fires from "
+               "0.01 mm deep): ") + "; ".join(_collisions_by_kind(hits))
             + (f". Both parts are LOCKED in {_named(pinned)} — move one anchor"
                if pinned else "") + ".")
     if unjudged:
@@ -955,7 +962,7 @@ def placement_legality(score, *, outline_requested: bool,
             info["contact_collisions"] = c_hits
             if c_unj:
                 info["contact_unjudged"] = c_unj
-            warnings.append(_contact_collision_warning(c_hits, c_unj, locked_refs))
+            warnings.append(_contact_collision_warning(c_hits, c_unj, locked_refs, shapes))
         off_locked = _locked_off_board_verdict(
             score, parts, outline, locked_refs, shapes)["parts"]
         copper = [r for r in off_locked if r["finding"] in _LOCKED_COPPER_OFF]
@@ -1057,7 +1064,7 @@ def outline_verdict_for_placement(result: dict, score, parts, nets,
         result["warnings"] = [*result.get("warnings", []), *warn]
     if fit is None:
         return info
-    apply_placement_verdict(fit, score.to_dict(), parts, nets)
+    apply_placement_verdict(fit, score.to_dict(), parts, nets, shapes)
     result["outline_ok"] = fit["ok"]
     if fit["severity"] == "error":
         result["ok"] = False

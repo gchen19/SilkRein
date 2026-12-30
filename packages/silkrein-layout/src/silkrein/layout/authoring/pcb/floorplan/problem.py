@@ -9,9 +9,9 @@ from dataclasses import dataclass, field
 
 from ..footprint_geom import _rotate2
 from ..mating_side import contacts_of, side_of, turn_along, turn_outward
-from ..placement_board import PlacedBoard, read_placed_board
+from ..placement_board import KICAD_DEFAULT_EDGE_CLEARANCE_MM, PlacedBoard, read_placed_board
 from . import shapes
-from .drawn import Drawn, as_drawn, is_bare
+from .drawn import THROUGH, Drawn, as_drawn, is_bare
 
 _GROUND = re.compile(
     r"(?i)(?:^|[/_])(?:[a-z]{0,4}gnd[a-z]*\d?|ground|vssa?|0v|earth|chassis|shield)(?:$|[^a-z])"
@@ -75,6 +75,8 @@ class Part:
     tails: list[tuple[float, float, float, float]] | None = None
     #: What has to be on the board and off its keepouts; ``None``: the solids.
     bounds: list[tuple[float, float, float, float]] | None = None
+    #: The same of the other side; ``None``: the tails.
+    bounds_behind: list[tuple[float, float, float, float]] | None = None
     #: The copper itself, for its distance to the edge; ``None``: the pads.
     copper: list[tuple[float, float, float, float]] | None = None
     #: What KiCad compares of two parts; ``None``: the body, or the box.
@@ -87,6 +89,8 @@ class Part:
             self.tails = shapes.blocks([_land(q, GAP_MM) for q in self.pads if q.through])
         if self.bounds is None:
             self.bounds = self.solids
+        if self.bounds_behind is None:
+            self.bounds_behind = self.tails
         if self.copper is None:
             self.copper = [_land(q, 0.0) for q in self.pads]
 
@@ -254,7 +258,7 @@ def _read(ref, bp, keepouts, values, pins) -> Part:
             q.net,
             *q.copper_local_at,
             *q.local_size,
-            q.drill_mm > 0 or "*.Cu" in q.layers or other in q.layers,
+            q.drill_mm > 0 or not {*THROUGH, other}.isdisjoint(q.layers),
             *pins.get((ref, q.num), (q.pintype, q.pinfunction)),
         )
         for q in bp.pads
@@ -284,28 +288,36 @@ def takes(bp, pads, gap: float = GAP_MM) -> dict:
     :class:`Part`. ``gap``: the room round a pad its courtyard does not cover."""
     # a hole may ask for more room than any rule of the board, a screw's head for one: of the
     # other parts, not of the edge
-    room = [max(gap, q.own_clearance_mm or 0.0) for q in bp.pads]
-    tails = [
-        _land(q, max(GAP_MM, was.own_clearance_mm or 0.0))
-        for q, was in zip(pads, bp.pads, strict=True)
-        if q.through
-    ]
-    if bp.copper_behind_local is not None:
-        tails.append(bp.copper_behind_local)
-    behind = bp.courtyard_by_side.get("F" if bp.side == "B" else "B") or []
+    room = [max(gap, _least(q), q.own_clearance_mm or 0.0) for q in bp.pads]
+    wider = max(room, default=0.0) > gap
     art = [r for r in (bp.drawn_copper_local, bp.copper_behind_local) if r is not None]
     # a hole without a ring is no copper: the board may end nearer to it
     copper = [_land(q, 0.0) for q, was in zip(pads, bp.pads, strict=True) if not is_bare(was)]
     return {
         "solids": _solids(bp, pads, room),
-        "bounds": _solids(bp, pads, [gap] * len(pads)) if max(room, default=0.0) > gap else None,
+        "bounds": _solids(bp, pads, [gap] * len(pads)) if wider else None,
         "copper": copper + art,
-        "tails": [
-            *shapes.blocks(tails),
-            *(shapes.cover([list(map(tuple, p)) for p in behind]) if behind else []),
-        ],
+        "tails": _tails(bp, pads, [max(GAP_MM, r) if r > gap else GAP_MM for r in room]),
+        "bounds_behind": _tails(bp, pads, [GAP_MM] * len(pads)) if wider else None,
         "drawn": as_drawn(bp),
     }
+
+
+def _least(q) -> float:
+    """What copper drawn next to a slot keeps from it when that has none itself."""
+    return KICAD_DEFAULT_EDGE_CLEARANCE_MM if is_bare(q) and any(q.slot_local) else 0.0
+
+
+def _tails(bp, pads, room) -> list[shapes.Rect]:
+    """What a part takes of the other side: its leads, its copper and a courtyard there."""
+    out = [_land(q, more) for q, more in zip(pads, room, strict=True) if q.through]
+    if bp.copper_behind_local is not None:
+        out.append(bp.copper_behind_local)
+    behind = bp.courtyard_by_side.get("F" if bp.side == "B" else "B") or []
+    return [
+        *shapes.blocks(out),
+        *(shapes.cover([list(map(tuple, p)) for p in behind]) if behind else []),
+    ]
 
 
 def _solids(bp, pads, room) -> list[shapes.Rect]:

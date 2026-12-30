@@ -28,6 +28,8 @@ from .shapes import Rect, around
 #: What KiCad keeps between a hole without copper and the copper of others. A slot without copper
 #: is an edge of the board to it, and has the clearance of one.
 HOLE_MM = 0.25
+#: The names of both outer layers in one.
+THROUGH = ("*.Cu", "F&B.Cu")
 #: A hole may be this deep in a courtyard.
 DRILL_MM = 0.00505
 #: Less than this is the rounding of a position.
@@ -64,6 +66,7 @@ class Land(NamedTuple):
     behind: bool
     own: float  # the clearance it asks for itself, 0.0 for none
     bare: bool = False  # a hole without copper
+    hole: Shape | None = None  # the drill of one with copper
 
 
 @dataclass
@@ -91,13 +94,15 @@ class Drawn:
         mine = [*self.courts, *lands, *self.drills]
         return [s.at(*at) for s in mine] or self.whole(at)
 
-    def whole(self, at) -> list[Shape]:
-        """What it has on either side, on the board."""
-        every = [*self.courts, *self.backs, *(n.shape for n in self.lands), *self.drills]
+    def whole(self, at, backs=True) -> list[Shape]:
+        """What it has on either side, on the board; without ``backs`` what the board has to be
+        under: a courtyard of the other side may hang over its edge."""
+        every = [*self.courts, *(n.shape for n in self.lands), *self.drills]
+        every += self.backs if backs or not every else []
         return [s.at(*at) for s in every or [Shape([(0.0, 0.0)])]]
 
     def box_at(self, at) -> Rect:
-        return _round(self.whole(at))
+        return _round(self.whole(at, backs=False))
 
 
 def _round(shapes) -> Rect:
@@ -148,6 +153,10 @@ def _wanted(m: Land, n: Land, asked: float, least: float) -> float:
     return max(m.own, n.own, least) if m.own or n.own else asked
 
 
+def _from_hole(m: Land, at, n: Land, copper: Shape) -> float:
+    return HOLE_MM - gap(m.hole.at(*at), copper) if m.hole and not n.bare else 0.0
+
+
 def clash(
     a: Drawn, at_a, b: Drawn, at_b, need, widest: float = 0.0, least: float = 0.0, lands=False
 ) -> tuple[float, str]:
@@ -156,7 +165,7 @@ def clash(
     pad of b)``: the clearance of their nets, ``widest`` at most, or ``None`` for one net, whose
     copper may touch; ``least``: the one of the whole board. ``lands``: tell also of two parts on
     the same lands, which KiCad does not see where one of them draws no courtyard."""
-    room = max(a.own, b.own, widest)
+    room = max(a.own, b.own, widest, HOLE_MM)
     if gap(rect(a.box).at(*at_a), rect(b.box).at(*at_b)) > room:
         return 0.0, ""
     (ca, ba, da), (cb, bb, db) = (
@@ -187,8 +196,11 @@ def clash(
                 continue
             far = gap(p, q)
             short = _wanted(m, n, asked, least) - far
+            if far < HOLE_MM:
+                # the ring of a hole may be narrower than what copper keeps from a hole
+                short = max(short, _from_hole(m, at_a, n, q), _from_hole(n, at_b, m, p))
             if short > DUST_MM:
-                worst = max(worst, (short, COPPER if far < 0 else CLEARANCE))
+                worst = max(worst, (short, COPPER if far < 0 and m.num and n.num else CLEARANCE))
     return worst
 
 
@@ -232,7 +244,8 @@ def _land(bp, q, here, there) -> Land:
     size = sexpr.first(q.node, "size") if q.node else None
     bare = is_bare(q)
     if size is not None and kind in ("rect", "roundrect", "oval", "circle", "trapezoid"):
-        askew = _parse_at(q.node)[2] - bp.rot
+        turned = _parse_at(q.node)[2]
+        askew = turned - bp.rot
         delta = sexpr.first(q.node, "rect_delta") if kind == "trapezoid" else None
         if delta is not None:
             u, v = _num(size[1]) / 2, _num(size[2]) / 2
@@ -240,27 +253,29 @@ def _land(bp, q, here, there) -> Land:
             corners = [(-u - a, v + b), (u + a, v - b), (u - a, -v + b), (-u + a, -v - b)]
             turn = askew
         # the box of a pad that lies askew is larger than the pad
-        elif abs(askew / 90 - round(askew / 90)) > 1e-6:
+        elif any(abs(a / 90 - round(a / 90)) > 1e-6 for a in (askew, turned)):
             w, h, turn = _num(size[1]), _num(size[2]), askew
             ratio = _num(sexpr.value_of(q.node, "roundrect_rratio", 0.0) or 0.0)
             ratio = {"rect": 0.0, "roundrect": ratio}.get(kind, 0.5)
             radius = ratio * min(w, h)
-    on = [bare or not {"*.Cu", f"{s}.Cu"}.isdisjoint(q.layers) for s in (here, there)]
+    on = [bare or not {*THROUGH, f"{s}.Cu"}.isdisjoint(q.layers) for s in (here, there)]
     own = q.own_clearance_mm or 0.0
     if bare:
         slot = math.hypot(*q.slot_local) > 1e-9
         asked = max(own, KICAD_DEFAULT_EDGE_CLEARANCE_MM if slot else HOLE_MM)
         return Land("", _drill(q), *on, asked, True)
     shape = Shape(corners) if corners else _bar(w / 2 - radius, h / 2 - radius, radius)
-    return Land(q.num, shape.at(x, y, turn), *on, own)
+    hole = _drill(q) if q.drill_mm > 0 else None
+    return Land(q.num, shape.at(x, y, turn), *on, own, hole=hole)
 
 
 def is_bare(q) -> bool:
     """Whether a pad of a board or a library is a hole without copper."""
     size = sexpr.first(q.node, "size") if q.node else None
     # as it is written: the box of a round one that is turned is larger
-    wide = max(map(_num, size[1:3])) if size is not None else max(q.local_size)
-    return q.kind == "np_thru_hole" and wide <= q.drill_mm + 1e-6
+    short, long = sorted(map(_num, size[1:3]) if size is not None else q.local_size)
+    narrow = q.drill_mm - 2 * math.hypot(*q.slot_local)
+    return q.kind == "np_thru_hole" and short <= narrow + 1e-6 and long <= q.drill_mm + 1e-6
 
 
 def _bar(a: float, b: float, radius: float) -> Shape:
