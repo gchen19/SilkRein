@@ -132,10 +132,11 @@ def by_openems(board: Path, entry: dict, work: str, **options: object) -> dict:
         return {"ok": False, "error": str(why)}
     z = sweep["z"]
     return {"ok": True, "freq_hz": sweep["freq_hz"], "s11": (z - 50) / (z + 50),
-            "solver": "openEMS", "size": {"cells": (r.get("mesh") or {}).get("cells"),
-                                          "cell_mm": r.get("mesh_cell")},
-            "mask": (r.get("solder_mask") or {}).get("drawn"),
-            "health": r.get("engine_health")}
+            "solver": "openEMS", "size": {"cells": (r.get("engine_health") or {}).get("engine_cells"),
+                                          "cell_mm": (r.get("mesh_cell") or {}).get("cell_mm")},
+            "mask": (r.get("solder_mask") or {}).get("modelled"),
+            "health": {k: v for k, v in (r.get("engine_health") or {}).items()
+                       if k in ("last_timestep", "final_energy_db", "verdict", "healthy")}}
 
 
 def by_record(sim_dir: Path, entry: dict) -> dict:
