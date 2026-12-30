@@ -123,7 +123,7 @@ def test_a_zones_layers_and_net_are_kicads():
 
 def test_the_layer_table_is_kicads(monkeypatch):
     monkeypatch.undo()
-    layers = pytest.importorskip("kipy.board_types").BoardLayer
+    from kipy.board_types import BoardLayer as layers
     theirs = {n: layers.Value(n) for n in layers.keys()}  # noqa: SIM118 - an enum wrapper
     named = {n: i for n, i in theirs.items() if i > 2}
     assert named == board_layers.LAYER_IDS
