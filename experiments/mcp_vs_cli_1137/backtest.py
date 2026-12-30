@@ -1,5 +1,5 @@
 """Is each finding still there on this checkout? No model runs.
-usage: backtest.py [--jobs N] [--control] [FINDING ...]      exit 0: every finding fixed, 1: some are not, 2: a check broke"""
+usage: backtest.py [--jobs N] [--control] [FINDING ...]      exit 0: every finding fixed, 1: some are not, 2: a check broke, or a name is not a finding"""
 import importlib.util
 import json
 import subprocess
@@ -52,6 +52,9 @@ if __name__ == "__main__":
     a = sys.argv[1:]; jobs = int(a.pop(a.index("--jobs") + 1)) if "--jobs" in a else 4
     fn = "control" if "--control" in a else "check"; names = [x for x in a if not x.startswith("--")]
     ds = [d for d in sorted((HERE / "findings").iterdir()) if (d / "check.py").exists() and (not names or d.name in names)]
+    unknown = sorted(set(names) - {d.name for d in ds})
+    if unknown or not ds:  # nothing checked is not "everything fixed"
+        print("no such finding:", ", ".join(unknown) or "none at all", file=sys.stderr); sys.exit(2)
     with ThreadPoolExecutor(jobs) as ex:
         rows = list(ex.map(lambda d: one(d, fn), ds))
     for r in rows:

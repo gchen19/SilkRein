@@ -18,8 +18,12 @@ def line(r):
             "silk": sum(v for k, v in r["drc"].items() if "silk" in k), "errors": r["drc_errors"], "off": len(g["pads_off_board"])}
 
 def load(d):
-    files = {b: Path(d) / b / "m/measure.json" for b in REF}  # replay.py leaves each project's measure.json there
-    rows = {b: line(json.loads(p.read_text())) for b, p in files.items() if p.exists()}
+    """The boards of a run. A board that was refused or never built is not one of them: see missing()."""
+    rows = {}
+    for b in REF:  # replay.py leaves each project's measure.json there, and in row.json whether the build was ok
+        p, r = Path(d) / b / "m/measure.json", Path(d) / b / "row.json"
+        if p.exists() and (not r.exists() or json.loads(r.read_text()).get("ok") is not False):
+            rows[b] = line(json.loads(p.read_text()))
     if not rows:
         sys.exit(f"no <brief>/m/measure.json under {d}")
     return rows
@@ -35,9 +39,11 @@ def show(name, rows):
     print("total", json.dumps(t)); return t
 
 if __name__ == "__main__":
-    new = load(sys.argv[1]); show(sys.argv[1].rstrip("/").split("/")[-1], new)
+    new = load(sys.argv[1]); lost = [f"{b}: no legal board in this run" for b in REF if b not in new]
+    show(sys.argv[1].rstrip("/").split("/")[-1], new)
     if len(sys.argv) > 2:
         old = load(sys.argv[2]); show(sys.argv[2].rstrip("/").split("/")[-1], old)
         worse = [f"{b}: {k} {old[b][k]} -> {new[b][k]}" for b in new if b in old for k in ("wire", "far", "cap", "silk", "errors", "off")
                  if new[b][k] > old[b][k] * (1.05 if k == "wire" else 1) + (0.5 if k == "cap" else 0)]
-        print("\nworse than before:", *(worse or ["nothing"]), sep="\n  "); sys.exit(bool(worse))
+        print("\nworse than before:", *(lost + worse or ["nothing"]), sep="\n  "); sys.exit(bool(lost or worse))
+    print(*lost, sep="\n"); sys.exit(bool(lost))
