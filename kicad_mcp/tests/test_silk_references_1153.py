@@ -407,6 +407,7 @@ def test_after_parts_have_moved_the_references_are_arranged_again(tmp_path):
     warnings: list[str] = ["something else"]
     text, result = silk_refs.references_for(spec, board(*ring), warnings)
     left = result["silk_references"]["left_off"]
+    moved = set(result["silk_references"]["moved"])
     assert left and len(warnings) == 2
     for i, old in enumerate(silk_refs._read(text).parts):  # apart, so that all have room
         x, y = old.at[:2]
@@ -417,6 +418,7 @@ def test_after_parts_have_moved_the_references_are_arranged_again(tmp_path):
     result["warnings"] = warnings
     silk_refs.references_again(path, spec, result)
     assert result["silk_references"]["left_off"] == [] and result["warnings"] == ["something else"]
+    assert moved and moved <= set(result["silk_references"]["moved"])
     assert len(placed(path.read_text())) == 9
 
 

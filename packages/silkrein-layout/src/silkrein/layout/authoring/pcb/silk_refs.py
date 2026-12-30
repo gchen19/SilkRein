@@ -376,7 +376,8 @@ def _warnings(report: dict) -> list[str]:
 
 def references_again(path: Path, board, result: dict) -> None:
     """Arrange the references of a written board once more, after a step that moved parts.
-    ``result`` is the build's: its report and its warning are replaced."""
+    ``result`` is the build's: its warning is replaced, and its report says what both times did.
+    A reference made smaller the first time stays so."""
     before = result.get("silk_references")
     if before is None or before["mode"] == NONE:
         return
@@ -391,6 +392,10 @@ def references_again(path: Path, board, result: dict) -> None:
     warnings = [w for w in result.get("warnings") or [] if w not in said]
     text, report = references_for(board, "".join(out) + text[last:], warnings)
     write_text(path, text)
+    now = report["silk_references"]
+    for what in ("moved", "smaller"):
+        earlier = [r for r in before[what] if r not in (*now[what], *now["left_off"])]
+        now[what] = earlier + now[what]
     result.update(report)
     if warnings or "warnings" in result:
         result["warnings"] = warnings
