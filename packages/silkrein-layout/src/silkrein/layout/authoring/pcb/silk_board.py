@@ -216,8 +216,9 @@ def _kids(node: list, name: str) -> list[list]:
 
 
 def _numbers(node: list, name: str) -> list[float]:
+    """The numbers of the first ``(name ...)`` in ``node``. ``(at 0 0 unlocked)`` has two."""
     found = _kids(node, name)
-    return [float(v) for v in found[0][1:] if not isinstance(v, list)] if found else []
+    return [float(v) for v in found[0][1:] if isinstance(v, (int, float))] if found else []
 
 
 def _layers(node: list) -> list[str]:

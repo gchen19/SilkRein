@@ -461,6 +461,8 @@ def test_a_reference_written_as_kicad_7_did_is_one(quote, tmp_path):
         'property "Reference" "R1"', f"fp_text reference {quote}R1{quote}"
     )
     old = old.replace('(layer "F.SilkS")', f"(layer {quote}F.SilkS{quote})", 1)
+    old = old.replace("(at 0 -1.4 0)", "(at 0 -1.4 unlocked)", 1)
+    assert "unlocked" in old
     assert "fp_text reference" in old
     text = board(old, part("U1", 10, 8.6, text=(0, 4)))
     got, report = arrange_references(text)

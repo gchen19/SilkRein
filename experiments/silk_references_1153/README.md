@@ -36,6 +36,7 @@ Other boards, `"arrange"`, rows with a reference in them:
 |---|---|---|---|
 | 24 random boards, 811 references, any angle, both sides | 191 | 0 | 0 |
 | `solar_charger`, 115 parts, 0.8 mm smallest text | 21 | 0 | 6 |
+| 20 third-party boards that come with KiCadRoutingTools, 591 references | 34 | 0 | 56 |
 
 **Readers.** Two (one Opus, one Sonnet) saw eight boards before and after as unnamed pictures, sides swapped
 between them, with two pairs of equal pictures among them. "After" won 16 votes of 16, and the equal pairs were
