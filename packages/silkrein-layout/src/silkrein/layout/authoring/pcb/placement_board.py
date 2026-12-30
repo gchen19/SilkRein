@@ -752,7 +752,8 @@ def _art_shapes(node, tag: str) -> list[list[tuple[float, float]]]:
         return [_text_box(node)]
     shapes = drawn_paths([node])
     filled = str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none")
-    if filled and tag != "gr_curve":          # KiCad plots the stroke of a curve only (#1121)
+    # KiCad fills these only: of a line, an arc or a curve it plots the stroke (#1121, #1143)
+    if filled and tag in ("gr_rect", "gr_circle", "gr_poly"):
         return shapes
     stroke = _number(sexpr.first(node, "stroke") or [], "width")
     half = max(stroke or _number(node, "width") or 0.0, 0.1) / 2
