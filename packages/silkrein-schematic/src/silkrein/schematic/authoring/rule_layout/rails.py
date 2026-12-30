@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from ..part_identity.kinds import TRANSISTORS
 from .connectivity import pieces, place
 from .grid import G
+from .own_ground import OwnGround
 from .scene import Scene, _touch
 from .values import CHIPS
 
@@ -55,10 +56,11 @@ def _owners(d, group, nowhere=""):
     }, find
 
 
-def rails(d, spec, plain=(), row=None):
+def rails(d, spec, plain=(), row=None, serves=None):
     """Join the symbols of each supply and ground of a block by a drawn rail where that is worth
     its wire. The nets of ``plain`` keep a symbol at each place. ``row`` says in which row of the
-    page and in which copied figure a part stands: no rail leads from one to the next."""
+    page and in which copied figure a part stands: no rail leads from one to the next. ``serves``:
+    the bypass capacitors, as :class:`.own_ground.OwnGround` takes them."""
     group = {r: (g, (row or {}).get(r, (0, ""))) for r, g in groups(spec).items()}
     nets = {g[0] for g in d.powers} - set(plain)
     for net in sorted(nets, key=lambda n: (not d.is_ground(n), n)):
@@ -78,12 +80,13 @@ def rails(d, spec, plain=(), row=None):
                             if own.get(g) == grp and g[0] == net and g[1] not in d.local
                         ],
                         find,
+                        serves or {},
                     )
                 if not done:
                     break
         if not d.is_ground(net) and _two_styles(d, net, group, before):
             d.wires, d.powers = before
-    while _join_two(d, group, plain):
+    while _join_two(d, group, plain, serves):
         pass
     _drop_spare(d, group)
     _drop_loose(d)
@@ -110,11 +113,11 @@ def _two_styles(d, net, group, before):
     return False
 
 
-def _join_two(d, group, plain):
+def _join_two(d, group, plain, serves=None):
     """Two glyphs of one net, one above the other (two inputs that share a source): one upright
     wire between their leads and one glyph less, when that wire is short and touches nothing."""
     own, find = _owners(d, group, NOWHERE)
-    sc, best = Scene(d), None
+    sc, best, own_ground = Scene(d), None, OwnGround(d, serves or {})
     for g, h in itertools.combinations(sorted(d.powers), 2):
         (xa, ya), (xb, yb) = g[1], h[1]
         if (
@@ -125,6 +128,7 @@ def _join_two(d, group, plain):
             or own[g] != own[h]
             or find(g[1]) == find(h[1])
             or ya == yb
+            or not own_ground.one_group((g[1], h[1]))
         ):
             continue
         for x in sorted({xa, xb}):
@@ -197,18 +201,19 @@ def _drop_loose(d):
     d.labels = [n for n in d.labels if find(place(n[1])) in held]
 
 
-def _one_rail(d, net, down, pool, find):
+def _one_rail(d, net, down, pool, find, serves):
     """Best single rail over these glyphs; True when it was drawn."""
     face = 0 if d.is_ground(net) == down else 180  # rotation of a glyph that hangs off this rail
     pool = [g for g in pool if g[2] % 360 in (face, 90, 270)]
     if len(pool) < 2 or not any(g[2] % 360 == face for g in pool):
         return False
     sc, sg, best = Scene(d), 1 if down else -1, None
+    one_group = OwnGround(d, serves).one_group
     rows = {round(g[1][1] / G) for g in pool if g[2] % 360 == face}
     edge = max(rows) if down else min(rows)
     ys = {r + sg * k for r in rows for k in range(5)} | {edge + sg * k for k in range(5, 13)}
     for y in [round(k * G, 4) for k in sorted(ys)]:
-        for row in _runs(sc, net, y, _feet(sc, net, y, sg, face, pool), pool, find):
+        for row in _runs(sc, net, y, _feet(sc, net, y, sg, face, pool), pool, find, one_group):
             run = row
             while len(run) > 1:
                 gain = len({find(f[1][1]) for f in run}) - 1
@@ -254,8 +259,8 @@ def _feet(sc, net, y, sg, face, pool):
     return sorted(out, key=lambda f: (f[0], abs(f[1][1][1] - y)))
 
 
-def _runs(sc, net, y, feet, pool, find):
-    """The feet in groups that one straight wire can join."""
+def _runs(sc, net, y, feet, pool, find, one_group):
+    """The feet in groups that one straight wire can join, and may: see :mod:`.own_ground`."""
     runs = [[]]
     for f in feet:
         if runs[-1]:
@@ -267,7 +272,9 @@ def _runs(sc, net, y, feet, pool, find):
             def mine(p, roots=roots):
                 return find(p) in roots
 
-            if not sc.free(net, (last[0], y), (f[0], y), pool, ends, mine):
+            if not sc.free(net, (last[0], y), (f[0], y), pool, ends, mine) or not one_group(
+                [k[1][1] for k in (*runs[-1], f)]
+            ):
                 runs.append([])
         runs[-1].append(f)
     return runs

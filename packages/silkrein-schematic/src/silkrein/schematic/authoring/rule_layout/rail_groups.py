@@ -12,7 +12,7 @@ supply, with a short straight lead from each pin, over no part and nothing of an
 
 Two pins next to each other on one part are one group too when a wire fits along their ends. Two
 chips or connectors are two groups, however they are joined, and so are parts of two subsystems of
-the spec.
+the spec, and the bypass capacitors of two chips (:mod:`.own_ground`).
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ from collections import defaultdict
 
 from .counts import solid_body
 from .grid import G, segment_in_box
+from .own_ground import OwnGround, bypass
 from .rails import groups
 from .scene import _touch, box_hit
 from .values import CHIPS
@@ -43,10 +44,13 @@ def one_rail(s, net, skip=()):
         return []
     block, wired, way = groups(s.m.source), _wired(s, net), _Way(s, net)
     big = {r for r in s.m.dev if not s.m.is_q(r)}  # chips and connectors
+    own_ground = OwnGround(s.d, bypass(s.m))
     group = {s.wire_of(q): [q] for q in pins}
     for p, q in itertools.combinations(pins, 2):
         a, b = group[s.wire_of(p)], group[s.wire_of(q)]
         if a is b or block.get(p.ref) != block.get(q.ref):
+            continue
+        if not own_ground.one_group((p.at, q.at)):
             continue
         if p.ref == q.ref:
             one = way.beside(p, q)

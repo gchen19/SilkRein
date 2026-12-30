@@ -23,6 +23,7 @@ from .known_caps import known_part, users
 from .loops import way_between
 from .net_use import is_auto_name
 from .notes import wire_leads_to, wire_shows
+from .own_ground import SHARED, OwnGround, bypass
 from .pulls import pulls
 from .rail_groups import one_rail
 from .split_nets import real
@@ -176,7 +177,7 @@ def _wired_to(s, pin, refs):
 
 def _bypass_shown(s):
     """O4, for the capacitors whose part is known. Where the spec names the chip, the wire must
-    lead there and nowhere else first."""
+    lead there and nowhere else first. The capacitors of two chips share no ground wire."""
     named = {str(p.get("ref")) for p in s.m.source["parts"] if p.get("decouples")}
 
     def shown(c, pin, who):
@@ -184,12 +185,15 @@ def _bypass_shown(s):
 
     told = " ".join(t for t, _at in s.d.notes)
     caps = _bypass_caps(s)
-    return [
+    dark = [
         f"nothing shows which pin {c} serves"
         for c, pin, who in caps
         if who and s.d.kinds.get(who) in CHIPS and not shown(c, pin, who)
         and c not in told and not _in_range(c, told)
-    ] if caps else None  # fmt: skip
+    ]  # fmt: skip
+    mixed = [f"{' and '.join(', '.join(g) for g in groups)} {SHARED}"
+             for groups in OwnGround(s.d, bypass(s.m)).mixed()]  # fmt: skip
+    return dark + mixed if caps or mixed else None
 
 
 def _unsaid(s):

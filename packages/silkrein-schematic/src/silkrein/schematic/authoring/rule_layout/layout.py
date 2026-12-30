@@ -35,6 +35,7 @@ from .net_names import name_author_nets
 from .notes import notes
 from .open_back import step_back
 from .oscillator_near import draw_near
+from .own_ground import SHARED, bypass
 from .page_rows import GAP, LEFT, ROW_GAP, TOP, clear_of, in_rows, room_of
 from .paint import draw_bank, draw_solution, drop_loose, tidy
 from .rails import rails
@@ -265,12 +266,13 @@ def _rank(bad, faults, cut, step):
 
 def marks_down(d, m):
     """What speaks against a drawing: its faults, what the owner's rules find, and the capacitors
-    that do not show which chip they serve."""
+    that do not show which chip they serve. A ground wire of two chips does not count: a supply is
+    cut before the ground under it, and what they share shows only then."""
     faults = metrics(d)
     rules = check_rules(d, m, faults=faults)
     unsaid = sum(len(said.split(", ")) for r in rules for said in r.undecided)
     marks = sum(faults["counts"].values()) + 2 * text_faults(faults)  # a text counts as in `_rank`
-    return marks, unsaid, *(len(r.findings) for r in rules)
+    return marks, unsaid, *(sum(SHARED not in f for f in r.findings) for r in rules)
 
 
 def _fault_count(d):
@@ -503,7 +505,8 @@ def _finish(d, m, b, busy, plain, named, row_of):
     draw_near(d, m)
     name_board_nets(d, m, Scene)
     place_under(d, m, b, Scene)
-    rails(d, m.source, plain, {r: (row_of.get(r, 0), m.block.get(r, "")) for r in d.parts})
+    where = {r: (row_of.get(r, 0), m.block.get(r, "")) for r in d.parts}
+    rails(d, m.source, plain, where, bypass(m))
     tidy(d)
     align(d, m.cls)
     tidy(d)
