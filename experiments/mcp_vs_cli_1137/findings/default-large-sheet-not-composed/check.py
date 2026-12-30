@@ -1,4 +1,4 @@
-"""Over the part limit of the drafting rules (18, `rule_layout.MAX_PARTS`; #1123 proposes 25) the default `build_project`
+"""Over the part limit of the drafting rules (25, `rule_layout.MAX_PARTS`) the default `build_project`
 gives a flat design to the search engine. Over 30 parts that makes one pass and selects nothing. Counted here: the parts that
 no wire joins to another part, so that a reader must find their net by its name. Two builds, side by side: specs/b5_can.json
 (32 parts) and specs/b6_motor.json (31 parts).

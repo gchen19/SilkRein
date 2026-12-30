@@ -3,7 +3,8 @@
 usage: replay.py OUT specs/*.json --board-only --jobs 4 [--floorplan]   then   compare.py OUT [OLDER_OUT]
 Reference: data/measurements.json, arm "cli" (a board an agent placed by writing KiCad's files itself).
 Columns: wire = half-perimeter length of all nets but ground, in mm; ratio = wire / reference; far = small parts more
-than 10 mm from what they serve; cap = worst decoupling distance in mm (- = none could be measured); silk = silkscreen warnings of
+than 10 mm from what they serve; cap = worst decoupling distance in mm (- = none could be measured); bare = supply pins with
+no decoupling capacitor on their net; silk = silkscreen warnings of
 KiCad's DRC with all its silkscreen checks on, whatever the project says."""
 import json
 import statistics
@@ -41,13 +42,14 @@ def worse_than(a, b, k):
     return b[k] > a[k] * (1.05 if k == "wire" else 1) + (0.5 if k == "cap" else 0)
 
 def show(name, rows):
-    print(f"\n{name}\n{'brief':15}{'wire':>8}{'ref':>8}{'ratio':>7}{'far':>5}{'ref':>5}{'cap':>7}{'ref':>7}{'silk':>6}{'ref':>5}{'errors':>8}")
+    print(f"\n{name}\n{'brief':15}{'wire':>8}{'ref':>8}{'ratio':>7}{'far':>5}{'ref':>5}{'cap':>7}{'ref':>7}{'bare':>6}{'ref':>5}{'silk':>6}{'ref':>5}{'errors':>8}")
     ratios = []
     for b, r in rows.items():
         q = line(REF[b]); ratios.append(r["wire"] / q["wire"])
-        print(f"{b:15}{r['wire']:8.1f}{q['wire']:8.1f}{ratios[-1]:7.2f}{r['far']:5}{q['far']:5}{mm(r['cap']):>7}{mm(q['cap']):>7}{r['silk']:6}{q['silk']:5}{r['errors']:8}")
+        print(f"{b:15}{r['wire']:8.1f}{q['wire']:8.1f}{ratios[-1]:7.2f}{r['far']:5}{q['far']:5}{mm(r['cap']):>7}{mm(q['cap']):>7}{r['bare']:6}{q['bare']:5}{r['silk']:6}{q['silk']:5}{r['errors']:8}")
     t = {"boards": len(rows), "median_ratio": round(statistics.median(ratios), 2), "worst_ratio": round(max(ratios), 2), "far": sum(r["far"] for r in rows.values()),
-         "caps_over_3mm": sum((r["cap"] or 0) > 3 for r in rows.values()), "silk": sum(r["silk"] for r in rows.values()), "errors": sum(r["errors"] + r["off"] for r in rows.values())}
+         "caps_over_3mm": sum((r["cap"] or 0) > 3 for r in rows.values()), "bare": sum(r["bare"] for r in rows.values()),
+         "silk": sum(r["silk"] for r in rows.values()), "errors": sum(r["errors"] + r["off"] for r in rows.values())}
     print("total", json.dumps(t)); return t
 
 if __name__ == "__main__":

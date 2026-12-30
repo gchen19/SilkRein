@@ -45,6 +45,21 @@ are 35 % shorter, and it puts the sensors next to the regulator the brief wants 
 
 Time from start to finish, median: 17.7 min with SilkRein, 10.5 min without. SilkRein was slower on all eight.
 
+### The boards again, without any silkscreen
+
+Silkscreen was never something the placers optimised, and some boards ship without it, so the 24 board pairs were judged
+a second time on placement alone: no silkscreen on either side, each part's reference drawn by the same script in the
+middle of the part (`compose_nosilk.py`; votes in `data/ballots_nosilk.json`). The hand-written placement won all 24.
+
+| SilkRein's board | overwhelming | clear | slight | (votes, 16 per row) |
+|---|---|---|---|---|
+| default placer | 16 | 0 | 0 | |
+| floorplan placer | 10 | 6 | 0 | |
+| as the MCP agent finished it | 0 | 4 | 12 | |
+
+All 8 votes on the 4 control pairs were ties. So the silkscreen is not why the boards lost: placement comes first (#1192),
+and silkscreen is an optimisation of its own after that.
+
 ## What this cannot show
 
 - One build per cell, one agent each. Eight briefs are examples, not a sample.
@@ -87,7 +102,7 @@ tell these sheets apart; use the `judge-schematic` skill.
 | `data/projects/<brief>/{cli,mcp}/` | the finished KiCad files of both arms, and the first and last spec of the MCP arm |
 | `data/pictures/` | the drawings that were judged, reduced |
 | `data/measurements.json`, `data/baseline/` | ERC, DRC, parity and geometry of every project |
-| `data/ballots.json`, `data/ballots_fair6.json` | every vote with its reason and the defects named |
+| `data/ballots.json`, `data/ballots_fair6.json`, `data/ballots_nosilk.json` | every vote with its reason and the defects named |
 | `data/builders_*.json` | the agents' own reports: what got in the way, known defects |
 | `measure.py`, `geom.py` | measure any KiCad project the same way |
-| `make_specs.py`, `replay.py`, `compare.py`, `compose_blind.py`, `tally.py` | the steps, to run it again |
+| `make_specs.py`, `replay.py`, `compare.py`, `compose_blind.py`, `compose_nosilk.py`, `tally.py` | the steps, to run it again |
