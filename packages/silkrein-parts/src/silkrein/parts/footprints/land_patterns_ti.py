@@ -3,10 +3,8 @@
 One builder per package, each a thin parameterization of
 :func:`~silkrein.parts.footprints.generators.land_pattern`: the irregular
 packages the parametric families (``qfn()`` and the ``generate_part``
-dispatcher) cannot place. Unlike the builders in ``generators.py``, which were
-measured off golden reference files, these are read straight off the
-manufacturer's EXAMPLE BOARD LAYOUT page, so the drawing they cite is the only
-source of every number.
+dispatcher) cannot place. They are read straight off the manufacturer's EXAMPLE
+BOARD LAYOUT page, so the drawing they cite is the only source of every number.
 """
 from __future__ import annotations
 
