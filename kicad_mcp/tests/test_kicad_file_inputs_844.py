@@ -39,7 +39,7 @@ NO_KICAD_FILE = {
                     "hashed as evidence, whatever it holds; never parsed"),
     **dict.fromkeys(("constraints_path", "comparison_path", "plan_path", "placement_plan",
                      "trace_path", "manifest", "recipe", "layout_recipes",
-                     "application_circuits", "spec_path"), "a JSON file of ours"),
+                     "application_circuits", "spec_path", "drawing"), "a JSON file of ours"),
     **dict.fromkeys(("reqif_path", "step_path", "dxf_path", "pdf_path", "ibs_path", "figure",
                      "ul_bundle", "nport_npz", "pin_data", "datasheets", "driver_ibis",
                      "receiver_ibis", "candidates", "models", "part_thermal", "dissipation",

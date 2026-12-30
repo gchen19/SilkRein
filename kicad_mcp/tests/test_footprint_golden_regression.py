@@ -17,15 +17,15 @@ The four formerly-xfail'd irregular packages (heat-relief pad sites,
 asymmetric per-side pin counts, depopulated pin numbers, split thermal-pad
 arrays) are now live assertions through the explicit-pad-site builder
 (:func:`kicad_mcp.footprints.generators.land_pattern`) — each is a thin,
-named parameterization whose dimensions were measured off its golden (see
-the builder docstrings for provenance). Three of them grade ``"close"``
-rather than ``"exact"`` on ``courtyard_extent`` alone: our builder always
-draws a courtyard that ENCLOSES the pad copper, while those goldens draw a
-tighter box that their own power-bar copper sticks out of — a soft
-mismatch by design, not a regression. Should a package later become
-non-generatable again, keep the recipe and xfail it with a specific reason
-rather than dropping it — placeholder assertions are how the RWL0009A
-lesson happened.
+named parameterization. VQFN-HR-10's dimensions are TI's drawing; the other
+three were measured off their goldens (see the builder docstrings for
+provenance). Some grade ``"close"`` rather than ``"exact"`` on
+``courtyard_extent`` alone: our builder always draws a courtyard that ENCLOSES
+the pad copper, while those goldens draw a tighter box that their own power-bar
+copper sticks out of — a soft mismatch by design, not a regression. Should a
+package later become non-generatable again, keep the recipe and xfail it with a
+specific reason rather than dropping it — placeholder assertions are how the
+RWL0009A lesson happened.
 """
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 import pytest
+from silkrein.parts.footprints.land_patterns_ti import vqfn_hr10_rpa0010a
 
 from kicad_mcp.footprints import generators as G
 from kicad_mcp.footprints.diff import diff_footprint
@@ -111,13 +112,16 @@ RECIPES: list[GoldenRecipe] = [
     ),
     # --- formerly-xfail'd irregular packages, now live via land_pattern() ---
     #
-    # Each builder's docstring records where its dimensions come from (its
-    # golden below). The three "close" grades are courtyard_extent only —
+    # Each builder's docstring records where its dimensions come from.
+    # A "close" grade is courtyard_extent only —
     # land_pattern always encloses the copper; those goldens don't.
     GoldenRecipe(
         id="VQFN-HR-10",
         golden="tps56a37/footprints/VQFN-HR-10_TPS56A37.kicad_mod",
-        build=G.vqfn_hr10_rpa,
+        # The committed file is this builder's output (#942), so the row holds the file
+        # to it; test_tps56a37_assets_942 holds both to TI's drawing.
+        build=lambda: vqfn_hr10_rpa0010a(name="VQFN-HR-10_TPS56A37"),
+        expect_exact=True,
     ),
     GoldenRecipe(
         id="WQFN-33",

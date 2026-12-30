@@ -429,7 +429,9 @@ class NetSpec:
 
     ``show_purpose`` (Phase 4c-text-1, Decision #4) additionally emits
     the prose as a VISIBLE ``(text "Purpose: <net_name>: <body>" …)``
-    legend anchored at the first label endpoint (legacy engine).
+    legend anchored at the first label endpoint (legacy engine). A sheet of the rule layout,
+    and each block of ``compose_sheets``, lists its nets of this kind in a table, "Signals",
+    under the drawing (#1006).
     Default ``False`` — the field exists for the agent loop, not for
     human readers of the rendered PDF. Set ``True`` for the rare legend
     case (e.g. *"system reset, active-low"* worth surfacing visually).
@@ -553,17 +555,21 @@ class Annotation:
     Renders as ``(text …)`` for ``style="note"`` (no border, plain font),
     or ``(text_box …)`` for ``"warning"`` / ``"callout"`` (bordered, bold).
 
-    ``at_mm`` is the explicit anchor; positioning relative to a part / net
-    is deferred (R3 v2). ``rotation_deg`` is honored for vertical labels.
+    ``at_mm`` is the explicit anchor on the page. Without one the note stands beside the parts
+    that ``about`` lists (#1006), or under the drawing when it lists none: a note on the whole
+    circuit. When ``build_project`` draws several sheets, a note goes to the sheets with parts it
+    is ``about``, and one on the whole circuit to the first; ``compose_sheets`` draws none.
+    ``rotation_deg`` is honored for vertical labels.
     ``size_mm`` is the text_box rectangle dimension; ignored for plain
     ``text`` style.
     """
     text: str
-    at_mm: tuple[float, float]
+    at_mm: tuple[float, float] | None = None
     rotation_deg: float = 0.0
     style: str = "note"  # "note" | "warning" | "callout"
     size_mm: tuple[float, float] = (40.0, 5.0)
     font_size_mm: float = 1.27
+    about: list[str] = field(default_factory=list)  # references of the parts it explains
 
 
 @dataclass

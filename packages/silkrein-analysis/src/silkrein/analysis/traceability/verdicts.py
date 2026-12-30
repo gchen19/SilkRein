@@ -38,6 +38,10 @@ RAN_ONLY_OK: dict[str, str] = {
     "openems_frame_antenna": "all_bands_covered",   # ok of a preview: nothing solved
     "frame_antenna_states": "all_bands_covered",
     "synthesize_dual_band_antenna": "met",      # a quick solve on both bands
+    # likewise, an antenna of the caller's drawing; "met" may count parts it has no place for
+    "construct_antenna": "met_by_shape",
+    "plan_antenna": 'bands.0.shape_alone with pass_when ("fits"), for each band',
+    "compare_ceramic_antennas": "ranked.len() with pass_when",
     "synthesize_design": "mask_check.ok",       # ok without a build: nothing simulated
     **dict.fromkeys(("find_parts", "find_parts_all", "find_parts_mouser",
                      "lookup_parts_mouser", "find_wireless_module", "find_antennas"),

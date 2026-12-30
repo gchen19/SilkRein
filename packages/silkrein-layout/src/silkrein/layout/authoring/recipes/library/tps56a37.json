@@ -1,7 +1,7 @@
 {
-  "_loop_orient_trial": "SR-1511 — +11.6 % enclosed hot-loop area (8.1074->7.1649 mm2) and -2.1 % perimeter, side agreement UNCHANGED, placement-bound 0->0. This is SR-1404's own fixture: the C2 180-degree flip no seed-time rule can find.",
+  "_loop_orient_trial": "SR-1511 — +11.6 % enclosed hot-loop area (8.1074->7.1649 mm2) and -2.1 % perimeter, side agreement UNCHANGED, placement-bound 0->0. This is SR-1404's own fixture: the C2 180-degree flip no seed-time rule can find. Those numbers are from the LCSC land, turned 90deg; on the land as TI draws it the seed's hot loop is 2.69 mm2 and the trial takes nothing.",
   "loop_orient_trial": true,
-  "_status": "DRAFT 2026-06-16 — provenance + recipe + spec + cleaned LCSC footprint + scaffold. NO gold board yet. For review. See design/datasheet_corpus_expansion_2026-06-16.md §6.",
+  "_status": "DRAFT 2026-06-16 — provenance + recipe + spec + footprint from TI's drawing + scaffold. NO gold board yet. For review. See design/datasheet_corpus_expansion_2026-06-16.md §6.",
   "_comment": "TPS56A37 — 4.5-28V input, 10A synchronous BUCK converter in a TI HotRod (flip-chip-on-leadframe) VQFN-HR-10. First HotRod part + first plain high-current buck in the corpus. The HotRod twist: there is NO single central thermal pad — the 'thermal pad' is EXPOSED POWER PINS (SW=6, PGND=9 are oversized exposed lands that double as the thermal/current path). The critical loop in a buck is the INPUT loop (Cin -> HS FET -> LS FET -> PGND), so hot_loop = VIN/PGND (NOT VOUT/PGND like the boost parts). Provenance: SLVSHC9 datasheet, Pin Functions Table 4-1 (p3) + Layout §7.4.1 (p20) + Fig 7-18 (p21) + land pattern/paste (p27-28).",
   "_rank_wrap_note": "SR-1372 — this recipe's side_hint row overflows the courtyard corners; radial rank-wrapping packs it far tighter than the default edge relax. Opt-in, MEASURED: see design/rank_wrap_per_recipe_2026-09-04.md.",
   "rank_wrap_overflow": true,
@@ -16,7 +16,7 @@
     "wide_power": "p20 #2 'Make VIN and PGND traces as wide as possible to reduce trace impedance. The wide areas are also of advantage from the view point of heat dissipation'",
     "fb_keepout": "p20 #10 'Keep the voltage feedback loop away from the high-voltage switching trace' + #8 'Keep the SS trace as far as possible to SW trace'",
     "stackup_starground": "p20 #1 four-layer 2-1-1-2oz + #13 'Inner layer 1 is PGND and AGND with the single point net tie' + #14 'Inner layer 2 is PGND for better heat dissipation'",
-    "footprint": "tests/datasets/hand_authored_references/tps56a37/footprints/VQFN-HR-10_TPS56A37.kicad_mod — cleaned from LCSC C22392669 (matched 'TI TPS56A37RPAR'). Pads 1-4 carry per-pad 90deg rotation; footprint_to_catalog_entry applies it correctly (no real overlap; the generate_part validator's overlap warning is a rotation-blind FALSE POSITIVE). Caveat: pad 8 (VIN custom polygon) degrades to a tiny size in the catalog entry — fidelity TODO."
+    "footprint": "tests/datasets/hand_authored_references/tps56a37/footprints/VQFN-HR-10_TPS56A37.kicad_mod — silkrein.parts.footprints.land_patterns_ti.vqfn_hr10_rpa0010a, from TI SLVSHC9 drawing 4224047/A (outline p26, example board layout p27, stencil p28). It replaced an LCSC C22392669 conversion that was turned 90deg against this recipe's side hints."
   },
   "pin_map": {
     "VIN": "8",

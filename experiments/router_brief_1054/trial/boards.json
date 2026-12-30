@@ -1,0 +1,23 @@
+{
+ "what": "boards of trial/TRIAL.md: own1-own6 are given to agents, far01-far12 never are",
+ "boards": [
+  {"name": "own1", "list": "outside", "board": "xerxes"},
+  {"name": "own2", "list": "outside", "board": "cm5-minima-3"},
+  {"name": "own3", "list": "outside", "board": "reform2-rk3588"},
+  {"name": "own4", "list": "outside", "board": "rk3328-som-evb-rev-a"},
+  {"name": "own5", "list": "outside", "board": "moteus-x1"},
+  {"name": "own6", "list": "outside", "board": "h616-devboard"},
+  {"name": "far01", "list": "outside", "board": "kintex-pcie"},
+  {"name": "far02", "list": "outside", "board": "scalenode-cm4-baseboard"},
+  {"name": "far03", "list": "outside", "board": "glasgow"},
+  {"name": "far04", "list": "outside", "board": "antmicro-hdmi-mipi-bridge-hw"},
+  {"name": "far05", "list": "outside", "board": "cm4-lvds-adapter"},
+  {"name": "far06", "list": "outside", "board": "stickhub"},
+  {"name": "far07", "list": "outside", "board": "rp2040-pico-pc-rev-d"},
+  {"name": "far08", "list": "outside", "board": "rp2040-base"},
+  {"name": "far09", "list": "outside", "board": "gatematea1-evb-rev-c"},
+  {"name": "far10", "list": "outside", "board": "jtagprogrammer"},
+  {"name": "far11", "list": "kicad10-4l", "board": "DSP-ADAU1452_DSP-ADAU1452"},
+  {"name": "far12", "list": "kicad10-4l", "board": "zx-sizif-512-ext_sizif512ext"}
+ ]
+}

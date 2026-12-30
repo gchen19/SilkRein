@@ -614,7 +614,6 @@ def _stage_classify_nets(
     *,
     circuit,
     handled_nets,
-    part_sheet,
     part_sub,
     merged_coupled,
     cm_moved,
@@ -625,8 +624,13 @@ def _stage_classify_nets(
     template_label_nets,
 ) -> tuple:
     """Step 4: wire vs label. Classify every net as template-owned, WIRE (with its resolvable pin
-    points) or LABEL, from its span across sheets and subsystems, the mirror-merged pairs and
-    the multi-channel blocks.
+    points) or LABEL, from its span across subsystems, the mirror-merged pairs and the
+    multi-channel blocks.
+
+    ``PartSpec.sheet`` is not read (#916): this engine draws ONE page, and a hierarchy calls it
+    once per page with that page's parts, so no net here crosses sheets. Parts that name
+    different sheets mean a spec drawn flat; ports between pages are ``build_sch``'s
+    ``hierarchical_nets`` / ``global_nets``.
 
     Extracted verbatim from ``_run_once`` (SR-1669).
     """
@@ -640,7 +644,6 @@ def _stage_classify_nets(
             net_render[net.name] = "template"
             continue
         refs = _net_refs(net)
-        sheets = {part_sheet.get(r) for r in refs}
         subs = {part_sub.get(r) for r in refs if part_sub.get(r) is not None}
         # Scope E: a net wholly INSIDE a coupled mirror-merged pair (its two ICs +
         # series-R column) is internal to one system — wire it directly, never label
@@ -684,7 +687,6 @@ def _stage_classify_nets(
             name=net.name,
             fanout=len(net.nodes),
             is_power=bool(power_symbol_for(net.name)),
-            is_cross_sheet=len({s for s in sheets if s is not None}) > 1,
             crosses_cluster=len(subs) > 1,
             span_mm=span,
             endpoints=endpoints,
@@ -751,7 +753,6 @@ def _stage_declash_seed(
             x, y = part.at_mm
             ref_bboxes[ref] = (x - 2.5, y - 2.5, x + 2.5, y + 2.5)
 
-    part_sheet = {r: getattr(p, "sheet", None) for r, p in parts.items()}
     part_sub = {r: layout_group_of(p) for r, p in parts.items()}
     ref_nets = build_ref_nets(circuit)
 
@@ -821,7 +822,6 @@ def _stage_declash_seed(
     circuit = bond_common_pin_renderings(circuit, catalog, _mu_alias)
     return (
         ref_bboxes,
-        part_sheet,
         part_sub,
         ref_nets,
         small_2pin,

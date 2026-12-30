@@ -42,8 +42,9 @@ def _turns(at: list[tuple[float, float]]) -> int:
 
 
 @pytest.mark.parametrize("make", [
-    G.vqfn_hr10_rpa, G.wqfn_fcrlf33, G.qfn18_udcf, G.vqfn_rhl0020a,
-    land_patterns_ti.vqfn_hr9_rwl0009a], ids=lambda f: f.__name__)
+    G.wqfn_fcrlf33, G.qfn18_udcf, G.vqfn_rhl0020a,
+    land_patterns_ti.vqfn_hr9_rwl0009a, land_patterns_ti.vqfn_hr10_rpa0010a],
+    ids=lambda f: f.__name__)
 def test_hard_coded_lands_run_counter_clockwise(tmp_path, make):
     pads = _pads(save_to_pretty(make(), tmp_path, "x"))
     outer = max(max(abs(x), abs(y)) for (x, y), _ in pads.values())

@@ -55,6 +55,7 @@ from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.recipes import library_recipe
 from kicad_mcp.authoring.recipes.compiler import compile_recipes
 from kicad_mcp.footprints.parse import parse_kicad_mod
+from tests._tps56a37_assets import register_turned_land
 from tests.conftest import seeded_footprints
 
 _FIX = Path(__file__).parent / "datasets" / "hand_authored_references"
@@ -64,6 +65,7 @@ _NAME = "tps56a37"
 @pytest.fixture(scope="module", autouse=True)
 def _catalog_teardown():
     with seeded_footprints("VQFN-HR-10_TPS56A37"):
+        register_turned_land()  # the board where a rotation wins; see its docstring
         yield
 
 

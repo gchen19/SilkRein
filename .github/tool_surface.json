@@ -591,6 +591,17 @@
    "topology": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "z0_ohm": {"default": 50.0, "type": "number"}
   },
+  "compare_ceramic_antennas": {
+   "antenna_depth_mm": {"required": true, "type": "number"},
+   "band_hz": {"items": {}, "required": true, "type": "array"},
+   "board_mm": {"items": {}, "required": true, "type": "array"},
+   "clear_width_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
+   "ground_lengths_mm": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
+   "max_solves": {"default": 4, "type": "integer"},
+   "parts": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
+   "place": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "substrate": {"anyOf": [{"type": "string"}, {"additionalProperties": true, "type": "object"}], "default": "fr4"}
+  },
   "compare_fab_quotes": {
    "backends": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "gerber_dir": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
@@ -640,6 +651,18 @@
    "pin": {"required": true, "type": "string"},
    "sch_path": {"required": true, "type": "string"},
    "to_pin": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}
+  },
+  "construct_antenna": {
+   "antenna_depth_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
+   "bands": {"items": {}, "required": true, "type": "array"},
+   "board_mm": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
+   "drawing": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "string"}, {"type": "null"}], "default": null},
+   "goal": {"default": "s11", "type": "string"},
+   "max_solves": {"default": 10, "type": "integer"},
+   "out_pcb": {"required": true, "type": "string"},
+   "starter": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "substrate": {"anyOf": [{"type": "string"}, {"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
+   "tune": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null}
   },
   "cooperative_route": {
    "allow_plane_layer_routing": {"default": false, "type": "boolean"},
@@ -900,6 +923,11 @@
    "project_path": {"required": true, "type": "string"},
    "ref": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "zephyr_base": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null}
+  },
+  "export_router_brief": {
+   "out_dir": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"required": true, "type": "string"},
+   "sets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null}
   },
   "extract_characteristic_curves": {
    "caption": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
@@ -1768,6 +1796,12 @@
    "ref": {"anyOf": [{"type": "string"}, {"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "spec": {"additionalProperties": true, "required": true, "type": "object"}
   },
+  "plan_antenna": {
+   "antenna_depth_mm": {"required": true, "type": "number"},
+   "bands": {"items": {}, "required": true, "type": "array"},
+   "board_mm": {"items": {}, "required": true, "type": "array"},
+   "substrate": {"anyOf": [{"type": "string"}, {"additionalProperties": true, "type": "object"}], "default": "fr4"}
+  },
   "plan_isolation_layout": {
    "axis": {"default": "x", "type": "string"},
    "board_size_mm": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
@@ -2068,6 +2102,35 @@
    "spec": {"additionalProperties": true, "required": true, "type": "object"},
    "strategy": {"default": "nudge", "type": "string"},
    "time_budget_s": {"default": 120.0, "type": "number"}
+  },
+  "route_guide": {
+   "clearance_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
+   "cost": {"default": 1.0, "type": "number"},
+   "engine": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "hard": {"default": false, "type": "boolean"},
+   "layers": {"default": 2, "type": "integer"},
+   "nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
+   "out_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"required": true, "type": "string"},
+   "timeout_s": {"default": 600.0, "type": "number"},
+   "track_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
+   "verify": {"default": true, "type": "boolean"},
+   "waypoints": {"items": {}, "required": true, "type": "array"},
+   "width_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null}
+  },
+  "route_in_corridor": {
+   "clearance_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
+   "end_extension_mm": {"default": 1.0, "type": "number"},
+   "engine": {"default": "freerouting", "type": "string"},
+   "nets": {"items": {"type": "string"}, "required": true, "type": "array"},
+   "out_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"required": true, "type": "string"},
+   "timeout_s": {"default": 600.0, "type": "number"},
+   "track_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
+   "verify": {"default": true, "type": "boolean"},
+   "wall_width_mm": {"default": 3.0, "type": "number"},
+   "waypoints": {"items": {}, "required": true, "type": "array"},
+   "width_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null}
   },
   "route_length_matched": {
    "add_teardrops": {"default": false, "type": "boolean"},

@@ -51,7 +51,7 @@ from silkrein.core.pad_copper import file_pad_box
 from silkrein.core.pad_rect import pad_shape_offset
 from silkrein.parts.authoring.pcb.pad_offsets import local_shape_offset
 
-from .board_shape import drawn_paths, loose_edges, read_shape
+from .board_shape import curve_points, drawn_paths, loose_edges, read_shape
 from .courtyard_outline import courtyard_pieces
 from .footprint_geom import COURTYARD_CLEARANCE_MM, _rotate2, body_centre_local
 
@@ -620,7 +620,9 @@ def _read_outline(root) -> tuple[Rect | None, list | None]:
             continue
         if "Edge.Cuts" not in _layer_names(node):
             continue
-        pts.extend(_graphic_points(node))
+        # a curve stays well inside the box of its control points (#1117)
+        curve = curve_points(node) if sexpr.tag_of(node) == "gr_curve" else None
+        pts.extend(curve or _graphic_points(node))
         n_graphics += 1
         if sexpr.tag_of(node) == "gr_poly":
             polys.append(_poly_xy(node))       # the corners only: arc points are box-only (SR-3372)
@@ -630,12 +632,15 @@ def _read_outline(root) -> tuple[Rect | None, list | None]:
 
 
 def _read_edges(root) -> tuple[Rect | None, list | None, list]:
-    """``(box, polygon, cutouts)``: :func:`_read_outline`, and for an outline drawn as
-    more than one graphic the shape they close into (#705)."""
+    """``(box, polygon, cutouts)``: :func:`_read_outline`, and for an outline that is not one
+    ``gr_poly`` of straight sides the shape its graphics close into (#705), one circle or
+    curve too (#1120)."""
     box, polygon = _read_outline(root)
     drawn = [n for n in root if isinstance(n, list) and (sexpr.tag_of(n) or "").startswith("gr_")
              and "Edge.Cuts" in _layer_names(n)]
-    return (box, polygon, []) if len(drawn) < 2 else (box, *read_shape(drawn))
+    if polygon is not None and not any(map(_poly_arc_points, drawn)):
+        return box, polygon, []
+    return (box, *read_shape(drawn))
 
 
 def _read_pours(root, net_names, name_to_id) -> list[dict]:
@@ -705,8 +710,8 @@ def _read_keepouts(root) -> list[BoardKeepout]:
 def _read_margin(root) -> list[list[tuple[float, float]]]:
     """The lines on the Margin layer, curves flattened."""
     return drawn_paths([
-        n for n in root if isinstance(n, list) and "Margin" in _layer_names(n)
-        and sexpr.tag_of(n) in ("gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly")])
+        n for n in root if isinstance(n, list) and "Margin" in _layer_names(n) and sexpr.tag_of(n)
+        in ("gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly", "gr_curve")])
 
 
 def _text_box(node) -> list[tuple[float, float]]:
@@ -727,7 +732,7 @@ def _text_box(node) -> list[tuple[float, float]]:
     return [(x + a, y + b) for a, b in (_rotate2(flip * u, v, turn) for u, v in box)]
 
 
-_DRAWN_ON_BOARD = ("gr_text", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly")
+_DRAWN_ON_BOARD = ("gr_text", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly", "gr_curve")
 
 
 def _strip(a, b, half: float) -> list[tuple[float, float]]:
@@ -766,7 +771,9 @@ def _art_shapes(node, tag: str) -> list[list[tuple[float, float]]]:
     if tag == "gr_text":
         return [_text_box(node)]
     shapes = drawn_paths([node])
-    if str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none"):
+    filled = str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none")
+    # KiCad fills these only: of a line, an arc or a curve it plots the stroke (#1121, #1143)
+    if filled and tag in ("gr_rect", "gr_circle", "gr_poly"):
         return shapes
     stroke = _number(sexpr.first(node, "stroke") or [], "width")
     half = max(stroke or _number(node, "width") or 0.0, 0.1) / 2

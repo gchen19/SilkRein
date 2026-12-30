@@ -15,6 +15,7 @@ from silkrein.schematic.authoring.sch_gd import cap_bridge as cb
 from silkrein.schematic.authoring.sch_gd import open_lanes as ol
 from silkrein.schematic.authoring.sch_gd.verification import golden
 
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 from tests._withheld_data import require_spec
 
 
@@ -130,7 +131,7 @@ def test_tps56a37_ships_boot_as_a_wire():
     """On the combo the golden records, BOOT is drawn and the sheet gains no LETHAL or
     HARD over the build without the poses."""
     rec = json.loads((golden.GOLDEN_DIR / "tps56a37.combo.json").read_text())["combo"]
-    assert rec.get("pin_pose") == "U1.7=series.C5:5.08;U1.10=series.R3:5.08"
+    assert rec.get("pin_pose") == "U1.7=series.C5:5.08"
     spec = golden.load_spec("tps56a37")
     plain = {k: v for k, v in rec.items() if k != "pin_pose"}
     with_pose, without = ol.shipped(spec, rec), ol.shipped(spec, plain)

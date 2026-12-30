@@ -116,7 +116,7 @@ def test_the_option_has_one_default_everywhere():
     tool = inspect.signature(authoring.build_project).parameters["sheet_layout"].default
     fields = {f.name: f.default for f in dataclasses.fields(_BuildOptions)}
     assert library == tool == fields["sheet_layout"] == "auto"
-    assert MAX_PARTS == 15
+    assert MAX_PARTS == 25  # the owner's decision of 2026-12-29 (#1006)
 
 
 def test_another_word_is_refused(tmp_path):
@@ -176,12 +176,13 @@ def test_naming_the_engine_is_a_choice(tmp_path):
 
 def test_the_part_limit_holds_under_auto_alone(tmp_path):
     spec = _divider()
-    more = [{"ref": f"C{i}", "value": "1uF", "footprint": C0402} for i in range(1, 14)]
-    spec["parts"] += more[:12]
+    more = [{"ref": f"C{i}", "value": "1uF", "footprint": C0402} for i in range(1, MAX_PARTS)]
+    spec["parts"] += more[:MAX_PARTS - len(spec["parts"])]
     path = tmp_path / "p.kicad_sch"
     assert sheet_layout.why_not(_BuildOptions(), spec, path) == ""
-    spec["parts"] += more[12:]
-    assert "16 parts" in sheet_layout.why_not(_BuildOptions(), spec, path)
+    spec["parts"].append(more[-1])
+    why = sheet_layout.why_not(_BuildOptions(), spec, path)
+    assert f"{MAX_PARTS + 1} parts" in why and "sheet_layout='rule'" in why
     assert sheet_layout.why_not(_BuildOptions(sheet_layout="rule"), spec, path) == ""
 
 

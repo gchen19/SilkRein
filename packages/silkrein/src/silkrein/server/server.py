@@ -281,6 +281,7 @@ from silkrein.server.tools.recipes import (
 )
 from silkrein.server.tools.reliability import estimate_reliability, fmea_skeleton
 from silkrein.server.tools.route_explain import explain_route, patch_route
+from silkrein.server.tools.router_brief import export_router_brief
 from silkrein.server.tools.routing import (
     add_teardrops,
     autoroute,
@@ -297,6 +298,10 @@ from silkrein.server.tools.routing import (
     router_backends,
     stitch_planes,
     strip_tracks_and_vias,
+)
+from silkrein.server.tools.routing_guide import (
+    route_guide,
+    route_in_corridor,
 )
 from silkrein.server.tools.runtime import (
     inspect_checkpoint,

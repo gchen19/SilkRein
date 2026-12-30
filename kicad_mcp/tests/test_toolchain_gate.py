@@ -274,19 +274,30 @@ def test_1087_wiring_module_adopted_the_shared_gate():
 _KRT_WORDS = re.compile(r"\bKRT\b|KiCadRoutingTools|krt_ready|krt_state")
 
 
+def _asks_for_krt(fn: ast.AST) -> bool:
+    """Whether ``fn`` asks the KRT backend itself if KRT is there (#1104)."""
+    text = ast.unparse(fn)
+    return "KiCadRoutingToolsBackend" in text and ".available()" in text
+
+
 def _krt_skips(source: str) -> list[str]:
     """The skips in ``source`` that go round the shared KRT gate.
 
     ``skipif`` can only ever skip, so none may be about KRT. A ``pytest.skip`` may say
     that the KRT found is the wrong version, but only in a function that has called
-    ``require_krt()``: the gate decides whether KRT may be missing at all.
+    ``require_krt()``: the gate decides whether KRT may be missing at all. The words of a
+    skip need not name KRT (``pytest.skip(why)``), so every skip counts in a function that
+    asks the backend for it (#1104).
     """
     tree = ast.parse(source)
-    gated = {id(c) for fn in ast.walk(tree) if isinstance(fn, ast.FunctionDef)
-             if "require_krt()" in ast.unparse(fn) for c in ast.walk(fn)}
+    functions = [fn for fn in ast.walk(tree) if isinstance(fn, ast.FunctionDef)]
+    gated = {id(c) for fn in functions if "require_krt()" in ast.unparse(fn)
+             for c in ast.walk(fn)}
+    asking = {id(c) for fn in functions if _asks_for_krt(fn) for c in ast.walk(fn)}
     return [f"line {node.lineno}: {ast.unparse(node)}" for node in ast.walk(tree)
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-            and node.func.attr in ("skip", "skipif") and _KRT_WORDS.search(ast.unparse(node))
+            and node.func.attr in ("skip", "skipif")
+            and (_KRT_WORDS.search(ast.unparse(node)) or id(node) in asking)
             and (node.func.attr == "skipif" or id(node) not in gated)]
 
 
@@ -304,7 +315,13 @@ def test_no_test_skips_on_krt_outside_the_shared_gate():
 @pytest.mark.parametrize(("source", "caught"), [
     ("@pytest.mark.skipif(not _krt_ready(), reason='x')\ndef test_a(): pass", True),
     ("def test_a():\n    if not ok: pytest.skip(f'KRT not available: {why}')", True),
+    (("def _krt():\n    b = KiCadRoutingToolsBackend()\n    ok, why = b.available()\n"
+     "    if not ok: pytest.skip(why)"), True),
     ("def test_a():\n    require_krt()\n    pytest.skip('KRT 0.22 has no such line')", False),
+    (("def test_a():\n    require_krt()\n    ok, why = KiCadRoutingToolsBackend().available()\n"
+     "    if not ok: pytest.skip(why)"), False),
+    (("def test_a():\n    ok, why = FreeroutingJarBackend().available()\n"
+     "    if not ok: pytest.skip(why)"), False),
     ("def test_a():\n    pytest.skip('kicad-cli not on PATH')", False),
 ])
 def test_the_scan_for_private_krt_gates(source, caught):

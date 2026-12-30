@@ -181,7 +181,8 @@ def test_member_body_repair_leaves_the_runs_past_its_limit(ledger, monkeypatch):
 
 @pytest.mark.parametrize(("stage", "measured", "baseline"), [
     ("power_glyph_pierce", "count_glyph_pierces", 1),        # once as found, once a trial
-    ("glyph_label_refine", "build_pool_from_geometry", 2),   # before, and the report
+    # once as found; the report reads that same unmoved sheet, and #910 builds it once
+    ("glyph_label_refine", "build_pool_from_geometry", 1),
 ])
 def test_a_spent_glyph_stage_scores_nothing_at_any_of_its_offers(
         stage, measured, baseline, monkeypatch):

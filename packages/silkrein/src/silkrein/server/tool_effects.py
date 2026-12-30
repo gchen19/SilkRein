@@ -39,8 +39,9 @@ READS = _names("""
     check_pin_voltage_tolerance_tool check_placement check_power_cycles_tool
     check_rf_coexistence check_rf_structure_layout_tool check_sheets check_spec
     check_strap_conflicts_tool
-    check_via_ampacity_tool check_voltage_mismatch_tool compare_antenna_match compare_fab_quotes
-    component_heights copper_balance_report decide_architecture derive_boot_sequence_tool
+    check_via_ampacity_tool check_voltage_mismatch_tool compare_antenna_match
+    compare_ceramic_antennas compare_fab_quotes component_heights copper_balance_report
+    decide_architecture derive_boot_sequence_tool
     derive_isolation_rules_tool derive_layout_rules_tool describe_circuit describe_ibis_model
     describe_net describe_part describe_placement_context describe_region describe_schematic
     describe_schematic_region dft_coverage diagnose_routability diff_boards diff_gerbers_vs_pcb
@@ -55,11 +56,11 @@ READS = _names("""
     list_fab_quote_backends list_footprint_backends list_passive_packages list_supply_backends
     list_test_profiles list_unrouted_nets lookup_parts_mouser openems_antenna_in_product
     openems_antenna_isolation openems_antenna_setup_check openems_export_summary
-    openems_fit_crosstalk_model openems_plan_region_mesh openems_status plan_rf_frontend
-    plan_spec price_bom_mouser quote_board rank_thermal_via_arrays_tool recommend_stackup
-    report_bga_escape report_board_craft report_placement_channels resolve_circuit_mpns
-    resolve_supply rf_link_budget routability_diagnostics router_backends score_schematic
-    search_kicad_library segment_currents_tool select_isolation_barrier server_info
+    openems_fit_crosstalk_model openems_plan_region_mesh openems_status plan_antenna
+    plan_rf_frontend plan_spec price_bom_mouser quote_board rank_thermal_via_arrays_tool
+    recommend_stackup report_bga_escape report_board_craft report_placement_channels
+    resolve_circuit_mpns resolve_supply rf_link_budget routability_diagnostics router_backends
+    score_schematic search_kicad_library segment_currents_tool select_isolation_barrier server_info
     size_digital_filter_path spice_backend_diagnostics suggest_dev_kit suggest_pin_swaps
     synthesize_distributed_element synthesize_filter synthesize_from_template
     synthesize_matching_network synthesize_power_tree triage_parts validate_against_fab
@@ -71,6 +72,7 @@ WRITES = _names("""
     check_pinmux check_placement_plan compare_parts compare_solutions design_review
     download_jlc_parts_snapshot estimate_reliability export
     export_board_layers_pdf export_fab_package export_pcb_3d export_pin_map
+    export_router_brief
     extract_characteristic_curves extract_datasheet_layout extract_electrical_characteristics
     fetch_datasheet fmea_skeleton install_3d_library openems_antenna_gate
     openems_antenna_selftest openems_check_connectivity openems_chip_antenna_check
@@ -89,6 +91,7 @@ DESIGN = _names("""
     add_copper_thieving add_part add_teardrops apply_antenna_match apply_layout_rules_tool
     attach_3d_model autoroute build_pcb build_project compose_sheets connect_pins
     cooperative_route
+    construct_antenna
     delete_tracks design_nfc_coil fanout fetch_footprint generate_antenna_keepout
     generate_connector generate_footprint generate_footprint_bga generate_footprint_dip
     generate_footprint_qfn generate_footprint_soic generate_footprint_twopad
@@ -98,7 +101,8 @@ DESIGN = _names("""
     panelize_board patch_route place_board place_by_rules place_to_match_datasheet
     plan_test_points refine_region register_layout_recipe remove_part rename_net repair_planes
     resolve_circuit_footprints rotate_symbol route_diff_pairs route_feedback
-    route_length_matched route_planes route_rf_chain route_through_waypoints route_with_intent
+    route_guide route_in_corridor route_length_matched route_planes route_rf_chain
+    route_through_waypoints route_with_intent
     stitch_planes strip_tracks_and_vias sync_board_to_schematic synthesize_design
     synthesize_dual_band_antenna
 """)

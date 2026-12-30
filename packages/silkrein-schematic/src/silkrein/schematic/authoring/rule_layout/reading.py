@@ -27,10 +27,12 @@ from .bodies import identities, packages, split
 from .box import box_id
 from .box_need import against_the_flow, cramped, hidden_supplies, is_picture, stock_copy
 from .equal_boxes import equals
-from .net_use import left_open, net_uses, with_uses
+from .net_use import NetUse, left_open, net_uses, with_uses
 from .rail_names import is_supply_name
 from .sheet import Drawing
+from .split_nets import real
 from .stacked import with_stacked
+from .supply_in import feeds_the_chip
 from .unnamed import box_pads, fits_pads, guess_stands, usual_symbol
 from .values import CHIPS, REGULATORS, value_num
 
@@ -58,12 +60,21 @@ class Reading:
     parts this package draws as a box. ``unknown``: parts nobody can identify, each with the
     reason."""
 
-    def __init__(self, source, index=None):
+    def __init__(self, source, index=None, names=None, told=(), bare=(), alone=None,
+                 folds=()):  # fmt: skip
         index = stock_index() if index is None else index
+        self.names = dict(names or {})
+        self.told = frozenset(told)  # signals that go by name from the start
+        self.bare = frozenset(bare)  # supply pins that no rail leads to: a symbol of their own
+        # connectors that stand for themselves on a sheet that goes by name (:mod:`.by_name`)
+        self.alone = None if alone is None else frozenset(alone)
+        self.folds = frozenset(folds)  # where a chain turns to its next row (:mod:`.folds`)
+        self.given = source
         source = with_stacked(source)
         found = identify_parts(source, index)
         uses = net_uses(source, found.parts)
         self.classes = {u.name: u.cls for u in uses.values()}
+        uses |= {n: NetUse("S", name) for n, name in self.names.items()}
         self.renamed = {n: u.name for n, u in uses.items() if u.name != n}
         self.source = with_uses(source, uses)
         self.spec = copy.deepcopy(self.source)
@@ -82,6 +93,19 @@ class Reading:
         self._boxes(index)
         self.kinds = {r: self.kind(r) for r in self.parts}
         self.chips = {r for r, kind in self.kinds.items() if kind in CHIPS}
+
+    def with_names(self, names, told=(), bare=(), alone=None, folds=None):
+        """The same spec read with a ``{net: name}`` for signals that have none of their own. The
+        signals of ``told`` go by name from the start, no rail leads to the pins of ``bare``, and
+        the connectors of ``alone`` stand for themselves, and chains turn at the nets of
+        ``folds``."""
+        names = {**self.names, **names}
+        told = {*names.values(), *self.told, *told}
+        turns = {names.get(real(n), real(n)) + n[len(real(n)):]
+                 for n in (self.folds if folds is None else folds)}  # fmt: skip
+        return Reading(self.given, names=names, told=told, bare={*self.bare, *bare},
+                       alone=self.alone if alone is None else alone,
+                       folds=turns)  # fmt: skip
 
     def kind(self, ref):
         """What the part is; one drawn as a box counts as a chip."""
@@ -107,15 +131,21 @@ class Reading:
 
     def role(self, ref, pad):
         """What the pin does, one of the roles of the identity; ``None`` when nobody knows. The
-        input of a regulator is a ``supply``: it feeds the chip."""
+        input of a regulator is a ``supply``: it feeds the chip. So is the ``IN`` of a chip that
+        nothing else feeds (:mod:`.supply_in`)."""
         pin = self.pin(ref, pad)
         if pin is None or pin.role in ("unknown", "signal"):
             return None
         if pin.role == "supply" and "VOUT" in str(pin.net).upper() and "net's name" in pin.evidence:
             return None  # a chip that nobody knows may just as well make its VOUT
-        if pin.role == "input" and self.parts[ref].kind in REGULATORS:
+        if pin.role == "input" and (self.parts[ref].kind in REGULATORS or self._fed_by(ref, pin)):
             return "supply"
         return pin.role
+
+    def _fed_by(self, ref, pin):
+        """Is the chip fed by this input? One gate of a package does not show all its pins."""
+        return self.kind(ref) in CHIPS and ref in self.whole \
+            and feeds_the_chip(self.parts[ref], pin, self._is_supply)
 
     def gives(self, ref, pad):
         """Is this the output or the switch pin of a regulator, or the output of another chip
@@ -219,6 +249,9 @@ class Reading:
         d = self._bodies(Drawing(copy.deepcopy(self.spec), kinds=self.kinds))
         given = {str(p.get("ref")): p.get("symbol") for p in self.spec.get("parts") or ()}
         given_types = {str(p.get("ref")): _declared_types(p) for p in self.spec.get("parts") or ()}
+        self.sockets = {r for r in d.parts if self._socket(d, r)}
+        for ref in self.sockets & (self.alone or set()):
+            self.parts[ref] = replace(self.parts[ref], kind="connector")
         for ref, part in self.parts.items():
             guess = not given.get(ref)
             lost = part.kind == "unknown" and (part.strip or guess)
@@ -263,6 +296,16 @@ class Reading:
                 for ref in (r for r in group if r not in self.boxes):
                     self._box_for(d, ref, f"{boxed[0]}, the same part, is drawn as a box")
         self._open(d)
+
+    def _socket(self, d, ref):
+        """May this "chip" be the header of another board? Its symbol has all pins on one side, more
+        than one of them a ground. A chip on a header symbol is none, and a pin that is only tied to
+        ground does not count. Whether it is drawn as one, :func:`.by_name.on_names` says."""
+        part = self.parts[ref]
+        pins = d.pins(ref) if part.kind == "ic" and not part.strip and ref not in d.units else []
+        grounds = [q for q in pins if q.net and self._is_ground(q.net)
+                   and ((said := self.name(ref, q.num)) in ("", q.num) or is_ground_name(said))]
+        return len({q.out for q in pins}) == 1 and len(grounds) > 1
 
     def _may_be_boxed(self, d, ref):
         return ref in self.boxes or (

@@ -207,16 +207,18 @@ def cascade_legalize(p, offsets) -> LegalizeKeepouts | None:
 def cascade_snap(p, snapped, fixed) -> None:
     """After the grid snap and its courtyard repair: a part the rounding put in
     an area steps out on the grid. Only parts the snap moved may move."""
-    if p.keepouts is None:
-        return
     held = frozenset(r for r in p.positions if r not in snapped) | frozenset(fixed)
+    from .placer_walls import stuck_on_a_lock, unstack
+    if p.keepouts is None:
+        if stuck_on_a_lock(p, held):
+            unstack(p, held)
+        return
     walled = _walled(p.keepouts)
     p.keepout_report = merge_reports(p.keepout_report, resolve_intrusions(
         p.keepouts, p.by_ref, p.positions, p.rotations, pinned=held,
         step=_step(p), regions=p.regions, roomy=_roomy(p),
         outline=p.expl if walled else None))
-    if walled:
-        from .placer_walls import unstack
+    if walled or stuck_on_a_lock(p, held):
         unstack(p, held)
 
 
@@ -298,23 +300,26 @@ class _Slider:
         return min(_REACH_CAP_MM, span + max(x1 - x0, y1 - y0) + 1.0)
 
     def slide(self, ref, step: float, fields, *, strict: bool = False,
-              stay: bool = False) -> tuple[float, float] | None:
+              stay: bool = False, whole: bool = False) -> tuple[float, float] | None:
         """:meth:`_slide` past the first of ``fields`` that leaves it a pose. A hole
         is small, and with parts packed round it the nearest free pose can be
         further than it is wide; a notch can be wider than the search. So a board
         with holes or an outline polygon is then searched from side to side, on a
-        coarser lattice, before the part is given up on (#633). With ``stay`` a
-        part that is free where it is does not move."""
+        coarser lattice, before the part is given up on (#633). ``whole`` does that on
+        any board, and then looks on the grid itself, so that a part it leaves has no
+        place (#1107). With ``stay`` a part that is free where it is does not move."""
         if stay and self.free(ref):
             return None
         reach, walled = self.reach(ref), _walled(self.field)
         passes = [(step, min(reach, _NEAR_MM) if walled else reach)]
-        if walled:
+        if walled or whole:
             boxes = [self.outline] if self.outline else [self.rect(r) for r in self.refs]
             x0, y0, x1, y1 = (f(b[i] for b in (*boxes, self.rect(ref)))
                               for i, f in enumerate((min, min, max, max)))
             far = max(x1 - x0, y1 - y0)
             passes.append((step * math.ceil(far / _FAR_STEPS / step), far))
+            if whole:
+                passes.append((step, far))
         for unit, limit in passes:
             for field in fields:
                 self.field = field
@@ -345,8 +350,8 @@ class _Slider:
         others = [(o, self.rect(o)) for o in self.refs if o != ref]
         # A part on the other side is no neighbour (#634), but it may still stand
         # in an area that ``ref`` carries: ``own`` below asks all of them.
-        allowed = {o for o, r in others if self.apart(ref, o)
-                   or (not strict and box_depth(rect0, r) > 0.0)}
+        solid = [r for o, r in others if not self.apart(ref, o)
+                 and (strict or box_depth(rect0, r) <= 0.0)]
         walls = [ob for ob in self.field.obstacles(
             self.by_ref, self.positions, self.rotations)
                  if ob.owner != ref and side_of(part) in ob.sides]
@@ -356,7 +361,9 @@ class _Slider:
             rect = (rect0[0] + dx, rect0[1] + dy, rect0[2] + dx, rect0[3] + dy)
             if self.overhang(rect) > over0 + TOL_MM:
                 continue
-            if any(box_depth(rect, r) > 0.0 and o not in allowed for o, r in others):
+            hit = next((i for i, r in enumerate(solid) if box_depth(rect, r) > 0.0), None)
+            if hit is not None:
+                solid.insert(0, solid.pop(hit))     # likely in the way of the next pose too
                 continue
             if any(depth_in(rect, ob) > 0.0 for ob in walls):
                 continue
@@ -378,8 +385,8 @@ def _lattice(reach: float, step: float):
     ring, nearest first within a ring, in a fixed order."""
     n = max(1, math.ceil(reach / step))
     for k in range(1, n + 1):
-        ring = [(i, j) for i in range(-k, k + 1) for j in range(-k, k + 1)
-                if max(abs(i), abs(j)) == k]
+        ring = [(i, j) for i in range(-k, k + 1)
+                for j in (range(-k, k + 1) if abs(i) == k else (-k, k))]
         ring.sort(key=lambda c: (c[0] * c[0] + c[1] * c[1], abs(c[1]), c))
         for i, j in ring:
             yield (i * step, j * step)

@@ -2,9 +2,9 @@
 
 #192 fixed the readers that run before the board exists. The ones that parse
 the written board still took a custom pad as its ``(size …)``, which is only
-the ANCHOR: 5 µm on the VQFN-HR-10 comb pad 8, whose copper is about
-2.1 x 0.97 mm. ``read_placed_board`` (the placement checks) and ``pdn_parse``
-(the PDN, thermal, openEMS and RF readers) saw a point.
+the ANCHOR: a 0.4 mm disc on the VQFN-HR-10 comb pad 8, whose copper is about
+0.96 x 2.1 mm. ``read_placed_board`` (the placement checks) and ``pdn_parse``
+(the PDN, thermal, openEMS and RF readers) saw the disc.
 
 The oracle is :func:`silkrein.core.pad_copper.iter_file_pad_copper` (SR-3462,
 measured against KiCad's DRC) reading the same emitted board: every reader
@@ -57,9 +57,9 @@ def _restore_catalog():
 @pytest.fixture
 def footprints(tmp_path, monkeypatch):
     """``{path: footprint name}`` — #183's comb on the library and catalog
-    paths, and the bundled VQFN-HR-10 (pad 8: a 5 µm anchor under a comb)."""
+    paths, and the bundled VQFN-HR-10 (pad 8: a 0.4 mm anchor under a comb)."""
 
-    from kicad_mcp.footprints import generators as G
+    from silkrein.parts.footprints.land_patterns_ti import vqfn_hr10_rpa0010a
 
     root = tmp_path / "libs"
     (root / "T310.pretty").mkdir(parents=True)
@@ -69,7 +69,7 @@ def footprints(tmp_path, monkeypatch):
     entry, _ = footprint_to_catalog_entry(parse_kicad_mod(mod))
     register_footprint("Comb310_cat", entry)
     vqfn = tmp_path / "VQFN-HR-10_RPA.kicad_mod"
-    G.vqfn_hr10_rpa().write(vqfn)
+    vqfn_hr10_rpa0010a().write(vqfn)
     entry, _ = footprint_to_catalog_entry(parse_kicad_mod(vqfn))
     register_footprint("Vqfn310", entry)
     return {"library": "T310:Comb183", "catalog": "Comb310_cat", "vqfn": "Vqfn310"}
@@ -151,8 +151,8 @@ CASES = [(p, r, s) for p in ("library", "catalog", "vqfn") for r in ROTS for s i
 @pytest.mark.parametrize(("path", "rot", "side"), CASES)
 def test_pdn_parse_reads_the_copper_box(footprints, tmp_path, path, rot, side):
     """``pdn_parse``'s pad, through :func:`pad_rect_of`, is the rectangle at the
-    pad's angle that is tight on the copper on all four sides — the anchor was
-    5 µm to 0.2 mm."""
+    pad's angle that is tight on the copper on all four sides — the anchor is
+    0.05 to 0.4 mm."""
     board = _build(tmp_path, footprints[path], rot, side)
     oracle = _oracle(board)
     assert oracle, "the board carries no custom pad"

@@ -6,6 +6,7 @@ from a :class:`SymbolCatalog`.
 """
 from __future__ import annotations
 
+import textwrap
 import warnings
 from typing import Optional
 
@@ -140,6 +141,11 @@ def annotation_text_bbox(
     if justify == "right":
         return (x - w, y - cap, x + p, y + desc)
     return (x - p, y - cap, x + w, y + desc)
+
+
+def wrapped(text: str, width: int) -> list[str]:
+    """The lines of ``text``, each broken between words to at most ``width`` characters."""
+    return [t for part in text.split("\n") for t in textwrap.wrap(part, width) or [" "]]
 
 
 def collision_shift_annotation(

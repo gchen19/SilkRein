@@ -57,6 +57,7 @@ from kicad_mcp.authoring.sch_gd.layer2_templates.lane_arbiter import (
     detect_multi_group_ic,
 )
 from kicad_mcp.authoring.sch_gd.verification.golden import list_fixtures
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 CORPUS = Path(__file__).parent / "datasets" / "hand_authored_references"

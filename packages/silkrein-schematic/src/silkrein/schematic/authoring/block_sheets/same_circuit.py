@@ -64,12 +64,20 @@ def renamed(said: str, names: dict) -> str:
 
 
 def reworded(text: str, refs: dict, nets: dict) -> str:
-    """The sheet of one copy as that of another: only names change."""
+    """The sheet of one copy as that of another: only names change. A label that is no net of the
+    circuit has the name that the sheet gave a net nobody named: a part and its pin."""
     # as they stand in the file
     refs, nets = ({escape(a): escape(b) for a, b in x.items()} for x in (refs, nets))
+
+    def name(net):
+        if net in nets:
+            return nets[net]
+        made = re.fullmatch(r"(.*?\d)([A-Z]?_.+)", net)  # `U1B_OUT` is of the second half of U1
+        return refs[made[1]] + made[2] if made and made[1] in refs else net
+
     for word in ("label", "hierarchical_label"):
         text = re.sub(
-            rf'\({word} "{_QUOTED}"', lambda m, w=word: f'({w} "{nets.get(m[1], m[1])}"', text
+            rf'\({word} "{_QUOTED}"', lambda m, w=word: f'({w} "{name(m[1])}"', text
         )
     text = re.sub(
         rf'\(property "Reference" "{_QUOTED}"',

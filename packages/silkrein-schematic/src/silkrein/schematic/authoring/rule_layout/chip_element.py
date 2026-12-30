@@ -275,7 +275,8 @@ class _Chip:
                 far = 0
             else:
                 far = self._bar(sg, n, ps) if len(ps) > 1 else 0
-            st = m.stack.get(self.ref, {}).get(p)
+            on_it = m.stack.get(self.ref, {})
+            st = next((on_it[q[2]] for q in ps if q[2] in on_it), None)
             if st:
                 out.append((self._string(sg, n, *st), [(x, y, far)], n, "stack"))
             elif self.end(n) == "label":
@@ -284,7 +285,7 @@ class _Chip:
                 f = Built()
                 f.el.append(self.b0._foot(n, self._foot_side(sg, n, grp), dx=0))
                 out.append((f, [(x, y, far)], n, "foot"))
-        hung = [pp[0][0] for _chain, pp, _n, kind in out if kind != "bank"]
+        hung = [q[0] for _chain, pp, _n, kind in out for q in (pp if kind == "bank" else pp[:1])]
         self._names_apart(sg, [(q[0], n) for n, ps in grp.items() for q in ps], hung)
         return out
 
@@ -459,8 +460,7 @@ class _Chip:
             yb = y + sg
             self.dec.append(("w", n, (ps[0][0], yb), (ps[-1][0], yb)))
             self.dec += [("w", n, (q[0], q[1]), (q[0], yb)) for q in ps]
-            odd = len(ps) % 2
-            at = [(ps[len(ps) // 2][0] if odd else round((ps[0][0] + ps[-1][0]) / 2), yb)]
+            at = [(self._middle_of(sg, n, ps), yb)]
         if first and (self.ref, n) in m.pincap:
             lie = lying_cap(self.b0, m.pincap[self.ref, n], n, sg)
             q = (at[0][0], at[0][1] + 2 * sg)
@@ -477,6 +477,15 @@ class _Chip:
             else:
                 self.dn = max(self.dn, ext)
             self.xl, self.xr = max(self.xl, half - q[0]), max(self.xr, half + q[0])
+
+    def _middle_of(self, sg, n, ps):
+        """Where the symbol stands on the bar over these pins: in the middle, and on the outer pin
+        where the pin of another net has its wire there."""
+        if len(ps) % 2:
+            return ps[len(ps) // 2][0]
+        x = round((ps[0][0] + ps[-1][0]) / 2)
+        met = any(k and k != n and o == (0, sg) and at[0] == x for _p, k, _t, at, o in self.pins)
+        return ps[-1][0] if met else x
 
     def _string(self, sg, n, refs, nets):
         """The string of parts that stands on this pin."""
@@ -533,7 +542,7 @@ class _Chip:
         if wings := self._wings(above):
             top_el, top_lk = wings
             above = [t for t in above if t[3] != "bank"]
-        for ch, pp, n, kind in sorted(above, key=lambda t: -order[t[3]]):
+        for ch, pp, n, kind in sorted(above, key=lambda t: (-order[t[3]], -_enclosing(t, above))):
             if kind == "bank":
                 bank, links = self._bank(len(top_el), ch, pp, n)
                 top_el.append(bank)
@@ -566,24 +575,44 @@ class _Chip:
         return out
 
     def _wings(self, above):
-        """The capacitors of two supplies on the top of a chip, on one level: those of the left
-        supply hang to the left and those of the right one to the right. One over the other, the
-        lead of the left pin ran through the symbol of the right one. ``None`` when it has not two
-        such supplies side by side."""
+        """The capacitors of two or more supplies on the top of a chip: those of the leftmost supply
+        hang to the left and those of the rightmost one to the right, on one level. What stands
+        between them goes up between their symbols and does the same a level higher, and one in the
+        middle has the top to itself. One over the other, the lead of a left pin ran through the
+        symbol of the next one. ``None`` when it has no two such supplies side by side."""
         banks = sorted((t for t in above if t[3] == "bank"), key=lambda t: t[1][0][0])
-        if self.opt.get("bank") or len(banks) != 2:
+        if self.opt.get("bank") or len(banks) < 2 or any(
+            a[1][-1][0] >= b[1][0][0] for a, b in itertools.pairwise(banks)
+        ):
             return None
-        (_ps, left, a, _k), (qs, right, b, _q) = banks
-        caps = self.m.topbank[self.ref, a]
-        if len(caps) > BANK_ROW or left[-1][0] >= right[0][0]:
+        half = len(banks) // 2
+        if any(len(self.m.topbank[self.ref, t[2]]) > BANK_ROW for t in banks[:half]):
             return None
-        one = bank_row_left(self.b0, caps, a, [q[0] for q in left],
-                            right[0][0] - text_width(b) / 2 - 1)  # fmt: skip
-        two = bank_row(self.b0, self.m.topbank[self.ref, b], b, qs)
-        sep = max(self._over_chip(one), self._over_chip(two))
-        return [_joined(one, two)], [
-            (0, None, x, 0, y, n, None if q else sep)
-            for n, pp in ((a, left), (b, right)) for q, (x, y, _h) in enumerate(pp)]  # fmt: skip
+        els, links = [], []
+        for k in reversed(range(len(banks) - half)):  # the top level first
+            pair = [banks[k]] * (k < half) + [banks[-1 - k]]
+            made = self._wing_pair(banks, k, pair)
+            sep = max(self._over_chip(e) for e in made)
+            links += [
+                (len(els), None, x, 0, y, n, None if q else sep)
+                for _ps, pins, n, _k in pair for q, (x, y, _h) in enumerate(pins)]  # fmt: skip
+            els.append(_joined(*made) if len(made) > 1 else made[0])
+        return els, links
+
+    def _wing_pair(self, banks, k, pair):
+        """The rows of level ``k``, counted from the chip up; their names keep off the leads that
+        go up between them."""
+        caps = [self.m.topbank[self.ref, t[2]] for t in pair]
+        *_, (qs, right, b, _q) = pair
+        up = [pins for _ps, pins, *_ in banks[k + 1 : len(banks) - 1 - k]]
+        wall = up[-1][-1][0] if up else None
+        two = bank_row(self.b0, caps[-1], b, qs, wall=wall)
+        if len(pair) == 1:
+            return [two]
+        _ps, left, a, _k = pair[0]
+        end = up[0][0][0] if up else right[0][0] - text_width(b) / 2
+        clear = 0.3 if up else 1
+        return [bank_row_left(self.b0, caps[0], a, [q[0] for q in left], end - clear), two]
 
     def _over_chip(self, el):
         """How far a row of capacitors stands over the middle of the chip: clear of its box, its
@@ -662,6 +691,16 @@ class _Chip:
         return el, [
             (i, None, x, 0, y, n, sep if q == 0 else None) for q, (x, y, _h) in enumerate(pp)
         ]
+
+
+def _enclosing(bank, above):
+    """How many supplies have pins on both sides of this one's. It goes over them: under them its
+    capacitors would stand on their leads."""
+    if bank[3] != "bank":
+        return 0
+    xs = [x for x, *_ in bank[1]]
+    return sum(k == "bank" and pp[0][0] < min(xs) and max(xs) < pp[-1][0]
+               for _ch, pp, _n, k in above)  # fmt: skip
 
 
 def _barred(ps):
@@ -759,10 +798,11 @@ def bank_row_left(b0, caps, n, pins, end):
     return el
 
 
-def bank_row(b0, caps, n, ps, beside=None):
+def bank_row(b0, caps, n, ps, beside=None, wall=None):
     """Bypass capacitors hanging from one horizontal rail, each with its own ground glyph.
     They stand over the chip, or `beside` it (side, reach of the chip on that side), where
-    their ground can drop straight to a rail under the sheet."""
+    their ground can drop straight to a rail under the sheet. The supply symbol stands over the
+    first pin, or over the first capacitor where its name is clear of a lead at ``wall``."""
     x = (max(q[0] for q in ps) if ps else 0) + (4 if ps else 0)
     items, side = [], beside[0] if beside else None
     if beside:
@@ -811,6 +851,8 @@ def bank_row(b0, caps, n, ps, beside=None):
     last = max(i[3] for i in items)
     gx = ps[0][0] if ps else items[0][0]
     cols = [i[0] for i in items]
+    if wall is not None and gx - text_width(n) / 2 < wall + 0.3:
+        gx = next((x for x in sorted(cols) if x - text_width(n) / 2 >= wall + 0.3), max(cols))
     x_last, x_first = max([q[0] for q in ps] + cols), min([q[0] for q in ps] + cols)
     mm = b0.mm
 

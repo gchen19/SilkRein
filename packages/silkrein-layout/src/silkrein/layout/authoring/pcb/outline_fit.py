@@ -41,7 +41,9 @@ the catalog pad rects rotated by :func:`emit_geom._rotate2`, and
 """
 from __future__ import annotations
 
+import numpy as np
 from silkrein.core.authoring.outline_shape import distance_to_polygon, point_in_polygon
+from silkrein.core.drc_track_shorts import seg_seg_distance
 from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
 from silkrein.parts.authoring.pcb.pad_offsets import copper_pads
 
@@ -108,6 +110,23 @@ def _boundary_enters(poly, rect) -> bool:
         if t0 < t1:
             return True
     return False
+
+
+def rect_in_polygon(rect, poly) -> bool:
+    """Is all of the upright ``rect`` in ``poly``? One that lies along a side of it is."""
+    x0, y0, x1, y1 = rect
+    return (all(_point_in_polygon(x, y, poly) for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)))
+            and not _boundary_enters(poly, rect))
+
+
+def room_in_polygon(points, room_mm: float, poly) -> bool:
+    """Is the convex shape ``points`` in ``poly`` with ``room_mm`` (more than 0) to spare all
+    round? So is a disc asked for, by its centre and radius (#1120)."""
+    mine, edge = (np.stack([p, np.roll(p, -1, axis=0)], axis=1)
+                  for p in (np.asarray(points, float), np.asarray(poly, float)))
+    a, b = np.repeat(mine, len(edge), axis=0), np.tile(edge, (len(mine), 1, 1))
+    near = seg_seg_distance(a[:, 0], a[:, 1], b[:, 0], b[:, 1]).min()
+    return bool(near >= room_mm - _TOL_MM) and _point_in_polygon(*points[0], poly)
 
 
 def _overhang(rect, outline) -> dict[str, float]:

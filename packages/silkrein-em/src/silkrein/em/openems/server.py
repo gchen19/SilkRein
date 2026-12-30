@@ -1062,9 +1062,9 @@ def openems_synthesize_ifa(
     the whole record, else read ``full_record`` (a file).
     """
     from .ifa_geometry import SIM_DIR_POLICIES, board_edge_clearance_mm, prune_sim_dirs
-    from .ifa_keep import keep_replaced_board
     from .ifa_lumped_match import emit_caution, emit_refusal
     from .ifa_result_view import DETAIL_LEVELS, finish_ifa_result
+    from .planar_antenna_tool import _keep_replaced
     if keep_sim_dirs not in SIM_DIR_POLICIES:
         return {"ok": False, "error": (f"keep_sim_dirs must be one of "
                                        f"{SIM_DIR_POLICIES}, got {keep_sim_dirs!r}")}
@@ -1150,7 +1150,7 @@ def openems_synthesize_ifa(
             t.setdefault("warnings", []).append(caution)
         try:
             # #514: the board already there is kept under a numbered name first.
-            if kept := keep_replaced_board(out_pcb):
+            if kept := _keep_replaced(out_pcb):
                 t["replaced_board"] = kept
         except OSError as exc:      # not kept, so neither it nor its record is replaced
             t["board"] = {"error": f"the board already at out_pcb could not be kept "

@@ -45,7 +45,7 @@ def compose_sheets(
                 "was drawn"}  # fmt: skip
     out = Path(out_dir).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
-    checked = report(division, circuit, said)
+    checked = report(division, circuit, said, spec.get("annotations") or ())
     with tempfile.TemporaryDirectory(prefix="silkrein_sheets_") as td:
         made = Path(td)
         got = compose_pages(
@@ -204,7 +204,7 @@ def _file_warnings(placed: dict) -> list[dict]:
     told = (
         (
             "backed_up",
-            "copies of files that were changed by hand, or replaced by a drawing with wrong nets",
+            "copies of files changed by hand, or whose new nets are wrong or could not be compared",
         ),
         ("left_over", "sheets of an earlier call that are no longer part of the project"),
     )

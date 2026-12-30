@@ -10,6 +10,10 @@ from .sheet import Drawing
 from .values import AMPLIFIERS, PLUGS
 
 _TAG = (2.286, 0.762)  # length and half the height of a source symbol
+# What a place costs: the node of the net's own symbol (dearer than any other place in reach),
+# a grid step away from the nearest symbol, a place so near that the two marks read as one, and a
+# stub that makes four ways meet.
+_SHARED, _FAR, _TIGHT, _CROSS = 20.0, 0.2, 0.5, 6.0
 _WAYS = {0: (0, -1), 90: (-1, 0), 180: (0, 1), 270: (1, 0)}
 
 
@@ -60,19 +64,40 @@ def _numbers(d):
     return out
 
 
-def _place_cost(d, n, p):
-    """How good the point is, before the direction: best on the node of the net's own symbol,
-    then at an end of a drawn rail away from the pins of a chip, then along the rail."""
-    far = min([abs(p[0] - g[0]) + abs(p[1] - g[1]) for g in n.nodes] or [20.0]) / G
+def _branches(n, p):
+    """How many ways lead off the point: the wires there and the symbols that stand on it."""
+    ways = {
+        ((o[0] > p[0]) - (o[0] < p[0]), (o[1] > p[1]) - (o[1] < p[1]))
+        for a, b in n.wires if on_segment(p, a, b) for o in (a, b) if o != p
+    }
+    return len(ways) + (p in n.nodes)
+
+
+def _walk(n, q):
+    """What the way from the net's nearest symbol to the flag costs."""
+    if not n.nodes or q in n.nodes:
+        return 0.0
+    far = min(abs(q[0] - g[0]) + abs(q[1] - g[1]) for g in n.nodes) / G
+    return _FAR * far + _TIGHT * (far < 2.5)
+
+
+def _place_cost(d, n, p, k):
+    """How good the point is, before the direction: a clear end of a drawn rail, then a point
+    along it, near the net's own symbol. The node of that symbol is another mark's place: a
+    flag stands on a stub ``k`` beside it, or right on it when the net has no room elsewhere."""
     ways = {(o[0] > p[0]) - (o[0] < p[0]) for w in n.level if p in w for o in w if o != p}
     through = any(on_segment(p, a, b) and p not in (a, b) for a, b in n.level)
-    at = 0 if p in n.nodes else 1.2 if len(ways) == 1 and not through else 2.4
+    shared = p in n.nodes and not k
+    rail = 1.2 if len(ways) == 1 and not through else 2.4
+    at = _SHARED if shared else 0 if p in n.nodes else rail
     crowded = p not in n.nodes and any(
         abs(p[0] - c[0]) < 5 * G and abs(p[1] - c[1]) < 5 * G for c in n.chips
     )
-    at += 0.02 * far + 0.3 * (p in d.local) + 1.5 * crowded
-    # it is no mark on a signal input
-    return at + 5 * any(abs(p[0] - c[0]) + abs(p[1] - c[1]) < 6 * G for c in n.reads)
+    at += 0.3 * (p in d.local) + 1.5 * crowded
+    at += _CROSS * (bool(k) and _branches(n, p) > 2)
+    # it is no mark on a signal input; there even the symbol's own node is the better place
+    read = any(abs(p[0] - c[0]) + abs(p[1] - c[1]) < 6 * G for c in n.reads)
+    return at + (2 * _SHARED if n.nodes and not shared else 5) * read
 
 
 def _touching(a, b):
@@ -139,17 +164,18 @@ def _room(d, sc, n, digits, spot):
 
 def flag_spot(d: Drawing, net, sc: Scene):
     """``(point on the net, end of the stub, rotation)`` of a PWR_FLAG, or None. The end is the
-    point itself when there is no stub. Best on the node of the net's own symbol, pointing
-    sideways (one node, one dot); last on a short stub of its own."""
+    point itself when there is no stub. On its own piece of the net, near the net's symbol; on
+    the symbol's node only when there is no room elsewhere (#915)."""
     n, digits, best = _look_at(d, net), _numbers(d), None
     for p in sorted(n.points):
-        at = _place_cost(d, n, p)
+        at = {k: _place_cost(d, n, p, k) for k in (0, 2)}  # with a stub or without
         for rot, (dx, dy) in _WAYS.items():
             for k in (0, 2, 3, 4) if not dy else (0,):
                 q = point((p[0] + dx * k * G, p[1]))
                 turn = n.want if k else rot
                 ux, uy = (0, 1 if turn else -1) if k else (dx, dy)
-                cost = at + (3 if k else 0) + (0.4 if ux else 0 if turn == n.want else 1.5)
+                cost = at[min(k, 2)] + _walk(n, q) + (3 if k else 0)
+                cost += 0.4 if ux else 0 if turn == n.want else 1.5
                 if best and cost >= best[0]:
                     continue
                 if _room(d, sc, n, digits, (p, q, k, ux, uy)):

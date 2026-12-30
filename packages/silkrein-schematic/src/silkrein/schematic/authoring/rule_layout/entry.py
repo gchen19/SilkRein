@@ -19,7 +19,11 @@ from .rules import Rule, check_rules
 from .search import Stop
 from .sheet import Drawing
 
-MAX_PARTS = 15  # a small sheet, as the owner's rule O2 means it
+#: How large a sheet ``auto`` gives to this layout: the owner's decision. Of ten sheets with 16 to
+#: 25 parts, drawn by lot, the owner accepted six at first and all ten after three rounds of rules,
+#: which were made from those same sheets (``experiments/part_limit_1006/RESULTS.md``). One that
+#: the layout declines costs its time on top of the search engine's.
+MAX_PARTS = 25
 MAX_SECONDS = 120.0
 
 
@@ -134,6 +138,7 @@ def draw(
 def _result(got, start, known) -> Result:
     """The drawing with what the checks say of it, however late it is."""
     d, model, trace = got
+    known = {**known, "renamed": model.reading.renamed}  # signals may have got a name since
     with clock.limit(start, None):
         found = _found(d, model, trace)
     report = Report(

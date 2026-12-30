@@ -1,0 +1,151 @@
+234 boards measured, 0 failed
+left out as second copies of a design: PocketBone_pocketbone-kicad, flat-hierarchy, moonpunchorg_pcieduino
+all sets and both files, seconds per board 0.540 [0.400, 0.730] n=231 longest 82
+boards where a mask opening is wider than the pad's clearance: 44 of 231
+
+===== dev: 91 boards
+RULES
+  signal track drawn at the class width, median share 0.848 [0.777, 0.921] n=91
+  boards with > 10 % of it narrower than the class: 10 of 91; mean share narrower 0.057
+  vias of the class size, median share 1.000 [1.000, 1.000] n=81
+PLANES
+    declared_power / ground   19 layers, signals on 1, mean share of the board's signal track 0.022
+    declared_power / supply   13 layers, signals on 3, mean share of the board's signal track 0.028
+    zone_coverage / ground    14 layers, signals on 6, mean share of the board's signal track 0.079
+    zone_coverage / supply     5 layers, signals on 3, mean share of the board's signal track 0.099
+  inner layers called planes: 51; with > 2 % of the signal track: 13
+  signal track on them 9780 mm; on inner layers called free 2481 mm (hardly used: 0); 'every inner layer is a plane' would miss 12261 mm
+ESCAPE
+  narrow      pads    86 on  13 boards  via in pad 0.000  narrower than class at the pad 0.965  track got clear on the pad's layer 72 of 85
+  surface     pads  4443 on  52 boards  via in pad 0.012  narrower than class at the pad 0.035  track got clear on the pad's layer 2383 of 4314
+  via         pads    17 on   4 boards  via in pad 0.059  narrower than class at the pad 0.000  track got clear on the pad's layer 0 of 16
+  via_in_pad  pads     6 on   2 boards  via in pad 0.167  narrower than class at the pad 0.000  track got clear on the pad's layer 0 of 5
+  walled      pads    66 on   2 boards  via in pad 0.000  narrower than class at the pad 0.394  track got clear on the pad's layer 51 of 66
+  pads the person necked: 257; the escape set calls 82 of them narrow (3 wrongly); 'pad slimmer than its track' finds 184 (229 wrongly)
+  no_track_fits: 248 parts on 53 boards; foreign tracks between two pads 0, on 0 boards
+  a_track_fits: 6 parts on 3 boards; foreign tracks between two pads 31, on 1 boards
+CONGESTION
+  within-board rank agreement of the map with the person's track 0.695 [0.653, 0.727] n=91
+    pad count per cell instead 0.435 [0.376, 0.474] n=91
+    map minus pad count 0.233 [0.191, 0.250] n=91; better on 86, worse on 5
+  person's track in the fullest fifth: map 0.357 [0.334, 0.385] n=91 | pad count 0.291 [0.284, 0.317] n=91 | best possible 0.462 [0.447, 0.491] n=91
+  cuts: rank agreement of tree crossings with tracks drawn 0.920 [0.910, 0.931] n=91
+  cuts where fewer nets cross than must: 0 of 4368; where more tracks cross than fit: 39 of 4368
+  fullest cut as the person drew it 0.160 [0.142, 0.179] n=91
+ORDER
+  which surface-only nets got a via: AUC of crossings 0.871 [0.817, 0.927] n=49
+    tree length instead 0.904 [0.873, 0.948] n=49
+    crossings minus length -0.026 [-0.056, 0.000] n=49; better on 14, worse on 31
+PAIRS
+  share of a pair's length beside its partner 0.825 [0.470, 0.861] n=68 on 28 boards
+    beside other nets of the same two parts 0.000 [0.000, 0.000] n=58 on 16 boards
+    of these, pairs that share two parts or more 0.850 [0.690, 0.874] n=53 on 21 boards
+  pairs drawn together (> half): 48 of 68; others: 1 of 58
+
+===== held: 91 boards
+RULES
+  signal track drawn at the class width, median share 0.895 [0.753, 0.951] n=91
+  boards with > 10 % of it narrower than the class: 11 of 91; mean share narrower 0.057
+  vias of the class size, median share 1.000 [1.000, 1.000] n=85
+PLANES
+    declared_power / ground   15 layers, signals on 1, mean share of the board's signal track 0.008
+    declared_power / supply   10 layers, signals on 2, mean share of the board's signal track 0.034
+    zone_coverage / ground    22 layers, signals on 4, mean share of the board's signal track 0.021
+    zone_coverage / supply     9 layers, signals on 1, mean share of the board's signal track 0.032
+  inner layers called planes: 56; with > 2 % of the signal track: 8
+  signal track on them 2073 mm; on inner layers called free 3894 mm (hardly used: 0); 'every inner layer is a plane' would miss 5967 mm
+ESCAPE
+  narrow      pads   127 on   6 boards  via in pad 0.000  narrower than class at the pad 1.000  track got clear on the pad's layer 75 of 127
+  surface     pads  4047 on  59 boards  via in pad 0.009  narrower than class at the pad 0.065  track got clear on the pad's layer 2486 of 3901
+  via_in_pad  pads     1 on   1 boards  via in pad 1.000  narrower than class at the pad 0.000  track got clear on the pad's layer 0 of 1
+  walled      pads    17 on   2 boards  via in pad 0.000  narrower than class at the pad 0.000  track got clear on the pad's layer 16 of 17
+  pads the person necked: 380; the escape set calls 127 of them narrow (0 wrongly); 'pad slimmer than its track' finds 191 (58 wrongly)
+  no_track_fits: 195 parts on 59 boards; foreign tracks between two pads 0, on 0 boards
+  a_track_fits: 8 parts on 6 boards; foreign tracks between two pads 111, on 2 boards
+CONGESTION
+  within-board rank agreement of the map with the person's track 0.780 [0.762, 0.822] n=91
+    pad count per cell instead 0.533 [0.503, 0.591] n=91
+    map minus pad count 0.210 [0.156, 0.251] n=91; better on 89, worse on 2
+  person's track in the fullest fifth: map 0.394 [0.373, 0.421] n=91 | pad count 0.318 [0.302, 0.348] n=91 | best possible 0.479 [0.463, 0.505] n=91
+  cuts: rank agreement of tree crossings with tracks drawn 0.933 [0.923, 0.947] n=91
+  cuts where fewer nets cross than must: 0 of 4368; where more tracks cross than fit: 7 of 4368
+  fullest cut as the person drew it 0.137 [0.109, 0.155] n=91
+ORDER
+  which surface-only nets got a via: AUC of crossings 0.859 [0.812, 0.887] n=63
+    tree length instead 0.875 [0.814, 0.917] n=63
+    crossings minus length 0.000 [-0.018, 0.013] n=63; better on 28, worse on 30
+PAIRS
+  share of a pair's length beside its partner 0.074 [0.000, 0.610] n=32 on 19 boards
+    beside other nets of the same two parts 0.000 [0.000, 0.001] n=23 on 6 boards
+    of these, pairs that share two parts or more 0.088 [0.000, 0.731] n=23 on 15 boards
+  pairs drawn together (> half): 10 of 32; others: 0 of 23
+
+===== outside: 49 boards
+RULES
+  signal track drawn at the class width, median share 0.556 [0.162, 0.695] n=49
+  boards with > 10 % of it narrower than the class: 15 of 49; mean share narrower 0.172
+  vias of the class size, median share 0.788 [0.532, 0.939] n=49
+PLANES
+    declared_power / ground   30 layers, signals on 0, mean share of the board's signal track 0.001
+    declared_power / supply   13 layers, signals on 5, mean share of the board's signal track 0.040
+    zone_coverage / ground    49 layers, signals on 17, mean share of the board's signal track 0.040
+    zone_coverage / supply    14 layers, signals on 5, mean share of the board's signal track 0.031
+  inner layers called planes: 106; with > 2 % of the signal track: 27
+  signal track on them 15359 mm; on inner layers called free 87079 mm (hardly used: 4); 'every inner layer is a plane' would miss 102438 mm
+ESCAPE
+  narrow      pads    70 on   8 boards  via in pad 0.043  narrower than class at the pad 0.889  track got clear on the pad's layer 23 of 63
+  surface     pads 17331 on  44 boards  via in pad 0.157  narrower than class at the pad 0.170  track got clear on the pad's layer 6532 of 13998
+  via         pads   330 on   8 boards  via in pad 0.330  narrower than class at the pad 0.584  track got clear on the pad's layer 2 of 221
+  via_in_pad  pads   210 on   8 boards  via in pad 0.767  narrower than class at the pad 0.870  track got clear on the pad's layer 20 of 46
+  walled      pads     5 on   1 boards  via in pad 0.000  narrower than class at the pad 0.000  track got clear on the pad's layer 0 of 5
+  pads the person necked: 2609; the escape set calls 56 of them narrow (7 wrongly); 'pad slimmer than its track' finds 456 (27 wrongly)
+  no_track_fits: 692 parts on 44 boards; foreign tracks between two pads 137, on 1 boards
+  a_track_fits: 67 parts on 17 boards; foreign tracks between two pads 1078, on 13 boards
+CONGESTION
+  within-board rank agreement of the map with the person's track 0.755 [0.709, 0.818] n=49
+    pad count per cell instead 0.487 [0.385, 0.555] n=49
+    map minus pad count 0.273 [0.236, 0.325] n=49; better on 47, worse on 2
+  person's track in the fullest fifth: map 0.402 [0.365, 0.445] n=49 | pad count 0.314 [0.290, 0.325] n=49 | best possible 0.489 [0.454, 0.511] n=49
+  cuts: rank agreement of tree crossings with tracks drawn 0.918 [0.878, 0.929] n=49
+  cuts where fewer nets cross than must: 0 of 2352; where more tracks cross than fit: 4 of 2352
+  fullest cut as the person drew it 0.177 [0.135, 0.210] n=49
+ORDER
+  which surface-only nets got a via: AUC of crossings 0.826 [0.779, 0.862] n=45
+    tree length instead 0.865 [0.780, 0.907] n=45
+    crossings minus length -0.008 [-0.027, 0.017] n=45; better on 19, worse on 26
+PAIRS
+  share of a pair's length beside its partner 0.897 [0.753, 0.949] n=759 on 41 boards
+    beside other nets of the same two parts 0.000 [0.000, 0.000] n=878 on 27 boards
+    of these, pairs that share two parts or more 0.908 [0.743, 0.956] n=596 on 34 boards
+  pairs drawn together (> half): 600 of 759; others: 4 of 878
+
+===== TOTALS
+  signal track: typical factor off on 91 held boards
+    size alone                       0.299 [0.196, 0.419] n=91
+    size + tree length               0.072 [0.053, 0.093] n=91
+    size + crossings                 0.125 [0.085, 0.174] n=91
+    size + tree length + crossings   0.072 [0.056, 0.086] n=91
+    size alone minus all 0.235 [0.138, 0.311] n=91; better on 74, worse on 17
+    gain of crossings on top of tree length 0.001 [-0.000, 0.002] n=91; better on 53, worse on 38
+  signal vias: typical factor off on 91 held boards
+    size alone                       1.354 [0.853, 1.967] n=91
+    size + tree length               1.274 [0.973, 1.575] n=91
+    size + crossings                 1.135 [0.730, 1.381] n=91
+    size + tree length + crossings   1.156 [0.848, 1.508] n=91
+    size alone minus all 0.098 [-0.147, 0.403] n=91; better on 48, worse on 43
+    gain of crossings on top of tree length 0.153 [0.034, 0.265] n=91; better on 64, worse on 27
+  signal track: typical factor off on 49 outside boards
+    size alone                       0.318 [0.178, 0.420] n=49
+    size + tree length               0.066 [0.049, 0.098] n=49
+    size + crossings                 0.140 [0.081, 0.199] n=49
+    size + tree length + crossings   0.057 [0.043, 0.100] n=49
+    size alone minus all 0.173 [0.098, 0.367] n=49; better on 41, worse on 8
+    gain of crossings on top of tree length 0.001 [-0.000, 0.003] n=49; better on 31, worse on 18
+  signal vias: typical factor off on 49 outside boards
+    size alone                       1.200 [0.881, 1.755] n=49
+    size + tree length               0.801 [0.377, 1.753] n=49
+    size + crossings                 0.666 [0.412, 1.289] n=49
+    size + tree length + crossings   0.776 [0.398, 1.425] n=49
+    size alone minus all 0.225 [-0.027, 0.666] n=49; better on 30, worse on 19
+    gain of crossings on top of tree length 0.065 [-0.021, 0.164] n=49; better on 31, worse on 18
+  track drawn over tree length: 10 / 50 / 90 % = 1.12 / 1.29 / 1.45

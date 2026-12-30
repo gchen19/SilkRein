@@ -1,0 +1,613 @@
+[
+ {
+  "cell": "x01",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "names only",
+  "pair_coupled": true,
+  "pair_length_tuned": false,
+  "pairs_use": "Pairs come from net names (P/N, p/n, +/-; 2 to 6 pads each) and are routed before other signal nets: for two-pad nets a common centre line is searched first and both nets are pulled into that corridor (steps outside cost 3x, up to 10x in fixPairs), otherwise the second net is pulled to the first. A length difference over 1.9 mm counts as a pair fault (0.6 in the score) and leads to rerouting, but no length is added.",
+  "other_sets_read": [
+   "planes",
+   "grid"
+  ],
+  "search": "Bucket-queue A* on one uniform 8-direction grid with negotiated congestion, separate blocking maps per track and via kind, and simulated pours. Legal snapshots are taken on the way, then trimming, pair fixing and net-by-net polish; up to 4 attempts on different grid steps.",
+  "fallbacks_worth_knowing": "Steps giving over 20M nodes are dropped, as are steps above 0.75 of the track pitch; if none is left the step is max(0.1, sqrt(area*layers/14M)). Net widths are merged to at most 4 and keeps to at most 3, the first legalising has a cap of 300k expansions per search and 10% of the time (min 3 s), and the first pass stops at 60% of the time, leaving later nets to the legaliser or until conflicts reach zero. A new grid is tried only when the score is 0.55 or worse and under 75% of the time is used.",
+  "evidence": [
+   "setup.h:29 fig[\"sets\"][\"planes\"][\"layers\"] role plane -> isPlane; setup.h:30 lm[l]=30 (3x cost)",
+   "setup.h:43 fig[\"sets\"][\"grid\"][\"steps\"] -> cand if 0.03..0.25",
+   "setup.h:31-32 '// pairs by name' ... nets[a].pair=b; prs.push_back({a,b}); no pairs or hard set is opened",
+   "main.h:8-10 routePair: astar centre line with net2, markCorr, routeNet(...,true)",
+   "route.cpp:120 if(q.useCorr&&corr[m]!=corrver)st*=corrMul (corrMul=3, route.cpp:104)",
+   "route.cpp:170 pairKept: c>=0.52*tot&&fabs(la-lb)<=1.9; route.cpp:175 pf*0.6 in score",
+   "setup.h:45 nodes>20e6 continue; setup.h:47 fallback step",
+   "main.h:27 order key: pairs -1e6, plane-pour nets -2e6; main.h:32 if(cpu()>fr(0.6))break"
+  ],
+  "unsure": "The struct field Net.rank (route.cpp:38) is declared but never set or used. RESULT.md says pours go last (as does the comment at main.h:26), but the key at main.h:27 puts plane-pour nets first."
+ },
+ {
+  "cell": "x02",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "figures set, names if missing",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs come from the pairs set; only if its list is absent are names compared (one differing character, +/- or N/P, so DP/DM is not found), and an empty list means no pairs. Both nets are routed together in both orders, the second pays about double (up to 12x) away from the first, and bumps lengthen the shorter one.",
+  "other_sets_read": [
+   "planes",
+   "grid"
+  ],
+  "search": "Eight-direction A* on one grid with negotiated congestion (price x1.35 per round plus history), pairs first and then nets by span. When stuck or clean, a legal snapshot is made and scored with filled pours, open nets and bad pairs start further rounds, then a polish stage, then whole new starts with another via price.",
+  "fallbacks_worth_knowing": "The step is the first of 0.05/0.0635/0.1/0.127/0.2 mm with cells x layers under 24M and, times track classes, under 120M, else 0.2 mm; more than 5 distinct track or via classes are rounded up and merged. Negotiation may use 72% of the time, counts as stuck after 9 rounds without gain (14 with over 30 conflicting nets), and each snapshot is capped at 12% of the limit. A net that once finds no way even with overlaps allowed is marked dead and left out of the later rounds of that start.",
+  "evidence": [
+   "main.inc:78: if(fig[\"sets\"][\"pairs\"][\"pairs\"].t==J::A) ... mk(nets[0],nets[1])",
+   "main.inc:79: else ... names differing in one character, '+'/'-' or 'N'/'P' -> mk(i,j)",
+   "route.cpp:122: if(haveMate){ if(pmark[s2]!=pmId) cost*=pout; } else ... cost*=2.5 where there is no room for the mate",
+   "main.inc:105-107: routePair tries both orders, then a third time with po x2.5",
+   "main.inc:86-92: tunePair / tuneAll add bumps to the shorter net; route.cpp:152 pairKept <=1.95 mm and >=0.51 beside",
+   "main.inc:26-29: fig[\"sets\"][\"planes\"] -> isPlane, lf 3.0 or 1.6; used in route.cpp:122 cost*lf[l], and main.inc:74 deferred nets",
+   "main.inc:21-22: step loop {0.05,0.0635,0.1,0.127,0.2}; grid set gives only phx,phy",
+   "route.cpp:141: if(!HARD&&now()<deadline) t.dead=true; main.inc:123 and 134 skip dead nets"
+  ],
+  "unsure": "Nothing in the source opens hard, rules or escape, and the shipped binary has no such key names. If planes is missing, inner layers with zones over half the board area are taken as planes (main.inc:28). Time is process CPU time; how many starts fit on a large board was not measured."
+ },
+ {
+  "cell": "x03",
+  "hard_read": false,
+  "hard_use": "not read",
+  "other_sets_read": [],
+  "pair_source": "figures set only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs come only from sets.pairs (pour nets excluded); without the set there is no pair handling. A net whose partner already has copper pays 2.2x per step outside a band round it (up to 6x in repair) and 0.7x for vias, pairs are ordered earlier, and the shorter net gets bumps.",
+  "search": "Negotiated-congestion A* (binary heap, 8 directions, all layers) on a uniform grid, with pours re-filled each round and every kept state checked by the program's own geometric audit. The remaining time goes to rip-up of open nets and unkept pairs with their blockers, then to one net at a time for vias and length.",
+  "fallbacks_worth_knowing": "Above 450 connections or 7 M grid cells the A* estimate is weighted 1.25 instead of 1.05 (faster, less exact), and from 2.5 M cells the cap on the conflict price drops from 60 to 16 while history grows with stalls. The step grows to stay under 30 M cells (less with many track and zone kinds); negotiation can run to 85 % of the time (CPU time), and periodic legal snapshots get only 3 to 6 % of the time each. Hard searches first try 150,000 expansions and then run uncapped, repair rips at most 8 blocking nets, and the full renegotiation runs only with 5 or fewer nets open.",
+  "evidence": [
+   "router/router.cpp:275: fj=load(av[2]); :313 is the only use: fj[\"sets\"][\"pairs\"][\"pairs\"] sets nets[a].mate=b, prs.push_back",
+   "router/router.cpp:210: if(hasBand&&!band[m])cst*=OUTB; :211 if(hasBand)cst*=.7",
+   "router/router.cpp:184: setBand(n) marks cells beside paths[mate]; called in completeNet at :223",
+   "router/router.cpp:258: tunePairs(): lengthen(s,fabs(d)-.4) on the shorter net",
+   "router/router.cpp:315-316: order from connection lengths in problem.json, pair key *.5, pours last",
+   "router/router.cpp:317: PC=N<2500000?60:16; HWN=(N>7000000||NC>450)?1.25:1.05",
+   "router/router.cpp:311: lcost from zone cover in problem.json, not from the planes set",
+   "router/router.cpp:229: routeOne(...,150000), then uncapped; :304 cells<3.0e7; :335 opn.size()<=5; :350 bl.resize(8)"
+  ],
+  "unsure": "figures.json is parsed whole, but only the pairs set is looked up. In negotiation from round 3 on, every second round shuffles the order, so the two nets of a pair are not always routed one after the other. Source only; not run."
+ },
+ {
+  "cell": "x04",
+  "hard_read": true,
+  "hard_use": "read but no effect on the result",
+  "pair_source": "figures set only",
+  "pair_coupled": true,
+  "pair_length_tuned": false,
+  "pairs_use": "Net indices from sets.pairs.pairs set the pairs; they are routed first, and a net whose mate has copper pays 2.5x for steps outside a band around it. A pair with skew over 1.9 mm or under 55% beside counts as one fault like an open link and is rerouted, but no length is added.",
+  "other_sets_read": [
+   "planes",
+   "grid"
+  ],
+  "search": "Bucket-queue A* on one uniform 8-direction grid with negotiated congestion, history and 'reheat' restarts, plus pours recomputed each round. Then hard legalising, repair by tearing up random neighbourhoods, piecewise clean-up, and new starts with other via costs.",
+  "fallbacks_worth_knowing": "Only steps from 0.02 to 0.13 mm with at most 14M cells are allowed; if none fits, the step is max(0.1, sqrt(area*layers/14M)), which can miss tight pad gaps on large boards. The first negotiation may run to 75% of the usable time, but ends after 25 rounds without progress once reheats pass 8 or 55% of the time; a new start needs 1.5x the first run's duration left. Repair stops after max(15 s, 15%) without a win, and each try has at most 40 rounds.",
+  "evidence": [
+   "route.cpp:191 F[\"hard\"][\"nets_hardest_first\"] -> nets[n].rank=h[1].num()",
+   "route.cpp:39 'double rank=0' is the only other use of rank in the source: never read back",
+   "route.cpp:192 F[\"pairs\"][\"pairs\"] -> pairsV, nets[a].pair (no name fallback)",
+   "route.cpp:206 order: pairs, then plane nets, then by box size sz(a)<sz(b); no rank",
+   "route.cpp:156 markPb(o2,...); offMul=25; route.cpp:119 if(usePb&&!pb[v]) base=base*offMul/10",
+   "route.cpp:149 pairOk: fabs(la-lb)>1.9 false; in>=0.55*max; route.cpp:168 adds 1 to s.bad",
+   "route.cpp:189 planes layers and signal_layers -> lmul 3.0 on planes; route.cpp:190 relOnly",
+   "route.cpp:196-197 grid steps plus built-in list; CELLS limit 14e6; fallback H"
+  ],
+  "unsure": "Of the hard set only nets_hardest_first is opened, not its congestion map. Without a pairs set there is no pair handling at all."
+ },
+ {
+  "cell": "x05",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "figures set, names if missing",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "The set \"pairs\" defines which two nets form one unit; only when its list is empty or missing are pairs guessed from names (P/N, p/n, +/-). The second net pays 2.2 times the cost (up to 9 in repair) outside a lane beside the first, and the shorter net gets bumps.",
+  "other_sets_read": [
+   "planes",
+   "grid"
+  ],
+  "search": "Negotiated-congestion A* on an 8-direction grid with a bucket queue; pads of a plane net search for the nearest legal via into the plane. Then local rip-up tries and chains kept only if the total cost falls, a clean-up, and repair of simulated pour islands.",
+  "fallbacks_worth_knowing": "Step is 0.1 mm, rising to 0.127-0.25 mm when the grid passes 16 million cells, or 0.05 mm if over 5 % of pads lack a grid point and the board is small enough. Negotiation ends at 55 % of the time or 60 rounds; there is no node cap on a single search, and a connection that finds no way at class and narrow width is marked dead for good. A rip-up try gives up above 14 units hit, a chain above 40 units or 4 % of the time.",
+  "evidence": [
+   "router/load.h:25: const J&fp=FJ[\"sets\"][\"pairs\"][\"pairs\"] ... pairsL.push_back({a,b})",
+   "router/load.h:26: if(fp.a.empty()){ ... t[j]=c=='P'?'N':c=='p'?'n':'-' (name fallback)",
+   "router/stages.h:8: setCorr(u.a); ok&=routeNet(u.b,true,...); cost at main.cpp:82: if(useCorr&&corr[v]!=corrEp) m*=outCorr",
+   "router/finish.h:20: tunePair calls addLen on the shorter net (addLen finish.h:9-19); called for all pairs at finish.h:63",
+   "router/load.h:37,40-44: planes role sets roleP, reserves one layer per pour net and frees the other plane layers",
+   "router/load.h:32: grid.steps phase used only for the step equal to h; >16e6 cells coarsens h",
+   "router/stages.h:15-16: units sorted by connection length; no other rank (no \"hard\" in source or in the built file's strings)",
+   "router/stages.h:18-19: T1=0.55, it<60; main.cpp:116: cn_.dead=true; finish.h:38: hit.size()>14; finish.h:49: in.size()>40"
+  ],
+  "unsure": "The name fallback also runs when the set is present but holds no pairs. Whether that case occurs on the boards used I cannot tell."
+ },
+ {
+  "cell": "x06",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "figures set and names merged",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "figPairs walks the whole figures file for any list under a key \"pairs\"; findPairs then always adds pairs by net name for nets still without a partner (nets with > 12 pads left out). routePair tries both orders and several strengths, with cells away from the partner 1.6 to 6x dearer, draws the first net back to the second if needed, and adds square bumps to the shorter net.",
+  "other_sets_read": [
+   "planes"
+  ],
+  "search": "8-direction A* on a uniform grid over all layers with negotiated congestion, neck-down to minimum width, and pours refilled in the program. Restarts on other grid steps while time is left; the best board is kept.",
+  "fallbacks_worth_knowing": "The first grid is about 0.35 of the track pitch (step at most 0.16 mm, coarsened above 32M nodes); every later restart is skipped if it needs more than 7M nodes, so a large board may get only one start. A normal search stops at 4M expansions and an overlap-free one at 400k; a part of a net whose pads all failed twice (once if the search ran dry) is not tried again in that start, except that a new start clears this. Negotiation ends at 72% of the start's CPU time or after 60 rounds without gain.",
+  "evidence": [
+   "main.inc:1-2: figPairs(e.second, e.first==\"pairs\"), reads e[\"nets\"] or e[\"pair\"]",
+   "main.inc:78: if(!start){ figPairs(F,false); findPairs(); }",
+   "main.inc:3-11: name rule P/N, DP/DM, +/-, skipped if partner already set or np > 12",
+   "main.inc:76 and router.cpp:201: role==\"plane\" -> layCost 3 over another net's pour, else 1.15 on a plane layer",
+   "router.cpp:201: if(useAtt&&attE[u]!=attEp) m*=pairF; routePair at router.cpp:299-304",
+   "router.cpp:287-298: tuneLen bumps, called from pairOK",
+   "main.inc:85: order key = half-perimeter, poured nets last, pairs first; no figure used",
+   "router.cpp:193,221,238,242 and main.inc:70,96: expCap 4000000, expCapH 400000, padDead>=2, cap 7e6"
+  ],
+  "unsure": "The search for a key \"pairs\" passes through every set, so also through \"hard\" if present; it would take a list there only if it sat under a key named exactly \"pairs\". I did not open a figures file to check this. No value of \"hard\" is otherwise looked up."
+ },
+ {
+  "cell": "x07",
+  "hard_read": true,
+  "hard_use": "order of nets only",
+  "pair_source": "names only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs are found only by net name: one of the last characters P/N, P/M, p/n or +/- swapped; the pairs set is never opened. The second net gets cheaper steps near the first (price 12, 9 or 6 instead of 20), the shorter net gets meanders, and unkept pairs count like open connections.",
+  "other_sets_read": [
+   "planes"
+  ],
+  "search": "Eight-direction A* on one grid with negotiated congestion, with pours modelled as filled copper; conflicting paths are then removed and rejoined. After that come local rip-up and reroute round one open net or bad pair, whole restarts in shuffled order, and a clean-up pass.",
+  "fallbacks_worth_knowing": "The step is chosen from 0.05 to 0.25 mm so that cells x signal layers stay under 14M (and cells x layers x track kinds under 200M), else 0.25 mm; pours are not modelled at all with 250 or more zones. Negotiation gets 35% of the time (up to 75% on the first start while more than 8 nets conflict), and plane layers carry no tracks until routing stalls. A local repair try stops at 2.5% of the limit or less, or when more than 14 nets are drawn in, which may bite on large dense boards.",
+  "evidence": [
+   "route.cpp:240: fg[\"sets\"][\"hard\"][\"nets_hardest_first\"] ... N[i].rank=r[1].num()",
+   "route.cpp:288: stable_sort(ordr): hubs last, pairs first, then if(ra!=rb)return ra>rb (only use of rank)",
+   "route.cpp:298: if(it>2&&SH)shuffleOrder(), and route.cpp:293 shuffles at each restart, so the rank order lasts for rounds 0-2 of the first start",
+   "route.cpp:231: fg[\"sets\"][\"planes\"][\"signal_layers\"] ... lm.assign(L,0), lm=4 for signal layers; 312-314 open the others at 24",
+   "route.cpp:241-242: map nm of names, s[q]=='P'->'N' or 'M', '+'->'-', N[i].pair=nm[t]",
+   "route.cpp:133: if(coup&&nearS[e]==nearN)b=CS[CB]; 144: coup only if the mate already has a route",
+   "route.cpp:191-198: tunePairs inserts bumps in the shorter net; called at 221 and 328",
+   "route.cpp:247-248: MC 1.4e7, cs[]={.05 ... .25}, h=bh?bh:.25; 276: Z.size()<250"
+  ],
+  "unsure": "With hard missing all ranks are 0 and the first order is pairs first, then net index; how much three rounds of rank order change the final result cannot be told from the code. The rank value is used as larger = harder, taken from the second entry of each row; I did not open a figures file to confirm its meaning."
+ },
+ {
+  "cell": "x08",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "figures set only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "partner is set only from sets.pairs.pairs[].nets; there is no name rule, so without that set the program has no pair handling at all. Cells beside the routed partner are cheaper (factor 0.4, down to 0.12 in repair), bumps lengthen the shorter net, and a lost pair counts as much as an open connection in the score.",
+  "other_sets_read": [
+   "planes",
+   "escape"
+  ],
+  "search": "8-direction A* with negotiated congestion on a grid of about a third of the main track pitch, exact blocking maps per track and via kind, pours refilled every round. Then clashing pieces are removed and rejoined without overlap, last open nets push others aside, and each net is rerouted for lower cost.",
+  "fallbacks_worth_knowing": "The grid is held under 14M nodes by using fewer steps per pitch, then a step 1.1x larger each time, so big boards with many layers get a coarse grid. A normal search stops at 3M expansions, halved after each failure of that net down to 375k; overlap-free joins stop at 30k to 200k in the interim steps. The push-aside stage runs before clean-up only when 1 to 39 faults are open (after clean-up it has no such limit), and negotiation gets about 62% of the CPU time in the first run.",
+  "evidence": [
+   "main.cpp:98: f[\"sets\"][\"pairs\"][\"pairs\"] q[\"nets\"] -> nets[a].partner=b (the only place partner is set)",
+   "main.cpp:97 and 366: role==\"plane\" -> planeL, lmult 2.5; used at main.cpp:256, where cutting a pour also costs double",
+   "main.cpp:119-121: f[\"sets\"][\"escape\"][\"parts\"], area_array and pads >= 16 -> grid step and origin fitted to the pad pitch",
+   "main.cpp:256: if(pair&&attE[u]==aE)m*=attF; switched on at main.cpp:276",
+   "main.cpp:327-331: tunePair bumps; fixPair at main.cpp:334-344",
+   "main.cpp:369: order by box half-perimeter, pairs halved; shuffled after the first round (380)",
+   "main.cpp:115-116: A/(h*h)*NL<14e6",
+   "main.cpp:269-270,387,391: cap 3000000>>softFail, 30000, 200000, bestS.open<40"
+  ],
+  "unsure": "The effect of escape was read from the code only; the author says his board had no area-array part, so that branch probably never ran there."
+ },
+ {
+  "cell": "x09",
+  "hard_read": false,
+  "hard_use": "not read",
+  "other_sets_read": [],
+  "pair_source": "names only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs come from net names in problem.json that differ in one character (P/N, P/M, +/-). The two nets are ripped and routed together; the second pays extra on every step away from its mate (a rate that rises for bad pairs), and the shorter net then gets bumps.",
+  "search": "Negotiated-congestion A* (bucket queue, 8 directions, all layers) on a uniform grid, one net or pair at a time, with pours re-filled each round. Conflicts are then removed with hard blocking, followed by a polish pass and whole restarts with other via costs while time remains.",
+  "fallbacks_worth_knowing": "The step grows so that the grid stays near 16 M cells, and one search is cut off at 6 M pops (soft) or 1.5 M pops (hard). Negotiation runs to 86 % of the deadline (CPU time, not wall time) with no cap on rounds; legal snapshots are taken at round 0, at every 6th round, or when conflicted nets are at most max(6, nets/12), and they are spaced out in time. A 2-pad net whose soft search has run out of cells twice is given up for that start, and a further start happens only if 1.15 times the longest earlier start still fits.",
+  "evidence": [
+   "router/main.inc:5-6: only argv[1], argv[3], argv[4] are used; argv[2] (figures.json) is never opened",
+   "router/main.inc:1 and :14: pairNames(nets[i].name,nets[j].name) sets nets[i].mate=j",
+   "router/route.cpp:144: if(o.pairAttr&&nearE[j]!=nearc) co+=st*nets[n].ppen/10",
+   "router/route.cpp:173: routePair: connectNet(a); markNear(a,b); o.pairAttr=true; connectNet(b)",
+   "router/route.cpp:167 lengthen(...) bumps, called at route.cpp:192 (legalise) and main.inc:81",
+   "router/main.inc:76: !pairOK(n) -> force=true, ppen=min(80,ppen*3/2)",
+   "router/main.inc:59: order by pour flag, then half-perimeter; no figure involved",
+   "router/main.inc:26: maxCells=16e6; router/route.cpp:121: capHard_=1500000,capSoft_=6000000"
+  ],
+  "unsure": "Read from source only; I did not check that the binary was built from it, but strings in the binary show no figure set names. RESULT.md says the program reads none of figures.json, which matches the code."
+ },
+ {
+  "cell": "x10",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "names only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs are found at load from net names (P/N, P/M, p/n, p/m or +/- in one position, both nets with 2 to 10 pads); the set 'pairs' is never opened. The net routed second pays 1.8x (2 to 5x in repair) per step outside a band round its mate, lost pairs are ripped and relaid, and at the end bumps lengthen the shorter net.",
+  "other_sets_read": [
+   "rules",
+   "planes"
+  ],
+  "search": "Negotiated-congestion A* (8 directions, all layers, bucket queue) on a grid of one third of the smallest common track pitch, with exact checks near pads. Then legalising, randomised push-through repair with undo, pour simulation in the loop, and restarts with other via and direction costs, keeping the best.",
+  "fallbacks_worth_knowing": "The step falls from pitch/3 to pitch/2, then pitch/1, when area x layers passes 9 million nodes, and only the 6 commonest size classes (4 on boards with more than 4 layers) get their own maps, other nets taking the nearest. Without planes.signal_layers only the two outer layers count as signal layers, and other layers open only at the 7th repair iteration if nets are still open. All limits are CPU time: the first run gets 60 % of the budget (its first pass at most 70 % of that), and a repair step is undone if more than 14 nets collide or it takes over 1.2 % of the budget.",
+  "evidence": [
+   "main.cpp:72: 'string alt=c=='P'?\"NM\":c=='p'?\"nm\":c=='+'?\"-\"' sets nets[i].mate; comment at main.cpp:71 '// pairs by name'",
+   "main.cpp:53: f[\"sets\"][\"planes\"][\"signal_layers\"] sets sig[l]; 'if(!any){ sig[0]=sig[NL-1]=1; }'; sig gates tracks at main.cpp:161 'canT=sig[l]||allowPlane'",
+   "main.cpp:77: classes_with_doubtful_sizes goes into the local set 'doubt', which is never used again",
+   "main.cpp:135 and 163: PB band stamped round the mate; 'if(b&&!b[c2]) m*=pairFx>0?pairFx:pairF'",
+   "flow.h:40-45: tune() 'add bumps to the shorter net of a pair'; switched on at flow.h:83 'lenTol=1.95; tuneOn=true'",
+   "flow.h:24 and 28: pairBad() tests length and share alongside; improve() rips and relays both nets",
+   "flow.h:56: 'maxNodes=envd(\"MAXN\",9e6)' and 'div--'; main.cpp:78: 'KM=NL>4?4:6'",
+   "flow.h:62: order is by half-perimeter, a pair at half weight; no rank from the figures"
+  ],
+  "unsure": "Whether the name rule finds the same pairs as the set 'pairs' on other boards was not checked; it can match any two nets that differ only by such a letter. RESULT.md agrees with the code on figures.json, but does not say that pairs come from names."
+ },
+ {
+  "cell": "x11",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "figures set and names merged",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Any set whose name contains \"pair\" is walked for two-number lists under \"nets\" or \"pair\"; then name suffixes (_P/_N, +/-, DP/DM, H/L, P/N ...) add pairs for nets still without a mate, even when the set was there. Cells away from the routed mate cost 2x (2 to 12x in the repair phase), and a pair that is off is rerouted together, with square waves added to the shorter net in the improvement phase only.",
+  "other_sets_read": [
+   "planes"
+  ],
+  "search": "8-direction A* on a multi-layer grid (step = main track pitch / whole number) with negotiated congestion (rising present cost plus history) and a pour fill recomputed each round. Then random rip-up of small groups, kept only if the whole-board score falls.",
+  "fallbacks_worth_knowing": "The step gets coarser when the grid passes 26M cells (12M if the coarser step is still <= 0.13 mm); negotiation stops at 60% of the time (CPU time, not wall), and overlap-free joining has a cap of 250k or 1.5M expansions per search and 5% or 12% of the time. Improvement searches stop at 300k expansions, a local negotiation is given up above 14 clashing nets, and only neighbours with <= 8 pads are ripped. Every improvement try that gets past the cheap cost test recomputes all pours and the connectivity of all nets, so the number of tries falls as boards grow.",
+  "evidence": [
+   "main.cpp:66-67: fig[\"sets\"][\"planes\"][\"layers\"], role != \"signal\" -> lmul 2.5 (1.4 if < 2 signal layers); used at main.cpp:281 m *= lmul[l]",
+   "main.cpp:73-74: for q in fig[\"sets\"].o, if name contains \"pair\" -> fp(q.second) sets mate",
+   "main.cpp:76-77: suffix table, only if nets[i].mate < 0",
+   "main.cpp:281: if (pairOn && coup[t] != coupId) m *= coupMul; corridor from markMate at main.cpp:297",
+   "flow.hpp:21-29 tune() square waves; called at flow.hpp:86 when length difference > 1.2",
+   "flow.hpp:9: net order by box half-perimeter, pairs halved; no figure used",
+   "main.cpp:87: cells > 2.6e7 || (cells > 1.2e7 && ...) k--",
+   "flow.hpp:62-64,74: popCap 1500000/250000, tn = T*0.6, popCap = 300000"
+  ],
+  "unsure": "The variable named hard in the code is a search mode (no overlaps allowed), not the figures set. The author says the code that reads a pairs set was never tested; by reading, it fits entries of the form {\"nets\": [a, b]}. Not checked that the binary was built from this source (same file time)."
+ },
+ {
+  "cell": "x12",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "figures set, names if missing",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "The set \"pairs\" links two nets as partners, routed as one unit; names (P/N, +/-, capitals only) are used only if the list is empty or missing. The second net pays extra outside a band round the first, with a stronger pull in later realign steps, and the shorter net gets bumps.",
+  "other_sets_read": [
+   "planes",
+   "grid"
+  ],
+  "search": "Negotiated-congestion A* on an 8-direction grid with a bucket queue, pads of plane nets searching for a via into a reserved plane layer. Then hard reroute, rip-and-place repair kept only if the count of faults falls, clean-up, and restarts with other step and costs if time is left.",
+  "fallbacks_worth_knowing": "Step is about 0.42 times the smallest width plus clearance (0.05 to 0.2 mm), made coarser until under 20 million cells and 100 million cells times width kinds. One signal search is capped at 6 million nodes, a plane via search at 3 million; negotiation ends at 60 % of the time, 60 rounds, or over 18 rounds without gain. Narrow tracks are offered only when the board has 5 or fewer width/keep kinds, and restarts happen only when enough time remains, so large boards probably get one attempt.",
+  "evidence": [
+   "router/stages.h:63: for q in FS[\"pairs\"][\"pairs\"]: mk(nets[0], nets[1]) sets items[].partner (mk at stages.h:61)",
+   "router/stages.h:64: if(!FS[\"pairs\"][\"pairs\"].size()) name fallback, skipping crystal_or_control_nets",
+   "router/route.cpp:141: completeSignal(a...); setGuide(items[a]); completeSignal(b,hard,pres,a,false); cost at route.cpp:98: if(s.guide&&gm[ng]!=gver) m+=GP",
+   "router/stages.h:98-100 lengthen adds bumps; called from fixPairs stages.h:105-106 and ripPlace stages.h:118",
+   "router/stages.h:20-25: planes role gives reserved layers (prot) and cost 1.1; stages.h:22 falls back to zone area",
+   "router/stages.h:32: grid.steps phase only when a listed step equals h",
+   "router/stages.h:71: order key is estimated length, pairs times 0.9; no \"hard\" in source or in the built file's strings",
+   "router/stages.h:31 cell limits; route.cpp:78 maxExp=6000000; stages.h:128 negotiate(at(0.6),true,60); stages.h:137 restart by execv"
+  ],
+  "unsure": "The first read of the pairs set (stages.h:29, wide pair kinds) has no effect unless the environment variable FP is set, because its default is 0; the read at line 63 is the one that counts. The control-net list only matters in the name fallback, so when the whole set is missing it is empty and does not filter names."
+ },
+ {
+  "cell": "x13",
+  "hard_read": true,
+  "hard_use": "read but no effect on the result",
+  "pair_source": "names only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs are found by comparing net names (P/N, +/-, DP/DM or _P/_M, _C/_T; 2 to 8 items each, not pour nets); the set 'pairs' is never opened. A pair is one unit: the first net prefers ways with room beside it, the second pays 1.5 to 5x outside a band round the first, then the shorter one is lengthened with bumps, several tries being scored.",
+  "other_sets_read": [
+   "planes"
+  ],
+  "search": "Negotiated-congestion A* (binary heap, 8 directions, vias) on a grid that divides the commonest pitch, with pour nets dropping vias to a plane region. Then legalising, a one-fault-at-a-time repair with snapshots and pour-fill prediction, and a hard-obstacle polish.",
+  "fallbacks_worth_knowing": "Nets start with open=0, so any net not reached before the first round is cut at 55 % of the CPU budget stays unrouted and is counted as closed by the program (pour nets excepted). The step gets coarser when layers x nodes x max(4, kinds) passes 64 million, and one search stops at 4 million nodes (1.5 million or 600,000 in most legalising). Repair ends at 80 % of the time or once the least-tried fault has had 15 tries (60 when 6 or fewer faults are left), plane layers open to tracks only after 8 repair steps, and there is no restart from scratch.",
+  "evidence": [
+   "load.h:42: nets_hardest_first is stored in nt[n].rank; a search for '.rank' in router/ finds only this write",
+   "load.h:6 and 47: polar(nt[i].name,nt[j].name) sets mate and units.push_back({i,j})",
+   "load.h:23-24: planes.signal_layers sets sigMask, planes.pours sets pour[i]; load.h:49: 'layF[l]=(sigMask>>l&1)?1:4; useLayers=sigMask'",
+   "router.cpp:142: solvePair: 'q.lead=b; routeNet(a,q)' then 'q.pairOut=t<4?2.5:(t<8?5:1.5); routeNet(b,q)'",
+   "router.cpp:97: 'if(o.pairOut>1&&nearE[ns]!=nep) f*=o.pairOut'",
+   "router.cpp:133 and 143: lengthen(s,fabs(la-lb)-0.3) on the shorter net; post.h:22-23: TUNE is on after round 8 and in repair",
+   "post.h:21: unit order is by net length, pairs first, pour nets by -1; no use of rank",
+   "router.cpp:14 'int open=0' and router.cpp:154 'if(now()>tl) break'; router.cpp:160 skips units with open==0; post.h:22 'tn=T0lim*0.55'"
+  ],
+  "unsure": "The open=0 effect comes from reading the code; whether a board of up to 950 connections is slow enough to cut the first round was not tested. The step rule at load.h:15 depends on board area and on the number of size classes, so no connection count can be given."
+ },
+ {
+  "cell": "x14",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "figures set only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs come only from sets.pairs.pairs[].nets; without that set no net has a partner and all pair handling is off. The first net avoids places too narrow for two tracks, the second pays about 2.25x (up to 8.75x in repair) outside a band round it, the shorter net gets bumps, and pairs that fail the program's own test are ripped and relaid.",
+  "other_sets_read": [
+   "planes",
+   "escape"
+  ],
+  "search": "Negotiated-congestion A* with a bucket queue on a grid that is a whole fraction of the commonest pitch, first without the pours on signal layers, then with them simulated. Then overlapping paths are removed, randomised rip-up repair of open nets and bad pairs, and a tidy stage that keeps the best state.",
+  "fallbacks_worth_knowing": "Negotiation ends at 45 % of the CPU budget even if the first round is not complete; what is left gets single hard-obstacle routes until 75 % and repair until 93 %. Those searches stop at 2.5 million nodes, and in repair at a random 250,000, 700,000 or 2 million, so long connections on a large grid can fail by the cap alone. The step is chosen between 0.05 and 0.14 mm with a cost that rises above 2, 9 and 60 million nodes, but there is no hard memory limit.",
+  "evidence": [
+   "flow.h:43: F[\"sets\"][\"pairs\"][\"pairs\"] is the only place that sets nets[a].partner; no name matching in the program",
+   "main.cpp:154: 'if(useBand&&!band[v]) w=bandW; if(fat){ ... w+=fatW; }'; the band is built round the partner at main.cpp:166",
+   "main.cpp:208 tunePair() '// lengthen the shorter net of a pair with bumps'; called at repair.h:8, 26 and 34",
+   "flow.h:36-37: planes.layers role 'plane' sets planeLayer and 'layerCost[l]=3'; repair.h:14 draws 1.0, 1.6 or 3.0; flow.h:48 sets planeRole, which decides stage 1 at main.cpp:167",
+   "flow.h:27-31: escape parts with area_array and pitch enter the choice of step and the grid offset",
+   "flow.h:12 and 40: pads_by_exit 'narrow'/'walled' set N.narrow, i.e. least track width for the whole net",
+   "flow.h:71-72: order is by half-perimeter with -1000 for pairs; 'hard' appears only as a search mode, never as a figures set",
+   "flow.h:73 'Tneg=END*0.45, T1=END*0.3'; flow.h:89 cap 2500000; repair.h:14 caps {250000,700000,2000000}"
+  ],
+  "unsure": "flow.h:12 stores pins given as strings as 'part.pin', but flow.h:40 looks up only the numeric pad id, so string entries would have no effect. Which form figures.json uses was not looked up, as it is outside the allowed files."
+ },
+ {
+  "cell": "x15",
+  "hard_read": true,
+  "hard_use": "read but no effect on the result",
+  "pair_source": "figures set only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs and their end pads come only from sets.pairs (nets, ends); without that set there is no pair handling, and without ends only the pull remains. Both tracks are laid by one search at a fixed offset between the ends, single nets finish the ends with steps near the partner at 0.45x cost, and bumps lengthen the shorter net in the polish, pair-repair and via-saving stages.",
+  "other_sets_read": [
+   "planes"
+  ],
+  "search": "Negotiated-congestion A* (binary heap, 8 directions) on a grid that divides the commonest pitch, plus a joint search over layer, node and direction for the two tracks of a pair. Then salvage with hard obstacles, polish, one-at-a-time repair of open nets and unkept pairs with restore, pour-fill prediction, and a via-saving stage on clean boards.",
+  "fallbacks_worth_knowing": "The step is pitch/2 to pitch/6 with a soft penalty above 7 million nodes on signal layers; pitch/2 is the coarsest, so a big board gets slow rather than coarse. The first negotiation may use 60 % of the working time (CPU, 0.93 x limit - 2 s) and stops after its fourth stall of 22 rounds; open-net repair rounds end after 40 misses in a row. The joint pair search is skipped for ends under 3 mm apart, gives up above 6 million states and needs end routes within 40 % of 10 mm (4 mm); it then falls back to the pull alone.",
+  "evidence": [
+   "route.cpp:79: nets_hardest_first is stored in nets[a].rank; a search for '.rank' in router/ finds only this write",
+   "main.inc:64: the order key uses partner, pour and len, not rank",
+   "route.cpp:78: fg[\"sets\"][\"pairs\"][\"pairs\"] is the only place that sets partner; pair.inc:35 reads p[\"ends\"] into pairEnds",
+   "pair.inc:7-24: coupled() searches both tracks at offset m; called from routePair at pair.inc:26",
+   "route.cpp:135: 'if(useAttr&&attr[w]==attrId) c*=0.45f'; the band is set by setAttr at route.cpp:173",
+   "pair.inc:30: tune() '// lengthens the shorter net of a pair by rectangular bumps'; called at main.inc:44, 48 and 58",
+   "route.cpp:80 and 101: planes.layers role 'plane' sets planeL, then 'if(planeL[l]) lmult[l]=5'",
+   "route.cpp:95 'if(cells>7e6) c+=3*log(cells/7e6)'; main.inc:60 'T0lim=max(3.0,lim*0.93-2)'; main.inc:65 'Tstop=T1*0.6'; pair.inc:16 'V.size()>6000000'"
+  ],
+  "unsure": "Nets with many pads that are not poured are joined by an all-pairs distance loop for each connection (route.cpp:178), and the fill is predicted again for each pour net on each call; how much time this costs on boards of up to 950 connections cannot be told from reading."
+ },
+ {
+  "cell": "x16",
+  "hard_read": true,
+  "hard_use": "order of nets only",
+  "pair_source": "names only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs are found by net name only (P/N, p/n, +/-, P/M, p/m), for nets with 2 to 8 pads and no zone; the set \"pairs\" is never opened. A wide centre line is searched first and both tracks are routed inside that corridor, one per side (fallback: the second net pulled to a band round the first), then the shorter net gets bumps.",
+  "other_sets_read": [
+   "planes",
+   "escape"
+  ],
+  "search": "Negotiated-congestion A* on an 8-direction grid with a binary heap, with a centre-line corridor search for pairs. Then the board is made legal and a randomised local rip-up of one open net or lost pair at a time runs, followed by a clean-up.",
+  "fallbacks_worth_knowing": "Negotiation gets only 30 % of the time and the search itself stops at that deadline, so on a large board even the first pass may be cut short; local repair then runs to about 92 % with 700,000 nodes per search and gives up when more than 14 units are hit. Step candidates are 0.045 to 0.16 mm with a soft penalty above 7 million cells. Without \"hard\" all ranks are 0, so the order is pairs first and then plain net index, with no length ordering.",
+  "evidence": [
+   "router/route.cpp:270: for r in fj[\"sets\"][\"hard\"][\"nets_hardest_first\"]: nets[n].rank = r[1].num()",
+   "router/route.cpp:273: ukey: return (x[1]>=0?0:10)-r*1.0; sort(ord...) - the only use of rank",
+   "router/route.cpp:280-281: for(int u:ord) in the first pass and in every later negotiation round; repair (polish.inc:3-4) and clean-up (polish.inc:7) do not use ord",
+   "router/route.cpp:246-247: \"pairs by name\", A=\"PpP+p\", B=\"NnM-m\", pads.size() 2 to 8",
+   "router/route.cpp:191: corridor(a,b,hard) ... useCor=true; wantS=sideA; ... wantS=3-sideA; fallback band at route.cpp:194 and cost at :85 (bandMul)",
+   "router/lns.h:3-8 tunePair lengthens the shorter net; called at polish.inc:2, lns.h:16, lns.h:23",
+   "router/route.cpp:214-218: sets.escape.parts limit the step and set the offset; route.cpp:256: sets.planes gives layer cost 1.2 or 1.6",
+   "router/route.cpp:278: negEnd=TL*ev(\"NEG\",0.30); deadline=negEnd; search stops at route.cpp:82"
+  ],
+  "unsure": "I did not open a figures.json, so I cannot confirm that the second item of each nets_hardest_first row is a number that grows with difficulty. If it is text, the rank stays 0; if it is a position with 1 as hardest, the order is reversed. RESULT.md says the rank is used for the first pass; the code uses the same order in all negotiation rounds."
+ },
+ {
+  "cell": "x17",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "figures set only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Net indices from sets.pairs.pairs set each net's mate; pairs are ordered before other signal nets, and steps in a band beside the already routed mate cost half. Pair faults (skew over 1.8 mm or under 55% beside) count like an open link, and tune() adds bumps to the shorter net when the skew is over 1.5 mm, but only inside the push stage.",
+  "other_sets_read": [
+   "planes",
+   "grid"
+  ],
+  "search": "Bucket-queue A* on one uniform 8-direction grid with negotiated congestion and history, followed by hard legalising. Then push-and-shove with rollback on open nets and faulty pairs, polish, and restarts with other via costs while time lasts.",
+  "fallbacks_worth_knowing": "Steps are skipped above 32M cells or about 2.4 GB of maps; if all are skipped the step stays at 0.1 mm with no size check. The first negotiation has 55% of the time, is legalised after round 2 and stops after 18 rounds without progress at full penalty; push stops after max(8 s, 35% of the rest) without a win. A net that fails alone in round 0 has its unreachable pads given up for good and its pair dissolved.",
+  "evidence": [
+   "main.inc:32 fg[\"sets\"][\"pairs\"][\"pairs\"] -> N[a].mate=b;N[b].mate=a (no name fallback in the code)",
+   "main.inc:120 sort: pour nets last, pairs first, then short nets",
+   "route.cpp:171 setAttr marks band beside mate; route.cpp:134 if(useAttr&&attrE[m]==AE)st>>=1",
+   "main.inc:8 pairFault: fabs(a-b)>1.8 or in<0.55*max; main.inc:10 cost adds faults()",
+   "main.inc:146-150 tune: bumps on the shorter net; called at main.inc:160 when skew >1.5",
+   "main.inc:28 planes role plane -> lcost 1.7 (only if signal_layers is not empty)",
+   "main.inc:64 grid steps 0.04..0.13 added to hs; main.inc:66 cells>32e6 continue",
+   "main.inc:136 'fails alone': I[i].pad=false; mate=-1; structOpen+=ob"
+  ],
+  "unsure": "post.inc is not included by any file, so it is dead code. Without a pairs set all pair handling is off. Not traced whether a bump made by tune() survives later polish; polish keeps a new route only if open links and pair faults do not get worse."
+ },
+ {
+  "cell": "x18",
+  "hard_read": true,
+  "hard_use": "order of nets only",
+  "pair_source": "figures set, names if missing",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs come from pairs.pairs[].nets; the name rule (_P/_N, DP/DN, +/-) runs only if that list is absent. Pairs are routed first in up to 18 variants with cells away from the partner 2.6 to 40x dearer and vias 3x, the shorter net gets square bumps, and good pairs stay locked for 18 rounds.",
+  "other_sets_read": [
+   "planes"
+  ],
+  "search": "8-direction A* on a grid (step = whole part of the commonest track pitch) with negotiated congestion and pours refilled each round. Then removal of overlaps, a push-out repair that takes one open net through the others, and net-by-net clean-up.",
+  "fallbacks_worth_knowing": "The step gets coarser above 14M cells, down to 3 steps per pitch, then 1.1x at a time above 32M. All pairs together have only until 12% of the CPU time; later pairs then go unlocked into the normal negotiation, still coupled. Negotiation can end from 60% and at the latest at 74% of the time; each repair is limited to 45 steps, 6% of the time and 350k (overlap-free) or 6M expansions, and repair stops after 60 tries without gain.",
+  "evidence": [
+   "setup.h:60: F[\"hard\"][\"nets_hardest_first\"] -> nets[n].rank=r[1]; if none, rank = sum of connection lengths / 1000",
+   "main.cpp:190: key = nets[n].rank, pairs overridden to 3+, nets with pours and > 8 pads -2, stable_sort descending; rank is used nowhere else",
+   "main.cpp:194: for(int n:order) every negotiation round follows that order; clean-up shuffles it (211)",
+   "setup.h:61-62: F[\"pairs\"][\"pairs\"] q[\"nets\"]; if(!F[\"pairs\"].has(\"pairs\")) names",
+   "setup.h:59: role==\"plane\" -> layCost 3; if the set is missing, inner layers more than half covered by zones",
+   "main.cpp:132: if(op.pairWith>=0&&cplE[r]!=cplC)co*=op.cf; vias at main.cpp:134 if(op.isPair)co*=3",
+   "main.cpp:169-176 tunePair bumps, called from solvePair (181) and legalize (167)",
+   "setup.h:30 lim 14e6; main.cpp:193 solvePair(i,true,TL*0.12); main.cpp:201 and 183 cut-offs"
+  ],
+  "unsure": "The congestion map of \"hard\" is not read; only the rank list is. I did not see the scale of the rank values, so I cannot say whether hard nets sort before or after pairs (fixed key just above 3), nor how strongly the order changes the result, since negotiation reroutes nets many times."
+ },
+ {
+  "cell": "x19",
+  "hard_read": false,
+  "hard_use": "not read",
+  "other_sets_read": [
+   "grid"
+  ],
+  "pair_source": "names only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs come from net names (P/N, P/M, +/- swapped at a position not followed by a letter) and are routed before other nets. The first net prefers a corridor wide enough for both, the second pays a factor of about 2 to 6 away from it, and the shorter net gets square bumps.",
+  "search": "Negotiated-congestion A* (radix heap, 8 directions, all layers) with up to 4 starts, then hard-blocked completion. After that comes a random rip-up-and-retry repair with rollback on open nets, unkept pairs and starved thermal pads, and a polish for vias and length.",
+  "fallbacks_worth_knowing": "Negotiation stops at 50 % of the time (CPU time) or after 10 rounds without gain; a new start happens only if something is open and 1.3 times the last start still ends before 45 %, so a large board probably gets a single start. The step grows to hold about 16 M cells or fewer (26 M for a step of one third of the pitch), less with many track and zone kinds. Hard searches stop at 4 M expansions, and one repair try stops at 14 to 98 net steps or 20 to 50 M expansions, with repair ending at 80 % of the time.",
+  "evidence": [
+   "router/out.h:29: fig[\"sets\"][\"grid\"][\"steps\"]: if |step-h|<2e-4, fx,fy = phase; the only access to fig after loading",
+   "router/out.h:30: X0=floor((x0-0.2)/h)*h+fx: phase only shifts the grid origin",
+   "router/out.h:27: step h is chosen from track pitch, area and kinds, not from the figures",
+   "router/out.h:14-15: findPairs(): t[k]=q; ix.find(t) sets nets[i].pair",
+   "router/main.cpp:94: if(useAttr&&at[j]!=atE) cst*=attrF; if(sf) corridor check costs 3/2 or 5/4",
+   "router/run.h:12: s2.leader=true; doNet(a,s2); doNet(b,so); run.h:5: if(b>=0) l-=1e4 (pairs first)",
+   "router/repair.h:7-15: tuneOne lengthens the shorter net; tunePairs calls it for unkept pairs",
+   "router/run.h:10,16,20,22: pastT(0.5), iter-bestit>=10, maxExp=4000000, 1.3*(cpu()-ts)>TL*0.45"
+  ],
+  "unsure": "figures.json is parsed whole, so the hard and pairs sets are in memory if present, but no code looks them up. Whether the grid phase applies depends on a listed step matching the program's own step on that board, which I did not check. Source only; not run."
+ },
+ {
+  "cell": "x20",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "names only",
+  "pair_coupled": true,
+  "pair_length_tuned": false,
+  "pairs_use": "Pairs are found from net names that differ in one P/N, P/M or +/- character (not pour nets, under 12 pads); they are ordered early and routed one beside the other, with steps outside the band around the mate costing followMul/2 (3x at the default 6). Skew is only measured: a difference over 1.8-1.9 mm lowers the score of a try and triggers another reroute, but no length is ever added.",
+  "other_sets_read": [
+   "planes",
+   "grid"
+  ],
+  "search": "Bucket-queue A* on one uniform 8-direction grid over all copper layers, with negotiated congestion (present and history cost). Then hard legalising, rip-up repair, renegotiation of random windows (shake) and cost clean-up.",
+  "fallbacks_worth_knowing": "Grid steps above 45M nodes get a penalty of 50 and above 30M one of 0.3, so large boards move to coarser steps (candidates 0.025 to 0.2 mm); a soft search stops at 6M pops, a hard one at 600k (250k while legalising). Negotiation gets 55% of the time (first round may run to 60%), ends after 25 rounds without progress, and repair/shake run to 86%; searches return false in the last 1.2 s. After round 14 a pair in conflict is rerouted net by net without the pull to its mate.",
+  "evidence": [
+   "flow.h:11 fig[\"sets\"][\"grid\"][\"steps\"] pushed into cand; scored at flow.h:12",
+   "flow.h:35 fig[\"sets\"][\"planes\"][\"layers\"] role==\"plane\" -> isPlane; flow.h:36 fallback from zones; flow.h:37 layCost 16 against 8",
+   "flow.h:40-41 '// pairs by name', stem(ns[i].name,ns[j].name) sets mate; no access to a pairs or hard set anywhere",
+   "flow.h:60 routePair: completeNet(a), setFollow(a), q.followMul=fm, completeNet(b)",
+   "route.cpp:97 if(o.followMul&&follow[v]!=followGen) cost=cost*o.followMul/2",
+   "flow.h:49 pairBad: x<0.53||y>1.9; flow.h:61 score 0.3*max(0,y-1.8)",
+   "flow.h:98 b>=0&&it>=single: pair nets completed singly; flow.h:114 single=14",
+   "flow.h:113 order: hpwl, pairs *0.5, pour nets +1e4"
+  ],
+  "unsure": "pair_length_tuned is false in the sense of adding length; skew does steer which reroute is kept. Whether the name rule finds the same pairs as the figures set on a given board cannot be told from the code; it accepts only equal-length names with exactly one differing character."
+ },
+ {
+  "cell": "x21",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "names only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Mates come only from net-name patterns (_P/_N, +/-, DP/DM, P/N before a suffix); the pairs set is never opened. The second net pays extra outside a band round the first, the first pays extra where there is no room for two, the shorter net gets bumps, and pair faults count in the objective.",
+  "other_sets_read": [
+   "planes",
+   "grid"
+  ],
+  "search": "Eight-direction A* on one fixed grid with negotiated congestion (cost of shared cells rises x1.35 per round, plus history), shortest units first. Then conflicting paths are dropped, rip-up moves repair open nets and pairs against a simulated pour fill, and the rest of the time goes to clean-up and squeeze passes.",
+  "fallbacks_worth_knowing": "The grid step is the first of 0.05/0.0635/0.08/0.1/0.127 mm that keeps cells x layers under 26M; 0.127 is used even above that, and over 800M cells it quits with an empty result. Negotiation stops at 45% of the time (nets not reached in round 0 stay unrouted until the later hard pass, which ends at 55%), or after more than 25 rounds without gain once the price is at its cap; hard searches are capped at 3M cells, and at 0.6M in rip-up moves with a budget of 25 to 75 nets each. If a net finds no way at class size in round 0 before 30% of the time, the program restarts itself with that net wholly at the board's least width.",
+  "evidence": [
+   "main.inc:9: f[\"sets\"][\"planes\"][\"layers\"] ... role=1 when \"plane\"; role used at main.inc:66 layMul 30 instead of 10, and main.inc:60-62 planeOwner (via ends a plane net)",
+   "main.inc:24: hs={0.05,0.0635,0.08,0.1,0.127}, cap 26e6; f[\"sets\"][\"grid\"][\"steps\"] gives only px,py (phase)",
+   "main.inc:3-6 and 15: mateName(nets[i].name) ... nets[i].mate=j (only source of pairs)",
+   "route.inc:12: connectNet(a,q); setBand(a); q.band=true; connectNet(b,q); tunePair(a)",
+   "router.cpp:98: if(o.band&&band[w]!=bep)e+=20; if(pS&&!o.band&&...)e+=8",
+   "route.inc:5-10: tunePair lengthens the shorter net; router.cpp:132 pairOK needs c>=0.55 and |a-b|<=1.9",
+   "route.inc:31: units sorted by summed connection length, c rising",
+   "route.inc:51: negotiate(TL*0.45) ... resolve() ... tEnd=TL*0.55; hardAll()"
+  ],
+  "unsure": "Nothing in the source opens hard, pairs, rules or escape, and those key names are also missing from the strings of the shipped binary. The time limits use process CPU time (clock()), not wall time; how much of each phase a 950-connection board gets was not measured."
+ },
+ {
+  "cell": "x22",
+  "hard_read": false,
+  "hard_use": "not read",
+  "pair_source": "names only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Partners are found only by comparing net names (one differing letter: P/N, +/-, or DP/DM, not followed by another letter); the set \"pairs\" is never opened. Both nets are ripped together, the second pays about 2.5 times the cost outside a band round the first, and the shorter net gets bumps.",
+  "other_sets_read": [
+   "planes",
+   "grid",
+   "rules"
+  ],
+  "search": "Negotiated-congestion grid search on 8 directions with a bucket queue: a short flood from the target (8000 nodes), then A* from the source. Afterwards a push-aside repair and a reroute clean-up run until the time ends.",
+  "fallbacks_worth_knowing": "The step is the least-loss entry of the grid set that stays under 2.6e7 cells and a memory bound; without a usable entry it is 0.05 mm, made coarser to fit. Negotiation stops at 60 % of the time or after 12 rounds without gain, and one search is capped at 1 to 6 million nodes (300,000 for a net that keeps failing). A repair push gives up when more than 14 nets are in conflict, and order is short nets first, pairs favoured, pour nets last.",
+  "evidence": [
+   "router/flow.h:50: pairNames(nets[i].name, nets[j].name) ... nets[i].partner = j (only source of pairs; name rule at flow.h:7-10)",
+   "router/flow.h:34,46,47: the only figures reads: fig[\"sets\"][\"planes\"], [\"rules\"][\"classes\"], [\"grid\"][\"steps\"]; no \"hard\" or \"pairs\" in source or in the built file's strings",
+   "router/router.cpp:160: if partner has paths, markCouple(N.partner, ml, true); o.cpl = true",
+   "router/router.cpp:84: if (o.cpl && !couple[q]) f = f * o.cf / 4 (cf = 10 by default)",
+   "router/flow.h:109-118 tunePair adds bumps to the shorter net; called at flow.h:133 and flow.h:160",
+   "router/flow.h:35-43: role \"plane\" sets keptPlane (closed to tracks), 1.1 layer cost, or a closed layer when capacity is ample",
+   "router/flow.h:46-47: class pitch weights and track_pitch_lost choose step and phase",
+   "router/flow.h:144-146,156: order key hp (half perimeter); now() > tNeg (sec*0.6) || stall > 12"
+  ],
+  "unsure": "Nothing material on the inputs. Since pairs come from names only, a file with or without the set \"pairs\" gives the same pairs."
+ },
+ {
+  "cell": "x23",
+  "hard_read": false,
+  "hard_use": "not read",
+  "other_sets_read": [
+   "planes"
+  ],
+  "pair_source": "figures set only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Pairs come only from sets.pairs, skipping entries whose longer tree_mm is under 2 mm; without the set there is no pair handling. The second net pays 2x per step outside a band round its partner (1.4x to 4x in clean-up), pairs are routed early, and the shorter net gets bumps.",
+  "search": "Negotiated-congestion A* (bucket queue, 8 directions, all layers) on a grid of about half the track pitch with exact edge clearances and a pour model. It then legalises, reroutes net by net, and spends the rest of the time on a large-neighbourhood search that rips a few nets round a weak spot.",
+  "fallbacks_worth_knowing": "The step grows to hold about 25 M cells (less with more than 4 net classes), so large boards can lose the half-pitch step. Negotiation ends at 74 % of the time (CPU time) or after 14 rounds without gain (8 if 4 or fewer nets conflict), and the first legal snapshot comes only after 12 % of the time or when 4 or fewer nets conflict. Each neighbourhood try rips the target plus 2 to 9 nearby nets and is dropped if more than 16 nets come into conflict, more than 22 rounds pass, or it takes over 5 % of the time.",
+  "evidence": [
+   "router/main.inc:13: fig[\"sets\"][\"pairs\"][\"pairs\"] sets nets[a].partner=b; skipped if max(tree_mm)<2.0; the only place partner is set",
+   "router/main.inc:43: fig[\"sets\"][\"planes\"][\"layers\"] role==\"plane\"; if(plane&&f>0.2)laycost=3; else if inner and f>0.5 laycost=1.6",
+   "router/route.cpp:171-173: base*lc uses laycost in every step",
+   "router/route.cpp:173: if(s.band>=0){ if(bmk[m]!=s.band)cst*=s.bandMul; }",
+   "router/main.inc:62: completeNet(a,..,-1); setBand(b,a); completeNet(b,pf,false,bd)",
+   "router/main.inc:2-7: tunePair adds bumps to the shorter net; called at :79, :82, :104",
+   "router/main.inc:58: key += partner>=0 ? -1e3 : 0 (pairs early)",
+   "router/main.inc:19: CAP 25e6; :59 NEG 0.74; :68 stag>=14; :100 todo.size()>16 break"
+  ],
+  "unsure": "The planes role matters only when a layer marked plane has more than 20 % pour cover in problem.json; otherwise the cover alone sets the cost. The hard set is parsed with the rest of the file but never looked up. Source only; not run."
+ },
+ {
+  "cell": "x24",
+  "hard_read": true,
+  "hard_use": "read but no effect on the result",
+  "pair_source": "figures set only",
+  "pair_coupled": true,
+  "pair_length_tuned": true,
+  "pairs_use": "Partners come only from the pairs set; without it there is no pair handling at all, as names are never compared. A net whose partner is already routed pays 2.2x outside a band round it, the shorter net gets square bumps, and unkept pairs count like open connections.",
+  "other_sets_read": [
+   "planes",
+   "grid"
+  ],
+  "search": "Eight-direction A* with negotiated congestion, run on several grid steps from coarse to fine, each after a test of every net alone, with short nets first and pour nets last. Remaining conflicts are dropped, then local rip-up and reroute round one open net or bad pair, then two clean-up passes; the best board over all grids is kept.",
+  "fallbacks_worth_knowing": "Steps come from the grid set (0.2/0.127/0.1/0.05 mm if missing); steps above 0.21 mm or with cells x (2 x size kinds + 12) x 2 above 2.5e9 are skipped, and a finer grid is not tried once a usable result exists and its predicted time is over 20% of the limit or the last negotiation did not finish. On each grid negotiation ends at half its slot, or after more than 7 rounds without fewer conflicting nets, so a large board may be left to the local repair, where each try that passes a quick check re-simulates the changed pour layers and rechecks every net. Dropping the last conflicts removes one path per full scan of all nets with no clock check, so it could be slow with many conflicts.",
+  "evidence": [
+   "model.hpp:34: S[\"hard\"][\"nets_hardest_first\"] ... nets[a].rank=q[1].num(); 'rank' occurs otherwise only in its declaration, core.hpp:46",
+   "stage.hpp:61-62: order key is pad distance, 1e9 for pour nets; no rank in it",
+   "model.hpp:33: S[\"pairs\"][\"pairs\"] ... nets[a].partner=b; nets[b].partner=a (only assignment of partner)",
+   "main.cpp:55 and 57: partnerBand(n); main.cpp:27: if(band&&bGen[ne]!=bg)b*=bandM (bandMul=2.2, line 4)",
+   "finish.hpp:1-14: tunePair, \"lengthen the shorter net with square bumps\"; called at stage.hpp:24, 56 and finish.hpp:33",
+   "model.hpp:35-38: planes signal_layers -> layMul 3 (1.5 or 1.05 with fewer than two signal layers)",
+   "model.hpp:45-47: grid steps and phase -> grids, sorted coarse to fine",
+   "stage.hpp:43, 48, 64-66: tNeg=t0+0.5*(tEnd-t0); ++stall>7 break; grid skip and time-slot rules"
+  ],
+  "unsure": "RESULT.md also says the ranks are loaded but not used, which agrees with the code. If every grid step were skipped the program would leave an empty result (stage.hpp:68); I could not tell whether any real board reaches that. Time is process CPU time."
+ }
+]

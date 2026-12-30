@@ -24,7 +24,7 @@ def check_sheets(spec_path: str) -> dict:
 
     * ``errors`` — must be corrected: a part on no sheet or in no block, a title used twice.
     * ``warnings`` — ``big_block``, ``no_title``, ``unnamed_net``, ``split_block`` (chips that only
-      named signals join get a block each), and
+      named signals join get a block each), ``notes_not_drawn`` (it draws no ``annotations``), and
       ``open_net``: a signal that ends at one pin is often a part or pin the spec forgot.
     * ``sheets[].blocks[]`` — ``parts``, ``joined_pins``, ``nets_out`` (nets that go on elsewhere).
     * ``moves`` — parts the tool will draw in another block than asked, each with its reason: a
@@ -63,7 +63,8 @@ def compose_sheets(
     * ``spec_as_drawn`` — the spec with the sheets and blocks that were drawn, and names for nets
       that had none. ``names_on_pages``: names written otherwise, without the path of a sheet or
       ``/``.
-    * ``warnings`` — as in ``check_sheets``; ``backed_up`` names copies of files changed by hand.
+    * ``warnings`` — as in ``check_sheets``; ``backed_up`` names the copies of files
+      it replaced: changed by hand, or the new nets are wrong or were not compared.
 
     The board: ``build_project(<spec_as_drawn>, out_dir, project_name, schematic=False)``, then
     ``compose_sheets`` again (seconds; it adds the sheets to the project file), then

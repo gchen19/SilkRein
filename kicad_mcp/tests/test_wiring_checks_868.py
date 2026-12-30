@@ -21,6 +21,7 @@ from silkrein.analysis.analysis import (
 )
 from silkrein.analysis.analysis.i2c_pullups import _series_nets
 from silkrein.authoring.authoring.spec_check import check_spec
+from silkrein.authoring.authoring.wiring_checks import part_wiring
 from silkrein.core.schematic import describe_project
 from silkrein.server import verify_summary as vs
 from silkrein.server.command import verdict
@@ -47,7 +48,7 @@ PARTS = {
     "D3": ("1N4148", "Device:D"), "D4": ("SMAJ12A", "Device:D_TVS"),
     "Q1": ("2N7002", "Transistor_FET:2N7002"), "Q2": ("MMBT3904", "Transistor_BJT:MMBT3904"),
     "K1": ("G5V-1", "Relay:G5V-1"), "K2": ("RELAY_COIL", "Device:L"), "M1": ("FAN", "Motor:Fan"),
-    "L1": ("2.2uH", "Device:L"),
+    "L1": ("2.2uH", "Device:L"), "TP1": ("TP", "Connector:TestPoint"),
 }
 SUPPLY = {"+3V3": ["U1.16 VDD power_in", "U3.8 VDD power_in"],
           "GND": ["U1.15 VSS power_in", "U3.1 GND power_in"]}
@@ -277,10 +278,128 @@ def test_a_zener_in_series_takes_a_voltage_nobody_reads(zener):
     """5 V, a 3.3 V Zener and a red LED leave nothing for 33 ohm, which a plain diode does not."""
     nets = {"+5V": [DIODE[1]], "S": [DIODE[0], LED], "K": [LED_K, R_IN], "GND": [R_OUT]}
     rep = _led(nets, D3=zener, R1="33")
-    assert rep["violations"] == [] and "forward voltage decides" in rep["not_assessed"][0]["reason"]
+    assert rep["violations"] == [] and "D3 in reverse" in rep["not_assessed"][0]["reason"]
     forward = {**nets, "+5V": [DIODE[0]], "S": [DIODE[1], LED]}
     (found,) = _led(forward, D3="BAT54", R1="33")["violations"]
     assert found["kind"] == "led_current_high"
+
+
+#: 5 V and D1 with a diode ahead of it or behind it: ``series`` is its pads as the current goes
+def _ahead(series: tuple[str, str]) -> dict[str, list[str]]:
+    return {**_behind(series), "+5V": [series[0]], "+3V3": []}
+
+
+def _after(series: tuple[str, str]) -> dict[str, list[str]]:
+    return {"+5V": [R_IN], "S": [R_OUT, LED], "K": [LED_K, series[0]], "GND": [series[1]]}
+
+
+@pytest.mark.parametrize("wired", [_ahead, _after])
+@pytest.mark.parametrize("part", ["UDZS3.3B", "XYZ123", "1N4148"])
+def test_a_diode_in_reverse_is_not_assessed_whatever_its_part_number(part, wired):
+    """It conducts only by breaking down, at a voltage nobody reads (#1100)."""
+    for ohms in ("33", "330"):          # too much, and enough, were it a plain diode
+        rep = _led(wired(DIODE[::-1]), D3=part, R1=ohms)
+        (row,) = rep["not_assessed"]
+        assert rep["violations"] == [] and row["ref"] == "D1" and "D3 in reverse" in row["reason"]
+    # too little whatever the diode takes: it only takes more off
+    (found,) = _led(wired(DIODE[::-1]), D3=part, R1="330M")["violations"]
+    assert found["kind"] == "led_current_low"
+
+
+@pytest.mark.parametrize("wired", [_ahead, _after])
+@pytest.mark.parametrize("part", ["UDZS3.3B", "XYZ123", "BZX84C3V3", "BAT54"])
+def test_a_forward_diode_is_a_plain_diode_whatever_its_part_number(part, wired):
+    assert _led(wired(DIODE), D3=part, R1="330")["not_assessed"] == []
+    (found,) = _led(wired(DIODE), D3=part, R1="10")["violations"]
+    assert found["kind"] == "led_current_high"
+
+
+@pytest.mark.parametrize(("part", "pads", "high"), [
+    # no A and K: the part number is all there is
+    ("BZX84C3V3", ("D3.1 1 passive", "D3.2 2 passive"), False),
+    ("1N4148", ("D3.1 1 passive", "D3.2 2 passive"), True),
+    # it blocks both ways, so the pin names of a borrowed symbol say nothing
+    ("SMBJ5.0CA", DIODE, False), ("SMBJ5.0CA", DIODE[::-1], False),
+    ("SM6T6V8CA", DIODE, False),            # of no listed family
+    ("SMAJ5.0CA_R1_00001", DIODE, False), ("SMBJ5.0CAHE3", DIODE, False),   # an ordering suffix
+    ("SMAJ5.0A", DIODE, True),              # one-way, forward: a plain diode's drop
+])
+def test_a_diode_with_no_direction_is_known_by_its_part_number(part, pads, high):
+    rep = _led(_ahead(pads), D3=part, R1="10")
+    assert [v["kind"] for v in rep["violations"]] == ["led_current_high"] * high
+    assert high or "forward voltage decides" in rep["not_assessed"][0]["reason"]
+
+
+LED2 = ("D2.2 A passive", "D2.1 K passive")
+
+
+def _split(first: tuple[str, str], last: tuple[str, str]) -> dict[str, list[str]]:
+    """12 V, the part ``first``, R1, the part ``last``, ground: pads as the current goes."""
+    return {"+12V": [first[0], "U1.1 VDDA power_in"], "S": [first[1], R_IN],
+            "K": [R_OUT, last[0]], "GND": [last[1]]}
+
+
+D2_AHEAD = _split(LED2[::-1], (LED, LED_K))
+D2_AFTER = _split((LED, LED_K), LED2[::-1])
+#: no part between the two LEDs: both anodes, or both cathodes, are alone on S
+D2_TOUCHES = {"+12V": [LED2[1], "U1.1 VDDA power_in"], "S": [LED2[0], LED], "K": [LED_K, R_IN],
+              "GND": [R_OUT]}
+
+
+@pytest.mark.parametrize("nets", [D2_AHEAD, D2_AFTER, D2_TOUCHES])
+def test_a_second_led_in_reverse_is_not_assessed_and_not_counted_as_forward(nets):
+    """D2 blocks the loop, so D1 does not get the 720 mA a forward D2 would leave (#1113)."""
+    for ohms in ("10", "10k"):
+        rep = _led(nets, R1=ohms)
+        assert rep["violations"] == []
+        said = {row["ref"]: row["reason"] for row in rep["not_assessed"]}
+        assert "D2 in reverse" in said["D1"] and "D1 in reverse" in said["D2"]
+        # D2 is the one that is wired backwards, and is said to be so once
+        found = part_wiring(_graph(nets, R1=ohms))["violations"]
+        assert [(v["kind"], v["ref"]) for v in found if v["ref"] == "D1"] == []
+        assert [v["kind"] for v in found] == ["led_reversed"] * (nets is not D2_TOUCHES)
+    # the resistor alone keeps both dark, whatever D2 takes
+    assert {v["kind"] for v in _led(nets, R1="330M")["violations"]} == {"led_current_low"}
+
+
+def test_a_second_led_in_reverse_does_not_take_a_forward_leds_voltage():
+    """3.3 V less twice 1.6 V blamed the 10k; with D2 the right way round it still does."""
+    nets = {**D2_AHEAD, "+3V3": [LED2[1]], "+12V": []}
+    assert _led(nets, R1="10k")["violations"] == []
+
+
+@pytest.mark.parametrize("pads", [LED2, ("D2.2 2 passive", "D2.1 1 passive"),
+                                  ("D2.1 1 passive", "D2.2 2 passive")])
+def test_a_second_led_that_is_forward_or_has_no_direction_is_two_leds(pads):
+    rep = _led(_split(pads, (LED, LED_K)), R1="10")
+    assert [(v["kind"], v["ref"]) for v in rep["violations"]] == [
+        ("led_current_high", "D1"), ("led_current_high", "D2")]
+    assert "720 to 880 mA" in rep["violations"][0]["reason"]
+
+
+def test_two_leds_on_a_net_with_a_test_point_are_not_taken_for_back_to_back():
+    """A test pad may feed the net, so the two LEDs on it are not known to be in series."""
+    nets = {**D2_TOUCHES, "S": [*D2_TOUCHES["S"], "TP1.1 1 passive"]}
+    for ohms in ("10", "20k"):
+        rep = _led(nets, R1=ohms)
+        assert rep["violations"] == []
+        assert not any("in reverse" in row["reason"] for row in rep["not_assessed"])
+        assert {row["ref"] for row in rep["not_assessed"]} == {"D1", "D2"}
+
+
+def test_two_unnamed_leds_on_one_undriven_net_are_not_followed_through_each_other():
+    nets = {"+12V": ["D2.1 1 passive", "U1.1 VDDA power_in"],
+            "S": ["D2.2 2 passive", "D1.2 2 passive"], "K": ["D1.1 1 passive", R_IN],
+            "GND": [R_OUT]}
+    rep = _led(nets, R1="10")
+    assert rep["violations"] == [] and len(rep["not_assessed"]) == 2
+
+
+def test_an_led_with_no_pin_names_gives_its_loop_no_direction():
+    nets = {"+5V": [DIODE[1]], "S": [DIODE[0], "D1.2 2 passive"], "K": ["D1.1 1 passive", R_IN],
+            "GND": [R_OUT]}
+    for part, kinds in (("BZX84C3V3", []), ("1N4148", ["led_current_high"])):
+        assert [v["kind"] for v in _led(nets, D3=part, R1="10")["violations"]] == kinds
 
 
 # --- diodes across a load -------------------------------------------------------------
