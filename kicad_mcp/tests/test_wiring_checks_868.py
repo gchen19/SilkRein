@@ -48,7 +48,7 @@ PARTS = {
     "D3": ("1N4148", "Device:D"), "D4": ("SMAJ12A", "Device:D_TVS"),
     "Q1": ("2N7002", "Transistor_FET:2N7002"), "Q2": ("MMBT3904", "Transistor_BJT:MMBT3904"),
     "K1": ("G5V-1", "Relay:G5V-1"), "K2": ("RELAY_COIL", "Device:L"), "M1": ("FAN", "Motor:Fan"),
-    "L1": ("2.2uH", "Device:L"),
+    "L1": ("2.2uH", "Device:L"), "TP1": ("TP", "Connector:TestPoint"),
 }
 SUPPLY = {"+3V3": ["U1.16 VDD power_in", "U3.8 VDD power_in"],
           "GND": ["U1.15 VSS power_in", "U3.1 GND power_in"]}
@@ -375,6 +375,16 @@ def test_a_second_led_that_is_forward_or_has_no_direction_is_two_leds(pads):
     assert [(v["kind"], v["ref"]) for v in rep["violations"]] == [
         ("led_current_high", "D1"), ("led_current_high", "D2")]
     assert "720 to 880 mA" in rep["violations"][0]["reason"]
+
+
+def test_two_leds_on_a_net_with_a_test_point_are_not_taken_for_back_to_back():
+    """A test pad may feed the net, so the two LEDs on it are not known to be in series."""
+    nets = {**D2_TOUCHES, "S": [*D2_TOUCHES["S"], "TP1.1 1 passive"]}
+    for ohms in ("10", "20k"):
+        rep = _led(nets, R1=ohms)
+        assert rep["violations"] == []
+        assert not any("in reverse" in row["reason"] for row in rep["not_assessed"])
+        assert {row["ref"] for row in rep["not_assessed"]} == {"D1", "D2"}
 
 
 def test_two_unnamed_leds_on_one_undriven_net_are_not_followed_through_each_other():

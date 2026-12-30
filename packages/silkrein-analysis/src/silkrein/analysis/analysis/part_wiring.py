@@ -261,8 +261,11 @@ def _terminal(c: _Circuit, net: str, seen: set[str]) -> _End | tuple[str, str]:
         return _End("rail" if kind == "power" else "ground", net, volts)
     on = c.on(net, but=seen)
     others = [(r, p) for r, p in on if not _parallel(c, r, p, seen)]
-    if not others and len(on) == 1 and c.anode_cathode(on[0][0]):
-        others = on         # nothing else feeds the net: in series, back to back (#1113)
+    if not others and len(on) == 1 and c.anode_cathode(on[0][0]) and not (
+            {n["ref"] for n in c.graph.nodes_on(net)} - seen - {on[0][0]}):
+        # The two LEDs are all there is on the net, so they are in series, back to back
+        # (#1113). A test point or any other part may feed it: then it stays unknown.
+        others = on
     if len(others) != 1:
         what = ", ".join(r for r, _p in others)
         return _End("unknown", f"{what} are all on {net}" if others else f"nothing drives {net}")
