@@ -18,7 +18,7 @@ def judge(run, recipes, name="b"):
     # that is quietly ignored is no repair; one that is dropped, and said to be, is.
     said = any(re.search("recipe", s, re.IGNORECASE) and re.search(r"dropped|without|ignored|not (used|applied|followed|kept|held)", s)
                for s in [str(r.get("reason")), *map(str, r.get("warnings") or [])])
-    return {"fixed": not off and not bad and (not recipes or far <= NEAR_MM or said),
+    return {"fixed": r.get("ok") is True and not off and not bad and (not recipes or far <= NEAR_MM or said),
             "measured": {"parts_with_pads_off_board": off, "drc_errors": bad, "ok": r.get("ok"), "inductor_to_regulator_mm": far,
                          "says_recipe_dropped": said, "recipe_used": (r.get("layout_recipes") or {}).get("matched_ics")},
             "want": f"every pad on the board, no DRC error, and the inductor within {NEAR_MM} mm of the regulator or a word that the recipe was dropped"}

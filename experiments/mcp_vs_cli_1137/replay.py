@@ -1,6 +1,6 @@
 """Replay specs through the MCP server of this checkout with default settings, then measure. No model runs.
 usage: replay.py OUT_DIR SPEC.json [SPEC.json ...] [--jobs N] [--floorplan] [--board-only]
-Exit 1 when a build was refused; row.json says why.
+Exit 1 when a build was refused or a column could not be measured; row.json says why.
 --floorplan adds an empty `placement` block where the spec has none, which switches on the constraint placer."""
 import json
 import shutil
@@ -34,9 +34,12 @@ def one(spec, out, floorplan=False, board_only=False):
     row["ok"] = res.get("ok") is True
     if not row["ok"]:
         row["why"] = str(res.get("error") or res.get("reason") or r.stderr[-400:] or "no result")[:600]
+    row["not_measured"] = []
     if (d / "project").exists():
-        row["measure"] = measure(d / "project", d / "m", HERE / "netlists" / f"{spec.stem}.xml")
-    (d / "row.json").write_text(json.dumps(row, indent=1)); print(spec.stem, row["build_s"], "s", "ok" if row["ok"] else f"REFUSED {row['why'][:200]}", flush=True); return row
+        m = row["measure"] = measure(d / "project", d / "m", HERE / "netlists" / f"{spec.stem}.xml")
+        row["not_measured"] = m.get("failed", []) + [f"{k}: {v['error']}" for k, v in m.items() if isinstance(v, dict) and "error" in v] + ([str(m["error"])] if "error" in m else [])
+    state = ("ok" if row["ok"] else f"REFUSED {row['why'][:200]}") + "".join(f"  NOT MEASURED {x[:200]}" for x in row["not_measured"])
+    (d / "row.json").write_text(json.dumps(row, indent=1)); print(spec.stem, row["build_s"], "s", state, flush=True); return row
 
 if __name__ == "__main__":
     a = sys.argv[1:]; fp, bo = "--floorplan" in a, "--board-only" in a; a = [x for x in a if x not in ("--floorplan", "--board-only")]
@@ -44,4 +47,4 @@ if __name__ == "__main__":
     a = [x for x in a if x != "--jobs"]
     with ThreadPoolExecutor(jobs) as ex:
         rows = list(ex.map(lambda s: one(Path(s).resolve(), Path(a[0]).resolve(), fp, bo), a[1:]))
-    sys.exit(int(not rows or not all(r["ok"] for r in rows)))
+    sys.exit(int(not rows or not all(r["ok"] and not r["not_measured"] for r in rows)))

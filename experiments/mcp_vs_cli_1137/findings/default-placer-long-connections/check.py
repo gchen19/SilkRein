@@ -15,12 +15,13 @@ def judge(run, block=None):
         if block is not None:
             spec["placement"] = block
         d = run.tmp / b
-        run.tool("build_project", {"spec": spec, "out_dir": str(d), "project_name": b, "place_board": True, "schematic": False})
+        r = run.tool("build_project", {"spec": spec, "out_dir": str(d), "project_name": b, "place_board": True, "schematic": False})
         m = run.measure(d, b)
-        rows[b] = {"hpwl_mm": m["geom"]["hpwl_mm"], "ratio": round(m["geom"]["hpwl_mm"] / hand, 2), "drc_errors": m["drc_errors"]}
+        rows[b] = {"hpwl_mm": m["geom"]["hpwl_mm"], "ratio": round(m["geom"]["hpwl_mm"] / hand, 2), "drc_errors": m["drc_errors"],
+                   "ok": r.get("ok") is True, "pads_off_board": m["geom"]["pads_off_board"]}
     med = statistics.median(r["ratio"] for r in rows.values())
-    return {"fixed": med <= LIMIT and not any(r["drc_errors"] for r in rows.values()), "measured": {"median_ratio": med, **rows},
-            "want": f"median length <= {LIMIT} x the hand-placed board, no DRC error"}
+    return {"fixed": med <= LIMIT and all(r["ok"] and not r["drc_errors"] and not r["pads_off_board"] for r in rows.values()), "measured": {"median_ratio": med, **rows},
+            "want": f"median length <= {LIMIT} x the hand-placed board, every build ok, no DRC error, no pad off the board"}
 
 def check(run):
     return judge(run)

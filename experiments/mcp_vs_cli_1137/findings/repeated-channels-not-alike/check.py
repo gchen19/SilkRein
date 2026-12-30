@@ -21,8 +21,9 @@ def judge(run, block):
     way = {k: [round(at[j][0] - at[k][0], 1), round(at[j][1] - at[k][1], 1), (at[j][2] - at[k][2]) % 360] for k, j in CHANNELS}
     spread = [round(max(w[i] for w in way.values()) - min(w[i] for w in way.values()), 1) for i in (0, 1)]
     turns = {w[2] for w in way.values()}
-    return {"fixed": max(spread) <= SPREAD and len(turns) == 1 and not m["drc_errors"],
-            "measured": {"spread_mm": spread, "relay_to_terminal_dx_dy_turn": way, "drc_errors": m["drc_errors"]},
+    return {"fixed": max(spread) <= SPREAD and len(turns) == 1 and r.get("ok") is True and not m["drc_errors"] and not m["geom"]["pads_off_board"],
+            "measured": {"spread_mm": spread, "relay_to_terminal_dx_dy_turn": way, "drc_errors": m["drc_errors"],
+                         "ok": r.get("ok") is True, "pads_off_board": m["geom"]["pads_off_board"]},
             "want": f"the four terminals stand the same way to their relays, within {SPREAD} mm, one rotation"}
 
 def check(run):

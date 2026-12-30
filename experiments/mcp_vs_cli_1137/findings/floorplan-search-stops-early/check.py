@@ -17,9 +17,10 @@ def judge(run, blocks):
         if not list(d.glob("*.kicad_pcb")):
             return {"fixed": False, "measured": {"error": str(r.get("_error") or r.get("reason"))[:300]}, "want": "a board"}
         m = run.measure(d, "b8_relay")
-        rows.append({"hpwl_mm": m["geom"]["hpwl_mm"], "ratio": round(m["geom"]["hpwl_mm"] / HAND, 2), "drc_errors": m["drc_errors"]})
-    return {"fixed": all(r["ratio"] <= LIMIT and not r["drc_errors"] for r in rows), "measured": rows,
-            "want": f"length <= {LIMIT} x the hand-placed board for every variant tried, no DRC error"}
+        rows.append({"hpwl_mm": m["geom"]["hpwl_mm"], "ratio": round(m["geom"]["hpwl_mm"] / HAND, 2), "drc_errors": m["drc_errors"],
+                     "ok": r.get("ok") is True, "pads_off_board": m["geom"]["pads_off_board"]})
+    return {"fixed": all(r["ratio"] <= LIMIT and r["ok"] and not r["drc_errors"] and not r["pads_off_board"] for r in rows), "measured": rows,
+            "want": f"length <= {LIMIT} x the hand-placed board for every variant tried, every build ok, no DRC error, no pad off the board"}
 
 def check(run):
     return judge(run, [{}, {"variant": 1}])
