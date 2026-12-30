@@ -177,14 +177,14 @@ def test_pieces_gap_of_two_boxes_matches_the_box_arithmetic():
 
 @pytest.mark.parametrize("turn", [0.0, 30.0, 90.0])
 @pytest.mark.parametrize(
-    ("half", "gap"), [((0.0, 0.0), 98.5), ((0.0, 1.0), 98.5), ((1.0, 1.0), None)],
+    ("half", "gap"), [((0.0, 0.0), 98.5), ((0.0, 1.0), 98.5), ((1.0, 1.0), 97.5)],
     ids=["round", "oval", "box"])
 def test_a_custom_pad_is_as_far_from_a_round_pad_as_it_is(half, gap, turn):
     """#1194: a round pad's core is one point, which read as a polygon that holds every point."""
     land = pieces_from_shapes([("polygon", ([(0, 0), (1, 0), (0, 1)],))], lambda x, y: (x, y))
     core = pad_clash.core_box(100.0, 0.0, *half, 0.0)
     got = pad_clash.pad_gap((land, 0.0), (core, 0.5))
-    assert got == pytest.approx(gap if gap else 97.5)
+    assert got == pytest.approx(gap)
     there = pad_clash.core_box(0.2, 0.2, *half, turn)
     assert pad_clash.pad_contact((land, 0.0), (there, 0.5)) == pad_clash.INTERPENETRATING
     away = pad_clash.core_box(100.0, 0.0, *half, turn)
