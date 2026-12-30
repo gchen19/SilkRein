@@ -136,6 +136,18 @@ def by_openems(board: Path, entry: dict, sim_dir: str, **options: object) -> dic
             "health": r.get("engine_health")}
 
 
+def by_quick(board: Path, entry: dict, bodies: list | None = None) -> dict:
+    """openEMS on a coarse mesh with its copper as sheets: the gate's method in minutes."""
+    from silkrein.em.openems.antenna_estimate import ENGINES, _request
+    req = _request(board, "AE1", sum(entry["band_hz"]) / 2, entry["band_hz"], -10.0, None, 3600.0)
+    r = ENGINES["openems_quick"][1]({**req, "bodies": bodies})
+    if not r.get("ok"):
+        return r
+    z = np.array(r["re"]) + 1j * np.array(r["im"])
+    return {"ok": True, "freq_hz": r["freq_hz"], "s11": (z - 50) / (z + 50),
+            "solver": "openEMS, quick", "size": r["size"], "efficiency": r["efficiency"]}
+
+
 def summary(got: dict) -> dict:
     """What a row keeps: the figures, and the sweep at 5 or so points a dip's width."""
     f, s = np.asarray(got["freq_hz"], dtype=float), np.asarray(got["s11"])
@@ -160,8 +172,9 @@ def solve(args: argparse.Namespace) -> int:
             if made["ok"]:
                 port = made["board"]["port"]
                 bodies = cable(entry, port, args.cable_mm, args.cable_loss)
-                got = (by_emerge(board, port, entry, bodies) if args.engine == "emerge"
-                       else by_openems(board, entry, tmp, bodies=bodies))
+                got = (by_emerge(board, port, entry, bodies) if args.engine == "emerge" else
+                       by_quick(board, entry, bodies) if args.engine == "openems_quick" else
+                       by_openems(board, entry, tmp, bodies=bodies))
             else:
                 got = made
             row = {"antenna": args.antenna, "case": name, "engine": args.engine,
@@ -207,7 +220,7 @@ def report(args: argparse.Namespace) -> int:
         for r in mine:
             m = entry["cases"][r["case"]]
             c = compare(m, r, doc["rule"])
-            print(f"  {r['engine']:8} {r['label']:16} {r['case']:9} dip {r['dip_mhz']:7.1f} MHz "
+            print(f"  {r['engine']:13} {r['label']:16} {r['case']:9} dip {r['dip_mhz']:7.1f} MHz "
                   f"(measured {m['dip_mhz']:.1f}, {c['dip_pct']:+.1f} %: {c['dip']}), "
                   f"{r['dip_db']:.1f} dB, width {c['width_mhz']} MHz ({c['width_pct']} %)")
         for key in dict.fromkeys((r["engine"], r["label"]) for r in mine):
@@ -227,7 +240,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="command", required=True)
     s = sub.add_parser("solve")
     s.add_argument("--antenna", required=True, choices=sorted(read_measured()["antennas"]))
-    s.add_argument("--engine", required=True, choices=("emerge", "openems"))
+    s.add_argument("--engine", required=True, choices=("emerge", "openems_quick", "openems"))
     s.add_argument("--cases", help="comma separated; default all")
     s.add_argument("--label", default=BASELINE)
     s.add_argument("--eps-r", type=float)
