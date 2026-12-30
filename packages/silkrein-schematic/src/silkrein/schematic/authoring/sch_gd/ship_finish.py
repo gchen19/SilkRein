@@ -7,18 +7,18 @@ some sheets more than others. On ``tps546c25`` with #914's label fix the refused
 HARD and the replacement 6, so the refused pick shipped with 4; the replacement ships with 0.
 
 So when the guard refused a pick and every replacement was vetoed for reading worse than it,
-:func:`second_look` asks that question again of the finished sheets, and only then may
-the refused pick ship. Everything else still reads the unfinished sheets, the first veto
-included: a replacement that passes it is taken as before. Asking the finished question of
-every replacement instead was measured on ``tps61088``: it let an earlier replacement
-through (3 HARD in the ink lens) where the first veto walks on to a sheet with 1, and it
-finished two sheets, minutes each, that did not ship.
+:func:`second_look` reads the finished sheets, and a replacement that finishes cleaner than
+the refused pick ships instead of it. Everything else still reads the unfinished sheets, the
+first veto included: a replacement that passes it is taken as before. Asking the finished
+question of every replacement instead was measured on ``tps61088``: it let an earlier
+replacement through (3 HARD in the ink lens) where the first veto walks on to a sheet with 1,
+and it finished two sheets, minutes each, that did not ship.
 
 **Cost.** Nothing unless the refused pick is about to ship. Then the lane search of the
 sheet that is taken is the one ``after_rescue`` would run anyway: its answer is remembered and
 served there. What is added is the lane search of a sheet that is not taken. The replacement
-is read first, and one that finishes with no LETHAL and no HARD cannot be worse, so the
-refused pick is finished only when it can matter.
+is read first, and one that finishes with no LETHAL and no HARD is taken, so the refused
+pick is finished only when it can matter.
 """
 from __future__ import annotations
 
@@ -79,28 +79,32 @@ def _read(spec, combo: dict):
         return None
 
 
-def worse_than_pick(spec, pick_key, combo: dict) -> bool | None:
-    """Does ``combo``'s finished sheet carry more ``(lethal, hard)`` than the refused pick's,
-    in the ink lens or the production one? ``None`` when either sheet cannot be finished."""
+def finishes_cleaner(spec, pick_key, combo: dict) -> bool:
+    """Does ``combo``'s finished sheet carry less ``(lethal, hard)`` than the refused pick's in
+    the ink lens or the production one, and no more in the other? False when either sheet
+    cannot be finished. A sheet with neither tier in either lens is taken without finishing
+    the pick, which has a HARD in the guard's own lens."""
     if pick_key not in REFUSED:
-        return None
+        return False
     pick_combo, metered = REFUSED[pick_key]
     mine = finished_lexes(spec, combo, metered=metered)
     if mine is None:
-        return None
-    if all(tuple(lex[:2]) == _CLEAN for lex in mine):
         return False
+    if all(tuple(lex[:2]) == _CLEAN for lex in mine):
+        return True
     pick = finished_lexes(spec, pick_combo, metered=metered)
     if pick is None:
-        return None
-    return any(tuple(p[:2]) < tuple(m[:2]) for m, p in zip(mine, pick, strict=True))
+        return False
+    pairs = [(tuple(m[:2]), tuple(p[:2])) for m, p in zip(mine, pick, strict=True)]
+    return all(m <= p for m, p in pairs) and any(m < p for m, p in pairs)
 
 
 def second_look(spec, pick_key, vetoed, fires):
     """The first of ``vetoed`` (``(candidate, its combo after the ladder)``, in the guard's
-    order) that passes the guard (``fires`` is False) and does not finish worse than the
-    refused pick; ``None`` when there is none. A sheet that cannot be finished stays vetoed."""
+    order) that finishes cleaner than the refused pick and passes the guard (``fires`` is
+    False); ``None`` when there is none. A tie stays vetoed: it is no evidence that the
+    first reading was wrong, and it would move a sheet for nothing."""
     for cand, combo in vetoed:
-        if not fires(cand) and worse_than_pick(spec, pick_key, combo) is False:
+        if not fires(cand) and finishes_cleaner(spec, pick_key, combo):
             return cand
     return None

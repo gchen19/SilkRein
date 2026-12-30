@@ -506,7 +506,7 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
     #1125: both vetoes read unfinished sheets, before the lane search and with
     the #438 pass off. So when they leave nothing but the refused pick, the vetoed
     closures and then ``{}`` are compared with it once more as they would ship
-    (:func:`ship_finish.second_look`), and the pick ships only if that agrees.
+    (:func:`ship_finish.second_look`), and one that finishes cleaner is taken.
 
     And each probe's rescue ladder is capped at :func:`fallback_probe_builds`;
     a probe that outgrows it is skipped as unmeasured (:func:`probe_rescue`).

@@ -130,11 +130,20 @@ def test_a_cleaner_refused_pick_does_not_change_the_verdict_on_the_replacement(s
     assert picks == [ALT, ALT]
 
 
-def test_a_tie_on_finished_sheets_takes_the_replacement(sheets):
+def test_a_replacement_that_finishes_cleaner_but_not_clean_is_taken(sheets):
+    unfinished, finished, asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+    finished.update({key(PICK): 2, key(ALT): 1, key(BASE_SHIPS): 1})
+    assert _select() == ALT
+    assert len(asked) == 2
+
+
+def test_a_tie_on_finished_sheets_keeps_the_pick(sheets):
+    """tps61088's first vetoed closure finishes level with the refused pick, 3 HARD each."""
     unfinished, finished, _asked = sheets
     unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
     finished.update({key(PICK): 2, key(ALT): 2, key(BASE_SHIPS): 2})
-    assert _select() == ALT
+    assert _select() == PICK
 
 
 def test_a_sheet_that_cannot_be_finished_leaves_the_old_comparison(sheets):
@@ -142,8 +151,10 @@ def test_a_sheet_that_cannot_be_finished_leaves_the_old_comparison(sheets):
     unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
     finished[key(PICK)] = 0
     assert _select() == PICK
-    unfinished[key(ALT)] = 5
-    assert _select() == ALT
+    finished[key(ALT)] = 1
+    del finished[key(PICK)]
+    ship_finish.FINISHED_LEX_CACHE.clear()
+    assert _select() == PICK
 
 
 def test_a_budgeted_selection_opens_no_lanes_for_the_comparison(sheets, monkeypatch):
