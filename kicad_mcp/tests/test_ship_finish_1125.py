@@ -8,12 +8,14 @@ HARDs. It read both before the lane search and with the #438 glyph pass off. On
 from __future__ import annotations
 
 import contextlib
+from types import SimpleNamespace
 
 import pytest
 from silkrein.schematic.authoring.sch_gd import (
     build_deadline,
     glyph_clear_for_flip,
     open_lanes,
+    search_stops,
     ship_finish,
 )
 
@@ -60,7 +62,9 @@ def sheets(monkeypatch):
     def read(spec, c):
         asked.append(key(c))
         n = finished.get(key({k: v for k, v in c.items() if k != "open_lanes"}))
-        return None if n is None else ((0, n, 0, 0), (0, 0, 0, 0))
+        if n is None:
+            raise ValueError(key(c))
+        return (0, n, 0, 0), (0, 0, 0, 0)
 
     monkeypatch.setattr(ship_finish, "_read", read)
     return unfinished, finished, asked
@@ -277,3 +281,72 @@ def test_the_build_with_a_context_ships_the_pick_made_without_lanes(monkeypatch,
     with pytest.raises(BuiltError) as got:
         selection._auto_select_levers(SPEC, **context)
     assert got.value.args[0] == built
+
+
+def _stops(select):
+    with search_stops.collecting() as got:
+        picked = select()
+    return picked, [r for r in got.values() if r["reason"] == "finished_sheet_not_measured"]
+
+
+def test_a_sheet_that_could_not_be_measured_is_on_the_record(sheets):
+    """Kept because nothing could be compared is not kept because it compared better."""
+    unfinished, finished, _asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+    picked, rows = _stops(_select)                      # the refused pick itself fails
+    assert picked == PICK
+    assert [(r["stage"], r["count"]) for r in rows] == [("ship_guard", 1)]
+    assert rows[0]["detail"] == f"{key(PICK)}: ValueError: {key({**PICK, 'open_lanes': '0'})}"
+
+    finished[key(PICK)] = 4                             # now both replacements do
+    picked, rows = _stops(_select)
+    assert (picked, rows[0]["count"]) == (PICK, 2)
+    assert key(ALT) in rows[0]["detail"]
+    # the failure is not remembered as an answer: asked again, it is said again
+    assert _stops(_select)[1] == rows
+
+    finished.update({key(ALT): 0, key(BASE_SHIPS): 0})  # and a comparison leaves no note
+    assert _stops(_select) == (ALT, [])
+
+
+def test_a_lane_search_a_clock_cut_is_on_the_record(sheets, monkeypatch):
+    unfinished, _finished, _asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+    cut = []
+
+    def search(spec, c, stop=None):                     # the clock runs out in here
+        cut.append(True)
+        return dict(c)
+
+    monkeypatch.setattr(open_lanes, "finished_combo", search)
+    monkeypatch.setattr(build_deadline, "cut_short", lambda: bool(cut))
+    picked, rows = _stops(_select)
+    assert picked == PICK
+    assert rows[0]["detail"] == f"{key(PICK)}: the lane search was cut short"
+
+
+@pytest.mark.parametrize("where", ["finished_combo", "_read"])
+@pytest.mark.parametrize("bug", [TypeError, NameError])
+def test_a_bug_in_the_second_look_is_raised(sheets, monkeypatch, where, bug):
+    """Swallowed, a changed signature would switch the comparison off without a word."""
+    unfinished, _finished, _asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+
+    def broken(*a, **k):
+        raise bug("drifted")
+
+    monkeypatch.setattr(open_lanes if where == "finished_combo" else ship_finish, where, broken)
+    with pytest.raises(bug, match="drifted"):
+        _select()
+
+
+@pytest.mark.usefixtures("sheets")
+def test_the_note_reaches_the_build_result():
+    """``lever_selection["stopped_early"]``, which the build result carries."""
+    @search_stops.reported
+    def select():
+        ship_finish.second_look(SPEC, PICK, [], lambda c: False)
+        return SimpleNamespace(lever_selection={})
+
+    assert [r["reason"] for r in select().lever_selection["stopped_early"]] == [
+        "finished_sheet_not_measured"]

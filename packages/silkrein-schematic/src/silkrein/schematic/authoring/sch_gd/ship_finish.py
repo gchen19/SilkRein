@@ -27,7 +27,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from . import build_deadline
+from . import build_deadline, search_stops
 
 #: ``(spec key, combo items, metered)`` -> ``(ink lex, production lex)`` of the finished sheet.
 FINISHED_LEX_CACHE: dict = {}
@@ -41,23 +41,33 @@ LOOKS: dict = {}
 _CLEAN = (0, 0)
 
 
-def finished_lexes(spec, combo: dict, *, metered: bool = False):
+def finished_lexes(spec, combo: dict, *, metered: bool = False, why: list | None = None):
     """``(ink lex, production lex)`` of the sheet ``combo`` (after the ladder) ships once
-    its lanes are opened and every ship pass has run; ``None`` when it cannot be measured,
-    or when a build deadline cut the lane search short. ``metered``: the build that ships
-    opens no lanes under a budget, so none are opened here."""
+    its lanes are opened and every ship pass has run. ``metered``: the build that ships opens
+    no lanes under a budget, so none are opened here.
+
+    ``None`` when it cannot be measured, or when a build deadline cut the lane search short;
+    ``why`` then gets one line that says so, and nothing is remembered. A TypeError or
+    NameError is raised (``RESCUE_BUG_EXCEPTIONS``): that is a bug here, not a hard sheet."""
+    from . import open_lanes
+    from .registry_rescue import RESCUE_BUG_EXCEPTIONS
     from .selection import _spec_key
     key = (_spec_key(spec), tuple(sorted(combo.items())), bool(metered))
     if key[0] is not None and key in FINISHED_LEX_CACHE:
         return FINISHED_LEX_CACHE[key]
-    from . import open_lanes
+    why = [] if why is None else why
+    name = "+".join(sorted(combo)) or "{}"
     try:
         out = combo if metered else open_lanes.finished_combo(spec, combo)
-    except Exception:
+        if build_deadline.cut_short():
+            why.append(f"{name}: the lane search was cut short")
+            return None
+        val = _read(spec, out)
+    except RESCUE_BUG_EXCEPTIONS:
+        raise
+    except Exception as exc:
+        why.append(f"{name}: {type(exc).__name__}: {exc}")
         return None
-    if build_deadline.cut_short():
-        return None
-    val = _read(spec, out)
     if key[0] is not None:
         FINISHED_LEX_CACHE[key] = val
     return val
@@ -65,23 +75,19 @@ def finished_lexes(spec, combo: dict, *, metered: bool = False):
 
 def _read(spec, combo: dict):
     """The two lexes of the shipped sheet of ``combo``, the glyph pass included."""
-    try:
-        from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
-        from ..sch.boundary_score import score_schematic
-        from .verification.corpus_render import diagnose
-        from .verification.emit_cache import cached_run_once
-        from .verification.golden import shipped_text
-        circuit = parse_spec(spec, strict=False)
-        text = shipped_text(spec, cached_run_once(spec, combo), combo,
-                            omit_invented_titles=False)
-        with tempfile.TemporaryDirectory() as td:
-            out = Path(td) / "finished.kicad_sch"
-            out.write_text(text)
-            return (tuple(diagnose(out, circuit, ink_overlaps=True)["lex"]),
-                    tuple(score_schematic(out, spec=circuit).lex_tuple()))
-    except Exception:
-        return None
+    from ..sch.boundary_score import score_schematic
+    from .verification.corpus_render import diagnose
+    from .verification.emit_cache import cached_run_once
+    from .verification.golden import shipped_text
+    circuit = parse_spec(spec, strict=False)
+    text = shipped_text(spec, cached_run_once(spec, combo), combo, omit_invented_titles=False)
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / "finished.kicad_sch"
+        out.write_text(text)
+        return (tuple(diagnose(out, circuit, ink_overlaps=True)["lex"]),
+                tuple(score_schematic(out, spec=circuit).lex_tuple()))
 
 
 def finishes_cleaner(mine, pick) -> bool:
@@ -97,7 +103,8 @@ def second_look(spec, pick: dict, vetoed, fires) -> dict:
     its combo after the ladder)``, in the guard's order) that finishes cleaner and passes the
     guard (``fires(combo)`` is False), else ``pick``. A tie stays vetoed: it is no evidence
     that the first reading was wrong, and it would move a sheet for nothing. So does a
-    sheet that cannot be finished. The question is kept for :func:`without_lanes`."""
+    sheet that cannot be finished, which leaves a :mod:`search_stops` note. The question is
+    kept for :func:`without_lanes`."""
     from .selection import _spec_key
     taken = _look(spec, pick, vetoed, fires)
     if _spec_key(spec) is not None:
@@ -115,19 +122,30 @@ def without_lanes(spec, combo: dict) -> dict:
 
 
 def _look(spec, pick: dict, vetoed, fires, lanes: bool = True) -> dict:
+    why: list[str] = []
+    taken = _compare(spec, pick, vetoed, fires, lanes, why)
+    if why:
+        # not the same as sheets compared and the pick kept: ``stopped_early`` says so
+        search_stops.note("ship_guard", "finished_sheet_not_measured", count=len(why),
+                          unit="sheets", detail="; ".join(why))
+    return taken
+
+
+def _compare(spec, pick: dict, vetoed, fires, lanes: bool, why: list) -> dict:
     refused = REFUSED.get(_key(spec, pick))
     if refused is None:
+        why.append("the refused pick has no record")
         return pick
     ladder, metered = refused
     metered = metered or not lanes
     # the refused pick first: one that finishes clean cannot be beaten, and nothing else is read
-    bar = finished_lexes(spec, ladder, metered=metered)
+    bar = finished_lexes(spec, ladder, metered=metered, why=why)
     if bar is None or all(tuple(lex[:2]) == _CLEAN for lex in bar):
         return pick
     for combo, shipped in vetoed:
         if fires(combo):
             continue
-        mine = finished_lexes(spec, shipped, metered=metered)
+        mine = finished_lexes(spec, shipped, metered=metered, why=why)
         if mine is not None and finishes_cleaner(mine, bar):
             return combo
     return pick
