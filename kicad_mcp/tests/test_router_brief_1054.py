@@ -757,7 +757,8 @@ def test_a_minimum_out_of_range_is_kicads_default(tmp_path):
     pcb = write(tmp_path, chip(), far_ends())
     pro = pcb.with_suffix(".kicad_pro")
     project = json.loads(pro.read_text())
-    rules = project.setdefault("board", {}).setdefault("design_settings", {}).setdefault("rules", {})
+    design = project.setdefault("board", {}).setdefault("design_settings", {})
+    rules = design.setdefault("rules", {})
     rules |= {"min_track_width": -1518.5, "min_clearance": 0.1}
     pro.write_text(json.dumps(project))
     got = read_view(pcb).project["rules"]
