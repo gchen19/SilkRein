@@ -41,8 +41,7 @@ tiers:
    footprints :func:`wqfn_fcrlf33`, :func:`qfn18_udcf`,
    :func:`vqfn_rhl0020a` — those are specific real parts with irregular pad
    maps, not families; they take no meaningful parameters.
-   ``land_patterns_ti.py`` holds those read off TI's drawings (#445, #1114);
-   :func:`vqfn_hr10_rpa` is another name for one of those.
+   ``land_patterns_ti.py`` holds those read off TI's drawings (#445, #1114).
 """
 from __future__ import annotations
 
@@ -1307,21 +1306,6 @@ def _row(
         )
         for i, n in enumerate(numbers) if n is not None
     ]
-
-
-def vqfn_hr10_rpa(*, name: str = "VQFN-HR-10_RPA") -> Footprint:
-    """TI VQFN-HR-10 RPA0010A, the TPS56A37's package: another name for
-    :func:`~silkrein.parts.footprints.land_patterns_ti.vqfn_hr10_rpa0010a`, which
-    is made from TI's drawing and says where each dimension is printed.
-
-    Turned as TI's board layout page draws it, pin 1 top left. Until this name was
-    pointed there it drew the package a quarter turn counter-clockwise from that
-    page (pins 1-4 along the bottom), so a part laid out on the earlier land needs
-    90 degrees more in its rotation.
-    """
-    from silkrein.parts.footprints.land_patterns_ti import vqfn_hr10_rpa0010a
-
-    return vqfn_hr10_rpa0010a(name=name)
 
 
 # The three irregular-package builders that follow are parameterized from their
