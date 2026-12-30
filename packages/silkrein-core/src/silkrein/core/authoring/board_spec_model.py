@@ -367,3 +367,6 @@ class BoardSpec:
     # #968: a tolerance corner of the antenna gate that fails, or was not run, refuses the
     # board. Recorded in the project file (``antenna_corners``); no byte of the board.
     enforce_antenna_corners: bool = False
+
+    # #1153: where the references are printed (:mod:`.silk_references`).
+    silk_references: str = "library"

@@ -129,9 +129,11 @@ def _hoist_outline_fit(result: dict, pcb_result: dict) -> None:
     project result: ``outline_fit`` / ``outline_ok``, and ``ok: False`` + a
     ``reason`` when pads were emitted off the board. (The warnings already ride
     in ``pcb_result["warnings"]``.) No requested outline ⇒ nothing is added. #901:
-    ``features_on_board`` too, on a board with fiducials or mounting holes."""
-    if "features_on_board" in pcb_result:
-        result["features_on_board"] = pcb_result["features_on_board"]
+    ``features_on_board`` too, on a board with fiducials or mounting holes, and
+    ``silk_references`` where the spec asks for them to be arranged (#1153)."""
+    for key in ("features_on_board", "silk_references"):
+        if key in pcb_result:
+            result[key] = pcb_result[key]
     fit = pcb_result.get("outline_fit")
     if fit is None:
         return
@@ -738,6 +740,9 @@ def _stamp_recipes_reporting_skips(opts: _BuildOptions, circuit, pcb_path: Path,
     )
     with collect_skipped_nets() as records:
         _stamp_recipes(opts, circuit, pcb_path, recipes)
+    if (recipes.report.get("route_feedback") or {}).get("accepted"):   # it moved parts (#1153)
+        from silkrein.layout.authoring.pcb.silk_refs import references_again
+        references_again(Path(pcb_path), circuit.board, pcb_result)
     # the generators also stamp throwaway DRC probes; only this board's count.
     # SR-3419: a via a stamp refused to place is warned about in the same breath.
     note_unplaced_copper(pcb_result, recipes.report, skipped_on(records, pcb_path))
