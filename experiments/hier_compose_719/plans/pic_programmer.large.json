@@ -1,0 +1,129 @@
+{
+ "sheets": [
+  {
+   "name": "main",
+   "title": "PIC programmer: supply, PC interface and VPP/VCC switching",
+   "purpose": "Makes 5 V and the programming voltage, buffers the PC serial port signals, and switches VPP and VCC to the PIC sockets",
+   "blocks": [
+    {
+     "name": "Supply input and 5 V regulator",
+     "parts": [
+      "P1",
+      "D1",
+      "C2",
+      "U3",
+      "C1",
+      "R14",
+      "D9"
+     ]
+    },
+    {
+     "name": "PC serial port and input resistors",
+     "parts": [
+      "J1",
+      "R1",
+      "R2",
+      "R3",
+      "R4",
+      "R5",
+      "R6"
+     ]
+    },
+    {
+     "name": "Input clamps and line buffer",
+     "parts": [
+      "U2",
+      "D2",
+      "D3",
+      "D4",
+      "D5",
+      "D6",
+      "D7",
+      "R12",
+      "R13"
+     ]
+    },
+    {
+     "name": "VPP boost converter",
+     "parts": [
+      "U4",
+      "L1",
+      "D10",
+      "C3",
+      "C4",
+      "C5",
+      "R10",
+      "R15",
+      "RV1",
+      "R16"
+     ]
+    },
+    {
+     "name": "VPP switch and indicator",
+     "parts": [
+      "R8",
+      "Q1",
+      "R11",
+      "R7",
+      "C9",
+      "Q2",
+      "R17",
+      "R18",
+      "R9",
+      "D8"
+     ]
+    },
+    {
+     "name": "PIC VCC switch and indicator",
+     "parts": [
+      "D11",
+      "R19",
+      "R20",
+      "Q3",
+      "JP1",
+      "R21",
+      "D12"
+     ]
+    },
+    {
+     "name": "Mounting holes",
+     "parts": [
+      "P101",
+      "P102",
+      "P103",
+      "P104",
+      "P105",
+      "P106"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pic_sockets",
+   "title": "PIC and EEPROM programming sockets",
+   "purpose": "Sockets for 8, 18, 28 and 40 pin PICs and a 24Cxx EEPROM on the shared clock, data, VPP and VCC lines",
+   "blocks": [
+    {
+     "name": "PIC and EEPROM sockets",
+     "parts": [
+      "U1",
+      "U6",
+      "U5",
+      "P2",
+      "P3",
+      "C6",
+      "C7"
+     ]
+    }
+   ]
+  }
+ ],
+ "net_names": {
+  "Net-(D2-A)": "VPP_ON_BUF_IN",
+  "Net-(D4-A)": "DATA_BUF_IN",
+  "Net-(D6-A)": "CLOCK_BUF_IN",
+  "Net-(R8-Pad1)": "VPP_ON_BUF",
+  "Net-(D11-K)": "VPP_ON_N"
+ },
+ "notes": "The serial interface would be 16 parts as one block, so the connector with its resistors is split from the clamps and buffer; three unnamed nets cross there. Q1 drives both switches, so its collector net crosses to the VCC switch. The netlist does not assign C6 and C7 to a socket. Mounting holes have no nets."
+}

@@ -154,7 +154,7 @@ def test_pullup_resnap_is_drc_clean_no_pullup_shorts(tmp_path):
 
     res = build_project(spec, tmp_path / "b", project_name="tps546c23",
                         place_board=True, layout_recipes=[rec], refine_seed=0,
-                        cluster_output_caps=True)
+                        cluster_output_caps=True, schematic=False)
     rep = KiCadCli().drc(Path(res["files"]["pcb"]),
                          schematic_parity=False).report or {}
     placement, _ = triage_placement_drc(rep)
@@ -170,7 +170,7 @@ def test_pullup_resnap_off_without_cluster_flag(tmp_path):
     spec = json.loads(_SPEC.read_text())
     rec = library_recipe("tps546c23")
     res = build_project(spec, tmp_path / "b", project_name="tps546c23",
-                        place_board=True, layout_recipes=[rec], refine_seed=0)
+                        place_board=True, layout_recipes=[rec], refine_seed=0, schematic=False)
     d = _r8_dist_to_pin(res["files"]["pcb"])
     assert d is not None and d > 5.0, (
         f"flag-off R8 unexpectedly tight ({d:.1f} mm) — re-snap leaking into the "

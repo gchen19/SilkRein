@@ -208,18 +208,25 @@ def spec_hole_floors(board) -> dict:
 # --- the pads of a board file ------------------------------------------------------------
 
 def _copper_gap(copper: PadCopper, pad) -> Callable[[float, float], float]:
-    """Distance to the pad's copper with its round corners, which ``PadCopper`` squares off."""
+    """Distance to the pad's copper with its round and its cut corners, which ``PadCopper``
+    squares off."""
     rect, short = copper.rect, min(copper.rect.w, copper.rect.h)
     radius = 0.0
     if copper.shape in ("circle", "oval"):
         radius = short / 2.0
     elif copper.shape == "roundrect":
         radius = float(sexpr.value_of(pad, "roundrect_rratio", 0.0) or 0.0) * short
-    if radius <= 0:
+    cut = float(sexpr.value_of(pad, "chamfer_ratio", 0.0) or 0.0) * short
+    corners = {str(c) for c in (sexpr.first(pad, "chamfer") or [])[1:]} if cut > 0 else set()
+    if radius <= 0 and not corners:
         return copper.distance
 
     def gap(x: float, y: float) -> float:
         lx, ly = rect.to_local(x, y)
+        if f"{'top' if ly < 0 else 'bottom'}_{'left' if lx < 0 else 'right'}" in corners:
+            # to the cut face, where the ring is thinnest; past its ends a little under
+            past = (abs(lx) - rect.w / 2.0 + abs(ly) - rect.h / 2.0 + cut) / math.sqrt(2.0)
+            return max(copper.distance(x, y), past)
         return math.hypot(max(abs(lx) - rect.w / 2.0 + radius, 0.0),
                           max(abs(ly) - rect.h / 2.0 + radius, 0.0)) - radius
     return gap

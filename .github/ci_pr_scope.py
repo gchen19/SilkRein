@@ -21,8 +21,9 @@ shards had failed (the table is on #306):
   its tests take minutes where the suite takes hours.
 * **Tests that read the whole tree always run** (``TREE_NEEDLES``): ratchets and
   source scans, which any file can break.
-* **A product change runs the tool replay** (``REPLAY``). It calls the server over
-  stdio, so no import leads from a check to the test that would see it change (#903).
+* **A product change runs the tool replay** (``REPLAY``) and the planted-fault table
+  (``PLANTED``). They call the tools through the server, so no import leads from a
+  check to the test that would see it change (#903, #857).
 * **Data files** select the test files that name them (``_data_files``).
 * **The test setup itself is ``FULL``** (``SETUP``): dependencies, submodules,
   and the scripts and actions that run the shards.
@@ -78,6 +79,8 @@ TREE_GLOB = re.compile(r"""glob\(\s*["'][^"']*\*\.py["']""")
 
 # Replays recorded MCP tool calls on real boards: any product module can change one.
 REPLAY = "tests/test_tool_replay_903.py"
+# Asks the checks for known faults, on the same boards and through the same boundary.
+PLANTED = "tests/test_planted_faults_857.py"
 REPLAY_GOLDENS = TESTS + "goldens/tool_replay/"
 REPLAY_BOARDS = "evals/fixtures/planted_defects/"
 
@@ -158,9 +161,10 @@ def reads_the_tree(text: str) -> bool:
 
 
 def replay(files: list[str]) -> set[str]:
-    """The replay, when the product, a recording or a board it runs on changed."""
+    """The replay and the planted faults, when the product, a recording or a board they
+    run on changed."""
     ours = any(PRODUCT.match(f) or f.startswith((REPLAY_GOLDENS, REPLAY_BOARDS)) for f in files)
-    return {REPLAY} if ours else set()
+    return {REPLAY, PLANTED} if ours else set()
 
 
 def rules_tests(files: list[str], texts: dict[str, str]) -> set[str]:

@@ -40,7 +40,7 @@ def quote_board(
 
     Pass exactly one of ``spec`` (a circuit spec dict with a ``board`` block,
     or the board block itself — priced from fab-profile floors pre-route) or
-    ``pcb`` (a routed ``.kicad_pcb`` path — priced from measured geometry:
+    ``pcb_path`` (a routed ``.kicad_pcb`` path — priced from measured geometry:
     outline, layers, vias, smallest drill; pass ``gerber_dir`` from
     ``export_fab_package`` for exact Excellon drill stats).
 
@@ -78,7 +78,7 @@ def compare_fab_quotes(
 ) -> dict:
     """Price the same board across every fab backend, cheapest first.
 
-    Same board input as ``quote_board`` (one of ``spec``/``pcb``).
+    Same board input as ``quote_board`` (one of ``spec``/``pcb_path``).
     ``backends=None`` runs all of ``list_fab_quote_backends``; unavailable
     or refusing backends land in ``failures`` with the reason (e.g. OSHPark
     refuses microvia/HDI boards) instead of being dropped silently.
@@ -114,11 +114,11 @@ def estimate_process_cost_delta(
     gerber_dir: Optional[str] = None,
     overrides: Optional[dict] = None,
 ) -> dict:
-    """What does a process upgrade cost per board, at each build volume?
+    """Estimate what a process upgrade costs per board, at each build volume.
 
     The pricing sibling of ``validate_against_fab``: that says whether a fab
     *can* do it, this says what it *costs*. Board input as in ``quote_board``
-    (one of ``spec``/``pcb``). Each change is
+    (one of ``spec``/``pcb_path``). Each change is
     ``{"name": str, "overrides": {QuoteSpec field: value}}``, e.g.::
 
         {"name": "4 layers",     "overrides": {"layers": 4}}
@@ -182,13 +182,13 @@ def estimate_pcba_cost(
     overrides: Optional[dict] = None,
     currency: dict | None = None,
 ) -> dict:
-    """Full assembled-unit (PCBA) cost at a build volume: board + assembly + BOM.
+    """Estimate the full assembled-unit (PCBA) cost at a build volume: board + assembly + BOM.
 
-    Board input as in ``quote_board`` (one of ``spec``/``pcb``). Components
+    Board input as in ``quote_board`` (one of ``spec``/``pcb_path``). Components
     come from the ``spec``'s ``parts`` (DNP excluded and reported) or an
     explicit ``bom`` (lines: ``{mpn|lcsc|value, qty_per_board, unit_price?,
-    price_breaks?, currency?, moq?, stock?}``). When quoting a routed ``pcb``, pass ``bom`` (or a
-    ``spec`` that carries the parts) — the board file alone has no BOM.
+    price_breaks?, currency?, moq?, stock?}``). When quoting a routed ``pcb_path``, pass ``bom``
+    (or a ``spec`` that carries the parts) — the board file alone has no BOM.
 
     Opt-in live pricing (both default off — extra network):
     ``use_jlc_catalog=True`` prices LCSC-annotated lines from JLC assembly

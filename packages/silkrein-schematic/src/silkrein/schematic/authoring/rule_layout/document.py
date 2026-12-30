@@ -34,7 +34,7 @@ class Document:
     fields: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
 
 
-def _ink(d):
+def ink_boxes(d):
     """Boxes of everything drawn, texts included."""
     boxes = [d.extent()]
     for r in d.parts:
@@ -68,7 +68,7 @@ def shifted(d: Drawing, dx: float, dy: float) -> Drawing:
 
 def on_page(d: Drawing, paper: str = "auto") -> tuple[Drawing, str]:
     """The drawing in the middle of its page and clear of the title block, and the page size."""
-    boxes = _ink(d)
+    boxes = ink_boxes(d)
     x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
     w, h = max(b[2] for b in boxes) - x0, max(b[3] for b in boxes) - y0
     if paper == "auto":
@@ -88,5 +88,5 @@ def on_page(d: Drawing, paper: str = "auto") -> tuple[Drawing, str]:
 def remarks(d: Drawing, doc: Document, paper: str) -> list[str]:
     """The spec's own ``annotations``, moved off what is drawn."""
     return _spec_annotation_lines(
-        doc.annotations, d.parts, d.cat, paper, title_bboxes=_ink(d)[1:]
+        doc.annotations, d.parts, d.cat, paper, title_bboxes=ink_boxes(d)[1:]
     )

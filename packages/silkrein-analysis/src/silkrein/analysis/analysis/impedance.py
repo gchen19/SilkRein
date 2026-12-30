@@ -644,7 +644,7 @@ def analyze_impedance(
     not_checked += unknown
 
     routed_ids = {t.net_id for t in tracks if t.width_mm > 0}
-    pours = PourCopper(pcb)
+    pours = PourCopper(pcb, lambda z: z.net_id)     # one on no net carries no return
     nets_report: list[dict] = []
     no_geometry: list[str] = []
     coverage = mask_coverage(pcb_path, tracks, stackup, net_names)
@@ -766,6 +766,8 @@ def analyze_impedance(
         "tolerance_pct": tolerance_pct,
         "grading_floor": GRADING_FLOOR,
         "nets": nets_report,
+        # the rows the verdict is made of: a power net is measured and not graded
+        "graded_nets": [r["net"] for r in checked if r["within_tolerance"] is not None],
         "diff_pairs": diff_report,
         "all_within_tolerance": roll_up([*(r["within_tolerance"] for r in checked),
                                          *pair_verdicts],

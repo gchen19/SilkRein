@@ -14,6 +14,11 @@ solar_charger_full's default build shipped 5 ERC errors. Neither kind was the wr
   project's own ERC carries both; the generator now re-types the two pins in the
   fixture's symbol copies (``_PIN_TYPE_FIXES``).
 
+#1078 — the same kind again: once #571 put U3.15 on GND, BQ25622 ``GND`` and MAX38641
+``GND``, both typed ``power_out``, met on one net. The weekly build showed it after two
+hours; ``test_no_net_ties_two_clashing_pins`` reads it off the spec, by KiCad's own matrix
+(#1116).
+
 All cheap: no emit.
 """
 from __future__ import annotations
@@ -21,6 +26,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+from itertools import combinations
 from pathlib import Path
 
 import pytest
@@ -79,6 +85,8 @@ def test_no_single_pin_net_on_a_no_connect_type_pin(name):
 
 
 @pytest.mark.parametrize(("lib_id", "pad", "want"), [
+    ("BQ25622RYKR:BQ25622RYKR", "15", "power_in"),
+    ("MAX38641AELT-:MAX38641AELT+", "3", "power_in"),
     ("MAX38641AELT-:MAX38641AELT+", "5", "power_out"),
     ("Power_Management:TPS22917DBV", "5", "passive"),
 ])
@@ -87,6 +95,56 @@ def test_fixture_pin_types_are_the_fixed_ones(lib_id, pad, want):
         block = _spec(name)["_lib_symbols"].get(lib_id)
         if block is not None:
             assert _pin_types(block)[pad] == want, name
+
+
+def _pin_clashes(spec: dict) -> dict[str, list[str]]:
+    """Net -> the pin pairs KiCad's default ERC matrix makes a ``pin_to_pin`` ERROR.
+
+    The default is the matrix that applies: the fixtures' builds ship no ``erc.pin_map``.
+    """
+    from silkrein.schematic.authoring.sch.pwr_flag_pin_map import (
+        KICAD_DEFAULT_PIN_MAP,
+        PIN_TYPE_ORDER,
+    )
+    sym = {p["ref"]: p.get("symbol") for p in spec["parts"]}
+    types = {k: _pin_types(v) for k, v in spec["_lib_symbols"].items()}
+    clashes: dict[str, list[str]] = {}
+    for net in spec["nets"]:
+        pins = [(f"{ref}.{pad}", types.get(sym[ref], {}).get(str(pad)))
+                for ref, pad in net["nodes"]]
+        bad = [f"{a} {ka} / {b} {kb}"
+               for (a, ka), (b, kb) in combinations(pins, 2) if ka and kb
+               and KICAD_DEFAULT_PIN_MAP[PIN_TYPE_ORDER.index(ka)][PIN_TYPE_ORDER.index(kb)] == 2]
+        if bad:
+            clashes[net["name"]] = bad
+    return clashes
+
+
+@pytest.mark.parametrize("name", _LARGE)
+def test_no_net_ties_two_clashing_pins(name):
+    """The sheet cannot clear a ``pin_to_pin`` error, so the spec may not hold one."""
+    assert _pin_clashes(_spec(name)) == {}
+
+
+@pytest.mark.parametrize(("one", "other", "clash"), [
+    ("power_out", "power_out", True),       # #1078's pair
+    ("power_out", "open_collector", True),  # SR-2621's
+    ("output", "output", True),             # #1116: these four passed the hand-made list
+    ("output", "open_emitter", True),
+    ("power_out", "tri_state", True),
+    ("passive", "no_connect", True),
+    ("power_out", "power_in", False),
+    ("bidirectional", "power_out", False),  # a warning, not an error
+])
+def test_the_clash_check_follows_kicads_matrix(one, other, clash):
+    """The check above can fail, on every kind of pair and in either order."""
+    def sym(kind: str) -> str:
+        return f'(pin {kind} line (at 0 0 0) (name "X") (number "1"))'
+    for first, second in ((one, other), (other, one)):
+        spec = {"parts": [{"ref": "U1", "symbol": "a"}, {"ref": "U2", "symbol": "b"}],
+                "_lib_symbols": {"a": sym(first), "b": sym(second)},
+                "nets": [{"name": "N", "nodes": [["U1", "1"], ["U2", "1"]]}]}
+        assert bool(_pin_clashes(spec)) is clash, (first, second)
 
 
 def test_retype_pin_refuses_a_pin_not_drawn_as_expected():

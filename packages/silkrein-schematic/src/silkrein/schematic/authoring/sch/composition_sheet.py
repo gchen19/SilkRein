@@ -31,7 +31,7 @@ from pathlib import Path
 from silkrein.core import sexpr
 from silkrein.core.sexpr import tag_of
 
-from .obstacle_pool import Kind, Obstacle
+from .obstacle_pool import Kind, Obstacle, ObstaclePool
 
 #: Two coordinates closer than this are one point (KiCad's own grid is 0.01 mm
 #: at its finest; the emitter writes two decimals).
@@ -132,6 +132,9 @@ class Sheet:
     wires: list[tuple[Point, Point, int]]     # (start, end, wire component)
     comp_net: dict[int, int]                  # wire component -> index into nets
     obstacles: dict[str, Obstacle]
+    pool: ObstaclePool                        # its bus lines and entries (``bus_ink``)
+    glyph_names: dict[str, BBox]              # power glyph uuid -> visible name text
+    hidden_fields: set[str]                   # obstacle uuids of undrawn captions
 
     def pin(self, name: str) -> Pin | None:
         ref, _, num = name.partition(".")
@@ -303,10 +306,46 @@ def _nets_of(parts: dict[str, Part], comp, named: list[tuple[int, str, bool]]) -
     return out
 
 
+def _hidden_fields(tree: list) -> set[str]:
+    """``{symbol uuid}/prop/{field}`` of every hidden Reference / Value. KiCad 10 writes
+    ``(hide yes)`` on the property; the pool parser reads it only in ``(effects …)``
+    and registers such a text as if it were drawn."""
+    from .netclass_flags import _hidden
+
+    return {f"{uid[1]}/prop/{prop[1].lower()}"
+            for node in tree[1:]
+            if isinstance(node, list) and node and tag_of(node) == "symbol"
+            and (uid := sexpr.first(node, "uuid"))
+            for prop in node[1:]
+            if isinstance(prop, list) and len(prop) >= 3 and tag_of(prop) == "property"
+            and prop[1] in ("Reference", "Value") and _hidden(prop)}
+
+
+def _glyph_name_boxes(tree: list, hidden: set[str]) -> dict[str, BBox]:
+    """``{power glyph uuid: box of its name text as drawn}``, visible names only. The
+    pool models the name at the emitter's own place, inside the glyph's keep-out."""
+    from .obstacle_pool_parser_register import _power_value_text_bbox
+    from .obstacle_pool_parser_sexpr import _find_atom, _xyr
+
+    out: dict[str, BBox] = {}
+    for node in tree[1:]:
+        if not isinstance(node, list) or not node or tag_of(node) != "symbol":
+            continue
+        lib, at, uid = (_find_atom(node, t) for t in ("lib_id", "at", "uuid"))
+        if not (lib and at and uid) or not str(lib[1]).startswith("power:"):
+            continue
+        box = (None if f"{uid[1]}/prop/value" in hidden
+               else _power_value_text_bbox(node, _xyr(at)[2]))
+        if box is not None:
+            out[str(uid[1])] = box
+    return out
+
+
 def build_sheet(tree: list) -> Sheet:
     from .obstacle_pool_parser import build_pool_from_sch
 
     pool = build_pool_from_sch(tree=tree, drop_hidden_pin_names=True)
+    hidden = _hidden_fields(tree)
     parts, glyph_pin = _parts_of(pool, _pin_types(tree))
     segs, junctions = _tree_wires_and_junctions(tree)
     glyphs = list(pool.iter_kind(Kind.POWER_SYMBOL))
@@ -325,4 +364,6 @@ def build_sheet(tree: list) -> Sheet:
     return Sheet(parts=parts, nets=nets, glyphs=glyph_rows, labels=label_rows,
                  wires=[(a, b, comp(a)) for a, b in segs],
                  comp_net={c: i for i, net in enumerate(nets) for c in net.comps},
-                 obstacles={o.uuid: o for o in pool.iter_obstacles()})
+                 obstacles={o.uuid: o for o in pool.iter_obstacles()},
+                 pool=pool, glyph_names=_glyph_name_boxes(tree, hidden),
+                 hidden_fields=hidden)

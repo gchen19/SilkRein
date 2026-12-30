@@ -252,7 +252,7 @@ def problem(v: View) -> dict:
               "clearance": at_least(z.clearance_mm), "connect": z.connect_mode,
               "min_thickness": _r(v.zone_more(z).get("min_thickness", 0.25)),
               "thermal_gap": _r(z.thermal_gap_mm), "spoke_width": _r(z.thermal_bridge_width_mm),
-              "priority": z.priority, "outline": _pts(z.outline),
+              "priority": z.priority, "outline": _pts(v.shape(z)[0]),
               "holes": [_pts(h) for h in v.shape(z)[1:]]}
              for z in v.zones]
     return {
@@ -281,7 +281,7 @@ def problem(v: View) -> dict:
         "connections": joins,
         "zones": zones,
         "keepouts": [{"layers": list(copper_layers_on(k.layers, v.placed.copper_layers)),
-                      "bars": sorted(k.bars), "outline": _pts(k.outline),
+                      "bars": sorted(k.bars), "outline": _pts(v.shape(k)[0]),
                       "holes": [_pts(h) for h in v.shape(k)[1:]]}
                      for k in v.placed.keepouts],
         "existing": existing(v, number)}

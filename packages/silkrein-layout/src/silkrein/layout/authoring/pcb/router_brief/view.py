@@ -15,7 +15,7 @@ from pathlib import Path
 from statistics import median
 
 from silkrein.core import sexpr
-from silkrein.core.analysis.pdn_graphics import outline_points
+from silkrein.core.analysis.pdn_graphics import joined_ring, outline_points
 from silkrein.core.analysis.pdn_parse import _net_tables, _parse_zones, copper_layers_on
 from silkrein.core.diff_pair_names import find_diff_pairs
 from silkrein.core.pad_rect import pad_rect_delta, trapezoid_bound
@@ -39,8 +39,6 @@ from .outline import complete_outline, drawn_lines
 
 #: An outer layer whose pours outline at least this share of the board is a flood.
 FLOOD_COVERAGE = 0.5
-#: KiCad reads a minimum outside 0 to this as its default.
-MOST_MM = 25.0
 Pt = tuple[float, float]
 
 
@@ -299,10 +297,10 @@ class View:
 
     def shape(self, area) -> list[list[Pt]]:
         """The outline of a pour or rule area, and the holes in it."""
-        return [area.outline, *self.zone_more(area).get("holes", ())]
+        return self.zone_more(area).get("rings") or [area.outline]
 
     def zone_more(self, area) -> dict:
-        """What the shared readers leave out of a pour or rule area: :func:`_zone_more`."""
+        """What the shared readers do not say of a pour or rule area: :func:`_zone_more`."""
         key = _zone_key(hasattr(area, "bars"), area.layers, self.placed.copper_layers, area.outline)
         return self.more.get(key, {})
 
@@ -314,12 +312,12 @@ class View:
 
 
 def _zone_key(bars: bool, layers, copper: list[str], outline: list[Pt]) -> tuple:
-    return bars, tuple(copper_layers_on(layers, copper)), tuple(outline[:3])
+    return bars, tuple(copper_layers_on(layers, copper)), tuple(outline)
 
 
 def _zone_more(doc: list, copper: list[str]) -> dict[tuple, dict]:
-    """``{which zone: {holes, min_thickness}}``. KiCad writes the holes of a zone as further
-    polygons, and the shared readers take only the first."""
+    """``{which zone: {rings, min_thickness}}``. ``rings``: the outline as drawn, then its
+    holes. The shared readers join them into one ring; a router is told each by itself."""
     out = {}
     for zone in sexpr.find_all(doc, "zone"):
         polys = [n for n in zone if isinstance(n, list) and sexpr.tag_of(n) == "polygon"]
@@ -327,37 +325,10 @@ def _zone_more(doc: list, copper: list[str]) -> dict[tuple, dict]:
             bars = sexpr.first(zone, "keepout") is not None
             points = [_outline_pts(p, _KEEPOUT_ARC_ERR_MM) if bars
                       else outline_points(sexpr.first(p, "pts")) for p in polys]
-            out[_zone_key(bars, _layer_names(zone), copper, points[0])] = {
-                "holes": points[1:],
+            out[_zone_key(bars, _layer_names(zone), copper, joined_ring(points))] = {
+                "rings": points,
                 "min_thickness": float(sexpr.value_of(zone, "min_thickness", 0.25) or 0.0)}
     return out
-
-
-def _plain_zones(doc: list, copper: list[str]) -> None:
-    """Write out what the shared reader of pours drops: the layer name ``F&B.Cu``, and a pour
-    without a net, which is copper all the same."""
-    for zone in sexpr.find_all(doc, "zone"):
-        node = sexpr.first(zone, "layers") or sexpr.first(zone, "layer")
-        if node is not None:
-            node[1:] = [x for ly in _layer_names(zone) for x in
-                        (copper_layers_on([ly], copper) if ly.endswith(".Cu") else [ly])]
-            node[0] = sexpr.loads("(layers)")[0]
-        if sexpr.first(zone, "net") is None:
-            zone.append([*sexpr.loads("(net 0)")])
-
-
-def _with_class_nets(rules: dict, project: dict) -> dict:
-    """Older projects list the nets of a class in the class. KiCad reads them there only when
-    the project says that its ``net_settings`` are older than version 3."""
-    settings = project.get("net_settings") or {}
-    version = (settings.get("meta") or {}).get("version")
-    old = isinstance(version, int) and version < 3
-    for c in (settings.get("classes") or []) if old else []:
-        for net in c.get("nets") or ():
-            held = rules["assignments"].setdefault(net, [])
-            if c.get("name") and c["name"] not in held:
-                held.append(c["name"])
-    return rules
 
 
 def _as_drawn(placed: PlacedBoard) -> None:
@@ -365,7 +336,7 @@ def _as_drawn(placed: PlacedBoard) -> None:
     reader leaves its longer side out)."""
     for part in placed.parts.values():
         for pad in part.pads:
-            if (pad.own_clearance_mm or 0.0) <= 0:      # older files write -0.000001 for none
+            if (pad.own_clearance_mm or 0.0) <= 0:      # 0: it asks for nothing
                 pad.own_clearance_mm = None
             if set(pad.layers) & {"F&B.Cu", "*.Cu"}:
                 pad.layers = copper_layers_on(pad.layers, placed.copper_layers)
@@ -393,13 +364,6 @@ def at_least(v: float, digits: int = 4) -> float:
     """``v`` rounded up: a width of 0.1981 breaks a rule of 0.19812."""
     whole = 10 ** digits
     return math.ceil(float(v) * whole - 1e-6) / whole
-
-
-def _in_range(rules: dict) -> dict:
-    """``rules`` with KiCad's default for each minimum outside the range it accepts."""
-    usual = rules_view({})["rules"]
-    return {k: usual.get(k, x) if k.startswith("min_") and isinstance(x, (int, float))
-            and not 0 <= x <= MOST_MM else x for k, x in rules.items()}
 
 
 def _connects(placed: PlacedBoard, doc: list) -> dict[int, int]:
@@ -437,18 +401,14 @@ def read_view(pcb: Path | str) -> View:
     placed, doc = repair.placed, sexpr.load(pcb)
     closed = complete_outline(placed, doc)
     _as_drawn(placed)
-    _plain_zones(doc, placed.copper_layers)
     names, ids = _net_tables(doc)
     zones = [z for z in _parse_zones(doc, ids, placed.copper_layers) if not z.teardrop]
     pro = pcb.with_suffix(".kicad_pro")
     project = json.loads(pro.read_text()) if pro.is_file() else {}
     found = detect_plane_layers(pcb)
     lines = drawn_lines(doc, "Margin") + ([] if closed else drawn_lines(doc, "Edge.Cuts"))
-    project_rules = rules_view(project)
-    project_rules["rules"] = _in_range(project_rules["rules"])
     view = View(pcb=pcb, placed=placed, doc=doc,
-                rules=_with_class_nets(board_rules(pcb), project),
-                project=project_rules, floors=repair.floors,
+                rules=board_rules(pcb), project=rules_view(project), floors=repair.floors,
                 mask_margin_mm=repair.mask_margin_mm,
                 planes={ly: found["detail"][ly]["nets"] for ly in found["layers"]},
                 plane_reason={ly: found["detail"][ly]["reason"] for ly in found["layers"]},

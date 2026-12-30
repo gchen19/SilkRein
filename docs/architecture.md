@@ -471,7 +471,7 @@ most of them docstring) [V]
      - before-DRC on the input (`rules_from=pcb`);
      - `refill_and_drc` on the routed copy (refill only if it has a pour);
      - `simple_drc_delta`;
-     - `drc_verdict` (`:1463`), which yields `drc_errors_by_type`,
+     - `drc_verdict` (`drc_tally.py`), which yields `drc_errors_by_type`,
        `drc_errors_added_by_type`, `unconnected_after` and `drc_clean`;
      - `not_clean_reasons`.
   6. `isolation_gate` (SR-751), then `_try_short_repair` (rip up and re-route nets the
@@ -620,9 +620,10 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
 6. **Private cross-module and cross-package APIs** [V].
    - layout and authoring import `engines._count_copper`, `_verify._has_copper_pour` and
      `_simple_drc_delta`.
-   - `_has_copper_pour` lives in `orchestrator.py` and is re-imported from 4 modules.
+   - `_has_copper_pour` lives in `drc_tally.py`, is re-exported by `orchestrator.py`
+     and is imported from there by 4 modules.
    - `engines.py` imports private names from `orchestrator`.
-7. **`orchestrator.py` is 1,495 lines, 5 under the 1,500-line module ratchet** [V].
+7. **`orchestrator.py` is 1,444 lines, 56 under the 1,500-line module ratchet** [V].
    - `_AutoroutePass.__init__` takes 26 parameters, and each stage
      unpacks `self.x` into locals and writes them back. That is the shape of a
      mechanically split monolith. The next feature will hit the +20 lines/PR cap.
@@ -635,7 +636,6 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
    - The route package README also does not mention external routers, hybrids or `best_arms` (the top-level README now does).
 9. **Known router limits** (from `LIMITATIONS.md`, still open):
    - Trouting overruns `--max-minutes` and saves nothing when killed;
-   - arcs are not locked by `lock_routed_copper`;
    - hybrid rip-up is per net, so one GND graze strips all of GND;
    - Trouting can lay a via within `hole_to_hole` of a locked via;
    - Freerouting is copper-only and blind to `hole_clearance`, worked around by DSN
@@ -921,7 +921,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `spice_deck_edit` puts a new value or model name on one device line and gives each call its own run folder; `spice_deck_audit` fails a run in which ngspice ignored part of the deck (two definitions of one name, an unknown op-amp parameter).
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
 - `simulate()` fails a run that ngspice gave up before its end (`spice_netlist_parts.gave_up`): ngspice says so on stderr only, returns 0 and writes the points it has.
-- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
+- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, user-supplied, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
 - `spice_compare/result.py` shortens what `spice_simulate` and `spice_sweep_parameter` return: figures of each probe, `.meas` results, and curves (`curves.py`) that keep the lowest and highest sample of each span. The library function `simulate()` still returns every point; `design_orchestrator`, `spice_tolerance`, the IBIS analysis and the eval grader read that.
 
 **g. Traceability** (`traceability/`, 13 modules)
@@ -1035,6 +1035,14 @@ a docstring.
   captions and every check, and only then to `out_dir`; any miss falls back to
   `_emit_schematic_single`. The lock's `sheet_layout` mark keeps who drew the sheet and what was
   moved by hand. The board of a rule-drawn sheet follows its net names (#159).
+- `silkrein.authoring.sheets` (`check_sheets`, `compose_sheets`, #719) does not go through
+  `build_project`. It reads `sheets` and `clusters` (`division.py`), has `block_sheets.repaired` move
+  parts that stand in the wrong block, and `block_sheets.compose_pages` draws: every block alone by
+  the rule layout in a worker process (`workers.py`, `block.py`), equal ones once and unchanged ones
+  not at all (`store.py`), what the rest of the project means for a block told by
+  `rule_layout.outside`. `page.py` packs the blocks, `further.py` divides a sheet that does not fit on
+  A3, and `root.py` hands the top page to `sch.hierarchy:_build_root_sch`. Then `compose.py` compares
+  the netlist and runs ERC in a scratch directory, and only then `files.py` puts the files in place.
 - `caption_stage.settle_captions` → `sch.caption_place:place_captions` (plots with kicad-cli, then
   `caption_sheet` / `caption_ink` / `caption_candidates` / `caption_choose`) and
   `sch.sheet_reuse:record_captions/placed_captions`.
@@ -1202,6 +1210,10 @@ compensation_network, multi_channel_repeat, current_mirror, coupled_mirror).
   compensation, soft start, unknown), `analysis/analysis/support_pins.py` checks its wiring, and
   `sch/support_pin_notes.py` writes the note after layout. Authoring calls them through
   `support_pin_check.py` and reports `support_pins`; a sheet with no finding is not touched.
+- Wiring checks (#868): `analysis/analysis/bus_lines.py` and `part_wiring.py` read an annotated
+  net graph. `authoring/authoring/wiring_checks.py` gives them the pin functions of an MCU and
+  the graph of a spec, and runs the spec's polarity rules on a schematic; `verify`,
+  `enhanced_erc_report` and `check_spec` call it. Nothing they find changes an emitted file.
 
 #### Serialize
 
@@ -2479,8 +2491,7 @@ ship as separate wheels:
 10. **A wall of modules just under the 1,500-line cap [V].**
     - At or over the cap: `em/openems/server.py` (1,579, the one offender),
       `ifa_tune.py`, `chip_antenna.py` and `recipes/grader.py` (1,499 each).
-    - Just under: `distributed_elements.py` (1,498), `autorouter/orchestrator.py`
-      (1,495), `simulation.py` and `sch_gd/glue_stages_labels.py` (1,493 each),
+    - Just under: `distributed_elements.py` (1,498), `simulation.py` and `sch_gd/glue_stages_labels.py` (1,493 each),
       `footprints/generators.py` (1,490), `panelize.py` (1,480),
       `project_builder_stages.py` (1,472), `placer_cascade.py` (1,462).
     - Functions near 400 lines: `glue._run_once` (376),

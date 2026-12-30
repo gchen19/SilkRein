@@ -1,13 +1,15 @@
-"""MCP tools: a land from a package drawing, any generator by package, and a search
-of KiCad's stock libraries (#712)."""
+"""MCP tools: a land from a package drawing, any generator by package, a search of
+KiCad's stock libraries, and the check of a footprint file (#712)."""
 from __future__ import annotations
 
+from dataclasses import asdict
 from typing import Any, Literal
 
 from silkrein.parts.footprints.checked_land import refused
 from silkrein.parts.footprints.drawing_land import Drawing, land_from_drawing
 from silkrein.parts.footprints.package_land import generate_package
 from silkrein.parts.footprints.stock_search import search_library
+from silkrein.parts.footprints.validate import validate_footprint as _validate_file
 from silkrein.server.mcp_app import mcp
 
 Toleranced = list[float] | float
@@ -30,8 +32,8 @@ def calculate_land_pattern(
     lead_form: Literal["gull_wing", "no_lead", "chip", "j_lead"] | None = None,
     density: Literal["A", "B", "C"] = "B",
 ) -> dict:
-    """IPC-7351B pads from a package drawing's min / max figures. Writes nothing: pass
-    the returned ``package`` and ``dimensions`` to ``generate_footprint``.
+    """Calculate IPC-7351B pads from a package drawing's min / max figures. Writes nothing: pass the
+    returned ``package`` and ``dimensions`` to ``generate_footprint``.
 
     Use it when the datasheet prints no recommended land pattern; prefer that
     pattern, or a stock footprint (``search_kicad_library``), when there is one.
@@ -76,7 +78,7 @@ def generate_footprint(
     description: str = "",
     tags: str = "",
 ) -> dict:
-    """Footprint of a package from ``dimensions`` in mm, checked before it is written.
+    """Generate a package's footprint from ``dimensions`` in mm, checked before it is written.
 
     For BGA and DIP use ``generate_footprint_bga`` / ``_dip``. X runs left to right,
     Y down; every package needs ``body_x_mm``, ``body_y_mm`` and:
@@ -144,3 +146,38 @@ def search_kicad_library(
         return search_library(kind, query, pins=pins, pitch=pitch, body=body, ep=ep, limit=limit)
     except ValueError as exc:
         return {"ok": False, "error": str(exc), "count": 0, "results": []}
+
+
+@mcp.tool()
+def validate_footprint(
+    kicad_mod_path: str,
+    expected_pad_count: int | None = None,
+    include_graphics_checks: bool = False,
+    include_mask_paste_checks: bool = False,
+) -> dict:
+    """Check one existing ``.kicad_mod`` file for faults that make it unusable. Writes nothing.
+
+    For a footprint from a vendor, a converter or a hand edit; ``generate_footprint``
+    already checks what it writes.
+
+    Errors (``ok: false``): no pads, pads of different numbers that touch, an SMD pad
+    without copper, a land the solder mask covers. Warnings leave ``ok`` true: pads piled
+    at the origin, pads without a number, and a count other than ``expected_pad_count``
+    (the datasheet's; all pads, or distinct pad numbers, may match it).
+
+      - ``include_graphics_checks``: also warns of a missing courtyard and of
+        silkscreen over a pad or an unplated hole.
+      - ``include_mask_paste_checks``: also checks the solder mask and paste margins
+        the file sets; a mask margin that closes the opening is an error.
+
+    Returns ``ok``, ``path``, ``pad_count``, ``issues`` ({severity, kind, description,
+    pad_a, pad_b}) and ``parse_error``, set when the file could not be read.
+
+    Does not compare the pads with a datasheet: sizes, positions and pin order can be
+    wrong in a file that passes.
+    """
+    report = _validate_file(
+        kicad_mod_path, expected_pad_count=expected_pad_count,
+        include_graphics_checks=include_graphics_checks,
+        include_mask_paste_checks=include_mask_paste_checks)
+    return {**asdict(report), "issues": [asdict(i) for i in report.issues]}

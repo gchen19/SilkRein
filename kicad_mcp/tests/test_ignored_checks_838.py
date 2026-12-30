@@ -88,7 +88,7 @@ class _Cli:
     def __init__(self, report: dict):
         self.report = report
 
-    def drc(self, _pcb, rules_from=None):
+    def drc(self, _pcb, report_path=None, rules_from=None):
         return self
 
 

@@ -31,6 +31,7 @@ import pytest
 
 from kicad_mcp.authoring.sch_gd.verification import golden
 from tests import _lever_ledger as L
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 
 # Every corpus instance, measured: 16 matches across 10 fixtures.
 EXPECTED: dict[str, list[tuple[str, str, str]]] = {
@@ -285,7 +286,9 @@ LEDGER = {
     # eyeball `on` (0,23) -> (0,25): two more `label_on_connector_strip` and two
     # more `label_struck_by_own_wire`, its `split_wire_crossing` and
     # `wire_detour` gone.
-    "tps56a37":  (((3, 2), (0, 1)), ((0, 5),  (1, 6))),
+    # #942: re-measured on the symbol this repository makes; was (3,2) -> (0,1) and
+    # (0,5) -> (1,6) on the vendor one. See the fb_divider ledger's row for why.
+    "tps56a37":  (((2, 0), (2, 0)), ((3, 5),  (3, 6))),
     "tps59124":  (((0, 0), (0, 2)), ((0, 22), (0, 30))),
     "tps61088":  (((0, 1), (0, 4)), ((0, 11), (0, 15))),
     "tps65263":  (((0, 1), (1, 1)), ((0, 26), (0, 26))),

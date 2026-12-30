@@ -34,13 +34,15 @@ router known to do neither is named in the result's ``not_held``.
 """
 from __future__ import annotations
 
-import fnmatch
 import json
 import math
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from silkrein.core.drc import require_readable_project
+from silkrein.core.kicad_files import project_error
 
 EPS_MM = 0.01
 _NUM = r"(-?[\d.]+(?:[eE]-?\d+)?)"
@@ -77,8 +79,8 @@ def _value(text: str, begin: int, end: int) -> float | None:
 
 
 def _string(text: str, begin: int, end: int) -> str | None:
-    m = re.search(r'"((?:[^"\\]|\\.)*)"\s*\)$', text[begin:end])
-    return m.group(1) if m else None
+    m = re.search(r'(?:"((?:[^"\\]|\\.)*)"|\s([^\s()"]+))\s*\)$', text[begin:end])
+    return m[m.lastindex] if m else None
 
 
 @dataclass
@@ -111,26 +113,63 @@ class DerivedRules:
                 "via_classes": self.via_classes}
 
 
+def _pattern(text: str) -> list[re.Pattern]:
+    """A net-class pattern as KiCad reads it: a wildcard with ``*`` and ``?`` (``D[0]`` names
+    that net), or a regular expression, or a bus, whose members are patterns each.
+    ``USB{DP DM}`` holds the nets ``DP`` and ``DM``; ``~{RST}`` is a name with a bar over it."""
+    def members(name: str) -> list[str]:
+        if m := re.fullmatch(r"((?:[^\s{}]*[^\s{}~])?)\{([^{}]+)\}", name):
+            return [one for word in m[2].split() for one in members(word)]
+        if m := re.fullmatch(r"([^\s\[\]{}]*)\[(\d+)\.\.(\d+)\]([-+PN]*)", name):
+            low, high = sorted((int(m[2]), int(m[3])))
+            return [f"{m[1]}{k}{m[4]}" for k in range(low, high + 1)]
+        return [name]
+    ways = [re.compile(f"^{re.escape(text)}$")]
+    for name in members(text):
+        ways.append(re.compile(
+            "^" + re.escape(name).replace(r"\*", ".*").replace(r"\?", ".") + "$"))
+        flags = re.match(r"(?:\(\?[a-zA-Z]+\))*", name)[0]
+        try:                        # with "VBUS|HV" KiCad takes VBUS_SENSE, but not MAIN_HV
+            ways.append(re.compile(f"{flags}^{name[len(flags):]}$"))
+        except re.error:
+            continue
+    return ways
+
+
+def _number(said, otherwise: float) -> float:
+    return said if isinstance(said, (int, float)) else otherwise
+
+
 def class_clearance_of(pro: dict | None):
-    """``net name -> its net class's clearance (mm)`` from a ``.kicad_pro``."""
+    """``net name -> its clearance (mm)`` from a ``.kicad_pro``, as KiCad 10 works it out
+    (measured, #491): a net is in every class that names it or has a pattern for it, and the
+    first by ``priority`` (none counts as -1), then by name, to state a clearance gives it;
+    KiCad 8 and before (settings version 3) wrote no priority, there the first in the file.
+    Else ``Default`` does, which is one of a net's classes only where the project says so, and
+    the only one of a pad without a net."""
     settings = (pro or {}).get("net_settings") or {}
-    classes = {c.get("name"): float(c.get("clearance") or 0.0)
-               for c in settings.get("classes") or []}
-    default = classes.get("Default", 0.0)
+    classes = {str(c.get("name")): c for c in settings.get("classes") or []}
+    default = float((classes.get("Default") or {}).get("clearance") or 0.0)
+    version = _number((settings.get("meta") or {}).get("version"), 4)
+    order = ({name: (name == "Default", k) for k, name in enumerate(classes)} if version < 4 else
+             {name: (_number(one.get("priority"), -1), name) for name, one in classes.items()})
+    ranked = sorted(classes, key=order.get)
+    stated = [(name, float(classes[name]["clearance"])) for name in ranked
+              if classes[name].get("clearance") is not None]
     assigned = settings.get("netclass_assignments") or {}
-    patterns = settings.get("netclass_patterns") or []
+    said = [(p.get("pattern", ""), p.get("netclass"))
+            for p in settings.get("netclass_patterns") or []]
+    if version < 3:                                         # KiCad 6: in the class itself
+        said += [(net, name) for name, one in classes.items() for net in one.get("nets") or []]
+    patterns = [(_pattern(str(text)), name) for text, name in said]
 
     def lookup(net: str) -> float:
-        names = assigned.get(net)
-        if isinstance(names, str):
-            names = [names]
-        for name in names or []:
-            if name in classes:
-                return classes[name]
-        for p in patterns:
-            if fnmatch.fnmatchcase(net, p.get("pattern", "")) and p.get("netclass") in classes:
-                return classes[p["netclass"]]
-        return default
+        if not net:
+            return default
+        named = assigned.get(net) or []
+        names = {*([named] if isinstance(named, str) else named),
+                 *(name for ways, name in patterns if any(way.match(net) for way in ways))}
+        return next((clearance for name, clearance in stated if name in names), default)
     return lookup
 
 
@@ -156,9 +195,10 @@ def _read_footprint(text: str, fb: int) -> tuple[float | None, float | None, str
             margin = _value(text, b, e)
         elif h == "clearance":
             clr = _value(text, b, e)
-        elif h == "property" and text[b:e].startswith('(property "Reference"'):
-            m = re.match(r'\(property "Reference" "((?:[^"\\]|\\.)*)"', text[b:e])
-            ref = m.group(1) if m else ""
+        elif h in ("property", "fp_text"):              # fp_text: KiCad 7 and before
+            m = re.match(r'\((?:property "Reference"|fp_text reference)'
+                         r'\s+(?:"((?:[^"\\]|\\.)*)"|([^\s()"]+))', text[b:e])
+            ref = m[m.lastindex] if m else ref
         elif h == "pad":
             pads.append((b, e))
     return margin, clr, ref, pads
@@ -177,6 +217,14 @@ def _read_pad(text: str, pb: int) -> dict:
         elif h in ("uuid", "net"):
             pad[h] = _string(text, b, e)
     return pad
+
+
+def stated_clearance(own: float | None, footprint: float | None) -> float | None:
+    """The clearance a pad has of its own, ``None`` where its net class gives it. KiCad: the
+    pad's beats its footprint's, and one above 0 the net class. Older files write
+    -0.000001 for none (#1069)."""
+    said = footprint if own is None else own
+    return said if said and said > 0 else None
 
 
 def derive(pcb_text: str, pro: dict | None, *, web: bool = True) -> tuple[str, DerivedRules]:
@@ -200,8 +248,7 @@ def derive(pcb_text: str, pro: dict | None, *, web: bool = True) -> tuple[str, D
             if margin <= 0:
                 continue
             need = _ceil_um10(margin + extra)
-            # KiCad: a pad's own override beats its footprint's beats its net class
-            have = pad["own"] or fp_clr or class_clr(pad["net"] or "")
+            have = stated_clearance(pad["own"], fp_clr) or class_clr(pad["net"] or "")
             if have >= need:
                 continue
             if not pad["uuid"]:
@@ -237,11 +284,21 @@ def clamp_class_vias(pro: dict) -> list[dict]:
     return changed
 
 
-def stage(pcb: Path, staged: Path, *, web: bool = True) -> DerivedRules:
+def _project(pcb: Path, allow_builtin_rules: bool) -> dict | None:
+    """The board's project; ``None`` without one, and for one that cannot be read when the
+    caller asked for KiCad's built-in rules. Else that one is refused (#1061)."""
+    pro_path = pcb.with_suffix(".kicad_pro")
+    require_readable_project(pcb, allow_builtin_rules=allow_builtin_rules)
+    if not pro_path.is_file() or project_error(pro_path):
+        return None
+    return json.loads(pro_path.read_bytes())        # bytes: KiCad reads past a byte-order mark
+
+
+def stage(pcb: Path, staged: Path, *, web: bool = True,
+          allow_builtin_rules: bool = False) -> DerivedRules:
     """Write ``staged`` (and its ``.kicad_pro``, when ``pcb`` has one) with the
     derived rules. ``staged`` must not be ``pcb``."""
-    pro_path = pcb.with_suffix(".kicad_pro")
-    pro = json.loads(pro_path.read_text()) if pro_path.is_file() else None
+    pro = _project(pcb, allow_builtin_rules)
     text, rules = derive(pcb.read_text(errors="replace"), pro, web=web)
     staged.write_text(text)
     if pro is not None:

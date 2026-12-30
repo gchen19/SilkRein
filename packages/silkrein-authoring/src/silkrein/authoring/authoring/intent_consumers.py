@@ -108,6 +108,7 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'CircuitSpec.parts': [
         'analysis', 'extract', 'other', 'pcb', 'place', 'proj', 'recipe', 'sch'
     ],
+    'CircuitSpec.placement': ['pcb'],
     'CircuitSpec.placement_prefs': ['pcb'],
     'CircuitSpec.review_strictness': ['other'],
     # #364: read by the sheet planner (order, title, paper, split policy) and the
@@ -162,6 +163,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'PartSpec.pcb_rotation_deg': ['pcb'],
     'PartSpec.pin_labels': ['pcb'],
     'PartSpec.pin_map': ['pcb'],
+    # #854: read by the spec check (spec_check_supply); nothing is drawn from it.
+    'PartSpec.no_connect': ['other'],
     'PartSpec.placement_hint': ['other', 'sch'],
     'PartSpec.properties': ['analysis', 'other', 'pcb', 'sch'],
     'PartSpec.purpose': ['other', 'pcb', 'sch'],

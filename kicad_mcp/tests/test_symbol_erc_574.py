@@ -21,11 +21,12 @@ from silkrein.parts.symbols.library_text import extract_symbol_blocks
 
 from kicad_mcp.authoring import build_project
 from kicad_mcp.cli import KiCadCli
+from tests._stock_extraction import STOCK_SYMBOLS
 from tests.test_adopted_symbol_types_574 import adopted
 from tests.test_symbol_pads_574 import BUCK, part
 
 pytestmark = pytest.mark.skipif(
-    shutil.which("kicad-cli") is None or not Path("/usr/share/kicad/symbols").is_dir(),
+    shutil.which("kicad-cli") is None or not STOCK_SYMBOLS.is_dir(),
     reason="needs kicad-cli and KiCad's symbol libraries",
 )
 
@@ -48,7 +49,7 @@ def generated(extraction, tmp_path: Path) -> tuple[str, str]:
 
 
 def stock(library: str, name: str) -> tuple[str, str]:
-    text = Path(f"/usr/share/kicad/symbols/{library}.kicad_sym").read_text(encoding="utf-8")
+    text = (STOCK_SYMBOLS / f"{library}.kicad_sym").read_text(encoding="utf-8")
     block = extract_symbol_blocks(text)[name]
     return f"{library}:{name}", block.replace(f'(symbol "{name}"', f'(symbol "{library}:{name}"', 1)
 

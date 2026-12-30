@@ -15,11 +15,14 @@ agent passed. Two budgets:
   measured, at load 4 and at load 40, and the same the panel's own results reported.
   The ceilings are 1.5x that, so a few more guard builds pass and a second sweep
   does not.
-* **CPU seconds** (user+sys of the child and the kicad-cli processes it ran), not wall:
-  a loaded box stretches wall time without limit. CPU time stretches too — the NE555
-  build is 39 CPU s at load 6 and 103 at load 36 on this 12-core box — so the ceiling
-  is about 8x the quiet figure, 3x the loaded one. It catches a build that got several
-  times slower, not one that got 30 % slower; the work counts are the tight half.
+* **CPU time** (user+sys of the child and the kicad-cli processes it ran), not wall:
+  a loaded box stretches wall time without limit. CPU time differs by machine too: the
+  unchanged NE555 build took 68 to 318 CPU s (#1108). Its ceiling is therefore in
+  yardsticks (``tests/util/cpu_yardstick.py``): its CPU seconds over those of a fixed
+  piece of work timed beside it, which came to 360 to 520 on every machine. The two
+  small boards spread less in plain seconds, so theirs stay in seconds. It catches a
+  build that got several times slower, not one that got 30 % slower; the work counts
+  are the tight half. A pass records its figures too, in the junit XML.
 
 The NE555 row is ``slow`` (about a minute of CPU): it runs in the nightly slow tier.
 """
@@ -34,10 +37,12 @@ from pathlib import Path
 
 import pytest
 
+from tests.util import cpu_yardstick
+
 _DATA = Path(__file__).parent / "data" / "build_latency_3260"
 _TREE = Path(__file__).resolve().parents[1]
 
-#: spec -> (pipeline_runs ceiling, lever-candidate ceiling, CPU-second ceiling).
+#: spec -> (pipeline_runs ceiling, lever-candidate ceiling, CPU ceiling, its unit).
 #: Measured cold (experiments/build_latency_3260/README.md), runs / candidates / CPU s
 #: at load 15 and at load 40:
 #:   rc_filter_masked    6 /  5 /  5.8 and   7.3
@@ -47,10 +52,14 @@ _TREE = Path(__file__).resolve().parents[1]
 #: rescue guard) took ne555_pwm_tht's lever candidates 36 -> 56 (pipeline runs
 #: 42 -> 43, CPU 64 -> 79 s on a quiet 4-core box); its candidate ceiling is
 #: 1.5x the new count.
+#: #1108: 81 unchanged ne555_pwm_tht builds on seven CPU types, 360 to 520 yardsticks;
+#: 9 with every Python call slowed (2.0 to 2.3x the CPU s, same work), 733 to 982. The
+#: ceiling is 1.5x the worst unchanged one, so 2.3x slower fails on any of them. The
+#: 320 CPU s before it was 0.6 % above the slowest unchanged build.
 _BUDGET = {
-    "rc_filter_masked": (9, 8, 30.0),
-    "oos_reroute": (21, 20, 50.0),
-    "ne555_pwm_tht": (63, 84, 320.0),
+    "rc_filter_masked": (9, 8, 30.0, "CPU s"),
+    "oos_reroute": (21, 20, 50.0, "CPU s"),
+    "ne555_pwm_tht": (63, 84, 800.0, "yardsticks"),
 }
 
 _CHILD = r"""
@@ -95,9 +104,19 @@ def _params():
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli")
 @pytest.mark.parametrize("name", list(_params()))
-def test_a_small_panel_build_stays_inside_its_budget(name, tmp_path):
-    max_runs, max_candidates, max_cpu_s = _BUDGET[name]
+def test_a_small_panel_build_stays_inside_its_budget(name, tmp_path, record_property):
+    max_runs, max_candidates, max_cpu, unit = _BUDGET[name]
+    before = cpu_yardstick.cpu_seconds()
     got = cold_build(name, tmp_path / "out")
+    # The slower of the two: a neighbour that finished during the build leaves the
+    # second one faster than the machine the build had.
+    yard = max(before, cpu_yardstick.cpu_seconds())
+    cpu = {"CPU s": got["cpu_s"], "yardsticks": got["cpu_s"] / yard}
+    for key, value in (("cpu_s", got["cpu_s"]), ("yardstick_cpu_s", yard),
+                       ("yardsticks", cpu["yardsticks"]),
+                       ("pipeline_runs", got["pipeline_runs"]),
+                       ("lever_candidates", got["lever_candidates"])):
+        record_property(key, value if isinstance(value, int) else round(value, 3))
     assert got["ok"] is True, got
     assert got["work_bound_ok"] is True, got            # no stage ran into its bound
     assert 0 < got["pipeline_runs"] <= max_runs, (
@@ -105,10 +124,10 @@ def test_a_small_panel_build_stays_inside_its_budget(name, tmp_path):
     assert got["lever_candidates"] <= max_candidates, (
         f"{name}: lever selection built {got['lever_candidates']} candidates, "
         f"budget {max_candidates}")
-    assert got["cpu_s"] <= max_cpu_s, (
-        f"{name}: {got['cpu_s']:.0f} CPU s, budget {max_cpu_s:.0f} "
-        f"(load {os.getloadavg()[0]:.0f}); pipeline_runs {got['pipeline_runs']}, "
-        f"candidates {got['lever_candidates']}")
+    assert cpu[unit] <= max_cpu, (
+        f"{name}: {cpu[unit]:.0f} {unit}, budget {max_cpu:.0f} ({got['cpu_s']:.0f} CPU s, "
+        f"yardstick {yard:.2f} s, load {os.getloadavg()[0]:.0f}); "
+        f"pipeline_runs {got['pipeline_runs']}, candidates {got['lever_candidates']}")
 
 
 def test_every_budgeted_spec_is_on_disk():

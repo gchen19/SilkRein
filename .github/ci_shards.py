@@ -80,29 +80,6 @@ FILE_S = 10.0               # a file's untimed tests and fixtures, for a scoped 
 ONLY_ENV = "CI_ONLY_FILES"  # space-separated test files; see ``lane_named``
 WORKERS_PER_JOB = 4         # a public repo's hosted runner has 4 vCPU
 
-# Tests that run over an hour each on a hosted runner (run 48593188373,
-# 2026-12-10): flag-on / flag-off pairs of the cluster resnap builds. One of
-# them alone would hold a per-PR job for up to 3 h, so they run nightly, one
-# per job, in heavy.yml's ``hosted-slow`` lane.
-HOSTED_SLOW: dict[str, str] = {
-    "tests/test_output_cap_anchor.py::test_output_cap_min_anchor_grades_to_the_inductor_when_nearer":
-        "> 165 min (cancelled at the job cap)",
-    "tests/test_output_cap_anchor.py::test_output_caps_resnap_to_settled_inductor_on_integrated_buck":
-        "115 min",
-    "tests/test_input_cap_cluster.py::test_input_cap_resnap_off_without_cluster_flag":
-        "> 150 min (cancelled at the job cap)",
-    "tests/test_input_cap_cluster.py::test_input_cap_resnap_is_drc_clean_no_cap_shorts":
-        "> 60 min (its worker died)",
-    "tests/test_side_hint_reliability_gate.py::test_default_off_never_strips": "141 min",
-    "tests/test_side_hint_reliability_gate.py::test_flag_on_gate_fires_and_companions_reach_their_pins":
-        "> 60 min (its worker died)",
-    "tests/test_gate_escape.py::test_gate_escape_flag_false_disables_the_stamp": "94 min",
-    "tests/test_gate_escape.py::test_external_fet_board_stamps_gate_escapes_under_hdi":
-        "> 120 min (its worker died)",
-    "tests/test_config_pullups.py::test_pullup_resnap_is_drc_clean_no_pullup_shorts": "93 min",
-    "tests/test_config_pullups.py::test_pullup_resnap_off_without_cluster_flag": "92 min",
-}
-
 # The tps546c25 auto-select tests (SR-3573), three of the sch_gd_heavy rows. Each
 # runs the whole lever search, 1.4-2.6 h on one core of the old box (3-5.6 h hosted).
 # Each now builds the search's recorded candidates on every core first
@@ -135,6 +112,22 @@ WALL_CLOCK = ("tests/test_build_budget_498.py",)
 # the nights 2026-11-01..12-09, times SEED_FACTOR. Empty since SR-3573, which made
 # the four that were here cheaper (see WARM_SWEEPS and the meander's three stages).
 OVER_CAP: dict[str, str] = {}
+
+# What the ``routing-pr`` job of ci.yml runs with the real Freerouting and KRT on a pull
+# request that touches routing (``ci_routing_pr.py`` decides, #1008): what each routing
+# tool promises, then the KRT tests that are quick and closest to its interface. The rest
+# wait for the nightly ``routing`` lane, where one test alone takes 16 min.
+ROUTING_PR: tuple[str, ...] = (
+    "tests/test_routing_contract_1008.py",
+    "tests/test_krt_dials_632.py",
+    "tests/test_krt_finish_locks_2106.py",
+    "tests/test_krt_regrade_908.py",
+    "tests/test_krt_rule_widths_2860.py",
+    "tests/test_krt_tools_boards_908.py",
+    "tests/test_pour_confirm_2802.py",
+    "tests/test_route_engines_live.py",
+    "tests/test_router_backends.py",
+)
 
 PYPROJECT = Path(__file__).resolve().parents[1] / "kicad_mcp" / "pyproject.toml"
 
@@ -183,24 +176,23 @@ LANES: dict[str, Lane] = {
     "default": Lane(
         markers=default_markers(),
         needs=("freerouting",),
-        deselect=tuple(HOSTED_SLOW),
         shards=(Shard("default", REMAINDER, parts=14, dist="load", balance=True),),
     ),
-    # Nightly: the per-PR tier's tests that take over an hour on a hosted runner.
-    "hosted-slow": Lane(
-        markers=default_markers(),
-        needs=("freerouting",),
-        scope=tuple(HOSTED_SLOW),
-        shards=(Shard("hosted-slow", tuple(HOSTED_SLOW), parts=len(HOSTED_SLOW),
-                      workers="1"),),
-    ),
     # Freerouting + bbox routing tests (17-42 min on the old box), plus the
-    # ``krt`` ones: this is the one lane that installs KRT, so in the default
-    # lane, which also collects them, they only skip (#356).
+    # ``krt`` ones: the default lane, which also collects them, has no KRT, so
+    # there they only skip (#356). A test that needs KRT and has none of these
+    # marks fails wherever it runs (``require_krt``, #1008).
     "routing": Lane(
         markers="(freerouting or bbox or krt) and not openems",
         needs=("freerouting",),
         shards=(Shard("routing", REMAINDER),),
+    ),
+    # Pull requests that touch routing: one job, see ``ROUTING_PR``.
+    "routing-pr": Lane(
+        markers="(freerouting or krt) and not (slow or bbox or openems)",
+        needs=("freerouting",),
+        scope=ROUTING_PR,
+        shards=(Shard("routing-pr", ROUTING_PR, dist="load"),),
     ),
     # The slow tier, ~7.3 test-hours on the old box (~18 hosted). Two shards,
     # because the files differ in what may be split. The selection sweeps are

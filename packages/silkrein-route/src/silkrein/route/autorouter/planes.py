@@ -3,10 +3,10 @@
 Wraps three plane tools that run on KRT's engine in the repo's standard mutation
 contract — DRC before → mutate → DRC after → structured delta:
 
-* :func:`route_planes` — CREATE pour zones for named nets on named layers and
-  stitch their pads to them (``route_planes.py``: zone creation, obstacle-aware
-  via placement, A*-routed via→pad taps, optional blocker rip-up, multi-net
-  Voronoi planes via ``"A|B"`` net groups).
+* :func:`route_planes` — CREATE pour zones for named nets on named layers
+  (``route_planes.py``: zones, via arrays under thermal pads, multi-net Voronoi
+  planes via ``"A|B"`` net groups). KRT 0.20+ leaves SMD pads on other layers
+  open here; :func:`repair_planes` connects them.
 * :func:`repair_planes` — REPAIR existing pours (``route_disconnected_planes
   .py``: bridge regions that vias/foreign traces have electrically split, and
   tap plane-net pads with no connection to their pour).
@@ -34,6 +34,23 @@ from silkrein.core.via_net_check import attach, check_via_nets
 
 from ._verify import drc_before_after, ship_routed
 from .routability import KiCadRoutingToolsBackend
+
+#: Why an option of :func:`route_planes` that a caller set changed nothing (#1095).
+_NO_EFFECT = {
+    ("max_rip_nets", "reroute_ripped_nets"): "the pour rips no nets",
+    ("power_nets", "power_net_widths"): "KRT's pour lays no tracks to widen",
+}
+
+
+def _name_unused_options(result: dict, unused: list[str]) -> None:
+    """``options_not_used`` and a warning, as a board placed by a ``placement`` block has
+    them for the placer options it has no use for. Nothing is added when there are none."""
+    if not unused:
+        return
+    result["options_not_used"] = list(unused)
+    result.setdefault("warnings", []).extend(
+        f"{', '.join(named)} had no effect: {why}" for names, why in _NO_EFFECT.items()
+        if (named := [n for n in names if n in unused]))
 
 
 def _run_plane_tool(pcb, out_pcb, default_suffix: str, stats_keys: tuple,
@@ -66,6 +83,7 @@ def _run_plane_tool(pcb, out_pcb, default_suffix: str, stats_keys: tuple,
             "pcb_in": str(pcb),
             result_key: {k: br.stats.get(k) for k in stats_keys},
         }
+        _name_unused_options(result, br.stats.get("options_not_used") or [])
         if not br.ok:
             result["reason"] = br.reason
             return result
@@ -116,6 +134,14 @@ def route_planes(
     drc_after?}``. The input board is never modified; the poured board lands
     at ``out_pcb`` (default: sibling ``<stem>.planes.kicad_pcb``) with both
     rule sidecars.
+
+    ``rip_blocker_nets`` is refused with a ``reason``: KRT takes no names of
+    nets to rip (#1042). ``max_rip_nets`` / ``reroute_ripped_nets`` only qualify
+    it and do nothing alone. ``power_nets`` / ``power_net_widths`` reach KRT, whose
+    pour lays no tracks to widen.
+    ``options_not_used`` and ``warnings`` name each of these four that was set and had
+    no effect (#1095); KRT up to 0.19 could use the power widths, so there they are not
+    named.
     """
     options = {
         "clearance": clearance_mm,
@@ -217,7 +243,13 @@ def stitch_planes(
 
     ``plane_via_size_mm``/``plane_via_drill_mm`` override the fine-pitch
     escape via; omitted, the tool takes the fab fine-via floor raised to the
-    board's own min via diameter / drill / annular ring (SR-1913).
+    board's own min via diameter / drill / annular ring (SR-1913). Either via may be
+    named by its size alone; one too small for a ring around the board's smallest drill
+    is refused with a reason, and no board is written (#937).
+
+    ``stitch.pads_off_pour`` names the pads no via could tie to their pour, by net
+    (#1056). A net in ``fill_not_known`` was judged by its pour's outline, since its
+    fill could not be worked out.
 
     Returns ``{ok, backend_result, pcb_out, pro_out?, dru_out?, stitch,
     drc_delta?, …}``; the stitched board lands at ``out_pcb`` (default:
@@ -236,7 +268,8 @@ def stitch_planes(
     return _run_plane_tool(
         pcb, out_pcb, "stitched",
         ("pours", "plane_nets", "vias", "traces", "pads_needing_vias",
-         "escaped_pads", "escape_vias", "via_geometry"),
+         "escaped_pads", "escape_vias", "pads_off_pour", "fill_not_known",
+         "via_geometry"),
         lambda b, src, dst: b.stitch_planes(
             src, dst, options=options, timeout_s=timeout_s),
         verify, backend, cli, "stitch")

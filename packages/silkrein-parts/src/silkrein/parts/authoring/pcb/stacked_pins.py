@@ -17,6 +17,7 @@ and that is refused elsewhere.
 """
 from __future__ import annotations
 
+import functools
 from dataclasses import replace
 
 from silkrein.core.authoring.stacked_pin_numbers import expand_pin_number
@@ -31,17 +32,22 @@ def pin_stacks(block: str) -> list[list[str]]:
     """The pins of a symbol ``block`` that KiCad joins by position, as lists of two or
     more numbers in declaration order. A pin in stacked notation contributes its own
     text and every pad it stands for."""
+    return [list(s) for s in _pin_stacks(block)]
+
+
+@functools.lru_cache(maxsize=2048)        # one symbol serves many parts of a design (#854)
+def _pin_stacks(block: str) -> tuple[tuple[str, ...], ...]:
     pins = [(unit, p) for unit, p in parse_unit_pins(select_body_style(block))
             if p["type"] != "no_connect"]
-    stacks: list[list[str]] = []
+    stacks: list[tuple[str, ...]] = []
     for unit in sorted({u for u, _p in pins} - {0}) or [0]:
         at: dict[tuple, dict[str, None]] = {}
         for u, p in pins:
             if u in (0, unit):              # unit 0 is drawn with every unit
                 numbers = dict.fromkeys([p["number"], *expand_pin_number(p["number"])])
                 at.setdefault(p["at"][:2], {}).update(numbers)
-        stacks.extend(s for s in map(list, at.values()) if len(s) > 1 and s not in stacks)
-    return stacks
+        stacks.extend(s for s in map(tuple, at.values()) if len(s) > 1 and s not in stacks)
+    return tuple(stacks)
 
 
 def _stacks_of(part, catalog) -> list[list[str]]:

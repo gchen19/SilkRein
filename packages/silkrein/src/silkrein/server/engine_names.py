@@ -29,6 +29,7 @@ ENGINES: dict[str, dict[str, str]] = {
         "build_power_tree": "build_power_tree",
         "check_ampacity": "check_ampacity",
         "check_floating_control_pins": "check_floating_control_pins",
+        "check_open_supply_pins": "check_open_supply_pins",
         "check_power_cycles": "check_power_cycles",
         "check_strap_conflicts": "check_strap_conflicts",
         "check_support_pins": "check_support_pins",

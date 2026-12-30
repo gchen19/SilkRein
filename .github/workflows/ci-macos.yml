@@ -55,4 +55,6 @@ jobs:
             tests/test_authoring.py \
             tests/test_render_part.py \
             tests/test_symbol_erc_roundtrip.py \
-            tests/test_nogold_seed_tie_break.py
+            tests/test_nogold_seed_tie_break.py \
+            tests/test_stock_library_paths_1068.py \
+            $(grep -l _stock_extraction tests/test_*.py)

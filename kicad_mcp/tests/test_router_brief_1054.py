@@ -754,9 +754,34 @@ def test_a_negative_clearance_is_none(tmp_path):
 
 def test_a_minimum_out_of_range_is_kicads_default(tmp_path):
     """maxwell-main has a least track of -1518 mm, and KiCad holds its tracks to 0.2."""
-    from silkrein.layout.authoring.pcb.router_brief.view import _in_range
-    assert _in_range({"min_track_width": -1518.5, "min_clearance": 0.1, "max_error": -1}) == {
-        "min_track_width": 0.2, "min_clearance": 0.1, "max_error": -1}
+    pcb = write(tmp_path, chip(), far_ends())
+    pro = pcb.with_suffix(".kicad_pro")
+    project = json.loads(pro.read_text())
+    rules = project.setdefault("board", {}).setdefault("design_settings", {}).setdefault("rules", {})
+    rules |= {"min_track_width": -1518.5, "min_clearance": 0.1}
+    pro.write_text(json.dumps(project))
+    got = read_view(pcb).project["rules"]
+    assert (got["min_track_width"], got["min_clearance"]) == (0.2, 0.1)
+
+
+def test_a_hole_is_told_by_itself_and_taken_out_once(tmp_path):
+    """The shared readers join a hole to its outline (#1069). A router reads the two apart, and
+    a net pour with a hole keeps its own rings, not those of a rule area of the same shape."""
+    rings = [((0, 0), (40, 0), (40, 30), (0, 30)), ((5, 5), (35, 5), (35, 25), (5, 25))]
+    polys = "".join("(polygon (pts " + " ".join(f"(xy {x} {y})" for x, y in c) + "))"
+                    for c in rings)
+    bars = ("(keepout (tracks not_allowed) (vias not_allowed) (pads allowed)"
+            " (copperpour allowed) (footprints allowed))")
+    pcb = write(tmp_path, chip(), far_ends(),
+                f' (zone (net 0) (layers "F&B.Cu") (hatch edge 0.5) {bars} {polys})\n',
+                f' (zone (layers "F&B.Cu") (hatch edge 0.5) (min_thickness 0.3) {polys})\n')
+    v = read_view(pcb)
+    for area in (*v.placed.keepouts, *v.zones):
+        assert [sorted(r) for r in v.shape(area)] == [
+            sorted((float(x), float(y)) for x, y in r) for r in rings]
+    assert len(v.placed.keepouts) == len(v.zones) == 1
+    assert v.zones[0].layers == ["F.Cu", "B.Cu"]
+    assert v.zone_more(v.zones[0])["min_thickness"] == 0.3
 
 
 def test_copper_keeps_from_a_line_on_margin_as_from_the_edge(tmp_path):

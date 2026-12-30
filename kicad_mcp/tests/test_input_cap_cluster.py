@@ -120,7 +120,7 @@ def test_input_cap_resnap_is_drc_clean_no_cap_shorts(tmp_path):
 
     res = build_project(spec, tmp_path / "b", project_name="tps546c23",
                         place_board=True, layout_recipes=[rec], refine_seed=5,
-                        cluster_output_caps=True)
+                        cluster_output_caps=True, schematic=False)
     rep = KiCadCli().drc(Path(res["files"]["pcb"]),
                          schematic_parity=False).report or {}
     offending = []
@@ -145,7 +145,7 @@ def test_input_cap_resnap_off_without_cluster_flag(tmp_path):
     caps = _vin_caps(bound)
 
     res = build_project(spec, tmp_path / "b", project_name="tps546c23",
-                        place_board=True, layout_recipes=[rec], refine_seed=5)
+                        place_board=True, layout_recipes=[rec], refine_seed=5, schematic=False)
     pads = _parse_pads(sexpr.load(Path(res["files"]["pcb"])))
     # at least one input cap is NOT pulled tight (the drift the flag-on path fixes)
     dists = []

@@ -46,8 +46,8 @@ TOOLS = ("autoroute", "verify", "analyze_all_power_rails_tool", "recommend_stack
 CEILING = {
     # measured 7200 (complete: 22595); #370: 8258 by then, + placement_preflight
     "autoroute": 8400,
-    # 5605 (21639); #402: + the bring_up and legibility blocks
-    "verify": 8600,
+    # 5605 (21639); #402: + the bring_up and legibility blocks; #701: 8708, + one bring_up row
+    "verify": 8900,
     "analyze_all_power_rails_tool": 12700,      # 11087 (20166)
     "recommend_stackup": 12300,                 # 10677 (18459)
     "build_project": 10000,                     # 8686 (16942)
@@ -144,6 +144,8 @@ def test_an_explicit_zero_is_still_the_complete_result(verify_seam):
     got = call(max_rows=0)
     assert seen == [0]
     absent = {"status": "not_assessed", "reason": "no schematic found"}
+    block = got.pop("assessment")       # the server's own key: nothing was there to judge
+    assert (block["verdict"], block["judged"], block["not_judged"]) == ("not_assessed", 0, 4)
     assert got == {"erc": {"skipped": "no schematic found"},
                    "erc_completeness": {"skipped": "no schematic found"},
                    "bring_up": absent, "legibility": absent,

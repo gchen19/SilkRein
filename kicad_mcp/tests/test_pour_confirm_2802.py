@@ -280,6 +280,7 @@ def _live():
         pytest.skip("kicad-cli not installed")
 
 
+@pytest.mark.krt
 def test_live_a_pour_only_net_gets_a_confirming_trace_that_stays(tmp_path):
     """Before: P is complete only through the fill (one open link with the
     fills stripped). After: a 0.15 mm trace (the board's min_track_width)
@@ -310,6 +311,7 @@ def test_live_a_pour_only_net_gets_a_confirming_trace_that_stays(tmp_path):
     assert board.read_text().count("(segment") == 0              # the input is untouched
 
 
+@pytest.mark.krt
 def test_live_a_trace_the_boards_keepout_forbids_is_reported_not_credited(tmp_path):
     """The bq25622 SW case in miniature: a tracks-not-allowed keep-out over a
     pad means only the pour can reach it. No trace is laid, the net comes back

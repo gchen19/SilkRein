@@ -99,7 +99,7 @@ def test_recipe_emits_wide_net_classes(tmp_path):
     _register()
     res = build_project(_SPEC, tmp_path / "wide", project_name="tps61235",
                         place_board=True, layout_recipes=["tps61235"],
-                        sheet_layout="search")   # #366: the spec's net names
+                        schematic=False)   # board only: it keeps the spec's net names
     cls, pat = _classes(res["files"]["pro"])
     assert cls.get("Wide_SW") == 0.4 and cls.get("Wide_VOUT") == 0.6
     # the wide pattern replaces the net's prior class assignment (one match each)
@@ -114,7 +114,7 @@ def test_default_wide_width_when_unspecified(tmp_path):
     rec = replace(library_recipe("tps61235"),
                   wide_nets=[WideNet(net_role="SW")])   # no width_mm
     res = build_project(_SPEC, tmp_path / "def", project_name="tps61235",
-                        place_board=True, layout_recipes=[rec])
+                        place_board=True, layout_recipes=[rec], schematic=False)
     cls, _ = _classes(res["files"]["pro"])
     assert cls.get("Wide_SW") == pytest.approx(0.4)     # 2 × 0.2 default track
 
@@ -123,7 +123,7 @@ def test_no_recipe_no_wide_classes(tmp_path):
     """Default-off: without layout_recipes the project has no Wide_* classes."""
     _register()
     res = build_project(_SPEC, tmp_path / "plain", project_name="tps61235",
-                        place_board=True)
+                        place_board=True, schematic=False)
     cls, _ = _classes(res["files"]["pro"])
     assert not any(n.startswith("Wide_") for n in cls)
 
@@ -157,7 +157,7 @@ def test_the_emitted_board_has_no_error_from_a_stamped_escape(tmp_path):
     _register()
     res = build_project(_SPEC, tmp_path / "b", project_name="tps61235",
                         place_board=True, layout_recipes=["tps61235"],
-                        wide_net_escapes=True)
+                        wide_net_escapes=True, schematic=False)
     pcb = Path(res["files"]["pcb"])
     rep = res["layout_recipes"]
     assert rep["wide_net_escapes_stamped"] == 1
@@ -199,7 +199,7 @@ def test_wide_traces_route_wider_and_lower_resistance(tmp_path):
     def route(tag, recipe):
         b = build_project(_SPEC, tmp_path / tag, project_name="tps61235",
                           place_board=True, layout_recipes=[recipe],
-                          wide_net_escapes=True, sheet_layout="search")
+                          wide_net_escapes=True, schematic=False)
         src = Path(b["files"]["pcb"])
         out = tmp_path / tag / "routed.kicad_pcb"
         shutil.copy(src.with_suffix(".kicad_pro"), out.with_suffix(".kicad_pro"))

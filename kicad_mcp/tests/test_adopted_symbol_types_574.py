@@ -16,7 +16,8 @@ from silkrein.parts.symbols.adopted_types import confident_type_by_name
 from silkrein.parts.symbols.library_text import _scan, extract_symbol_blocks, read_library
 from silkrein.parts.symbols.symbol_pins import expand_pin_number, iter_pin_texts
 
-STOCK = Path("/usr/share/kicad/symbols")
+from ._stock_extraction import STOCK_SYMBOLS as STOCK
+
 needs_stock = pytest.mark.skipif(not STOCK.is_dir(), reason="needs KiCad's symbol libraries")
 
 

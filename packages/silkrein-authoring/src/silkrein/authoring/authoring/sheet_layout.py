@@ -54,7 +54,8 @@ def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
         return f"the spec says how {_some(styled)} is drawn (net_style / show_purpose)"
     count = len({str(p.get("ref")) for p in parts})
     if asked == "auto" and count > MAX_PARTS:
-        return f"the sheet has {count} parts; the rule layout draws up to {MAX_PARTS}"
+        return (f"the sheet has {count} parts; 'auto' gives the rule layout up to {MAX_PARTS} "
+                "(sheet_layout='rule' tries it on a sheet of any size)")
     return ""
 
 
@@ -123,9 +124,13 @@ def open_pin_reason(opts, circuit) -> str:
 
 
 def several_sheets(opts, count: int) -> dict:
-    """The ``sheet_layout`` block of a hierarchy, which the search engine draws."""
+    """The ``sheet_layout`` block of a hierarchy, which the search engine draws; with a warning
+    when the rule layout was asked for (#766)."""
+    said = (f"sheet_layout='rule' was not followed: the design has {count} sheets, and here the "
+            "rule layout draws a single one. compose_sheets draws several by the same rules")
     return {"asked": opts.sheet_layout, "drawn_by": "search",
-            "reason": f"the design has {count} sheets; the rule layout draws a single one"}
+            "reason": f"the design has {count} sheets; the rule layout draws a single one",
+            **({"warnings": [said]} if opts.sheet_layout == "rule" else {})}
 
 
 def with_sheet_layout(result: dict, block: dict) -> dict:

@@ -427,7 +427,8 @@ def board_min_track_um(pcb: Path | str) -> float | None:
     SR-2117: the width a 2.5+ Freerouting may neck a failed connection down to."""
     pro = Path(pcb).with_suffix(".kicad_pro")
     try:
-        mm = json.loads(pro.read_text())["board"]["design_settings"]["rules"]["min_track_width"]
+        doc = json.loads(pro.read_text(encoding="utf-8-sig"))
+        mm = doc["board"]["design_settings"]["rules"]["min_track_width"]
         return round(float(mm) * 1000.0, 3) if float(mm) > 0 else None
     except (OSError, ValueError, KeyError, TypeError):
         return None

@@ -37,8 +37,8 @@ _PATTERN = "a search or replace pattern over file text, not an emitter"
 _LIB_ID = ("a symbol id that must equal the embedded lib_symbols name, which is "
            "copied from the library unescaped; a quote in it fails the lookup first")
 _DRU = "a .kicad_dru rule name, built by re.sub to [A-Za-z0-9_] only"
-_DRU_COND = ("a .kicad_dru condition: its literals are single-quoted and escaped by "
-             "_dru_quote; a double quote in a net name is NOT handled (see the issue)")
+_DRU_COND = ("a .kicad_dru condition: each name in it already went through "
+             "sexpr.dru_literal (test_dru_condition_literal_106.py)")
 _FIXED = "a value this module makes itself (a counter, a uuid path, a fixed table)"
 REVIEWED: dict[str, dict[str, str]] = {
     "analysis/antenna_substrate.py": {"key": _FIXED},
@@ -49,6 +49,12 @@ REVIEWED: dict[str, dict[str, str]] = {
     "authoring/sch_gd/pcb_to_spec.py": {"lib_id": _LIB_ID},
     "analysis/mask_material.py": {"material": "a warning message, not a file"},
     "authoring/diff_pair_impedance.py": {"name": _DRU},
+    "authoring/block_sheets/page.py": {
+        "lib": _LIB_ID, "name": _LIB_ID, "paper": _FIXED, "path": _FIXED},
+    "authoring/block_sheets/project.py": {"note": _ALREADY},
+    "authoring/block_sheets/root.py": {"paper": _FIXED},
+    "authoring/block_sheets/same_circuit.py": {
+        "refs.get(m[1], m[1])": _ALREADY, "_QUOTED": _PATTERN},
     "authoring/dru_owned_rule.py": {"self.name": _FIXED, "self.condition": _FIXED},
     "authoring/own_npth_rule.py": {"rule_name(ref)": _DRU, "cond": _DRU_COND},
     "openems/ifa_lumped_match.py": {"_FOOTPRINT[kind]": _FIXED},

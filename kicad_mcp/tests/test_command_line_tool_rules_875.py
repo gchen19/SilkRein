@@ -87,6 +87,11 @@ CASES = [
     ("route_diff_pairs", {**ROUTE, "impedance_model": MODEL, "warnings": [OFF]}, 1),
     ("route_diff_pairs", {**ROUTE, "impedance_model": {**MODEL, "source": "none"}}, 3),
     ("route_diff_pairs", {**ROUTE, "diff_pairs": {"routed": ["USB"], "failed": []}}, 0),
+    ("route_in_corridor", {**ROUTE, "corridor_check": {"status": "findings"}}, 1),
+    ("route_in_corridor", {**ROUTE, "corridor_check": {"status": "not_checked"}}, 3),
+    ("route_in_corridor", {**ROUTE, "corridor_check": {"status": "pass"}}, 0),
+    ("route_guide", {**ROUTE, "corridor_check": {"status": "findings"}}, 1),
+    ("route_guide", ROUTE, 0),
     ("route_through_waypoints", {**ROUTE, "waypoints": [{"net": "A", "steered": F}]}, 1),
     ("route_through_waypoints", {**ROUTE, "regressed": T}, 1),
     ("route_through_waypoints", {**ROUTE, "waypoints": [{"steered": T}], "skipped": [["B", "x"]]},
@@ -293,6 +298,20 @@ def test_a_warning_is_on_the_verdict_line():
         "warnings": ["tolerance corner er+ FAILED, 1.2 dB over the |S11| limit"]})
     assert (word, code) == ("CLEAN", 0)
     assert "er+ FAILED" in why
+
+
+def test_a_numeric_warning_count_does_not_crash_judge():
+    """``check_placement`` returns ``warnings`` as a count, not a list (#1012)."""
+    word, why, code = judge("check_placement", {
+        "ok": T, "legal": T, "errors": 0, "warnings": 2, "counts": {}})
+    assert (word, code) == ("CLEAN", 0)
+    assert "2 warnings" in why
+    assert judge("check_placement", {
+        "ok": T, "legal": T, "errors": 0, "warnings": 0, "counts": {}})[2] == 0
+    gap_word, gap_why, gap_code = judge("delete_tracks", {
+        "ok": T, "warnings": ["verify skipped: no kicad-cli"]})
+    assert (gap_word, gap_code) == ("INCOMPLETE", 3)
+    assert "verify skipped: no kicad-cli" in gap_why
 
 
 def _paths():

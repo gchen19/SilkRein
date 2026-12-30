@@ -162,7 +162,8 @@ def _bound():
 def _build(tmp_path, recipes=("adp5052",), **flags) -> Path:
     _register()
     res = build_project(_spec(), tmp_path / "p", project_name="adp5052",
-                        place_board=True, layout_recipes=list(recipes), **flags)
+                        place_board=True, layout_recipes=list(recipes),
+                        schematic=False, **flags)
     return Path(res["files"]["pcb"])
 
 
@@ -214,5 +215,5 @@ def test_wide_net_escapes_noop_on_inner_link_rails(tmp_path):
     _register()
     res = build_project(_spec(), tmp_path / "esc", project_name="adp5052",
                         place_board=True, layout_recipes=["adp5052"],
-                        wide_net_escapes=True)
+                        wide_net_escapes=True, schematic=False)
     assert res["layout_recipes"]["wide_net_escapes_stamped"] == 0

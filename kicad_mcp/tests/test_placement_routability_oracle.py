@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig
 from kicad_mcp.authoring.pcb.routability_oracle import (
     DEFAULT_DENSITY_SCALES, _PLACEMENT_BOUND_WEIGHT, density_sweep_configs,
@@ -50,6 +52,7 @@ def test_unavailable_degrades_gracefully(tmp_path, monkeypatch):
     assert "score" not in out          # no spurious objective when blind
 
 
+@pytest.mark.krt
 def test_score_formula_and_components_live(tmp_path):
     require_krt()
     assert _FIXTURE_PCB.exists(), _FIXTURE_PCB
@@ -64,6 +67,7 @@ def test_score_formula_and_components_live(tmp_path):
     assert out["score"] == 0, out
 
 
+@pytest.mark.krt
 def test_rank_orders_best_first_and_sinks_unavailable(tmp_path):
     require_krt()
     bad = tmp_path / "bad.kicad_pcb"
@@ -97,6 +101,7 @@ def test_select_graceful_unavailable(tmp_path, monkeypatch):
     assert res["ranking"]                       # candidates still attempted
 
 
+@pytest.mark.krt
 def test_select_picks_best_routability_live(tmp_path):
     require_krt()
     res = select_placement_by_routability(
@@ -143,6 +148,7 @@ def test_search_respects_max_evals_and_returns_coherent_shape(tmp_path,
     assert res["evaluated"][0]["scale"] == 0.5
 
 
+@pytest.mark.krt
 def test_search_never_worse_than_density_sweep_live(tmp_path):
     require_krt()
     scales = (0.5, 1.0, 2.0, 4.0)

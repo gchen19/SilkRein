@@ -141,6 +141,7 @@ def test_without_kicad_no_move_is_taken_unless_the_guard_is_off(tmp_path, router
     assert rf.refine_pcb_by_routability(pcb, circuit, max_iters=4, drc_guard=False).accepted
 
 
+@pytest.mark.krt
 @needs_cli
 def test_with_the_real_router_every_move_taken_was_checked(tmp_path, monkeypatch):
     require_krt()

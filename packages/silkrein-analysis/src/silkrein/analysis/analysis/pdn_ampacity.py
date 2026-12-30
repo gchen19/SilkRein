@@ -384,7 +384,7 @@ def check_ampacity(
         t = cu_by_layer.get(layer, outer_t if external else inner_t)
         dt = _trace_temp_rise(current_a, width_mm, t, external=external,
                               model=ampacity_model, kboard_factor=kboard_factor)
-        within = dt <= allowed_temp_rise_c
+        within = bool(dt <= allowed_temp_rise_c)   # numpy's bool is no JSON type (#1038)
         row = {
             "layer": layer, "external": external, "width_mm": round(width_mm, 4),
             "current_a": round(current_a, 4),
@@ -481,7 +481,7 @@ def check_ampacity(
             t = cu_by_layer.get(layer, outer_t if external else inner_t)
             dt = _trace_temp_rise(current_a, width_mm, t, external=external,
                                   model=ampacity_model, kboard_factor=kboard_factor)
-            within = dt <= allowed_temp_rise_c
+            within = bool(dt <= allowed_temp_rise_c)
             row = {
                 "layer": layer,
                 "external": external,
@@ -903,7 +903,7 @@ def check_via_ampacity(
             "barrel_resistance_mohm": round(r_ohm * 1000.0, 4),
             "power_dissipated_mw": round(current_a ** 2 * r_ohm * 1000.0, 4),
             "temp_rise_c": round(dt, 2),
-            "within_budget": dt <= allowed_temp_rise_c,
+            "within_budget": bool(dt <= allowed_temp_rise_c),
             "geometry_missing": False,
         })
         return rec

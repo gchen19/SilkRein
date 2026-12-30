@@ -178,7 +178,7 @@ def isolation_rules_from_project(pcb_path, *, slot_credit_mm: float = 0.0,
 
     try:
         import json
-        doc = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+        doc = json.loads(pcb.with_suffix(".kicad_pro").read_text(encoding="utf-8-sig"))
         patterns = (doc.get("net_settings") or {}).get("netclass_patterns") or []
     except (OSError, ValueError):
         return []

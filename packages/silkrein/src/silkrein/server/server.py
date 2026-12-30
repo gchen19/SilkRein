@@ -94,6 +94,7 @@ from silkrein.server.mcp_app import (  # underscored, so NOT starred;
     mcp,  # tests and callers reach for these off `server`
 )
 from silkrein.server.tool_descriptions import dedent_registered as _dedent_descriptions
+from silkrein.server.tool_descriptions import drop_schema_titles as _drop_schema_titles
 from silkrein.server.tools.analysis import (
     analyze_enable_tree,
     analyze_power_tree,
@@ -135,6 +136,7 @@ from silkrein.server.tools.authoring import (
     rotate_symbol,
     score_schematic,
 )
+from silkrein.server.tools.block_sheets import check_sheets, compose_sheets
 from silkrein.server.tools.board_sync import sync_board_to_schematic
 from silkrein.server.tools.build_control import stop_build
 from silkrein.server.tools.characteristic_curves import extract_characteristic_curves
@@ -213,6 +215,7 @@ from silkrein.server.tools.package_lands import (
     calculate_land_pattern,
     generate_footprint,
     search_kicad_library,
+    validate_footprint,
 )
 from silkrein.server.tools.part_selection import (
     check_part_selections,
@@ -296,6 +299,10 @@ from silkrein.server.tools.routing import (
     stitch_planes,
     strip_tracks_and_vias,
 )
+from silkrein.server.tools.routing_guide import (
+    route_guide,
+    route_in_corridor,
+)
 from silkrein.server.tools.runtime import (
     inspect_checkpoint,
     start_library_server,
@@ -352,14 +359,18 @@ from silkrein.server.tools.traceability import (
     report_requirements_trace,
     trace_requirements,
 )
+from silkrein.server.wire_boundary import install as _install_wire_boundary
 
 _register_openems(mcp, wrap=_keeps_openems_records)
 # #500: every Python sends the same dedented description, the one the docstring
 # ratchet measures (3.12 would otherwise send each docstring's indentation too).
 _dedent_descriptions(mcp)
+_drop_schema_titles(mcp)        # #874: each says only the argument's name again
 # #402: the text a client gets at ``initialize``; last, so it names only tools that
 # are registered under this process's tool profile.
 _install_instructions(mcp)
+# #871: what a client sees of every call (refusals as errors, hints, our version).
+_install_wire_boundary(mcp)
 
 
 def main() -> None:

@@ -17,6 +17,8 @@ from pathlib import Path
 __all__ = ["RESULT_SUFFIX", "openems_synthesize_antenna"]
 
 RESULT_SUFFIX = ".antenna_result.json"
+#: The solved S11 beside a constructed antenna's board; a plain ``.s1p`` may be a measurement.
+SWEEP_SUFFIX = ".antenna_solved.s1p"
 
 _CABLE = ("the feed is an ideal 50 ohm port: a coax soldered to a {what} carries current on "
           "its shield, which shifts the resonance and the pattern; measure with the real "
@@ -79,7 +81,7 @@ def openems_synthesize_antenna(
     ground_mm: list | None = None, s11_max_db: float = -10.0, tol_pct: float = 1.0,
     max_solves: int = 4,
 ) -> dict:
-    """What copper makes a tuned dipole (flex), monopole or slot antenna at f0?
+    """Synthesize the copper of a tuned dipole (flex), monopole or slot antenna at f0.
 
     Writes a real ``.kicad_pcb`` (footprint ``AE1``, stackup, port, keepout) and
     tunes it with openEMS on that file: 1-2 min per solve at 2.4 GHz, 5 at 868 MHz,
@@ -136,16 +138,31 @@ def openems_synthesize_antenna(
         return {"ok": False, "error": str(exc)}
 
 
-def _keep_replaced(pcb: Path) -> dict | None:
-    """Copy a board already at ``out_pcb``, and its records, aside (#514)."""
+def _keep_replaced(out_pcb: Path | str) -> dict | None:
+    """Copy a board already at ``out_pcb``, and its record and solved sweep, aside (#514); those
+    two also when the board they belong to was moved away. Neither stays for the new board."""
     from .ifa_keep import keep_replaced_board
-    kept, side = keep_replaced_board(pcb), pcb.with_name(pcb.stem + RESULT_SUFFIX)
-    if kept and side.is_file():
-        dst = Path(kept["path"])
-        dst = dst.with_name(dst.stem + RESULT_SUFFIX)
-        shutil.copy2(side, dst)
-        kept["files"].append(str(dst))
+    pcb = Path(out_pcb)
+    own = (RESULT_SUFFIX, SWEEP_SUFFIX)
+    here = [pcb.with_name(pcb.stem + s) for s in own]
+    kept = keep_replaced_board(pcb, own) or _keep_records(
+        pcb, own, [f for f in here if f.is_file()])
+    for f in here:
+        f.unlink(missing_ok=True)
     return kept
+
+
+def _keep_records(pcb: Path, own: tuple[str, ...], left: list[Path]) -> dict | None:
+    if not left:
+        return None
+    n = 1
+    while any(pcb.with_name(f"{pcb.stem}.replaced-{n}{s}").exists() for s in (".kicad_pcb", *own)):
+        n += 1
+    files = [pcb.with_name(f"{pcb.stem}.replaced-{n}{f.name[len(pcb.stem):]}") for f in left]
+    for src, dst in zip(left, files, strict=True):
+        shutil.copy2(src, dst)
+    return {"files": [str(f) for f in files],
+            "restore": "records of a board that is no longer at out_pcb, kept under a new name"}
 
 
 def _result(t: dict, board: dict, environment: list | None) -> dict:

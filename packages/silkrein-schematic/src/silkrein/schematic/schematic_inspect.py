@@ -224,8 +224,9 @@ def score_schematic_report(
     ``composition`` (issue #158): attach the REPORT-ONLY composition detectors
     (``authoring.sch.composition_report`` — detached decouplers and pull-ups, a
     caption nearer a foreign part, reversed power flow, a label where a wire
-    fits) under a separate ``composition`` key. Default ``None`` means "with
-    the eyeball lens"; the production report never carries the key unless
+    fits, text or a power glyph over a bus, a bus entry with no wire) under a
+    separate ``composition`` key. Default ``None`` means "with the eyeball lens";
+    the production report never carries the key unless
     asked. They are counts with refs and mm locations, in NO tier: ``summary``,
     ``lex`` and ``violations`` are the same with and without them.
 
@@ -250,7 +251,8 @@ def score_schematic_report(
     When ``resolve_item_names`` (default), each violation also gets ``items_named``:
     the UUIDs resolved to ``{uuid, kind, name}`` so an agent can act by ref
     (``R1``, ``C2``, ``GND``) instead of opaque UUIDs. ``lex`` mirrors
-    ``summary`` as a 4-tuple for direct ``<`` progress comparison.
+    ``summary`` as a 4-tuple for direct ``<`` progress comparison. ``items_scored`` counts
+    the bodies, pins, labels and wires that were looked at.
 
     Pass ``spec`` (the circuit dict) to also score critical-net proximity
     (decoupler / oscillator placement intent). Pass ``detect_annotation_stack=True``
@@ -277,6 +279,8 @@ def score_schematic_report(
 
     report = score.to_dict()
     report["lens"] = lens
+    # What was looked at: an empty sheet has no violation either (#846).
+    report["items_scored"] = sum(1 for _ in pool.iter_obstacles())
     if resolve_item_names:
         by_uuid = {ob.uuid: ob for ob in pool.iter_obstacles()}
         for tier_list in report["violations"].values():

@@ -25,9 +25,13 @@ in-process netlist. Two readers use the facts:
 
 Member wires crossing EACH OTHER, a label over a member wire and a wire through a
 member label stay with the ordinary WIRE / LABEL rules: members are plain wires
-and plain labels. Not modelled: a part's reference / value text or a power glyph
-drawn over the bus line (the bus has no obstacle box), and an entry left with no
-wire on it.
+and plain labels.
+
+Two more shapes are found but NOT priced (#73): :func:`text_or_glyph_over_bus` and
+:func:`entry_without_wire` return plain dicts, not ``Violation`` objects, and
+``score_pool`` never calls them. Their one reader is the eyeball report's
+report-only ``composition`` block, which is in no tier. Making either
+a scorer kind can change which candidate sheet ships, so that is a separate step.
 """
 from __future__ import annotations
 
@@ -198,3 +202,94 @@ def detect_label_over_bus(pool: ObstaclePool) -> list[Violation]:
                 description=f"label {lab.name!r} text is drawn across a {hit}",
             ))
     return out
+
+
+def _over(box, lines) -> tuple | None:
+    """The first of ``lines`` (``(a, b, what)``) that runs through ``box``, or None."""
+    return next((ln for ln in lines if _segment_in_box(ln[0], ln[1], box)), None)
+
+
+def _glyph_over(pwr, lines) -> tuple | None:
+    """The first of ``lines`` that shares ink with the power glyph's symbol. Its pool
+    box is a keep-out much wider than the drawing, so it is only the fallback for a
+    glyph whose direction the box does not tell."""
+    from .power_glyph_ink import glyph_ink_polys, wire_ink_clearance
+    if glyph_ink_polys(pwr) is None:
+        return _over(pwr.bbox, lines)
+    return next((ln for ln in lines if wire_ink_clearance(ln[:2], pwr) < 0.0), None)
+
+
+def text_or_glyph_over_bus(pool: ObstaclePool, glyph_names: dict | None = None,
+                           hidden: set | frozenset = frozenset()) -> tuple[list[dict], int]:
+    """``(findings, items examined)``: each Reference / Value text and each power glyph
+    that a bus line or a bus entry runs through. One finding per text or glyph.
+
+    Text is read as its drawn glyph band. ``glyph_names`` is ``{power glyph uuid: box of
+    its visible name text}``: the name is drawn past the symbol and can lie on the line
+    while the symbol does not. ``hidden`` holds the uuids of field texts the pool has but
+    KiCad does not draw. REPORT-ONLY; ``([], 0)`` on a sheet with no bus."""
+    lines = [(a, b, "bus line") for a, b in pool.bus_segments]
+    lines += [(p, q, "bus entry") for p, q in pool.bus_entries]
+    if not lines:
+        return [], 0
+    fields = [o for o in pool.iter_kind(Kind.FREE_TEXT) if "/prop/" in o.uuid]
+    ref_of = {o.uuid.rsplit("/prop/", 1)[0]: o.name.split("] ", 1)[-1]
+              for o in fields if o.uuid.endswith("/prop/reference")}
+    rows = []                       # (obstacle, ref, field, text, box, line)
+    for o in fields:
+        if o.uuid in hidden:
+            continue
+        owner, fld = o.uuid.rsplit("/prop/", 1)
+        text = o.name.split("] ", 1)[-1]
+        box = o.glyph_ink_bbox or o.bbox
+        rows.append((o, ref_of.get(owner, text), fld, text, box, _over(box, lines)))
+    for g in pool.iter_kind(Kind.POWER_SYMBOL):
+        fld, box, hit = "power_glyph", g.bbox, _glyph_over(g, lines)
+        name_box = (glyph_names or {}).get(g.uuid)
+        if hit is None and name_box is not None:
+            fld, box, hit = "power_glyph_name", name_box, _over(name_box, lines)
+        rows.append((g, g.name, fld, g.name, box, hit))
+    out = []
+    for o, ref, fld, text, box, hit in rows:
+        if hit is None:
+            continue
+        what = {"power_glyph": f"the {text} power glyph",
+                "power_glyph_name": f"the {text} power glyph's name"
+                }.get(fld, f"{ref}'s {fld} '{text}'")
+        out.append({
+            "kind": "text_or_glyph_over_bus", "refs": [ref], "items": [o.uuid],
+            "location": [round((box[0] + box[2]) / 2.0, 2), round((box[1] + box[3]) / 2.0, 2)],
+            "field": fld, "text": text, "over": hit[2],
+            "description": f"{what} is drawn over a {hit[2]}",
+        })
+    return out, len(rows)
+
+
+def entry_without_wire(pool: ObstaclePool, wires) -> tuple[list[dict], int]:
+    """``(findings, entries examined)``: each bus entry with no wire END on its free
+    end. KiCad reads it the same way: its ERC calls the entry unconnected also when a
+    label or a pin sits there, or a wire runs past the point (kicad-cli 10.0.9). An
+    entry that joins two buses has no free end. An entry on no bus is reported when
+    neither end has a wire; with one, the wire is the scorer's dangling end already.
+    ``wires`` is ``(start, end, …)`` per drawn segment: the pool's wire boxes do not
+    keep the ends of a diagonal or a very short wire. REPORT-ONLY."""
+    entries = pool.bus_entries
+    if not entries:
+        return [], 0
+    ends = [e for w in wires for e in w[:2]]
+    out = []
+    for entry in entries:
+        free = [p for p in entry
+                if not any(_on_segment(p, a, b) for a, b in pool.bus_segments)]
+        if not free or any(abs(e[0] - p[0]) <= _TOL and abs(e[1] - p[1]) <= _TOL
+                           for p in free for e in ends):
+            continue
+        x, y = free[0]
+        on_bus = len(free) == 1
+        out.append({
+            "kind": "bus_entry_without_wire", "refs": [], "items": [],
+            "location": [round(x, 2), round(y, 2)], "on_bus": on_bus,
+            "description": (f"the bus entry at ({x:.2f}, {y:.2f}) has no wire on it"
+                            + ("" if on_bus else " and is on no bus")),
+        })
+    return out, len(entries)

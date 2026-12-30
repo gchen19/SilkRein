@@ -8,6 +8,7 @@ import pytest
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.sch_gd.bypass_bank import detect_bypass_banks, BypassBank
 from kicad_mcp.authoring.sch_gd.glue import _catalog_for
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 
 _BASE = Path(__file__).resolve().parents[1] / "tests" / "datasets" / "hand_authored_references"
 

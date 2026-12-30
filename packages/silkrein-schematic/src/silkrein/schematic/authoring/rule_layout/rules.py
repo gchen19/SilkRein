@@ -156,11 +156,11 @@ def _no_crossed_feedback(s):
     return found
 
 
-def _bypass_caps(s):
+def _bypass_caps(s, roles=("bypass", "pin_bypass")):
     """``[(capacitor, its pin on the rail, the part it is known to serve or None)]``."""
     out = []
     for c in s.d.parts:
-        if s.reading.capacitor_role(c) not in ("bypass", "pin_bypass"):
+        if s.reading.capacitor_role(c) not in roles:
             continue
         live = [q for q in s.d.pins(c) if q.net and s.m.c(q.net) != "G"]
         out += [(c, q, known_part(s.d, s.m.source, s.reading, c, q.net)) for q in live[:1]]
@@ -191,12 +191,15 @@ def _bypass_shown(s):
 
 
 def _unsaid(s):
-    """O4, the others: ``C2, C3 on +3V3`` where no wire shows a chip that the rail feeds. The
-    chip that makes the rail is not what a small capacitor is there for."""
+    """O4, the others: ``C2, C3 on +3V3`` where no wire shows a chip that the rail feeds, or any
+    chip where none is known to be fed by it. The chip that makes the rail is not what a small
+    capacitor is there for; a bulk one serves the rail of the chips that are known."""
     by = defaultdict(list)
-    for c, pin, who in _bypass_caps(s):
+    for c, pin, who in _bypass_caps(s, ("bypass", "pin_bypass", "bulk")):
         fed = users(s.d, s.reading, c, pin.net)
-        if not who and fed and not wire_shows(s.d, pin, fed):
+        if who or (fed and s.reading.capacitor_role(c) == "bulk"):
+            continue
+        if not wire_shows(s.d, pin, fed or s.reading.chips):
             by[pin.net].append(c)
     return [f"{', '.join(caps)} on {net}" for net, caps in sorted(by.items())]
 

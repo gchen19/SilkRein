@@ -143,7 +143,9 @@ def _probe(monkeypatch, tmp_path, pcb, stdout_for, **kw) -> tuple[dict, list]:
 
         class _Proc:
             returncode = 0
-            stdout = stdout_for(cmd)
+            # the main pass's own first line: another net under another order (#1010)
+            stdout = (f"[1/4] Routing {'W' if '--ordering' in cmd else 'Z'} (id=2)\n"
+                      + stdout_for(cmd))
             stderr = ""
         return _Proc()
 
@@ -409,6 +411,7 @@ def test_the_mcp_tool_exposes_and_documents_the_located_fields(monkeypatch):
 
 # --- real KRT ----------------------------------------------------------------
 
+@pytest.mark.krt
 def test_real_krt_locates_the_boxed_pad_and_it_is_stable(t8):
     """End to end on the pinned KRT: the T8 pin is boxed by named PADS, at
     coordinates, under both net orders — and nothing is ``true`` with ``[]``."""

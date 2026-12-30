@@ -1938,9 +1938,20 @@
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
+	(wire
+		(pts (xy 116.8400 146.0500) (xy 121.9200 146.0500))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(junction
+		(at 121.9200 146.0500)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 151.1300 120.6500 0)
+		(at 146.0500 123.1900 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1949,11 +1960,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 154.1300 120.6500 0)
+			(at 149.0500 123.1900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 151.1300 117.0940 0)
+			(at 142.4940 123.1900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1995,12 +2006,12 @@
 		)
 	)
 	(wire
-		(pts (xy 116.8400 146.0500) (xy 121.9200 146.0500))
+		(pts (xy 121.9200 132.0800) (xy 121.9200 134.6200))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 121.9200 132.0800) (xy 121.9200 134.6200))
+		(pts (xy 121.9200 142.2400) (xy 121.9200 146.0500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2033,7 +2044,7 @@
 		)
 	)
 	(wire
-		(pts (xy 121.9200 142.2400) (xy 121.9200 146.0500))
+		(pts (xy 121.9200 146.0500) (xy 121.9200 149.8600))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2066,7 +2077,7 @@
 		)
 	)
 	(wire
-		(pts (xy 121.9200 146.0500) (xy 121.9200 149.8600))
+		(pts (xy 121.9200 146.0500) (xy 153.6700 146.0500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2099,7 +2110,7 @@
 		)
 	)
 	(wire
-		(pts (xy 121.9200 146.0500) (xy 153.6700 146.0500))
+		(pts (xy 121.9200 157.4800) (xy 121.9200 160.0200))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2132,12 +2143,12 @@
 		)
 	)
 	(wire
-		(pts (xy 121.9200 157.4800) (xy 121.9200 160.0200))
+		(pts (xy 125.7300 97.7900) (xy 128.2700 97.7900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 125.7300 97.7900) (xy 128.2700 97.7900))
+		(pts (xy 132.0800 138.4300) (xy 132.0800 140.9700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2170,7 +2181,7 @@
 		)
 	)
 	(wire
-		(pts (xy 132.0800 138.4300) (xy 132.0800 140.9700))
+		(pts (xy 132.0800 138.4300) (xy 135.8900 138.4300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2203,7 +2214,7 @@
 		)
 	)
 	(wire
-		(pts (xy 132.0800 138.4300) (xy 135.8900 138.4300))
+		(pts (xy 132.0800 140.9700) (xy 134.6200 140.9700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2236,7 +2247,7 @@
 		)
 	)
 	(wire
-		(pts (xy 132.0800 140.9700) (xy 134.6200 140.9700))
+		(pts (xy 135.8900 97.7900) (xy 153.6700 97.7900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2269,12 +2280,12 @@
 		)
 	)
 	(wire
-		(pts (xy 135.8900 97.7900) (xy 153.6700 97.7900))
+		(pts (xy 135.8900 133.3500) (xy 135.8900 138.4300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 135.8900 133.3500) (xy 135.8900 138.4300))
+		(pts (xy 140.9700 100.3300) (xy 143.5100 100.3300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2307,7 +2318,7 @@
 		)
 	)
 	(wire
-		(pts (xy 140.9700 100.3300) (xy 143.5100 100.3300))
+		(pts (xy 143.5100 113.0300) (xy 143.5100 115.5700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2340,7 +2351,7 @@
 		)
 	)
 	(wire
-		(pts (xy 143.5100 113.0300) (xy 143.5100 115.5700))
+		(pts (xy 143.5100 113.0300) (xy 153.6700 113.0300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2373,12 +2384,12 @@
 		)
 	)
 	(wire
-		(pts (xy 143.5100 113.0300) (xy 153.6700 113.0300))
+		(pts (xy 143.5100 133.3500) (xy 153.6700 133.3500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 143.5100 133.3500) (xy 153.6700 133.3500))
+		(pts (xy 146.0500 123.1900) (xy 148.5900 123.1900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2559,7 +2570,7 @@
 		(uuid "<UUID>")
 	)
 	(junction
-		(at 121.9200 146.0500)
+		(at 148.5900 123.1900)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "<UUID>")

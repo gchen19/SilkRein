@@ -28,7 +28,6 @@ from kicad_mcp.authoring import build_pcb
 from kicad_mcp.authoring.footprint_resolver import footprint_to_catalog_entry
 from kicad_mcp.authoring.pcb_writer import FOOTPRINT_CATALOG, register_footprint
 from kicad_mcp.footprints.parse import parse_kicad_mod
-from tests import _withheld_data
 
 # Pad 2: a comb polygon + a rect + a disc, drawn at a pad angle of 90°.
 # Pad 3: a legacy-style polygon (no fill token) at 0°.
@@ -59,7 +58,7 @@ _MOD = """\
 )
 """
 
-_VENDOR = (Path(__file__).parent / "datasets" / "hand_authored_references" / "tps56a37"
+_TPS56A37 = (Path(__file__).parent / "datasets" / "hand_authored_references" / "tps56a37"
            / "footprints" / "VQFN-HR-10_TPS56A37.kicad_mod")
 
 
@@ -219,17 +218,18 @@ def test_generated_hotrod_comb_reaches_the_board(tmp_path):
     assert max(ys) - min(ys) == pytest.approx(0.970077, abs=1e-4)
 
 
-def test_vendor_tps56a37_pad8_is_the_comb(tmp_path):
-    """The issue's case: the vendor (legacy-format) file's pad 8."""
-    _withheld_data.require(_VENDOR)
-    entry, _ = footprint_to_catalog_entry(parse_kicad_mod(_VENDOR))
+def test_tps56a37_pad8_is_the_comb(tmp_path):
+    """The issue's case, pad 8 of the corpus part. It was read on a vendor file; the
+    committed land is made here from TI's drawing (#942)."""
+    entry, _ = footprint_to_catalog_entry(parse_kicad_mod(_TPS56A37))
     register_footprint("VQFN-HR-10_TPS56A37_183", entry)
     board = _build(tmp_path, "VQFN-HR-10_TPS56A37_183", 0.0, "F", "v")
     pad = _pad(_footprint(board), "8")
     assert str(pad[3]) == "custom"
     pts = sexpr.first(sexpr.first(sexpr.first(pad, "primitives"), "gr_poly"), "pts")[1:]
-    xs = [p[1] for p in pts]
-    assert max(xs) - min(xs) == pytest.approx(2.1, abs=0.01)
+    xs, ys = [p[1] for p in pts], [p[2] for p in pts]
+    assert max(xs) - min(xs) == pytest.approx(0.955, abs=0.01)
+    assert max(ys) - min(ys) == pytest.approx(2.1, abs=0.01)
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")

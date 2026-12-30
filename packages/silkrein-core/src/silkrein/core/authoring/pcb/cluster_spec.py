@@ -54,6 +54,9 @@ class ClusterSpec:
     motif: str | None = None
     #: the part the motif hangs on; one of ``parts``; only with ``motif``
     anchor: str | None = None
+    #: ``{unit: title}``, such as ``{"U1B": "Port B"}``: what a gate of a multi-gate part does.
+    #: Read by the block sheets (``silkrein.authoring.sheets``, #719), which caption it so
+    sections: dict[str, str] = field(default_factory=dict)
     #: ``{ref: subsystem}`` for members whose own ``subsystem`` differs from ``name``:
     #: what the board placer keeps reading. A member with no ``subsystem`` is not here —
     #: it takes ``name`` on the board too (module docstring)

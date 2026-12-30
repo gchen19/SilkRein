@@ -11,8 +11,9 @@ from silkrein.server.mcp_app import mcp
 
 @mcp.tool()
 def diff_schematics(sch_a: str, sch_b: str, nets: bool = True) -> dict:
-    """Diff two ``.kicad_sch`` files (``sch_a`` = before, ``sch_b`` = after),
-    keeping ELECTRICAL changes apart from position-only ones. Read-only.
+    """Compare two ``.kicad_sch`` files, ELECTRICAL changes apart from position-only ones.
+
+    ``sch_a`` = before, ``sch_b`` = after. Read-only.
 
     Give the ROOT sheet of each side: the hierarchy is walked and every sheet
     instance compared under its name path (``sheets.compared``); a sub-sheet

@@ -164,7 +164,7 @@ def test_pinmux_verdicts_and_never_the_paid_pass(monkeypatch, verdict, checked, 
         return {"verdict": verdict, "violations": bad if verdict == "violations" else [],
                 "unchecked": [] if checked else [{"ref": "U1"}],
                 "summary": {"mcus_checked": checked, "mcus_unchecked": 1 - checked,
-                            "undetermined": 2}}
+                            "undetermined": 2, "pins_checked": 3, "not_named": 1}}
     monkeypatch.setattr(pinmux, "check_pinmux", fake)
     row = entry._pinmux(dr.Review(sch=Path("x.kicad_sch"), pcb=None))
     assert row["status"] == status
@@ -222,7 +222,9 @@ def test_from_the_folder_alone_most_checks_run(solar):
            if r["status"] in ("pass", "findings", "partly_assessed")}
     assert ran >= {"erc", "drc", "bring_up", "legibility", "test_access", "orientation_marks",
                    "reference_plane_crossings", "placement", "decoupling", "pinmux"}
-    assert len(json.dumps(got)) < 12_000                    # a table, not a report
+    # a table, not a report; #701, #876: two more bring_up checks are named, 12,028 on CI's
+    # longer paths
+    assert len(json.dumps(got)) < 12_300
 
 
 def test_unlocks_bind_to_the_real_tools(solar):
