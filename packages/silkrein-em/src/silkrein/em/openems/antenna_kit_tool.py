@@ -349,15 +349,15 @@ def _error(model: dict, f0_hz: float) -> dict:
         closed_form_resonance,
         structure_class,
     )
-    arm = True
+    arm, refused = True, ""
     try:
         closed_form_resonance(model, f0_hz)
     except NoOpenArm:
         arm = False
-    except (ValueError, RuntimeError):
-        arm = True
+    except (ValueError, RuntimeError):      # too short to be a trace antenna: none was benched
+        refused = "+unmeasured_arm"
     kind = structure_class(f0_hz, model["port"], routed=_is_routed(model), open_arm=arm,
-                           film=_is_film(model))
+                           film=_is_film(model)) + refused
     return {"structure_class": kind, **(BENCH["emerge"].get(kind) or {"n": 0})}
 
 
