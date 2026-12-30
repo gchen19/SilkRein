@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import tempfile
 import time
@@ -137,6 +138,25 @@ def by_openems(board: Path, entry: dict, sim_dir: str, **options: object) -> dic
             "health": r.get("engine_health")}
 
 
+def by_record(sim_dir: Path, entry: dict) -> dict:
+    """A gate run that was stopped, read from the port signals it had written: the same sums
+    openEMS makes of them. Its log says how far the energy had fallen."""
+    f0 = sum(entry["band_hz"]) / 2
+    f = np.linspace(0.55 * f0, 1.45 * f0, 701)
+
+    def spectrum(name: str) -> np.ndarray:
+        t, v = np.loadtxt(sim_dir / name, comments="%").T
+        return np.exp(-2j * np.pi * np.outer(f, t)) @ v
+
+    z = spectrum("port_ut_1") / spectrum("port_it_1")
+    z = z if np.median(z.real) > 0 else -z          # the current probe may point the other way
+    last = re.findall(r"Timestep:\s+(\d+).*\((-\s*[\d.]+)dB\)",
+                      (sim_dir / "openems_engine.log").read_text())[-1]
+    return {"ok": True, "freq_hz": f, "s11": (z - 50) / (z + 50), "solver": "openEMS",
+            "health": {"stopped_at_step": int(last[0]),
+                       "final_energy_db": float(last[1].replace(" ", ""))}}
+
+
 def by_quick(board: Path, entry: dict, bodies: list | None = None) -> dict:
     """openEMS on a coarser mesh and a shorter ring-down than the gate's."""
     from silkrein.em.openems.antenna_estimate import ENGINES, _request
@@ -175,7 +195,8 @@ def solve(args: argparse.Namespace) -> int:
                 bodies = cable(entry, port, args.cable_mm, args.cable_loss)
                 got = (by_emerge(board, port, entry, bodies) if args.engine == "emerge" else
                        by_quick(board, entry, bodies) if args.engine == "openems_quick" else
-                       by_openems(board, entry, tmp, bodies=bodies))
+                       by_openems(board, entry, tmp, bodies=bodies,
+                                  end_criteria=10 ** (args.ring_down_db / 10)))
             else:
                 got = made
             row = {"antenna": args.antenna, "case": name, "engine": args.engine,
@@ -188,6 +209,16 @@ def solve(args: argparse.Namespace) -> int:
             out.write(json.dumps(row) + "\n")
         print(json.dumps({k: v for k, v in row.items() if k != "mhz_re_im_ohm"}), flush=True)
     return int(bool(failed))
+
+
+def recover(args: argparse.Namespace) -> int:
+    got = by_record(args.sim_dir, read_measured()["antennas"][args.antenna])
+    row = {"antenna": args.antenna, "case": args.case, "engine": "openems", "label": BASELINE,
+           **summary(got)}
+    with args.rows.open("a") as out:
+        out.write(json.dumps(row) + "\n")
+    print(json.dumps({k: v for k, v in row.items() if k != "mhz_re_im_ohm"}))
+    return 0
 
 
 def compare(measured: dict, predicted: dict, rule: dict) -> dict:
@@ -256,9 +287,15 @@ def main(argv: list[str] | None = None) -> int:
                    help="a measuring cable's shield, this far past the board's end")
     s.add_argument("--cable-loss", type=float, default=0.0,
                    help="loss tangent of a sleeve on the cable, from 30 mm past the board on")
+    s.add_argument("--ring-down-db", type=float, default=-50.0,
+                   help="energy at which the gate stops; its own default is -50")
+    k = sub.add_parser("recover", help="keep a stopped gate run, from its simulation directory")
+    k.add_argument("--antenna", required=True, choices=sorted(read_measured()["antennas"]))
+    k.add_argument("--case", required=True)
+    k.add_argument("--sim-dir", required=True, type=Path)
     sub.add_parser("report")
     args = ap.parse_args(argv)
-    return solve(args) if args.command == "solve" else report(args)
+    return {"solve": solve, "recover": recover, "report": report}[args.command](args)
 
 
 if __name__ == "__main__":

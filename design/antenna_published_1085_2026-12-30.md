@@ -101,3 +101,20 @@ wavelength long; DN023's 45 x 31 mm is 0.13 by 0.09.
 **So an antenna on a ground much smaller than a quarter wave cannot be checked by |S11| through a plain
 cable, neither ours nor TI's.** Such a board needs a choke or ferrites on the cable, or a
 measurement without one.
+
+## How the gate was run, written after its first case and before the others
+
+The gate stops when the energy has fallen by 50 dB. DN023 rings for so long that it would first meet
+the gate's cap of four pulse lengths: at L6 = 9 mm it was stopped by a two-hour limit on the job, at
+step 209,898 of 227,720 and -42.7 dB. The row is read from the port signals that run had written
+(`antenna_published_bench.py recover`). Cutting the same record shorter shows what the last part adds:
+
+| energy left | -18 dB | -28 dB | -34 dB | -38 dB | -42.7 dB |
+|---|---|---|---|---|---|
+| dip, MHz | 861.8 | 861.4 | 861.4 | 861.6 | 861.8 |
+| S11 at the dip | -7.5 dB | -5.3 dB | -4.9 dB | -4.8 dB | -4.6 dB |
+
+The frequency is settled early and the dip only gets shallower, so what the rule judges here does not
+depend on the end of the ring-down. The other cases stop at -32 dB, on the gate's own mesh. This is a
+change to how the rule was to be applied, made for time. The depths are the less exact for it, by
+about half a decibel on DN023, and depth is not judged.

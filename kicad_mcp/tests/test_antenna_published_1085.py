@@ -95,3 +95,21 @@ def test_the_rule_is_applied_as_written(dip: float, verdict: str) -> None:
 
 def test_the_trend_is_a_slope() -> None:
     assert bench.trend([(1, 911.0), (3, 899.0), (9, 863.0)]) == pytest.approx(-6.0)
+
+
+def test_a_stopped_run_is_read_from_its_port_record(tmp_path: Path) -> None:
+    """A 50 ohm source into 25 ohm and 5 nH in series: the record gives that load back."""
+    entry = DOC["antennas"]["dn023"]
+    t = np.linspace(0, 40e-9, 40001)
+    i = np.exp(-(((t - 6e-9) / 0.6e-9) ** 2)) * np.cos(2 * np.pi * 866.5e6 * t)
+    u = 25 * i + 5e-9 * np.gradient(i, t)
+    for name, v in (("port_ut_1", u), ("port_it_1", -i)):
+        np.savetxt(tmp_path / name, np.column_stack([t, v]), header="t v", comments="% ")
+    (tmp_path / "openems_engine.log").write_text(
+        "[@ 1m] Timestep:   1242 || Speed: 9 MC/s || Energy: ~5e-13 (- 0.00dB)\n"
+        "[@ 2m] Timestep:   2484 || Speed: 9 MC/s || Energy: ~5e-17 (-42.70dB)\n")
+    got = bench.by_record(tmp_path, entry)
+    k = int(np.argmin(abs(got["freq_hz"] - 866.5e6)))
+    z = 50 * (1 + got["s11"][k]) / (1 - got["s11"][k])
+    assert z == pytest.approx(25 + 27.2j, abs=0.2)
+    assert got["health"] == {"stopped_at_step": 2484, "final_energy_db": -42.7}
