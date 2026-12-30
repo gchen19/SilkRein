@@ -1,7 +1,11 @@
 """Call one tool of the SilkRein MCP server built from this checkout, over real MCP stdio.
 usage: srmcp.py list [WORD] | srmcp.py describe TOOL | srmcp.py call TOOL ARGS.json|- [OUT.json]"""
-import asyncio, json, os, sys
+import asyncio
+import json
+import os
+import sys
 from pathlib import Path
+
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 

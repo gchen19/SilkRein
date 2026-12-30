@@ -1,9 +1,13 @@
 """Replay specs through the MCP server of this checkout with default settings, then measure. No model runs.
 usage: replay.py OUT_DIR SPEC.json [SPEC.json ...] [--jobs N] [--floorplan] [--board-only]
 --floorplan adds an empty `placement` block where the spec has none, which switches on the constraint placer."""
-import json, subprocess, sys, time
+import json
+import subprocess
+import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
 from measure import measure
 
 HERE = Path(__file__).resolve().parent

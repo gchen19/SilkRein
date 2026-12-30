@@ -1,0 +1,1035 @@
+{
+ "metadata": {
+  "title": "CAN bus node"
+ },
+ "parts": [
+  {
+   "ref": "J1",
+   "value": "5V / CAN",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal",
+   "symbol": "Connector:Screw_Terminal_01x04",
+   "subsystem": "power",
+   "edge": "left",
+   "role": "edge_connector",
+   "label_pins": true,
+   "pin_labels": {
+    "1": "5V",
+    "2": "GND",
+    "3": "CANH",
+    "4": "CANL"
+   },
+   "purpose": "5 V supply input and CAN bus, 5.08 mm screw terminal",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "D2",
+   "value": "SMAJ5.0A",
+   "footprint": "Diode_SMD:D_SMA",
+   "symbol": "Diode:SMAJ5.0A",
+   "subsystem": "power",
+   "role": "protection",
+   "purpose": "Clamps surges on the 5 V input",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C1",
+   "value": "10uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C",
+   "subsystem": "power",
+   "purpose": "Regulator input capacitor",
+   "decouples": "U3.3",
+   "role": "decoupling",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "U3",
+   "value": "AMS1117-3.3",
+   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+   "symbol": "Regulator_Linear:AMS1117-3.3",
+   "subsystem": "power",
+   "role": "power_mgmt",
+   "purpose": "3.3 V regulator from the 5 V input",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C2",
+   "value": "22uF",
+   "footprint": "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B",
+   "symbol": "Device:C_Polarized",
+   "subsystem": "power",
+   "decouples": "U3.2",
+   "role": "decoupling",
+   "purpose": "Tantalum output capacitor, its ESR keeps the AMS1117 stable",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "power",
+   "decouples": "U3.2",
+   "role": "decoupling",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "U2",
+   "value": "SN65HVD230",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Interface_CAN_LIN:SN65HVD230",
+   "subsystem": "can",
+   "purpose": "3.3 V CAN transceiver",
+   "no_connect": {
+    "5": "Vref output is not used"
+   },
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "can",
+   "decouples": "U2.3",
+   "role": "decoupling",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "R1",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R",
+   "subsystem": "can",
+   "purpose": "Rs slope control",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "R2",
+   "value": "120",
+   "footprint": "Resistor_SMD:R_1206_3216Metric",
+   "symbol": "Device:R",
+   "subsystem": "can",
+   "purpose": "Bus termination, in circuit when JP1 is fitted",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "JP1",
+   "value": "TERM",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+   "symbol": "Jumper:Jumper_2_Open",
+   "subsystem": "can",
+   "purpose": "Shunt fitted = 120 ohm termination on",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "D1",
+   "value": "NUP2105L",
+   "footprint": "Package_TO_SOT_SMD:SOT-23",
+   "symbol": "Power_Protection:NUP2105L",
+   "subsystem": "can",
+   "role": "protection",
+   "purpose": "CAN bus ESD and surge clamp",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "U1",
+   "value": "STM32F103C8T6",
+   "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+   "symbol": "MCU_ST_STM32F1:STM32F103C8Tx",
+   "subsystem": "mcu",
+   "role": "mcu",
+   "no_connect": {
+    "2": "spare GPIO PC13",
+    "3": "spare GPIO PC14",
+    "4": "spare GPIO PC15",
+    "10": "spare GPIO PA0",
+    "11": "spare GPIO PA1",
+    "12": "spare GPIO PA2",
+    "13": "spare GPIO PA3",
+    "14": "spare GPIO PA4",
+    "15": "spare GPIO PA5",
+    "16": "spare GPIO PA6",
+    "17": "spare GPIO PA7",
+    "20": "spare GPIO PB2",
+    "21": "spare GPIO PB10",
+    "22": "spare GPIO PB11",
+    "29": "spare GPIO PA8",
+    "30": "spare GPIO PA9",
+    "31": "spare GPIO PA10",
+    "32": "spare GPIO PA11",
+    "33": "spare GPIO PA12",
+    "38": "spare GPIO PA15",
+    "39": "spare GPIO PB3",
+    "40": "spare GPIO PB4",
+    "41": "spare GPIO PB5",
+    "42": "spare GPIO PB6",
+    "43": "spare GPIO PB7"
+   },
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "mcu",
+   "decouples": "U1.1",
+   "role": "decoupling",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "mcu",
+   "decouples": "U1.24",
+   "role": "decoupling",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "mcu",
+   "decouples": "U1.36",
+   "role": "decoupling",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C8",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "mcu",
+   "decouples": "U1.48",
+   "role": "decoupling",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C9",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "mcu",
+   "decouples": "U1.9",
+   "role": "decoupling",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C10",
+   "value": "1uF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "mcu",
+   "purpose": "VDDA bulk",
+   "decouples": "U1.9",
+   "role": "decoupling",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C11",
+   "value": "4.7uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C",
+   "subsystem": "mcu",
+   "purpose": "MCU bulk capacitor",
+   "decouples": "U1.24",
+   "role": "decoupling",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "Y1",
+   "value": "8MHz",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+   "symbol": "Device:Crystal_GND24",
+   "subsystem": "mcu",
+   "purpose": "HSE crystal, CL = 12 pF",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C12",
+   "value": "15pF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "mcu",
+   "purpose": "HSE load capacitor",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C13",
+   "value": "15pF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "mcu",
+   "purpose": "HSE load capacitor",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "R3",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R",
+   "subsystem": "mcu",
+   "purpose": "BOOT0 pull-down: boot from flash",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "R4",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R",
+   "subsystem": "reset",
+   "purpose": "NRST pull-up",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "C14",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C",
+   "subsystem": "reset",
+   "purpose": "NRST filter",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "SW1",
+   "value": "RESET",
+   "footprint": "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A",
+   "symbol": "Switch:SW_Push",
+   "subsystem": "reset",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "J3",
+   "value": "SWD",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "subsystem": "reset",
+   "edge": "top",
+   "role": "edge_connector",
+   "label_pins": true,
+   "pin_labels": {
+    "1": "3V3",
+    "2": "CLK",
+    "3": "GND",
+    "4": "DIO",
+    "5": "RST"
+   },
+   "sheet": "can_node"
+  },
+  {
+   "ref": "J2",
+   "value": "GPIO",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x06",
+   "subsystem": "io",
+   "edge": "right",
+   "role": "edge_connector",
+   "label_pins": true,
+   "pin_labels": {
+    "1": "3V3",
+    "2": "PB12",
+    "3": "PB13",
+    "4": "PB14",
+    "5": "PB15",
+    "6": "GND"
+   },
+   "sheet": "can_node"
+  },
+  {
+   "ref": "D3",
+   "value": "GREEN",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "symbol": "Device:LED",
+   "subsystem": "io",
+   "role": "indicator",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "R5",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R",
+   "subsystem": "io",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "D4",
+   "value": "YELLOW",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "symbol": "Device:LED",
+   "subsystem": "io",
+   "role": "indicator",
+   "sheet": "can_node"
+  },
+  {
+   "ref": "R6",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R",
+   "subsystem": "io",
+   "sheet": "can_node"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "D2",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "U3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U3",
+     "2"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "U1",
+     "36"
+    ],
+    [
+     "U1",
+     "48"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "C10",
+     "1"
+    ],
+    [
+     "C11",
+     "1"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "J3",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "D2",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "U3",
+     "1"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "D1",
+     "3"
+    ],
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "U1",
+     "23"
+    ],
+    [
+     "U1",
+     "35"
+    ],
+    [
+     "U1",
+     "47"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "C11",
+     "2"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C12",
+     "2"
+    ],
+    [
+     "C13",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "C14",
+     "2"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "J3",
+     "3"
+    ],
+    [
+     "J2",
+     "6"
+    ],
+    [
+     "D3",
+     "1"
+    ],
+    [
+     "D4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CANH",
+   "nodes": [
+    [
+     "J1",
+     "3"
+    ],
+    [
+     "U2",
+     "7"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CANL",
+   "nodes": [
+    [
+     "J1",
+     "4"
+    ],
+    [
+     "U2",
+     "6"
+    ],
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "JP1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "CAN_TERM",
+   "nodes": [
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "JP1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CAN_RS",
+   "nodes": [
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CAN_TX",
+   "nodes": [
+    [
+     "U1",
+     "46"
+    ],
+    [
+     "U2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CAN_RX",
+   "nodes": [
+    [
+     "U1",
+     "45"
+    ],
+    [
+     "U2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "OSC_IN",
+   "nodes": [
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C12",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OSC_OUT",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C13",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "NRST",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "C14",
+     "1"
+    ],
+    [
+     "SW1",
+     "1"
+    ],
+    [
+     "J3",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "BOOT0",
+   "nodes": [
+    [
+     "U1",
+     "44"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SWDIO",
+   "nodes": [
+    [
+     "U1",
+     "34"
+    ],
+    [
+     "J3",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "SWCLK",
+   "nodes": [
+    [
+     "U1",
+     "37"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "PB12",
+   "nodes": [
+    [
+     "U1",
+     "25"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "PB13",
+   "nodes": [
+    [
+     "U1",
+     "26"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "PB14",
+   "nodes": [
+    [
+     "U1",
+     "27"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "PB15",
+   "nodes": [
+    [
+     "U1",
+     "28"
+    ],
+    [
+     "J2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "LED1",
+   "nodes": [
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "R5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED2",
+   "nodes": [
+    [
+     "U1",
+     "19"
+    ],
+    [
+     "R6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED1_A",
+   "nodes": [
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "D3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "LED2_A",
+   "nodes": [
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "D4",
+     "2"
+    ]
+   ]
+  }
+ ],
+ "sheets": [
+  {
+   "name": "can_node",
+   "title": "CAN bus node"
+  }
+ ],
+ "clusters": [
+  {
+   "name": "power",
+   "title": "Field connector and 3.3 V supply",
+   "parts": [
+    "J1",
+    "D1",
+    "D2",
+    "C1",
+    "U3",
+    "C2",
+    "C3"
+   ]
+  },
+  {
+   "name": "can",
+   "title": "CAN transceiver and termination",
+   "parts": [
+    "U2",
+    "C4",
+    "R1",
+    "R2",
+    "JP1"
+   ]
+  },
+  {
+   "name": "mcu",
+   "title": "Microcontroller",
+   "parts": [
+    "U1",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9",
+    "C10",
+    "C11",
+    "Y1",
+    "C12",
+    "C13",
+    "R3"
+   ]
+  },
+  {
+   "name": "reset",
+   "title": "Reset and SWD",
+   "parts": [
+    "SW1",
+    "R4",
+    "C14",
+    "J3"
+   ]
+  },
+  {
+   "name": "io",
+   "title": "GPIO header and status LEDs",
+   "parts": [
+    "J2",
+    "D3",
+    "D4",
+    "R5",
+    "R6"
+   ]
+  }
+ ],
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer",
+  "size_mm": [
+   60,
+   40
+  ],
+  "corner_radius_mm": 2,
+  "mounting_holes": [
+   {
+    "at_mm": [
+     4,
+     4
+    ],
+    "diameter_mm": 3.2,
+    "keepout_diameter_mm": 7
+   },
+   {
+    "at_mm": [
+     4,
+     36
+    ],
+    "diameter_mm": 3.2,
+    "keepout_diameter_mm": 7
+   },
+   {
+    "at_mm": [
+     56,
+     4
+    ],
+    "diameter_mm": 3.2,
+    "keepout_diameter_mm": 7
+   },
+   {
+    "at_mm": [
+     56,
+     36
+    ],
+    "diameter_mm": 3.2,
+    "keepout_diameter_mm": 7
+   }
+  ]
+ },
+ "placement": {
+  "edges": {
+   "J1": "left",
+   "J2": "right",
+   "J3": "top"
+  }
+ }
+}

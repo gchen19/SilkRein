@@ -1,7 +1,12 @@
 """Measure one KiCad project the same way for every arm: kicad-cli and pcbnew only, plus one column
 (`silkrein_score`) that is SilkRein's own legibility score and is labelled as such.
 usage: measure.py PROJECT_DIR [OUT_DIR]     needs KICAD_PY (KiCad's python); writes OUT_DIR/measure.json + PNGs"""
-import collections, json, os, re, subprocess, sys
+import collections
+import json
+import os
+import re
+import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -49,6 +54,9 @@ def measure(d, out=None, net_from=None):
     def sch_png():
         run(["kicad-cli", "sch", "export", "pdf", "-o", out / "sch.pdf", sch])
         run(["pdftoppm", "-r", "130", "-png", out / "sch.pdf", out / "sch"]); return {"sch_png": sorted(p.name for p in out.glob("sch*.png"))}
+    def judge_png():  # the drawing alone, for a blind reader: no frame, no title block
+        run(["kicad-cli", "sch", "export", "pdf", "--exclude-drawing-sheet", "-o", out / "draw.pdf", sch])
+        run(["pdftoppm", "-r", "170", "-png", out / "draw.pdf", out / "draw"]); return {}
     def pcb_png():
         run(["kicad-cli", "pcb", "export", "pdf", "--mode-single", "-l", "F.Cu,F.Mask,F.Silkscreen,F.Courtyard,Edge.Cuts", "-o", out / "pcb.pdf", pcb])
         run(["pdftoppm", "-r", "400", "-png", "-singlefile", out / "pcb.pdf", out / "pcb"]); return {"pcb_png": (out / "pcb.png").exists()}
@@ -56,17 +64,17 @@ def measure(d, out=None, net_from=None):
         code = ("import json,sys\nfrom pathlib import Path\nfrom kicad_mcp import schematic_inspect as S\nr={}\n"
                 "for f in sorted(Path(sys.argv[1]).glob('*.kicad_sch')):\n  x=S.score_schematic_report(str(f),lens='eyeball')\n"
                 "  r[f.name]={'lex':x.get('lex'),'kinds':[v['kind'] for t in ('lethal','hard') for v in x.get('violations',{}).get(t,[])]}\nprint('@@'+json.dumps(r))")
-        rc, o, e = run([sys.executable, "-c", code, d])
+        _rc, o, e = run([sys.executable, "-c", code, d])
         return {"silkrein_score": json.loads(o.split("@@")[1]) if "@@" in o else {"error": e[-300:]}}
     with ThreadPoolExecutor(4) as ex:
-        for f in [ex.submit(g) for g in ((erc, drc, geo, text, sch_png, pcb_png, score) if sch.exists() else (drc, geo, pcb_png))]:
+        for f in [ex.submit(g) for g in ((erc, drc, geo, text, sch_png, judge_png, pcb_png, score) if sch.exists() else (drc, geo, pcb_png))]:
             try:
                 res |= f.result()
-            except Exception as x:  # a column that failed is named, never dropped
+            except Exception as x:  # noqa: BLE001  # a column that failed is named, never dropped
                 res.setdefault("failed", []).append(repr(x)[:300])
     try:
         picture(out, res["geom"])
-    except Exception as x:
+    except Exception as x:  # noqa: BLE001
         res.setdefault("failed", []).append("picture " + repr(x)[:300])
     (out / "measure.json").write_text(json.dumps(res, indent=1)); return res
 

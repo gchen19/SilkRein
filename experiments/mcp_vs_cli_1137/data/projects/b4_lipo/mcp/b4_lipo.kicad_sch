@@ -1,0 +1,89 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "940dd372-0473-57cd-bf98-3289067f1f2b")
+	(paper "A4")
+	(title_block
+		(title "b4_lipo")
+	)
+	(lib_symbols)
+	(text "- USB-C input"
+		(at 20.3200 50.8000 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "9f649afc-92e2-5a30-886e-57e2b11413fc")
+	)
+	(text "- Li-ion charger 500 mA"
+		(at 20.3200 53.3400 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "285f3bdf-2e34-59bc-9f09-3a5b0caccef6")
+	)
+	(text "- Battery and charger output cap"
+		(at 20.3200 55.8800 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "4c6baa54-39de-5b24-909c-42ba28df4455")
+	)
+	(text "- 5 V boost"
+		(at 20.3200 58.4200 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "207a5430-07c1-5795-8445-c851592af15f")
+	)
+	(text "- 5 V output"
+		(at 20.3200 60.9600 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "5aee14ac-baea-58e1-8ef2-d24b2c0e4cdb")
+	)
+	(sheet
+		(at 20.3200 20.3200)
+		(size 52.0700 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "c6665ead-2d54-5b6d-9253-f837b22d47ed")
+		(property "Sheetname" "main"
+			(at 20.3200 19.6084 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "main.kicad_sch"
+			(at 20.3200 46.9900 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/940dd372-0473-57cd-bf98-3289067f1f2b"
+					(page "2")
+				)
+			)
+		)
+	)
+	(text "Power map (supply, its source, the sheets that use it)"
+		(at 20.3200 71.1200 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "92aaab1f-b298-5e37-b097-46eb950687ea")
+	)
+	(text "VBUS from J1: main"
+		(at 20.3200 74.9300 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "9e368f68-77e7-52e6-9c3d-978ab74703ca")
+	)
+	(text "   +BATT from U1: main"
+		(at 20.3200 77.4700 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "47964731-1bdb-58f3-95e4-c05f1a170ead")
+	)
+	(text "+5V from J3: main"
+		(at 20.3200 80.0100 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "f03ff00e-77f7-5c96-843e-d9c915530a7c")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

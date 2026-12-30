@@ -1,7 +1,10 @@
 """Turn the cli arm's own circuits into build_project specs: KiCad's netlist of the drawing, plus only what the
 brief states about the board (size, holes, which connector on which edge). No poses, roles or decoupling hints.
 usage: make_specs.py RUNS_DIR   -> specs/<brief>.json"""
-import json, subprocess, sys, tempfile
+import json
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

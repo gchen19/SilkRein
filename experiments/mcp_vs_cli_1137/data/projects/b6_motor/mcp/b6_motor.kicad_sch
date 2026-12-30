@@ -1,0 +1,104 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "0e342146-63fc-5a55-9995-8cc91a848992")
+	(paper "A4")
+	(title_block
+		(title "b6_motor")
+	)
+	(lib_symbols)
+	(text "- Motor supply and 5 V regulator"
+		(at 20.3200 50.8000 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "2bdcb0af-ab74-5dee-9e11-6b91e5c3c9f5")
+	)
+	(text "- ATmega328P, crystal and reset"
+		(at 20.3200 53.3400 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "69392321-87b3-59ed-a758-d9aa53ffcac8")
+	)
+	(text "- ISP and UART"
+		(at 20.3200 55.8800 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "d46fc0b8-3c44-5e63-9ccf-42a2270e87fa")
+	)
+	(text "- DRV8833 dual H-bridge"
+		(at 20.3200 58.4200 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "589159c7-8adb-5dd5-9fd7-4f38edd7c719")
+	)
+	(sheet
+		(at 20.3200 20.3200)
+		(size 57.1500 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "0d64c06f-09e1-51af-b900-d266047044c0")
+		(property "Sheetname" "main"
+			(at 20.3200 19.6084 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "main.kicad_sch"
+			(at 20.3200 46.9900 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(instances
+			(project ""
+				(path "/0e342146-63fc-5a55-9995-8cc91a848992"
+					(page "2")
+				)
+			)
+		)
+	)
+	(text "Power map (supply, its source, the sheets that use it)"
+		(at 20.3200 68.5800 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "06ad2e3b-4e2c-59f5-bd53-6cd99ab00308")
+	)
+	(text "VMOT from J1: main"
+		(at 20.3200 72.3900 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "679ac247-bfc6-5dd1-9f72-b5546ad59f33")
+	)
+	(text "   +5V from U3: main"
+		(at 20.3200 74.9300 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "78195b0f-5b85-526b-9ef8-f398f6a1b6b7")
+	)
+	(text "MOTA_1 from U2, out of VINT or VMOT: main"
+		(at 20.3200 77.4700 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "3a0eedc6-dbc3-56a2-95a4-d89dd0a31a7f")
+	)
+	(text "MOTA_2 from U2, out of VINT or VMOT: main"
+		(at 20.3200 80.0100 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "0f507cf0-b59a-5f87-8df7-cace9503b24a")
+	)
+	(text "MOTB_1 from U2, out of VINT or VMOT: main"
+		(at 20.3200 82.5500 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "7ab8cd44-7604-59ce-8850-ad00d2ff49c6")
+	)
+	(text "MOTB_2 from U2, out of VINT or VMOT: main"
+		(at 20.3200 85.0900 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "2cf394ac-57e7-539c-ac8f-162cd03a8287")
+	)
+	(text "VINT: main"
+		(at 20.3200 87.6300 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "3c4a4953-bc1f-55a9-8a33-6e604425c2b2")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

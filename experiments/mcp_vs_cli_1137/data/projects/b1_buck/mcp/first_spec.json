@@ -1,0 +1,429 @@
+{
+ "parts": [
+  {
+   "ref": "J1",
+   "value": "VIN 8-24V",
+   "symbol": "Connector:Screw_Terminal_01x02",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "role": "edge_connector",
+   "edge": "left",
+   "subsystem": "input",
+   "purpose": "8 to 24 V input",
+   "sheet": "main"
+  },
+  {
+   "ref": "C1",
+   "value": "100uF 35V",
+   "symbol": "Device:C_Polarized",
+   "footprint": "Capacitor_SMD:CP_Elec_6.3x7.7",
+   "subsystem": "input",
+   "purpose": "input bulk, damps cable inductance",
+   "sheet": "main"
+  },
+  {
+   "ref": "C2",
+   "value": "10uF 50V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_1210_3225Metric",
+   "subsystem": "input",
+   "purpose": "input ceramic, close to U1 VIN",
+   "sheet": "main"
+  },
+  {
+   "ref": "C3",
+   "value": "10uF 50V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_1210_3225Metric",
+   "subsystem": "input",
+   "purpose": "input ceramic, close to U1 VIN",
+   "sheet": "main"
+  },
+  {
+   "ref": "C4",
+   "value": "220nF 50V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "buck",
+   "purpose": "high-frequency input capacitor, right at U1 VIN and GND",
+   "sheet": "main"
+  },
+  {
+   "ref": "U1",
+   "value": "LMR33630ADDA",
+   "symbol": "Regulator_Switching:LMR33630ADDA",
+   "footprint": "Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias",
+   "mpn": "LMR33630ADDAR",
+   "subsystem": "buck",
+   "purpose": "400 kHz synchronous buck",
+   "sheet": "main"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF 16V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "buck",
+   "purpose": "bootstrap capacitor",
+   "sheet": "main"
+  },
+  {
+   "ref": "C6",
+   "value": "1uF 16V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "buck",
+   "purpose": "VCC bypass",
+   "sheet": "main"
+  },
+  {
+   "ref": "L1",
+   "value": "6.8uH",
+   "symbol": "Device:L",
+   "footprint": "Inductor_SMD:L_Coilcraft_XAL6060-XXX",
+   "mpn": "XAL6060-682MEC",
+   "subsystem": "buck",
+   "purpose": "output inductor, about 1 A ripple at 24 V in",
+   "sheet": "main"
+  },
+  {
+   "ref": "C7",
+   "value": "22uF 10V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "subsystem": "output",
+   "sheet": "main"
+  },
+  {
+   "ref": "C8",
+   "value": "22uF 10V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "subsystem": "output",
+   "sheet": "main"
+  },
+  {
+   "ref": "C9",
+   "value": "22uF 10V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "subsystem": "output",
+   "sheet": "main"
+  },
+  {
+   "ref": "C10",
+   "value": "22uF 10V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "subsystem": "output",
+   "sheet": "main"
+  },
+  {
+   "ref": "R1",
+   "value": "100k 1%",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "buck",
+   "purpose": "feedback divider top",
+   "sheet": "main"
+  },
+  {
+   "ref": "R2",
+   "value": "43.2k 1%",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "buck",
+   "purpose": "feedback divider bottom, 1.0 V reference gives 3.31 V",
+   "sheet": "main"
+  },
+  {
+   "ref": "R3",
+   "value": "100k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "buck",
+   "purpose": "power-good pull-up",
+   "sheet": "main"
+  },
+  {
+   "ref": "R4",
+   "value": "680",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "output",
+   "purpose": "LED current about 1.8 mA",
+   "sheet": "main"
+  },
+  {
+   "ref": "D1",
+   "value": "GREEN",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "subsystem": "output",
+   "purpose": "3.3 V present",
+   "sheet": "main"
+  },
+  {
+   "ref": "J2",
+   "value": "3V3 2A",
+   "symbol": "Connector:Screw_Terminal_01x02",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "role": "edge_connector",
+   "edge": "right",
+   "subsystem": "output",
+   "purpose": "3.3 V output",
+   "sheet": "main"
+  },
+  {
+   "ref": "TP1",
+   "value": "PG",
+   "symbol": "Connector:TestPoint",
+   "footprint": "TestPoint:TestPoint_Pad_D1.5mm",
+   "subsystem": "buck",
+   "purpose": "power-good test point",
+   "sheet": "main"
+  }
+ ],
+ "nets": [
+  {
+   "name": "VIN",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SW",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "C5",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "BOOT",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "C5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VCC",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "C6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "FB",
+   "nodes": [
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PG",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "TP1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "C10",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED_A",
+   "nodes": [
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer",
+  "size_mm": [
+   45,
+   30
+  ],
+  "corner_radius_mm": 1
+ },
+ "metadata": {
+  "title": "12 V to 3.3 V, 2 A buck converter"
+ }
+}
