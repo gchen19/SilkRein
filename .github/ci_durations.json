@@ -1216,7 +1216,6 @@
 "tests/test_outline_residuals_1914.py::test_mcp_place_board_seam_on_a_board_that_fits": 2.7,
 "tests/test_outline_residuals_1914.py::test_the_auto_placed_default_is_judged_the_same_way": 3.4,
 "tests/test_outline_residuals_1914.py::test_the_overlap_verdict_is_a_real_drc_short": 2.3,
-"tests/test_output_cap_anchor.py::test_output_cap_min_anchor_grades_to_the_inductor_when_nearer": 14.5,
 "tests/test_outside_sheet.py::test_committed_corpus_goldens_fit_their_page": 2.6,
 "tests/test_own_pin_tip_reader_lens_2840.py::test_score_schematic_default_is_the_old_ruler_and_the_kwarg_is_the_lens": 2.8,
 "tests/test_own_pin_tip_reader_lens_2840.py::test_the_incremental_scorer_cannot_take_the_lens": 2.7,
