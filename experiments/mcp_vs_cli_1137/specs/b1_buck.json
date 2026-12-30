@@ -1,0 +1,323 @@
+{
+ "parts": [
+  {
+   "ref": "C1",
+   "value": "100uF 35V",
+   "footprint": "Capacitor_SMD:CP_Elec_8x10",
+   "symbol": "Device:C_Polarized"
+  },
+  {
+   "ref": "C2",
+   "value": "10uF 50V",
+   "footprint": "Capacitor_SMD:C_1210_3225Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C3",
+   "value": "220nF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF 25V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C5",
+   "value": "1uF 16V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C6",
+   "value": "47uF 10V",
+   "footprint": "Capacitor_SMD:C_1210_3225Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C7",
+   "value": "47uF 10V",
+   "footprint": "Capacitor_SMD:C_1210_3225Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "D1",
+   "value": "GREEN",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "J1",
+   "value": "VIN 8-24V",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "symbol": "Connector:Screw_Terminal_01x02",
+   "edge": "left"
+  },
+  {
+   "ref": "J2",
+   "value": "OUT 3.3V 2A",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "symbol": "Connector:Screw_Terminal_01x02",
+   "edge": "right"
+  },
+  {
+   "ref": "L1",
+   "value": "10uH XAL6060-103",
+   "footprint": "Inductor_SMD:L_Coilcraft_XAL6060-XXX",
+   "symbol": "Device:L"
+  },
+  {
+   "ref": "R1",
+   "value": "100k 1%",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R2",
+   "value": "43.2k 1%",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R3",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R4",
+   "value": "680",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "TP1",
+   "value": "PG",
+   "footprint": "TestPoint:TestPoint_Pad_D1.5mm",
+   "symbol": "Connector:TestPoint"
+  },
+  {
+   "ref": "U1",
+   "value": "LMR33630ADDA",
+   "footprint": "Package_SO:Texas_HSOP-8-1EP_3.9x4.9mm_P1.27mm_ThermalVias",
+   "symbol": "Regulator_Switching:LMR33630ADDA"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "R4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BOOT",
+   "nodes": [
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "U1",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "FB",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "U1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "PG",
+   "nodes": [
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "TP1",
+     "1"
+    ],
+    [
+     "U1",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "SW",
+   "nodes": [
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "U1",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "VCC",
+   "nodes": [
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "U1",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "VIN",
+   "nodes": [
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "U1",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D1-A)",
+   "nodes": [
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "R4",
+     "2"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "size_mm": [
+   45,
+   30
+  ],
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ }
+}
