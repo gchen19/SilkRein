@@ -120,11 +120,11 @@ def by_emerge(board: Path, port: dict, entry: dict, bodies: list | None = None) 
             "solver": r["engine_version"], "size": r["size"], "efficiency": r["efficiency"]}
 
 
-def by_openems(board: Path, entry: dict, sim_dir: str, **options: object) -> dict:
+def by_openems(board: Path, entry: dict, work: str, **options: object) -> dict:
     from silkrein.em.openems.antenna_gate import load_zin_sweep
     from silkrein.em.openems.server import openems_antenna_gate
     r = openems_antenna_gate(str(board), "AE1", sum(entry["band_hz"]) / 2,
-                             band_hz=entry["band_hz"], s11_max_db=-10.0, sim_dir=sim_dir,
+                             band_hz=entry["band_hz"], s11_max_db=-10.0, sim_dir=work,
                              **options)
     sweep = load_zin_sweep(board, "AE1")
     if not r.get("ok") or sweep is None or sweep["rig_reasons"]:
@@ -180,6 +180,13 @@ def summary(got: dict) -> dict:
                                round(float(z[i].imag), 2)] for i in keep]}
 
 
+def sim_dir(args: argparse.Namespace, case: str, tmp: str) -> str:
+    """Where the gate works. Never the board's own directory: the gate empties it first."""
+    if args.keep is None:
+        return str(Path(tmp) / "sim")
+    return str(args.keep / re.sub(r"\W+", "_", f"{args.antenna}_{case}_{args.label}"))
+
+
 def solve(args: argparse.Namespace) -> int:
     entry = read_measured()["antennas"][args.antenna]
     cases = args.cases.split(",") if args.cases else list(entry["cases"])
@@ -195,7 +202,7 @@ def solve(args: argparse.Namespace) -> int:
                 bodies = cable(entry, port, args.cable_mm, args.cable_loss)
                 got = (by_emerge(board, port, entry, bodies) if args.engine == "emerge" else
                        by_quick(board, entry, bodies) if args.engine == "openems_quick" else
-                       by_openems(board, entry, tmp, bodies=bodies,
+                       by_openems(board, entry, sim_dir(args, name, tmp), bodies=bodies,
                                   end_criteria=10 ** (args.ring_down_db / 10)))
             else:
                 got = made
@@ -289,6 +296,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="loss tangent of a sleeve on the cable, from 30 mm past the board on")
     s.add_argument("--ring-down-db", type=float, default=-50.0,
                    help="energy at which the gate stops; its own default is -50")
+    s.add_argument("--keep", type=Path,
+                   help="keep the gate's simulation directories here, for `recover`")
     k = sub.add_parser("recover", help="keep a stopped gate run, from its simulation directory")
     k.add_argument("--antenna", required=True, choices=sorted(read_measured()["antennas"]))
     k.add_argument("--case", required=True)

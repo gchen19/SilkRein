@@ -113,3 +113,22 @@ def test_a_stopped_run_is_read_from_its_port_record(tmp_path: Path) -> None:
     z = 50 * (1 + got["s11"][k]) / (1 - got["s11"][k])
     assert z == pytest.approx(25 + 27.2j, abs=0.2)
     assert got["health"] == {"stopped_at_step": 2484, "final_energy_db": -42.7}
+
+
+@pytest.mark.parametrize("keep", [False, True])
+def test_the_gate_does_not_work_in_the_boards_directory(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, keep: bool) -> None:
+    """The gate empties its directory before it starts, so a board in it is lost."""
+    seen = {}
+
+    def gate(board: Path, entry: dict, work: str, **_: object) -> dict:
+        seen.update(board=board.exists(), apart=Path(work) not in (board.parent, *board.parents),
+                    kept=(tmp_path / "keep") in Path(work).parents)
+        return {"ok": True, "freq_hz": np.linspace(7e8, 1e9, 31), "solver": "none",
+                "s11": np.full(31, 0.5 + 0j)}
+
+    monkeypatch.setattr(bench, "by_openems", gate)
+    more = ["--keep", str(tmp_path / "keep")] if keep else []
+    assert bench.main(["--rows", str(tmp_path / "rows.jsonl"), "solve", "--antenna", "dn023",
+                       "--engine", "openems", "--cases", "L6=9", *more]) == 0
+    assert seen == {"board": True, "apart": True, "kept": keep}
