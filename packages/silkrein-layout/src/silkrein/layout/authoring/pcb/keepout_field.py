@@ -264,10 +264,11 @@ class KeepoutField:
         return out
 
     def intrusions(self, by_ref: dict, positions: dict, rotations: dict, *,
-                   back_refs=None) -> list[dict]:
+                   back_refs=None, shapes=None) -> list[dict]:
         """Parts inside an area that bars their side: ``[{ref, keepout,
         keepout_of, side, depth_mm}]``, by ref. ``back_refs`` names parts on the
-        back that ``by_ref`` still holds as front-side parts."""
+        back that ``by_ref`` still holds as front-side parts; ``shapes`` as in
+        :func:`.board_score.score_board`."""
         if not self:
             return []
         obstacles = self.obstacles(by_ref, positions, rotations)
@@ -281,12 +282,12 @@ class KeepoutField:
             for ob in obstacles:
                 if ob.owner == ref or side not in ob.sides:
                     continue
-                if rect is None:
+                if rect is None and shapes is None:
                     rect = geom.courtyard_rect_world(
                         part, at=positions[ref],
                         rot_deg=rotations.get(ref, part.rotation_deg))
-                depth = depth_in(rect, ob)
-                if depth > 0.0 and (ob.kind != HOLE or _on_hole(
+                depth = depth_in(rect, ob) if shapes is None else shapes.depth_in(ref, ob)
+                if depth > 0.0 and (ob.kind != HOLE or shapes is not None or _on_hole(
                         part, positions[ref], rotations.get(ref, part.rotation_deg), ob.box)):
                     rows.append({"ref": ref, "keepout": ob.name,
                                  "keepout_of": ob.owner or None, "side": side,

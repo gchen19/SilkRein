@@ -7,7 +7,10 @@ Taken as one box each, 17 of 24 boards people built were impossible (``experimen
 
 from __future__ import annotations
 
+import math
 from itertools import pairwise
+
+from ..footprint_geom import _rotate2
 
 Rect = tuple[float, float, float, float]
 #: Slices a curved courtyard is cut into.
@@ -19,13 +22,35 @@ LOOSE = 1.6
 MOST_LEADS = 24
 
 
+def _corners(r: Rect):
+    return (r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])
+
+
 def around(points) -> Rect:
     xs, ys = zip(*points, strict=True)
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def turned(r: Rect, turn: float) -> Rect:
+    """The box of a rectangle turned round the origin of its part."""
+    return tuple(round(v, 4) for v in around([_rotate2(*p, turn) for p in _corners(r)]))
+
+
 def area(r: Rect) -> float:
     return max(0.0, r[2] - r[0]) * max(0.0, r[3] - r[1])
+
+
+def covered(rects) -> float:
+    """The area the rectangles take together, what lies in several counted once."""
+    total = 0.0
+    for a, b in pairwise(sorted({x for r in rects for x in (r[0], r[2])})):
+        top = -math.inf
+        for _, y0, _, y1 in sorted(
+            (r for r in rects if r[0] <= a and r[2] >= b), key=lambda r: r[1]
+        ):
+            total += (b - a) * max(0.0, y1 - max(y0, top))
+            top = max(top, y1)
+    return total
 
 
 def joined(a: Rect, b: Rect) -> Rect:

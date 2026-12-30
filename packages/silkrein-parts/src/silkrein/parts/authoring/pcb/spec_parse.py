@@ -342,6 +342,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
         board=board,
         placement_prefs=placement_prefs,
         placement=_parse_placement(obj.get("placement")),              # #162
+        by_shape=bool(obj.get("_by_shape")),     # left by ``apply_placement_plan``
         isolation=isolation,
         clusters=clusters,
     )

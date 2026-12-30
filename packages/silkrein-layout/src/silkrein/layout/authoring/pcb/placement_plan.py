@@ -152,9 +152,11 @@ def plan_from_board_plan(bp, out_path, *, rules: bool = True, clearance=None,
         if clearance is None:
             from . import clearance_rules
             clearance = clearance_rules.for_board(out_path, bp.circuit)
+        from .floorplan.verdict import by_shape
         verdict = check_plan_rules(
             bp.circuit, outline_bbox=bp.outline_bbox, outline_polygon=bp.outline_polygon,
-            outline_requested=requested, constraints=sidecar, clearance=clearance)
+            outline_requested=requested, constraints=sidecar, clearance=clearance,
+            shapes=by_shape(bp.circuit, clearance))
         plan["rules"] = verdict["rules"]
         plan["measured"] = verdict["measured"]
         plan["verdict_basis"] = verdict["verdict_basis"]
@@ -209,7 +211,9 @@ def apply_placement_plan(spec: dict, plan: dict) -> tuple[dict, dict]:
     does not name keeps the pose the spec gave it and is listed — it is not
     placed silently."""
     out = copy.deepcopy(spec)
-    out.pop("placement", None)            # #162: the plan has the poses the block asked for
+    if out.pop("placement", None) is not None:
+        # #162: the plan has the poses the block asked for; they are judged as it placed them
+        out["_by_shape"] = True
     planned = plan.get("parts") or {}
     applied, missing = [], []
     for part in out.get("parts") or []:
