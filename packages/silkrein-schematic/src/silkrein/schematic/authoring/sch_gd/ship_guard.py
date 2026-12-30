@@ -34,7 +34,7 @@ and moving their lens is a different issue.
 """
 from __future__ import annotations
 
-from . import build_deadline, search_stops
+from . import build_deadline, search_stops, ship_finish
 
 #: The lex tiers the guard compares — ``(lethal, hard)``. A HARD-tier floor, not
 #: a whole-lex re-ranker: the soft/cosmetic tiers are what the production lex
@@ -265,7 +265,8 @@ def _worse_in_production(spec, chosen, combo, res=None) -> bool:
 
 def _worse_than_pick(spec, chosen, combo) -> bool:
     """A fallback may not be worse than the refused pick in the ink lens
-    (SR-2481) or the production lex (SR-2863)."""
+    (SR-2481) or the production lex (SR-2863), as the guard read both: unfinished.
+    Before that keeps the refused pick, ``ship_finish.second_look`` asks again."""
     return (_worse_on_ink(spec, chosen, combo)
             or _worse_in_production(spec, chosen, combo))
 
@@ -384,6 +385,7 @@ def guard_fires(spec, combo, *, metered=False) -> bool:
              and guard_regresses(pick_lex, (0,) * GUARD_TIERS)
              and guard_regresses(pick_lex, rescued_base_lex(spec, metered=metered)))
     if fired:
+        ship_finish.REFUSED[_key(spec, combo)] = (dict(shipped_combo), bool(metered))
         PICK_INK_LEX[_key(spec, combo)] = shipped_ink_lex(spec, shipped_combo, res)
         PICK_PROD_LEX[_key(spec, combo)] = shipped_prod_lex(spec, shipped_combo, res)
     slot = guard_handoff_key(spec, combo)
@@ -501,6 +503,11 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
     first head the guard then traded a pick at production (0, 0, 3, 6) for that
     sheet at (0, 1, 3, 9).
 
+    #1125: both vetoes read unfinished sheets, before the lane search and with
+    the #438 pass off. So when they leave nothing but the refused pick, the vetoed
+    closures and then ``{}`` are compared with it once more as they would ship
+    (:func:`ship_finish.second_look`), and one that finishes cleaner is taken.
+
     And each probe's rescue ladder is capped at :func:`fallback_probe_builds`;
     a probe that outgrows it is skipped as unmeasured (:func:`probe_rescue`).
 
@@ -517,7 +524,7 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
     base_lex = rescued_base_lex(spec, metered=metered)
     if base_lex is None:
         return base
-    seen, cands = set(), []
+    seen, cands, vetoed = set(), [], []
     for t in pool:
         k = tuple(sorted(t[0].items()))
         if not t[0] or k in seen or t[0] == chosen[0]:
@@ -539,11 +546,14 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
         if alt_lex is None or guard_regresses(alt_lex, base_lex):
             continue
         if _worse_than_pick(spec, chosen, alt_combo):
+            vetoed.append((t, alt_combo))
             continue
         if not guard_fires(spec, t[0], metered=metered):
             return t
     from .selection import _spec_key
     base_combo = SHIPPED_LEX_CACHE.get(("rescued_base_combo", _spec_key(spec), bool(metered)))
     if base_combo is not None and _worse_than_pick(spec, chosen, base_combo):
-        return chosen
+        return ship_finish.second_look(
+            spec, _key(spec, chosen[0]), [*vetoed, (base, base_combo)],
+            lambda t: t is not base and guard_fires(spec, t[0], metered=metered)) or chosen
     return base

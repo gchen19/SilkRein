@@ -769,9 +769,20 @@ def after_rescue(spec, combo: dict, res, *, diag=None, context: dict | None = No
     if context or metered or stop():
         _note_not_run(spec, combo, res, "build_context" if context else "search_ended_early")
         return combo, res
+    out = finished_combo(spec, combo, stop)
+    if out == combo:
+        return combo, res
+    return dict(out), _run_once(spec, diag=diag, **out)
+
+
+def finished_combo(spec, combo: dict, stop=None) -> dict:
+    """The combo that ships for ``combo``, the ladder's answer: its lanes opened
+    (:func:`search`, asked once per combo) and ``slide_salvage.last_word`` given.
+    :func:`after_rescue` ships it; ``ship_finish`` compares on it."""
     from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
     from . import slide_salvage
+    stop = stop or (lambda: build_deadline.stop("open_lanes"))
     out = combo
     if combo.get("open_lanes") is None:
         memo = _memo_key(spec, combo)
@@ -788,7 +799,4 @@ def after_rescue(spec, combo: dict, res, *, diag=None, context: dict | None = No
         # its ``lane_open`` record is true of every net it carries.
         out = search(spec, parse_spec(spec, strict=False), combo, stop=stop)
     # SR-3535: the last word — a slide pass that reverted whole over the salvage cap.
-    out = slide_salvage.last_word(spec, dict(out))
-    if out == combo:
-        return combo, res
-    return dict(out), _run_once(spec, diag=diag, **out)
+    return slide_salvage.last_word(spec, dict(out))
