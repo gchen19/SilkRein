@@ -596,8 +596,9 @@ def test_a_drawing_is_copied_when_the_new_nets_could_not_be_compared(drawn, monk
     got = compose_sheets(saved(tmp_path / "in", spec), tmp_path, "lamp", effort="preview",
                          render=False)
     assert not got["ok"] and "do not use" in got["next"]
-    kept = next(w["about"] for w in got["warnings"] if w["code"] == "backed_up")
-    assert "power" in {k.split(".")[0] for k in kept}
+    told = next(w for w in got["warnings"] if w["code"] == "backed_up")
+    assert "power" in {k.split(".")[0] for k in told["about"]}
+    assert "could not be compared" in told["message"]
 
 
 def _with_buttons():

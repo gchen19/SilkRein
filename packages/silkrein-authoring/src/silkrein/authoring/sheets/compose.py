@@ -204,7 +204,7 @@ def _file_warnings(placed: dict) -> list[dict]:
     told = (
         (
             "backed_up",
-            "copies of files that were changed by hand, or replaced by a drawing with wrong nets",
+            "copies of files changed by hand, or whose new nets are wrong or could not be compared",
         ),
         ("left_over", "sheets of an earlier call that are no longer part of the project"),
     )
