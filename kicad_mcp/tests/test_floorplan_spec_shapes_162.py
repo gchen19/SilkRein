@@ -37,7 +37,9 @@ FILLED = (
     '(fp_rect (start 2 -1) (end 4 1) (stroke (width 1) (type solid)) (fill solid) (layer "F.Cu"))'
 )
 SLOT = '(pad "1" np_thru_hole oval (at 0 0) (size 3 1) (drill oval 3 1) (layers "*.Cu" "*.Mask"))'
-PEG_ASKEW = '(pad "1" np_thru_hole circle (at 0 0 30) (size 2 2) (drill 2) (layers "*.Cu" "*.Mask"))'
+PEG_ASKEW = (
+    '(pad "1" np_thru_hole circle (at 0 0 30) (size 2 2) (drill 2) (layers "*.Cu" "*.Mask"))'
+)
 PEG = '(pad "" np_thru_hole circle (at {} {}) (size 2 2) (drill 2) (layers "*.Cu" "*.Mask"))'
 RECT = '(fp_rect (start {} {}) (end {} {}) (stroke (width 0.05) (type solid)) (layer "F.CrtYd"))'
 ROUND = '(fp_circle (center 0 0) (end {} 0) (stroke (width 0.05) (type solid)) (layer "F.CrtYd"))'
@@ -117,8 +119,8 @@ def between_parts(board) -> list[str]:
         check=True,
         capture_output=True,
     )
-    kinds = {"courtyards_overlap", "copper_edge_clearance", "shorting_items", "hole_clearance", "clearance"}
-    kinds |= {"pth_inside_courtyard", "npth_inside_courtyard"}
+    kinds = {"courtyards_overlap", "shorting_items", "hole_clearance", "clearance"}
+    kinds |= {"pth_inside_courtyard", "npth_inside_courtyard", "copper_edge_clearance"}
     return [v["type"] for v in json.loads(out.read_text())["violations"] if v["type"] in kinds]
 
 
