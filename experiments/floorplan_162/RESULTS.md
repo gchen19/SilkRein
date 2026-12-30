@@ -187,8 +187,8 @@ The 13 were set aside before anything was measured and placed once, with the cod
 - None of these placements was routed.
 
 The faults that later reviews found were corrected after that, up to `8e8069dd`, and all 35 boards were placed again with that code: the
-same ratsnest, verdict and KiCad result on each, or the same refusal, so the table stands. For the held-out set that was its
-third run. Parts on the back are now judged in their shape too; the placer itself uses the front only.
+same ratsnest, verdict and KiCad result on each, or the same refusal, so the table stands. They did so once more after
+`main` was merged in. For the held-out set that was its fourth run. Parts on the back are now judged in their shape too; the placer itself uses the front only.
 
 Random pairs of footprints at the limit of a clearance were held against KiCad's checker with the final code, on one side and on
 two: 3374 poses, 2 where KiCad reported something and this did not, both of one pair with a hole that sticks out of its own pad. Where it reported
