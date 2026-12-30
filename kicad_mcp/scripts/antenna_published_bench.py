@@ -27,7 +27,7 @@ from silkrein.em.openems.antenna_kit_tool import construct_antenna
 
 HOME = Path(__file__).resolve().parents[2] / "design" / "antenna_published_1085"
 BASELINE = "baseline"
-CABLE_MM = 2.2
+CABLE_MM, SLEEVE_MM = 2.2, 12.0
 
 
 def read_measured(home: Path = HOME) -> dict:
@@ -79,15 +79,29 @@ def figures(freq_hz: list, s11: np.ndarray, levels: tuple = (-10.0, -6.0)) -> di
             **{f"edges_{lv:g}_mhz": crossing(fine, db, lv, at) for lv in levels}}
 
 
-def cable(port: dict, length_mm: float) -> list[dict] | None:
-    """The shield of a measuring cable: 2.2 mm semi-rigid, joined to the back ground under the
-    port and led straight away from the antenna, ``length_mm`` past the board's end."""
+def cable(entry: dict, port: dict, length_mm: float, loss: float = 0.0) -> list[dict] | None:
+    """The shield of a measuring cable: 2.2 mm semi-rigid, joined to the ground at the feed and
+    led ``length_mm`` past the board's edge. An open metal end resonates, which a cable to an
+    analyser does not: ``loss``, a loss tangent, puts a lossy sleeve on it from 30 mm on."""
     if not length_mm:
         return None
-    x, y = port["at"]
-    return [{"name": "cable", "shape": "box", "material": "metal", "z_ref": "bottom",
-             "x_mm": [x - CABLE_MM / 2, x + CABLE_MM / 2], "y_mm": [-length_mm, y],
-             "z_mm": [-CABLE_MM, 0.0]}]
+    way = entry["cable"]
+    x, y = way.get("from_mm") or port["at"]
+    half, clear = CABLE_MM / 2, 30.0
+
+    def bar(name: str, near: float, r: float, **what: object) -> dict:
+        across = lambda c: [c - r, c + r]                                       # noqa: E731
+        z = [-r + half, r + half] if way["side"] == "top" else [-r - half, r - half]
+        along = [-length_mm, near]
+        xy = (along, across(y)) if way["leaves"] == "-x" else (across(x), along)
+        return {"name": name, "shape": "box", "z_ref": way["side"], "x_mm": xy[0],
+                "y_mm": xy[1], "z_mm": z, **what}
+
+    out = [bar("cable", x if way["leaves"] == "-x" else y, half, material="metal")]
+    if loss:
+        out.append(bar("sleeve", -clear, SLEEVE_MM / 2,
+                       material={"eps_r": 2.0, "tan_delta": loss}))
+    return out
 
 
 def by_emerge(board: Path, port: dict, entry: dict, bodies: list | None = None) -> dict:
@@ -145,7 +159,7 @@ def solve(args: argparse.Namespace) -> int:
                 drawing=drawing(entry, entry["cases"][name], eps_r=args.eps_r, mask=not args.bare))
             if made["ok"]:
                 port = made["board"]["port"]
-                bodies = cable(port, args.cable_mm)
+                bodies = cable(entry, port, args.cable_mm, args.cable_loss)
                 got = (by_emerge(board, port, entry, bodies) if args.engine == "emerge"
                        else by_openems(board, entry, tmp, bodies=bodies))
             else:
@@ -220,6 +234,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--bare", action="store_true", help="without a solder mask")
     s.add_argument("--cable-mm", type=float, default=0.0,
                    help="a measuring cable's shield, this far past the board's end")
+    s.add_argument("--cable-loss", type=float, default=0.0,
+                   help="loss tangent of a sleeve on the cable, from 30 mm past the board on")
     sub.add_parser("report")
     args = ap.parse_args(argv)
     return solve(args) if args.command == "solve" else report(args)

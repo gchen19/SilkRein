@@ -1,6 +1,6 @@
 {
  "name": "TI SWRU120 inverted-F on the CC2430DB",
- "note": "Texas Instruments SWRU120D table 1-1; the copper and its place on the board are read from the CC2430DB gerbers (SWRR034), whose table lengths they repeat to 0.03 mm. Two layers stand for four: the inner planes stop 28 mm short of the antenna. TI's routing and parts are left out.",
+ "note": "Texas Instruments SWRU120D table 1-1; the copper and its place on the board are read from the CC2430DB gerbers (SWRR034), whose table lengths they repeat to 0.03 mm. Two layers stand for four: the inner planes stop 24 mm short of the ground's edge. TI's routing and parts are left out.",
  "board_mm": [
   48.06,
   98.17

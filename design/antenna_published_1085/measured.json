@@ -20,7 +20,7 @@
    "url": "https://www.ti.com/lit/an/swra228c/swra228c.pdf",
    "geometry_from": "figure 2 and table 1, page 4; laminate 0.8 mm FR-4, page 3",
    "measured_from": "figure 10, page 9: at the end of a 15 mm 50 ohm line",
-   "read": "600 dpi render, axes from the tick marks; a pixel is 0.12 MHz and 0.02 dB",
+   "read": "a 600 dpi render of a 511 x 390 pixel plot, axes from the tick marks; a pixel of the plot is 0.76 MHz and 0.11 dB",
    "reading_error": {
     "mhz": 1.0,
     "db": 0.3
@@ -35,7 +35,8 @@
    ],
    "not_stated": [
     "eps_r of the laminate",
-    "how the cable was fixed, and any ferrite on it",
+    "that figure 10 was taken on the 45 x 31 mm ground with a soldered cable: AN058 (SWRA161B, page 19) gives that as TI's method, DN023 does not say it",
+    "any ferrite on the cable",
     "solder mask thickness",
     "copper of the back layer"
    ],
@@ -100,6 +101,12 @@
       957.5
      ]
     }
+   },
+   "cable": {
+    
+    "side": "bottom",
+    "leaves": "-y",
+    "seen_in": null
    }
   },
   "cc2430db": {
@@ -108,7 +115,7 @@
    "sha256": "171aee519c0ed50ce162970b0135c2303762d2f1f6e36cedf79f6449e86a7529",
    "url": "https://www.ti.com/lit/an/swru120d/swru120d.pdf",
    "geometry_from": "table 1-1, and layer 1, 2, 4 and drill gerbers of the CC2430DB, SWRR034, sha256 9a9ed115099cc1492131ad04e5153f858e915e2bddf7aa2016a96445021c6c7b",
-   "measured_from": "figure 2-8, page 10",
+   "measured_from": "figure 2-8, page 10: at the feed point of the antenna",
    "read": "the plot at its own size, 626 x 610 pixels between the axes",
    "reading_error": {
     "mhz": 3.0,
@@ -133,16 +140,81 @@
      "dip_mhz": 2424.1,
      "dip_db": -24.2,
      "edges_-10_mhz": [
-      2266.8,
-      2639.0
+      2259.6,
+      2638.0
      ],
      "edges_-15_mhz": [
-      2350.0,
-      2507.0
+      2349.9,
+      2507.3
      ],
-     "note": "a shelf at -10 dB from 2200 to 2267 MHz: the lower edge is where the curve leaves it"
+     "note": "a shelf within 0.3 dB of -10 dB from 2184 to 2260 MHz: 0.3 dB of reading moves the width at -10 dB from 358 to 471 MHz",
+     "edges_-6_mhz": [
+      2051.5,
+      2826.6
+     ]
     }
    }
+  },
+  "cc2430db_feed_point": {
+   "drawing": "cc2430db_feed_point.json",
+   "document": "Texas Instruments, 2.4-GHz Inverted F Antenna, SWRU120D",
+   "sha256": "171aee519c0ed50ce162970b0135c2303762d2f1f6e36cedf79f6449e86a7529",
+   "url": "https://www.ti.com/lit/an/swru120d/swru120d.pdf",
+   "geometry_from": "table 1-1, and layer 1, 2, 4 and drill gerbers of the CC2430DB, SWRR034, sha256 9a9ed115099cc1492131ad04e5153f858e915e2bddf7aa2016a96445021c6c7b",
+   "measured_from": "figure 2-8, page 10: at the feed point of the antenna",
+   "read": "the plot at its own size, 626 x 610 pixels between the axes",
+   "reading_error": {
+    "mhz": 3.0,
+    "db": 0.3
+   },
+   "band_hz": [
+    2400000000.0,
+    2483500000.0
+   ],
+   "sweep_hz": [
+    2000000000.0,
+    3000000000.0
+   ],
+   "not_stated": [
+    "whether the two AA cells and the headers were on the board",
+    "how the cable was fixed",
+    "solder mask thickness"
+   ],
+   "cases": {
+    "as built": {
+     "values": {},
+     "dip_mhz": 2424.1,
+     "dip_db": -24.2,
+     "edges_-10_mhz": [
+      2259.6,
+      2638.0
+     ],
+     "edges_-15_mhz": [
+      2349.9,
+      2507.3
+     ],
+     "note": "a shelf within 0.3 dB of -10 dB from 2184 to 2260 MHz: 0.3 dB of reading moves the width at -10 dB from 358 to 471 MHz",
+     "edges_-6_mhz": [
+      2051.5,
+      2826.6
+     ]
+    }
+   },
+   "drawn_after_the_first_result": true,
+   "cable": {
+    "from_mm": [
+     10.2,
+     89.4
+    ],
+    "side": "top",
+    "leaves": "-x",
+    "seen_in": "SWRA161B figure 14, page 19"
+   }
   }
- }
+ },
+ "corrections": [
+  "The rule, the drawings dn023.json and cc2430db.json and the dips are as committed before the first solve.",
+  "Corrected after an independent reading, still before the judged results: cc2430db edges_-10_mhz was [2266.8, 2639.0]; edges_-6_mhz was not recorded; the plot's resolution was that of its enlargement.",
+  "The rule's '3 to 4 dB' is what TI says of its cable in AN043 (SWRA117D, page 5), about another board."
+ ]
 }
