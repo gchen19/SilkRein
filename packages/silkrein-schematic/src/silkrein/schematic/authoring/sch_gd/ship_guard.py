@@ -34,7 +34,7 @@ and moving their lens is a different issue.
 """
 from __future__ import annotations
 
-from . import build_deadline, search_stops
+from . import build_deadline, search_stops, ship_finish
 
 #: The lex tiers the guard compares — ``(lethal, hard)``. A HARD-tier floor, not
 #: a whole-lex re-ranker: the soft/cosmetic tiers are what the production lex
@@ -265,7 +265,13 @@ def _worse_in_production(spec, chosen, combo, res=None) -> bool:
 
 def _worse_than_pick(spec, chosen, combo) -> bool:
     """A fallback may not be worse than the refused pick in the ink lens
-    (SR-2481) or the production lex (SR-2863)."""
+    (SR-2481) or the production lex (SR-2863). Asked of the two FINISHED sheets
+    (:mod:`ship_finish`, #1125): read before the lane search and the #438 pass, a
+    replacement that finishes cleaner can read worse. Where one of them cannot be
+    finished, the sheets as the guard read them are compared."""
+    worse = ship_finish.worse_than_pick(spec, _key(spec, chosen[0]), combo)
+    if worse is not None:
+        return worse
     return (_worse_on_ink(spec, chosen, combo)
             or _worse_in_production(spec, chosen, combo))
 
@@ -384,6 +390,7 @@ def guard_fires(spec, combo, *, metered=False) -> bool:
              and guard_regresses(pick_lex, (0,) * GUARD_TIERS)
              and guard_regresses(pick_lex, rescued_base_lex(spec, metered=metered)))
     if fired:
+        ship_finish.REFUSED[_key(spec, combo)] = (dict(shipped_combo), bool(metered))
         PICK_INK_LEX[_key(spec, combo)] = shipped_ink_lex(spec, shipped_combo, res)
         PICK_PROD_LEX[_key(spec, combo)] = shipped_prod_lex(spec, shipped_combo, res)
     slot = guard_handoff_key(spec, combo)
@@ -501,6 +508,10 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
     first head the guard then traded a pick at production (0, 0, 3, 6) for that
     sheet at (0, 1, 3, 9).
 
+    #1125: both vetoes compare FINISHED sheets (:mod:`ship_finish`), after the
+    lane search and with the #438 pass on. They are asked last, of a closure that
+    passed everything else, because they may open lanes.
+
     And each probe's rescue ladder is capped at :func:`fallback_probe_builds`;
     a probe that outgrows it is skipped as unmeasured (:func:`probe_rescue`).
 
@@ -538,9 +549,10 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
         alt_lex = shipped_diag_lex(spec, alt_combo, alt_res)
         if alt_lex is None or guard_regresses(alt_lex, base_lex):
             continue
-        if _worse_than_pick(spec, chosen, alt_combo):
+        # the guard first: it reads builds already made, the comparison may open lanes
+        if guard_fires(spec, t[0], metered=metered):
             continue
-        if not guard_fires(spec, t[0], metered=metered):
+        if not _worse_than_pick(spec, chosen, alt_combo):
             return t
     from .selection import _spec_key
     base_combo = SHIPPED_LEX_CACHE.get(("rescued_base_combo", _spec_key(spec), bool(metered)))

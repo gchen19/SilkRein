@@ -1,0 +1,177 @@
+"""#1125 — the last guard compares the sheets that would ship, not unfinished ones.
+
+``ship_guard.guarded_fallback`` may not replace a refused pick with a sheet carrying more
+HARDs. It read both before the lane search and with the #438 glyph pass off. On
+``tps546c25`` with #914's label fix the refused pick read 5 HARD and the replacement
+``{port_labels}`` 6, so the refused pick shipped, although the replacement finishes cleaner.
+"""
+from __future__ import annotations
+
+import contextlib
+
+import pytest
+from silkrein.schematic.authoring.sch_gd import (
+    build_deadline,
+    glyph_clear_for_flip,
+    open_lanes,
+    ship_finish,
+)
+
+from kicad_mcp.authoring.sch_gd import ship_guard
+
+SPEC: dict = {"parts": [], "nets": [], "_1125": True}
+PICK, ALT = {"decap_anchor": True, "port_labels": True}, {"port_labels": True}
+BASE_SHIPS = {"derake_body_ride": True}
+
+
+def _t(combo):
+    return (dict(combo), None, 0.0, (0, 0, 0, 0))
+
+
+def key(c):
+    return "+".join(sorted(c)) or "{}"
+
+
+@pytest.fixture
+def sheets(monkeypatch):
+    """Tables for the guard's reads (``unfinished``) and the finished sheets (``finished``),
+    keyed on the combo after the ladder; ``asked`` lists the sheets that were finished."""
+    unfinished, finished, asked = {}, {}, []
+    for memo in ("SHIPPED_LEX_CACHE", "PICK_INK_LEX", "PICK_PROD_LEX"):
+        monkeypatch.setattr(ship_guard, memo, {})
+    for memo in ("REFUSED", "FINISHED_LEX_CACHE"):
+        monkeypatch.setattr(ship_finish, memo, {})
+
+    def ladder(spec, c, metered=False):
+        return (dict(c) or dict(BASE_SHIPS)), None
+
+    monkeypatch.setattr(ship_guard, "_post_rescue", lambda *a, **k: (*ladder(*a, **k), None))
+    monkeypatch.setattr(ship_guard, "post_rescue", ladder)
+    monkeypatch.setattr(ship_guard, "probe_rescue", ladder)
+    # the guard's own ink-off lens: the pick has a HARD, nothing else does
+    monkeypatch.setattr(ship_guard, "shipped_diag_lex",
+                        lambda spec, c, res=None: (0, int(c == PICK), 0, 0))
+    for lens in ("shipped_ink_lex", "shipped_prod_lex"):
+        monkeypatch.setattr(ship_guard, lens,
+                            lambda spec, c, res=None: (0, unfinished[key(c)], 0, 0))
+    monkeypatch.setattr(open_lanes, "finished_combo",
+                        lambda spec, c, stop=None: {**c, "open_lanes": "0"})
+
+    def read(spec, c):
+        asked.append(key(c))
+        n = finished.get(key({k: v for k, v in c.items() if k != "open_lanes"}))
+        return None if n is None else ((0, n, 0, 0), (0, 0, 0, 0))
+
+    monkeypatch.setattr(ship_finish, "_read", read)
+    return unfinished, finished, asked
+
+
+def _select(metered=False):
+    pick, alt, base = _t(PICK), _t(ALT), _t({})
+    assert ship_guard.guard_fires(SPEC, PICK, metered=metered)
+    return ship_guard.guarded_fallback(SPEC, pick, [base, pick, alt], base,
+                                       family=lambda t: 0, metered=metered)[0]
+
+
+def test_a_replacement_that_finishes_cleaner_is_taken(sheets):
+    """The tps546c25 shape: 6 HARD against 5 unfinished, 0 against 4 finished."""
+    unfinished, finished, asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+    finished.update({key(PICK): 4, key(ALT): 0, key(BASE_SHIPS): 0})
+    assert _select() == ALT
+    # it finishes clean, so the refused pick's own lane search is not paid for
+    assert asked == [key({**ALT, "open_lanes": "0"})]
+
+
+def test_a_replacement_that_finishes_worse_is_refused(sheets):
+    """The other way round: no worse unfinished, worse as it would ship."""
+    unfinished, finished, _asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 5, key(BASE_SHIPS): 5})
+    finished.update({key(PICK): 1, key(ALT): 2, key(BASE_SHIPS): 2})
+    assert _select() == PICK
+
+
+def test_a_cleaner_refused_pick_does_not_change_the_verdict_on_the_replacement(sheets):
+    """The defect as reported: the bar (the unfinished refused pick) moves from 7 to 5 and
+    nothing else does. The replacement ships either way."""
+    unfinished, finished, _asked = sheets
+    finished.update({key(PICK): 4, key(ALT): 0, key(BASE_SHIPS): 0})
+    picks = []
+    for bar in (7, 5):
+        unfinished.update({key(PICK): bar, key(ALT): 6, key(BASE_SHIPS): 6})
+        ship_guard.SHIPPED_LEX_CACHE.clear()
+        picks.append(_select())
+    assert picks == [ALT, ALT]
+
+
+def test_a_tie_on_finished_sheets_takes_the_replacement(sheets):
+    unfinished, finished, _asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+    finished.update({key(PICK): 2, key(ALT): 2, key(BASE_SHIPS): 2})
+    assert _select() == ALT
+
+
+def test_a_sheet_that_cannot_be_finished_leaves_the_old_comparison(sheets):
+    unfinished, finished, _asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+    finished[key(PICK)] = 0
+    assert _select() == PICK
+    unfinished[key(ALT)] = 5
+    assert _select() == ALT
+
+
+def test_a_budgeted_selection_opens_no_lanes_for_the_comparison(sheets, monkeypatch):
+    """The build that ships under a budget opens none either (``after_rescue`` metered)."""
+    unfinished, finished, asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+    finished.update({key(PICK): 4, key(ALT): 0, key(BASE_SHIPS): 0})
+    monkeypatch.setattr(open_lanes, "finished_combo", None)
+    assert _select(metered=True) == ALT
+    assert asked == [key(ALT)]
+
+
+def test_a_search_a_clock_cut_is_neither_compared_nor_kept(sheets, monkeypatch):
+    _unfinished, finished, _asked = sheets
+    finished[key(ALT)] = 0
+    monkeypatch.setattr(build_deadline, "cut_short", lambda: True)
+    assert ship_finish.finished_lexes(SPEC, ALT) is None
+    monkeypatch.setattr(build_deadline, "cut_short", lambda: False)
+    assert ship_finish.finished_lexes(SPEC, ALT) == ((0, 0, 0, 0), (0, 0, 0, 0))
+
+
+def test_the_taken_sheets_lane_search_is_run_once(monkeypatch):
+    """What the comparison searched, the shipping step is served."""
+    spec = {**SPEC, "_once": True}
+    ran = []
+
+    def search(sp, circuit, combo, stop=None):
+        ran.append(dict(combo))
+        return {**combo, "open_lanes": "0"}
+
+    monkeypatch.setattr(open_lanes, "search", search)
+    monkeypatch.setattr(ship_finish, "_read", lambda sp, c: ((0,) * 4, (0,) * 4))
+    monkeypatch.setattr("silkrein.schematic.authoring.sch_gd.slide_salvage.last_word",
+                        lambda sp, c: c)
+    monkeypatch.setattr("silkrein.schematic.authoring.sch_gd.glue._run_once",
+                        lambda sp, diag=None, **kw: "build")
+    ship_finish.finished_lexes(spec, ALT)
+    combo, res = open_lanes.after_rescue(spec, dict(ALT), None)
+    assert (combo, res, len(ran)) == ({**ALT, "open_lanes": "0"}, "build", 1)
+
+
+def test_the_finished_sheet_is_read_with_the_glyph_pass_on(monkeypatch):
+    """The guard's own read is made in ``candidate_frame`` (#438); this one is not."""
+    from silkrein.schematic.authoring.sch_gd.verification import emit_cache, golden
+    seen = []
+
+    def text(*a, **k):
+        seen.append(glyph_clear_for_flip._IN_CANDIDATE_FRAME.get())
+        return "(kicad_sch)"
+
+    monkeypatch.setattr(golden, "shipped_text", text)
+    monkeypatch.setattr(emit_cache, "cached_run_once", lambda *a, **k: None)
+    monkeypatch.setattr(ship_guard, "SHIPPED_LEX_CACHE", {})
+    with contextlib.suppress(Exception):
+        ship_guard.shipped_diag_lex(SPEC, ALT)
+    ship_finish._read(SPEC, ALT)
+    assert seen == [True, False]
