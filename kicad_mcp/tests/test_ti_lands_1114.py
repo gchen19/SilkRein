@@ -192,13 +192,92 @@ def test_the_earlier_names_give_the_same_land(tmp_path, earlier, name, drawn):
 
 @pytest.mark.parametrize("asset", assets.ASSETS, ids=lambda a: a.design)
 def test_the_reference_files_are_what_our_writer_makes(tmp_path, asset):
-    """The committed footprint, and U1 on both scaffold boards, come from the builder;
-    ``python -m tests._ti_lands_1114_assets`` writes them again."""
+    """The committed footprint, and U1's pads on both scaffold boards, come from the builder;
+    ``python -m tests._ti_lands_1114_assets`` writes them again. A board may be placed and
+    saved in KiCad, as the README asks, so its pads are compared and not its text."""
     made = assets.generate_footprint(asset, tmp_path)
     assert _without_uuids(made.read_text(encoding="utf-8")) == _without_uuids(
         asset.file.read_text(encoding="utf-8"))
     for board in asset.boards:
-        assert assets.restamp(asset, board, asset.file) == board.read_text(encoding="utf-8"), board
+        text = board.read_text(encoding="utf-8")
+        assert len(assets.pads(text)) == len(list(
+            sexpr.find_all(sexpr.load(asset.file), "pad"))), board
+        assert assets.pads(assets.restamp(asset, board, asset.file)) == assets.pads(text), board
+
+
+@pytest.mark.parametrize(("was", "becomes"), [
+    ("(at -0.75 -2.15)", "(at -0.75 -2.14)"),
+    ("(at -0.75 -2.15)", "(at -0.75 -2.15 90)"),
+    ("(size 0.24 0.6)", "(size 0.25 0.6)"),
+    ('(layers "F.Cu" "F.Paste" "F.Mask")', '(layers "F.Cu" "F.Mask")'),
+    ("(solder_mask_margin 0.07)", "(solder_mask_margin 0.05)"),
+    ("(xy 1.095 1.595)", "(xy 1.095 1.6)"),
+    ('(net 8 "VCC")', '(net 1 "VIN")'),
+    ('(pad "1" smd rect', '(pad "2" smd rect'),
+], ids=["moved", "turned", "size", "layer", "mask", "outline", "net", "number"])
+def test_the_pad_comparison_sees_a_changed_pad(was, becomes):
+    """One edit to U1 on a scaffold board, and the comparison above no longer holds."""
+    text = assets.ASSETS[1].boards[0].read_text(encoding="utf-8")
+    start, end = assets.footprint_block(text)
+    assert was in text[start:end]
+    edited = text[:start] + text[start:end].replace(was, becomes, 1) + text[end:]
+    assert assets.pads(edited) != assets.pads(text)
+
+
+def _with_u1_at(asset, tmp_path, at: str):
+    """A copy of a scaffold board whose U1 only had its position line edited."""
+    text = asset.boards[0].read_text(encoding="utf-8")
+    start, end = assets.footprint_block(text)
+    block, count = re.subn(r"^\t\t\(at [^)]+\)$", f"\t\t(at {at})", text[start:end],
+                           count=1, flags=re.MULTILINE)
+    assert count == 1
+    board = tmp_path / "turned.kicad_pcb"
+    board.write_text(text[:start] + block + text[end:], encoding="utf-8")
+    return board
+
+
+@pytest.mark.parametrize("asset", assets.ASSETS, ids=lambda a: a.design)
+def test_restamp_turns_the_pads_with_u1(tmp_path, asset):
+    """With U1 at 90 degrees every pad's copper is the unturned pad's, a quarter turn
+    counter-clockwise on screen: (x, y) goes to (y, -x)."""
+    def boxes(at: str, turn: float) -> list[Box]:
+        text = assets.restamp(asset, _with_u1_at(asset, tmp_path, at), asset.file)
+        assert f"(at {at})" in text
+        start, end = assets.footprint_block(text)
+        return [file_pad_box((0.0, 0.0, turn), pad, parse_at(pad)).aabb()
+                for pad in sexpr.find_all(sexpr.loads(text[start:end]), "pad")]
+
+    flat, turned = boxes("150 90", 0.0), boxes("150 90 90", 90.0)
+    for (left, t, r, b), got in zip(flat, turned, strict=True):
+        assert got == pytest.approx((t, -r, b, -left), abs=1e-3)
+
+
+def test_restamp_refuses_a_u1_on_the_back(tmp_path):
+    asset = assets.ASSETS[1]
+    text = asset.boards[0].read_text(encoding="utf-8")
+    start, end = assets.footprint_block(text)
+    board = tmp_path / "back.kicad_pcb"
+    board.write_text(text[:start] + text[start:end].replace(
+        '\n\t\t(layer "F.Cu")', '\n\t\t(layer "B.Cu")', 1) + text[end:], encoding="utf-8")
+    with pytest.raises(assets.AssetError, match="front"):
+        assets.restamp(asset, board, asset.file)
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
+@pytest.mark.parametrize("asset", assets.ASSETS, ids=lambda a: a.design)
+def test_a_board_saved_by_kicad_still_has_the_land(tmp_path, asset):
+    """KiCad rewrites the text of U1 on a save (pad uuids, field order, nets without their
+    numbers); its pads stay, and a restamp of the saved board writes nets as KiCad did."""
+    source = asset.boards[0].read_text(encoding="utf-8")
+    board = tmp_path / "saved.kicad_pcb"
+    board.write_text(source, encoding="utf-8")
+    KiCadCli()._run("pcb", "upgrade", "--force", str(board))
+    saved = board.read_text(encoding="utf-8")
+    assert saved != source
+    assert assets.pads(saved) == assets.pads(source)
+    again = assets.restamp(asset, board, asset.file)
+    assert assets.pads(again) == assets.pads(saved)
+    assert not re.search(r"\(net \d", again)
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
