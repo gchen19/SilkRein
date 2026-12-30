@@ -81,6 +81,14 @@ FOOTPRINTS = {
     ],
     "Vendor": [LAND.format(1, "circle", 0, 0, 2, 2).replace('"F.Cu"', '"F&B.Cu"')],
     "Thin": [THIN],
+    "Above": [THIN.replace('"*.Cu" "*.Mask"', '"F.Cu"').replace(" (clearance 0.05)", "")],
+    "Below": [LAND.format(1, "rect", 0, 0, 1, 1).replace('"F.Cu"', '"B.Cu"')],
+    "Corners": ['(pad "1" np_thru_hole rect (at 0 0) (size 2 2) (drill 2) (layers "*.Cu"))'],
+    # courtyards of 5 mm round a land that asks for far more than they leave it
+    "Greedy": [
+        LAND.format(1, "circle", 0, 0, 8, 8)[:-1] + " (clearance 3))",
+        RECT.format(-5, -5, 5, 5),
+    ],
     # copper beside the slot of an unplated pad
     "Fat": ['(pad "1" np_thru_hole oval (at 0 0) (size 2 2) (drill oval 1 2) (layers "*.Cu"))'],
     # its courtyard on the back is far wider than the part
@@ -225,6 +233,12 @@ def test_fixed_round_parts_whose_boxes_overlap_are_taken_and_legal(tmp_path):
         ({"C1": "Thin", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (11.66, 10), "its clearance"),
         ({"C1": "Thin", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (11.78, 10), None),
         ({"C1": "Fat", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (11.9, 10), "copper"),
+        # a slot is an edge, copper beside it or not
+        ({"C1": "Fat", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (10, 12.4), "its clearance"),
+        ({"C1": "Fat", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (10, 12.52), None),
+        ({"C1": "Above", "C2": "Below"}, {"A": "C1.1", "B": "C2.1"}, (11.24, 10), "its clearance"),
+        ({"C1": "Above", "C2": "Below"}, {"A": "C1.1", "B": "C2.1"}, (11.26, 10), None),
+        ({"C1": "Corners", "C2": "Square"}, {"B": "C2.1"}, (11.9, 11.9), "clearance|copper"),
         # a land that lies askew is smaller than its box; copper on the back meets none in front
         ({"C1": "Askew", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (12, 12), None),
         ({"C1": "Askew", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (12, 10), "copper"),
@@ -391,6 +405,46 @@ def test_a_part_on_the_back_is_not_judged_as_one_in_front(tmp_path):
         p.update(pcb_at_mm=[10, 10], layer=layer)
     plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=False)
     assert plan["ok"] is True, plan["rules"]
+
+
+@pytest.mark.parametrize(
+    "parts, at, clear",
+    [
+        # the front is judged by its shapes whatever is on the back
+        ({"C1": "Can", "C2": "Can", "C3": "Chip"}, [(10, 10, "F"), (17, 17, "F")], False),
+        ({"C1": "Can", "C2": "Can", "C3": "Chip"}, [(10, 10, "F"), (18, 18, "F")], True),
+        ({"C1": "Pegged", "C2": "Square", "C3": "Chip"}, [(10, 10, "F"), (10, 17, "F")], False),
+        # on the back a part is mirrored: its peg is on the other side of it
+        ({"C1": "Pegged", "C2": "Square", "C3": "Chip"}, [(10, 17, "B"), (10, 10, "B")], False),
+        ({"C1": "Pegged", "C2": "Square", "C3": "Chip"}, [(10, 10, "B"), (10, 17, "B")], True),
+        # a lead comes out on the other side, and a hole goes through
+        ({"C1": "Lead", "C2": "Square", "C3": "Chip"}, [(10, 10, "F"), (10, 10, "B")], False),
+        ({"C1": "Pegged", "C2": "Square", "C3": "Chip"}, [(10, 10, "F"), (10, 17, "B")], False),
+        ({"C1": "Square", "C2": "Square", "C3": "Chip"}, [(10, 10, "F"), (10, 10, "B")], True),
+    ],
+)
+def test_parts_of_both_sides_are_judged_as_kicad_does(parts, at, clear, tmp_path):
+    raw = spec(parts, {"A": "C1.1", "B": "C2.1", "C": "C3.1"}, {})
+    for p, (x, y, side) in zip(raw["parts"], [*at, (30, 10, "B")], strict=True):
+        p.update(pcb_at_mm=[x, y], layer=f"{side}.Cu")
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=False)
+    assert (not plan["rules"]["collisions"]["count"]) is clear, plan["rules"]
+    build_pcb(parse_spec(raw), tmp_path / "b.kicad_pcb", place_board=False)
+    assert (not between_parts(tmp_path / "b.kicad_pcb")) is clear
+
+
+def test_parts_a_plan_was_edited_to_stack_are_named(tmp_path):
+    raw = spec({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1", "B": "C2.1"}, {})
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)
+    plan["parts"]["C2"].update({k: plan["parts"]["C1"][k] for k in ("x_mm", "y_mm")})
+    got = build_pcb(apply_placement_plan(raw, plan)[0], tmp_path / "b.kicad_pcb")
+    assert any("STACKED" in w and "C1, C2" in w for w in got["warnings"])
+
+
+def test_a_courtyard_is_named_before_a_clearance():
+    circuit = parse_spec(spec({"C1": "Greedy", "C2": "Greedy"}, {"A": "C1.1", "B": "C2.1"}, {}))
+    placed = Placed(circuit, {"C1": (10, 10), "C2": (19, 10)})
+    assert placed.collisions([("C1", "C2")])[0]["kind"] == "courtyards_overlap"
 
 
 def test_a_part_the_plan_does_not_have_is_still_placed(tmp_path):

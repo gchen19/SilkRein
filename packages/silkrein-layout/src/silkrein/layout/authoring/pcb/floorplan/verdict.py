@@ -12,7 +12,7 @@ from itertools import combinations
 from ...net_settings import _board_net_settings
 from .. import clearance_rules
 from ..footprint_geom import aabb_overlap_area
-from ..keepout_field import HOLE, is_back
+from ..keepout_field import HOLE
 from .drawn import (
     CLEARANCE,
     COPPER,
@@ -43,11 +43,8 @@ KINDS = {
 
 def by_shape(circuit, rules=None) -> Placed | None:
     """For a circuit whose spec has a ``placement`` block, or that was placed by one; ``None`` for
-    any other. ``rules``: the :class:`~..clearance_rules.ClearanceRules` the board is held to.
-    The block places the front only: a circuit with a part on the back was not placed by it."""
+    any other. ``rules``: the :class:`~..clearance_rules.ClearanceRules` the board is held to."""
     if not circuit.by_shape and circuit.placement is None:
-        return None
-    if any(map(is_back, circuit.parts)):
         return None
     return Placed(circuit, rules=rules)
 
@@ -85,9 +82,14 @@ class Placed:
     def depth_in(self, ref: str, obstacle) -> float:
         """How deep the part is in an :class:`~..keepout_field.Obstacle`; 0.0 when clear."""
         if obstacle.kind == HOLE and self.holes:
-            a, b, c, d = obstacle.box  # two holes may have one name
+            a, b, c, d = obstacle.box  # two holes may have one name, or one place
             there = (a + c) / 2, (b + d) / 2
-            return self._on_hole(ref, min(self.holes, key=lambda h: math.dist(h.at_mm, there)))
+
+            def off(hole):
+                far = math.dist(hole.at_mm, there)
+                return round(far, 3), abs(hole.blocked_diameter_mm - (c - a))
+
+            return self._on_hole(ref, min(self.holes, key=off))
         both = len(obstacle.sides) > 1
         mine = self.whole(ref) if both else self.part[ref].drawn.here(self.at[ref])
         deep = max(
@@ -123,11 +125,14 @@ class Placed:
         """The copper of the part that is no pad: what is off the board, and what is over its
         edge."""
         art = [n.shape for n in self.part[ref].drawn.lands if not n.num and not n.bare]
-        art = [s.at(*self.at[ref]) for s in art]
-        if self._on_board(art, inside, edges):
-            return [], []
-        some = any(inside(*p) for s in art for p in s.points)
-        return ([], ["drawn copper"]) if some else (["drawn copper"], [])
+        off = over = False
+        for one in [s.at(*self.at[ref]) for s in art]:
+            if self._on_board([one], inside, edges):
+                continue
+            some = any(inside(*p) for p in one.points)
+            some = some or any(gap(one, line) < -TOUCH_MM for line in _lines(edges))
+            off, over = off or not some, over or some
+        return ["drawn copper"] * off, ["drawn copper"] * over
 
     def _under(self, ref: str) -> list[Shape]:
         return self.part[ref].drawn.whole(self.at[ref], backs=False)
@@ -136,8 +141,7 @@ class Placed:
     def _on_board(shapes, inside, edges) -> bool:
         if not all(inside(*p) for s in shapes for p in s.points):
             return False
-        lines = [Shape([a, b]) for p in edges for a, b in zip(p, [*p[1:], p[0]], strict=True)]
-        return all(gap(s, line) >= -TOUCH_MM for s in shapes for line in lines)
+        return all(gap(s, line) >= -TOUCH_MM for s in shapes for line in _lines(edges))
 
     def apart(self, a: str, b: str) -> bool:
         """Whether KiCad has nothing to say of the two, by the clearances of this board, and they
@@ -145,8 +149,6 @@ class Placed:
         return self._clash(a, b)[0] <= DUST_MM
 
     def _clash(self, a: str, b: str) -> tuple[float, str]:
-        if self.part[a].side != self.part[b].side:
-            return 0.0, ""
         ours, theirs = self.nets[a], self.nets[b]
 
         def need(m, n):
@@ -154,9 +156,9 @@ class Placed:
             return None if one and one == other else self.rules.between(one, other)
 
         rules = self.widest, self.rules.min_clearance
-        return clash(
-            self.part[a].drawn, self.at[a], self.part[b].drawn, self.at[b], need, *rules, lands=True
-        )
+        one, two = self.part[a], self.part[b]
+        his = two.drawn if one.side == two.side else two.drawn.other
+        return clash(one.drawn, self.at[a], his, self.at[b], need, *rules, lands=True)
 
     @cached_property
     def met(self) -> list[tuple[str, str]]:
@@ -187,6 +189,10 @@ class Placed:
         rects = [turned(r, turn) for r in self.part[ref].solids]
         a, b, c, d = around([p for r in rects for p in (r[:2], r[2:])])
         return x + a, y + b, x + c, y + d
+
+
+def _lines(edges) -> list[Shape]:
+    return [Shape([a, b]) for p in edges for a, b in zip(p, [*p[1:], p[0]], strict=True)]
 
 
 def _corners(r: Rect) -> list:

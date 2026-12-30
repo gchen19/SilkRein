@@ -18,6 +18,7 @@ from typing import NamedTuple
 
 from silkrein.core import sexpr
 from silkrein.core.analysis.pdn_parse import _num, _parse_at
+from silkrein.parts.authoring.pcb.back_side import mirror_points
 
 from ..courtyard_outline import polygon_pieces
 from ..footprint_geom import _rotate2
@@ -67,6 +68,11 @@ class Land(NamedTuple):
     own: float  # the clearance it asks for itself, 0.0 for none
     bare: bool = False  # a hole without copper
     hole: Shape | None = None  # the drill of one with copper
+    ask: float = 0.0  # what copper of others keeps from that drill
+
+    def box_at(self, at) -> Rect:
+        shape = self.shape.at(*at)
+        return _round([shape, self.hole.at(*at)]) if self.hole else shape.box
 
 
 @dataclass
@@ -86,7 +92,23 @@ class Drawn:
 
     @cached_property
     def own(self) -> float:
-        return max((n.own for n in self.lands), default=0.0)
+        return max((max(n.own, n.ask) for n in self.lands), default=0.0)
+
+    @cached_property
+    def other(self) -> Drawn:
+        """The same seen from the other side, as a part there meets it."""
+        lands = [n._replace(here=n.behind, behind=n.here) for n in self.lands]
+        return Drawn(self.backs, self.courts, lands, self.drills)
+
+    def mirrored(self) -> Drawn:
+        """As the board file has it on the back (:mod:`silkrein.parts.authoring.pcb.back_side`)."""
+        lands = [
+            n._replace(shape=_mirror(n.shape), hole=n.hole and _mirror(n.hole)) for n in self.lands
+        ]
+        courts, backs, drills = (
+            list(map(_mirror, x)) for x in (self.courts, self.backs, self.drills)
+        )
+        return Drawn(courts, backs, lands, drills)
 
     def here(self, at) -> list[Shape]:
         """What it has on its own side, on the board; all it has when that is nothing."""
@@ -103,6 +125,10 @@ class Drawn:
 
     def box_at(self, at) -> Rect:
         return _round(self.whole(at, backs=False))
+
+
+def _mirror(s: Shape) -> Shape:
+    return Shape(mirror_points(s.points), s.radius)
 
 
 def _round(shapes) -> Rect:
@@ -154,25 +180,26 @@ def _wanted(m: Land, n: Land, asked: float, least: float) -> float:
 
 
 def _from_hole(m: Land, at, n: Land, copper: Shape) -> float:
-    return HOLE_MM - gap(m.hole.at(*at), copper) if m.hole and not n.bare else 0.0
+    return m.ask - gap(m.hole.at(*at), copper) if m.hole and not n.bare else 0.0
 
 
 def clash(
     a: Drawn, at_a, b: Drawn, at_b, need, widest: float = 0.0, least: float = 0.0, lands=False
 ) -> tuple[float, str]:
-    """How far two parts of one side are in each other as KiCad sees it, and with what; ``(0.0,
-    "")`` when it has nothing to say. ``at_a`` and ``at_b``: x, y and the turn. ``need(pad of a,
-    pad of b)``: the clearance of their nets, ``widest`` at most, or ``None`` for one net, whose
-    copper may touch; ``least``: the one of the whole board. ``lands``: tell also of two parts on
-    the same lands, which KiCad does not see where one of them draws no courtyard."""
-    room = max(a.own, b.own, widest, HOLE_MM)
+    """How far two parts of one side are in each other as KiCad sees it, and with what: a clearance
+    only when there is nothing worse; ``(0.0, "")`` when it has nothing to say. ``at_a`` and
+    ``at_b``: x, y and the turn. ``need(pad of a, pad of b)``: the clearance of their nets,
+    ``widest`` at most, or ``None`` for one net, whose copper may touch; ``least``: the one of the
+    whole board. ``lands``: tell also of two parts on the same lands, which KiCad does not see where
+    one of them draws no courtyard."""
+    room = max(a.own, b.own, widest)
     if gap(rect(a.box).at(*at_a), rect(b.box).at(*at_b)) > room:
         return 0.0, ""
     (ca, ba, da), (cb, bb, db) = (
         [[s.at(*at) for s in some] for some in (d.courts, d.backs, d.drills)]
         for d, at in ((a, at_a), (b, at_b))
     )
-    worst = (0.0, "")
+    worst = (0, 0.0, "")
     for p, q, what, least_deep in (
         *((p, q, COURTS, COURTYARDS_MM) for u, v in ((ca, cb), (ba, bb)) for p in u for q in v),
         *((p, q, HOLES, DRILL_MM) for p in da for q in (*cb, *bb)),
@@ -180,28 +207,31 @@ def clash(
     ):
         deep = -gap(p, q)
         if deep > least_deep:
-            worst = max(worst, (deep, what))
-    theirs = [(n, s := n.shape.at(*at_b), s.box) for n in b.lands]
+            worst = max(worst, (2, deep, what))
+    theirs = [(n, n.shape.at(*at_b), n.box_at(at_b)) for n in b.lands]
     for m in a.lands:
         p = m.shape.at(*at_a)
-        x0, y0, x1, y1 = p.box
+        x0, y0, x1, y1 = m.box_at(at_a)
         for n, q, (u0, v0, u1, v1) in theirs:
             if u0 - x1 > room or x0 - u1 > room or v0 - y1 > room or y0 - v1 > room:
                 continue
-            if not ((m.here and n.here) or (m.behind and n.behind)):
+            meet = (m.here and n.here) or (m.behind and n.behind)
+            if not (meet or m.hole or n.hole):
                 continue
             if (asked := need(m.num, n.num)) is None:
-                if lands and not (a.courts and b.courts) and (deep := -gap(p, q)) > DUST_MM:
-                    worst = max(worst, (deep, LANDS))
+                bare = lands and meet and not (a.courts and b.courts)
+                if bare and (deep := -gap(p, q)) > DUST_MM:
+                    worst = max(worst, (0, deep, LANDS))
                 continue
             far = gap(p, q)
-            short = _wanted(m, n, asked, least) - far
-            if far < HOLE_MM:
-                # the ring of a hole may be narrower than what copper keeps from a hole
-                short = max(short, _from_hole(m, at_a, n, q), _from_hole(n, at_b, m, p))
+            short = _wanted(m, n, asked, least) - far if meet else 0.0
+            # a drill goes through both sides, and may be nearer to the edge of its pad than what
+            # copper keeps from it
+            short = max(short, _from_hole(m, at_a, n, q), _from_hole(n, at_b, m, p))
             if short > DUST_MM:
-                worst = max(worst, (short, COPPER if far < 0 and m.num and n.num else CLEARANCE))
-    return worst
+                touch = bool(far < 0 and m.num and n.num)
+                worst = max(worst, (1 + touch, short, COPPER if touch else CLEARANCE))
+    return worst[1:]
 
 
 def as_box(box: Rect, pads, cores, meta) -> Drawn:
@@ -261,12 +291,17 @@ def _land(bp, q, here, there) -> Land:
     on = [bare or not {*THROUGH, f"{s}.Cu"}.isdisjoint(q.layers) for s in (here, there)]
     own = q.own_clearance_mm or 0.0
     if bare:
-        slot = math.hypot(*q.slot_local) > 1e-9
-        asked = max(own, KICAD_DEFAULT_EDGE_CLEARANCE_MM if slot else HOLE_MM)
-        return Land("", _drill(q), *on, asked, True)
+        return Land("", _drill(q), *on, max(own, from_drill(q)), True)
     shape = Shape(corners) if corners else _bar(w / 2 - radius, h / 2 - radius, radius)
     hole = _drill(q) if q.drill_mm > 0 else None
-    return Land(q.num, shape.at(x, y, turn), *on, own, hole=hole)
+    ask = max(own, from_drill(q)) if hole else 0.0
+    return Land(q.num, shape.at(x, y, turn), *on, own, hole=hole, ask=ask)
+
+
+def from_drill(q) -> float:
+    """What copper of others keeps from the hole of a pad: an unplated slot is an edge."""
+    slot = q.kind == "np_thru_hole" and math.hypot(*q.slot_local) > 1e-9
+    return KICAD_DEFAULT_EDGE_CLEARANCE_MM if slot else HOLE_MM
 
 
 def is_bare(q) -> bool:
@@ -275,7 +310,11 @@ def is_bare(q) -> bool:
     # as it is written: the box of a round one that is turned is larger
     short, long = sorted(map(_num, size[1:3]) if size is not None else q.local_size)
     narrow = q.drill_mm - 2 * math.hypot(*q.slot_local)
-    return q.kind == "np_thru_hole" and short <= narrow + 1e-6 and long <= q.drill_mm + 1e-6
+    if q.node and str(q.node[3]) not in ("circle", "oval"):
+        long = math.hypot(short, long)  # its corners
+    if q.kind != "np_thru_hole" or math.dist(q.local_at, q.copper_local_at) > 1e-6:
+        return False
+    return short <= narrow + 1e-6 and long <= q.drill_mm + 1e-6
 
 
 def _bar(a: float, b: float, radius: float) -> Shape:

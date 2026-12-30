@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+from silkrein.parts.authoring.pcb.back_side import is_back, mirror_rects
+
 from .. import footprint_geom as geom
 from ..decap_infer import _pin_info
 from ..keepout_field import library_areas
@@ -37,6 +39,10 @@ def _shapes(source: str) -> dict:
     return takes(bp, pads, COURTYARD_MM)
 
 
+def _mirrored(what, shapes):
+    return shapes.mirrored() if what == "drawn" else mirror_rects(shapes)
+
+
 def part_of(spec, net_of=None) -> Part:
     """``net_of``: ``{(ref, pad): net}``."""
     entry = geom.catalog_entry(spec)
@@ -51,6 +57,8 @@ def part_of(spec, net_of=None) -> Part:
     court = geom._drawn_courtyard_bbox(spec.footprint) or geom.emitted_courtyard_local(spec)
     if source := entry.get("library_source_text"):
         took = _shapes(source)
+        if is_back(spec):
+            took = {k: v and _mirrored(k, v) for k, v in took.items()}
         # the room a hole asks for itself is of the other parts, not of the board
         box = _box_round(*map(corners, took["bounds"] or took["solids"]))
     else:
@@ -65,7 +73,7 @@ def part_of(spec, net_of=None) -> Part:
         box,
         tuple(spec.pcb_at_mm or (0.0, 0.0)),
         float(rot) % 360,
-        "F",
+        "B" if is_back(spec) else "F",
         str(spec.value or ""),
         body=_box_round(corners(court), *map(corners, lands)),
         bars=_box_round(*(a.outline for a in library_areas(spec.footprint) if "F" in a.sides)),

@@ -9,9 +9,9 @@ from dataclasses import dataclass, field
 
 from ..footprint_geom import _rotate2
 from ..mating_side import contacts_of, side_of, turn_along, turn_outward
-from ..placement_board import KICAD_DEFAULT_EDGE_CLEARANCE_MM, PlacedBoard, read_placed_board
+from ..placement_board import PlacedBoard, read_placed_board
 from . import shapes
-from .drawn import THROUGH, Drawn, as_drawn, is_bare
+from .drawn import HOLE_MM, THROUGH, Drawn, as_drawn, from_drill, is_bare
 
 _GROUND = re.compile(
     r"(?i)(?:^|[/_])(?:[a-z]{0,4}gnd[a-z]*\d?|ground|vssa?|0v|earth|chassis|shield)(?:$|[^a-z])"
@@ -288,24 +288,24 @@ def takes(bp, pads, gap: float = GAP_MM) -> dict:
     :class:`Part`. ``gap``: the room round a pad its courtyard does not cover."""
     # a hole may ask for more room than any rule of the board, a screw's head for one: of the
     # other parts, not of the edge
-    room = [max(gap, _least(q), q.own_clearance_mm or 0.0) for q in bp.pads]
-    wider = max(room, default=0.0) > gap
+    asks = [max(_least(q), q.own_clearance_mm or 0.0) for q in bp.pads]
+    most = max(asks, default=0.0)
     art = [r for r in (bp.drawn_copper_local, bp.copper_behind_local) if r is not None]
     # a hole without a ring is no copper: the board may end nearer to it
     copper = [_land(q, 0.0) for q, was in zip(pads, bp.pads, strict=True) if not is_bare(was)]
     return {
-        "solids": _solids(bp, pads, room),
-        "bounds": _solids(bp, pads, [gap] * len(pads)) if wider else None,
+        "solids": _solids(bp, pads, [max(gap, a) for a in asks]),
+        "bounds": _solids(bp, pads, [gap] * len(pads)) if most > gap else None,
         "copper": copper + art,
-        "tails": _tails(bp, pads, [max(GAP_MM, r) if r > gap else GAP_MM for r in room]),
-        "bounds_behind": _tails(bp, pads, [GAP_MM] * len(pads)) if wider else None,
+        "tails": _tails(bp, pads, [max(GAP_MM, a) for a in asks]),
+        "bounds_behind": _tails(bp, pads, [GAP_MM] * len(pads)) if most > GAP_MM else None,
         "drawn": as_drawn(bp),
     }
 
 
 def _least(q) -> float:
-    """What copper drawn next to a slot keeps from it when that has none itself."""
-    return KICAD_DEFAULT_EDGE_CLEARANCE_MM if is_bare(q) and any(q.slot_local) else 0.0
+    """What copper drawn next to a slot without a plating keeps from it."""
+    return more if (more := from_drill(q)) > HOLE_MM else 0.0
 
 
 def _tails(bp, pads, room) -> list[shapes.Rect]:
