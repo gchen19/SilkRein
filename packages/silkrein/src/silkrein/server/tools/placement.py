@@ -188,7 +188,7 @@ def place_to_match_datasheet(
     | ``None`` ⇒ the recipe's). ``hard=True`` hard-pins the anchors (tightest, but
     can collide — soft is the overlap-free default).
 
-    Returns the ``build_project`` result plus:
+    Returns the ``build_project`` result (a refusal as it is, without the keys below) plus:
 
     * ``placement_mode`` — ``"intent_ref"`` | ``"datasheet_ref"`` | ``"side_hint"``:
       what actually drove the anchors for the primary bound IC
@@ -206,13 +206,14 @@ def place_to_match_datasheet(
     )
 
     kw = {"extra_lib_symbols": extra_lib_symbols} if extra_lib_symbols else {}
+    from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
     from silkrein.authoring.authoring.sch_refusals import refusal_result
     from silkrein.core.sch_build_error import SchematicBuildError
     try:
         res = _build_project(spec, out_dir, project_name=project_name,
                              place_board=True, layout_recipes=[recipe],
                              layout_recipes_hard=hard, **kw)
-    except SchematicBuildError as exc:        # a refused spec is an answer, as build_project's
+    except (EmitBlockRefusal, SchematicBuildError) as exc:    # an answer, not a crash
         return refusal_result(exc)
     pcb = (res.get("files") or {}).get("pcb")
     if not pcb:
