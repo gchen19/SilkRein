@@ -23,6 +23,7 @@ parses ``pcb_writer._emit_zone`` output with the detector's own reader.
 from __future__ import annotations
 
 import math
+import shutil
 from pathlib import Path
 
 import pytest
@@ -35,6 +36,7 @@ from kicad_mcp.authoring.board_spec import (
 )
 from kicad_mcp.authoring.pcb.assembly_review import validate_against_fab
 from kicad_mcp.authoring.pcb_writer import _emit_zone, build_pcb, parse_spec
+from kicad_mcp.cli import KiCadCli
 
 # KiCad's stock 0402 land (the emitter's own ``_PASSIVE_FAMILIES`` entry):
 # 0.54 x 0.64 mm pads on a 1.06 mm pitch.
@@ -210,6 +212,87 @@ def test_pad_zone_connect_override_also_clears_it(tmp_path: Path):
     )
     assert _of_kind(stencil.review_stencil_paste(pcb),
                     "tombstone_thermal_imbalance") == []
+
+
+def _pad_joined(kind: str, layers: str, extra: str = "") -> str:
+    drill = " (drill 1)" if "thru_hole" in kind else ""
+    return (f'\t\t(pad "1" {kind} rect (at 0 0) (size 2 2){drill} '
+            f'(layers {layers}) (net 1 "GND"){extra})')
+
+
+# (kind, layers, how KiCad 10 joins it under ``thru_hole_only``) (#1139)
+_THRU_HOLE_ONLY = {
+    "SMD": ("smd", '"F.Cu" "F.Paste" "F.Mask"', "solid"),
+    "SMD_ALL": ("smd", '"*.Cu" "F.Mask"', "solid"),
+    "CONN": ("connect", '"F.Cu" "F.Mask"', "solid"),
+    "NPTH": ("np_thru_hole", '"*.Cu" "*.Mask"', "solid"),
+    "PTH": ("thru_hole", '"*.Cu" "*.Mask"', "thermal"),
+    "PTH_F_B": ("thru_hole", '"F.Cu" "B.Cu" "*.Mask"', "thermal"),
+}
+
+
+@pytest.fixture(params=["zone", "pad_in_solid_zone", "pad_in_thermal_zone"])
+def thru_hole_only_board(request, tmp_path: Path) -> Path:
+    """Six kinds of 2 mm pad in one GND pour. The parameter says who asks for
+    ``thru_hole_only``: the zone, or each pad in a solid or a relieved zone."""
+    by_zone = request.param == "zone"
+    zone = _zone("GND", "F.Cu", (0.0, 0.0, 70.0, 30.0),
+                 thermal=request.param == "pad_in_thermal_zone")
+    if by_zone:
+        zone = zone.replace("connect_pads yes", "connect_pads thru_hole_only")
+    extra = "" if by_zone else " (zone_connect 3)"
+    return _pcb(tmp_path, *(
+        _footprint(ref, 10.0 * i, 15.0, _pad_joined(kind, layers, extra))
+        for i, (ref, (kind, layers, _)) in enumerate(_THRU_HOLE_ONLY.items(), start=1)), zone)
+
+
+def test_thru_hole_only_is_solid_on_all_but_plated_pads(thru_hole_only_board: Path):
+    board = stencil._parse_board(thru_hole_only_board)
+    ties = {fp.ref: stencil._pad_thermal(fp.pads[0], board).tie for fp in board.footprints}
+    assert ties == {ref: f"plane_{how}" for ref, (_, _, how) in _THRU_HOLE_ONLY.items()}
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
+def test_kicad_fills_thru_hole_only_the_same_way(thru_hole_only_board: Path):
+    """The table above against KiCad's own fill: how much of a ring in the
+    middle of the 0.5 mm relief gap is copper."""
+    pcb = thru_hole_only_board
+    pcb.with_suffix(".kicad_pro").write_text("{}")
+    KiCadCli().refill_zones(pcb)
+    polygons = [
+        [(float(xy[1]), float(xy[2])) for xy in sexpr.find_all(sexpr.first(fill, "pts"), "xy")]
+        for zone in sexpr.find_all(sexpr.load(pcb), "zone")
+        for fill in sexpr.find_all(zone, "filled_polygon")]
+    assert polygons, "KiCad drew no fill"
+    side = [-1.25 + 2.5 * k / 100 for k in range(100)]
+    ring = [xy for s in side for xy in ((s, -1.25), (1.25, s), (-s, 1.25), (-1.25, -s))]
+    drawn = {}
+    for fp in stencil._parse_board(pcb).footprints:
+        cx, cy = fp.pads[0].world_at
+        copper = sum(any(stencil._point_in_polygon(poly, cx + x, cy + y) for poly in polygons)
+                     for x, y in ring) / len(ring)
+        drawn[fp.ref] = ("solid" if copper > 0.95
+                         else "thermal" if 0.05 < copper < 0.5 else copper)
+    assert drawn == {ref: how for ref, (_, _, how) in _THRU_HOLE_ONLY.items()}
+
+
+@pytest.mark.parametrize("own", [False, True], ids=["zone_mode", "pad_mode"])
+def test_tombstone_flagged_in_a_thru_hole_only_pour(tmp_path: Path, own: bool):
+    """#1139: the SMD end of a 0402 is a solid tie there, so it is a heatsink."""
+    half = _P0402_PITCH / 2.0
+    zone = _zone("GND", "F.Cu", (0.0, 0.0, 40.0, 30.0), thermal=own)
+    if not own:
+        zone = zone.replace("connect_pads yes", "connect_pads thru_hole_only")
+    pcb = _pcb(
+        tmp_path,
+        _chip_0402("R1", 20.0, 15.0, net1="GND", net2="SIG",
+                   extra1=" (zone_connect 3)" if own else ""),
+        zone,
+        _segment((20.0 + half, 15.0), (30.0, 15.0), 0.2, "SIG"),
+    )
+    found = _of_kind(stencil.review_stencil_paste(pcb), "tombstone_thermal_imbalance")
+    assert len(found) == 1
+    assert found[0]["detail"]["heavy_tie"] == "plane_solid"
 
 
 def test_wide_trace_on_the_light_end_clears_it(tmp_path: Path):
