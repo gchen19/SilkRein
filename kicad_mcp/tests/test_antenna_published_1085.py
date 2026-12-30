@@ -143,15 +143,75 @@ def test_the_recorded_rows_give_the_verdicts_the_page_states() -> None:
     """design/antenna_published_1085_2026-12-30.md, "Result": what failed is held as well."""
     rows = [json.loads(line) for line in (bench.HOME / "predicted.jsonl").read_text().splitlines()]
     judged = {(r["antenna"], r["case"]): r for r in rows
-              if (r["engine"], r["label"]) == (bench.JUDGED, bench.BASELINE) and "error" not in r}
+              if bench.judged(r, DOC["antennas"][r["antenna"]])}
     got = {at: bench.compare(DOC["antennas"][at[0]]["cases"][at[1]], r, DOC["rule"])
            for at, r in judged.items()}
     assert {at: (c["dip"], c["width_ok"]) for at, c in got.items()} == {
         **{("dn023", f"L6={mm}"): ("agrees", False) for mm in (11, 9, 3, 1)},
-        ("cc2430db", "as built"): ("close", True),
-        ("cc2430db_feed_point", "as built"): ("agrees", True)}
+        ("cc2430db", "as built"): ("close", True)}
     cases = DOC["antennas"]["dn023"]["cases"]
     mm = {c: v["values"]["L6"] for c, v in cases.items()}
     solved = bench.trend([(mm[c], judged["dn023", c]["dip_mhz"]) for c in cases])
     measured = bench.trend([(mm[c], cases[c]["dip_mhz"]) for c in cases])
     assert 100 * (solved / measured - 1) == pytest.approx(-35, abs=1)
+
+
+def test_the_report_prints_every_row_and_judges_five(capsys: pytest.CaptureFixture) -> None:
+    rows = [json.loads(line) for line in (bench.HOME / "predicted.jsonl").read_text().splitlines()]
+    assert bench.main(["report"]) == 0
+    out = capsys.readouterr().out
+    late = out[out.index("\ncc2430db_feed_point"):]
+    assert out.count(" dip ") + out.count("REFUSED") == len(rows)
+    assert out.count("REFUSED") == sum("error" in r for r in rows)
+    assert out.count("JUDGED") == 5
+    assert "JUDGED" not in late
+    assert "not judged" in late
+    assert "openems baseline: -4.03 MHz a mm, measured -6.15 (-35 %)" in out
+
+
+@pytest.mark.parametrize(("sweep", "why"), [
+    ({"rig_reasons": ["over 0 dB"]}, "over 0 dB"), (None, "no impedance sweep"),
+    ({"rig_reasons": [], "freq_hz": np.array([1e9]), "z": np.array([50 + 0j])}, None)])
+def test_a_run_the_gate_voids_gives_no_figures(
+        monkeypatch: pytest.MonkeyPatch, sweep: dict | None, why: str | None) -> None:
+    from silkrein.em.openems import antenna_gate, server
+    monkeypatch.setattr(server, "openems_antenna_gate", lambda *a, **k: {"ok": True})
+    monkeypatch.setattr(antenna_gate, "load_zin_sweep", lambda *a: sweep)
+    got = bench.by_openems(Path("b.kicad_pcb"), DOC["antennas"]["dn023"], "work")
+    assert got["ok"] is (why is None)
+    assert why is None or why in got["error"]
+
+
+@pytest.mark.parametrize(("more", "why"), [
+    (["--eps-r", "3"], "--label"), (["--bare"], "--label"), (["--ring-down-db", "-32"], "--label"),
+    (["--cable-mm", "250"], "--label"), (["--cable-mm", "250", "--label", "x"], "keeps no sweep"),
+    (["--cases", "L6=99"], "no case"), (["--keep", "KEPT"], "would empty")])
+def test_a_solve_that_could_not_be_used_does_not_start(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture,
+        more: list[str], why: str) -> None:
+    kept = tmp_path / "dn023_L6_9_baseline"
+    kept.mkdir()
+    (kept / "port_ut_1").write_text("two hours of work")
+    monkeypatch.setattr(bench, "by_openems", lambda *a, **k: pytest.fail("a solve was started"))
+    more = [str(tmp_path) if m == "KEPT" else m for m in more]
+    rows = tmp_path / "rows.jsonl"
+    assert bench.main(["--rows", str(rows), "solve", "--antenna", "dn023", "--engine", "openems",
+                       "--cases", "L6=9", *more]) == 2
+    assert why in capsys.readouterr().err
+    assert not rows.exists()
+
+
+def test_a_study_row_says_what_it_changed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bench, "by_openems", lambda *a, **k: {
+        "ok": True, "freq_hz": np.linspace(7e8, 1e9, 31), "s11": np.full(31, 0.5 + 0j)})
+    rows = tmp_path / "rows.jsonl"
+    assert bench.main(["--rows", str(rows), "solve", "--antenna", "dn023", "--engine", "openems",
+                       "--cases", "L6=9", "--eps-r", "3", "--label", "eps3"]) == 0
+    assert json.loads(rows.read_text())["settings"] == {"eps_r": 3.0}
+
+
+def test_recover_takes_only_a_case_the_antenna_has(tmp_path: Path) -> None:
+    rows = tmp_path / "rows.jsonl"
+    assert bench.main(["--rows", str(rows), "recover", "--antenna", "dn023", "--case", "L6=99",
+                       "--sim-dir", str(tmp_path)]) == 2
+    assert not rows.exists()

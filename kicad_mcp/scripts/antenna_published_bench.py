@@ -10,7 +10,8 @@ publishes and the rule they are judged by. ``solve`` writes a drawing with
     antenna_published_bench.py solve --antenna dn023 --engine emerge --label eps4.2 --eps-r 4.2
     antenna_published_bench.py report
 
-One solve at a time on a machine.
+One solve at a time on a machine. The rule judges the gate's rows labelled ``baseline``: anything
+that departs from it (another laminate, no mask, a cable, a shorter ring-down) needs its own label.
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ from silkrein.em.openems.antenna_kit_tool import construct_antenna
 HOME = Path(__file__).resolve().parents[2] / "design" / "antenna_published_1085"
 BASELINE = "baseline"
 JUDGED = "openems"                  # the engine the rule was written for
+RING_DOWN_DB = -50.0                # the gate's own
 CABLE_MM, SLEEVE_MM = 2.2, 12.0
 
 
@@ -128,7 +130,8 @@ def by_openems(board: Path, entry: dict, work: str, **options: object) -> dict:
                              **options)
     sweep = load_zin_sweep(board, "AE1")
     if not r.get("ok") or sweep is None or sweep["rig_reasons"]:
-        why = r.get("error") or (sweep or {}).get("rig_reasons") or r.get("reasons")
+        why = (r.get("error") or (sweep or {}).get("rig_reasons") or r.get("reasons")
+               or f"the gate recorded no impedance sweep: {r.get('warnings')}")
         return {"ok": False, "error": str(why)}
     z = sweep["z"]
     return {"ok": True, "freq_hz": sweep["freq_hz"], "s11": (z - 50) / (z + 50),
@@ -193,9 +196,34 @@ def sim_dir(args: argparse.Namespace, case: str, tmp: str) -> str:
     return str(args.keep / re.sub(r"\W+", "_", f"{args.antenna}_{case}_{args.label}"))
 
 
+def settings(args: argparse.Namespace) -> dict:
+    """What this run changes from what the rule judges."""
+    usual = {"eps_r": None, "bare": False, "cable_mm": 0.0, "cable_loss": 0.0,
+             "ring_down_db": RING_DOWN_DB}
+    return {k: getattr(args, k) for k, v in usual.items() if getattr(args, k) != v}
+
+
+def refusal(args: argparse.Namespace, entry: dict, cases: list[str]) -> str | None:
+    """Why not to start: a solve of two hours that could not be kept, or not be told apart."""
+    if unknown := [c for c in cases if c not in entry["cases"]]:
+        return f"{args.antenna} has no case {unknown}, but {list(entry['cases'])}"
+    if (changed := settings(args)) and args.label == BASELINE:
+        return f"give this run a --label: {changed} is not what the rule judges"
+    if args.cable_mm and args.engine == JUDGED:
+        return "the gate keeps no sweep of a board with a cable on it: use --engine emerge"
+    if args.keep is not None and args.engine == JUDGED:
+        old = [d for c in cases if (Path(d := sim_dir(args, c, "")) / "port_ut_1").exists()]
+        if old:
+            return f"the gate would empty {old}: `recover` it, move it, or give another --keep"
+    return None
+
+
 def solve(args: argparse.Namespace) -> int:
     entry = read_measured()["antennas"][args.antenna]
     cases = args.cases.split(",") if args.cases else list(entry["cases"])
+    if why := refusal(args, entry, cases):
+        print(why, file=sys.stderr)
+        return 2
     failed = 0
     for name in cases:
         with tempfile.TemporaryDirectory(prefix="published_") as tmp:
@@ -214,6 +242,8 @@ def solve(args: argparse.Namespace) -> int:
                 got = made
             row = {"antenna": args.antenna, "case": name, "engine": args.engine,
                    "label": args.label, "seconds": round(time.monotonic() - started)}
+            if changed := settings(args):
+                row["settings"] = changed
             if got["ok"]:
                 row |= summary(got)
             else:
@@ -225,11 +255,16 @@ def solve(args: argparse.Namespace) -> int:
 
 
 def recover(args: argparse.Namespace) -> int:
-    got = by_record(args.sim_dir, read_measured()["antennas"][args.antenna])
+    entry = read_measured()["antennas"][args.antenna]
+    if args.case not in entry["cases"]:
+        print(f"{args.antenna} has no case {args.case!r}, but {list(entry['cases'])}",
+              file=sys.stderr)
+        return 2
+    got = by_record(args.sim_dir, entry)
     if not got["ok"]:
         print(got["error"], file=sys.stderr)
         return 1
-    row = {"antenna": args.antenna, "case": args.case, "engine": "openems", "label": BASELINE,
+    row = {"antenna": args.antenna, "case": args.case, "engine": JUDGED, "label": args.label,
            **summary(got)}
     with args.rows.open("a") as out:
         out.write(json.dumps(row) + "\n")
@@ -259,8 +294,14 @@ def trend(pairs: list[tuple[float, float]]) -> float:
     return float(np.polyfit(x, y, 1)[0])
 
 
+def judged(row: dict, entry: dict) -> bool:
+    """Whether the rule judges this row: the gate, on the bare board as first drawn."""
+    return (row["engine"] == JUDGED and row["label"] == BASELINE
+            and not entry.get("drawn_after_the_first_result", False))
+
+
 def report(args: argparse.Namespace) -> int:
-    """Every row beside its measurement. The rule judges the openEMS gate on the bare board."""
+    """Every row beside its measurement, the refused ones too."""
     doc = read_measured()
     rows = [json.loads(line) for line in args.rows.read_text().splitlines()]
     for name, entry in doc["antennas"].items():
@@ -273,10 +314,12 @@ def report(args: argparse.Namespace) -> int:
             c = compare(m, r, doc["rule"])
             wide = ("not both edges of -10 dB" if c["width_mhz"] is None else
                     f"{c['width_mhz']} MHz wide ({c['width_pct']:+d} %)")
-            judged = r["engine"] == JUDGED and r["label"] == BASELINE and not late
             print(f"  {r['engine']:13} {r['label']:16} {r['case']:9} dip {r['dip_mhz']:7.1f} MHz "
                   f"(measured {m['dip_mhz']:.1f}, {c['dip_pct']:+.1f} %: {c['dip']}), "
-                  f"{r['dip_db']:.1f} dB, {wide}{', JUDGED' if judged else ''}")
+                  f"{r['dip_db']:.1f} dB, {wide}{', JUDGED' if judged(r, entry) else ''}")
+        for r in rows:
+            if r["antenna"] == name and "error" in r:
+                print(f"  {r['engine']:13} {r['label']:16} {r['case']:9} REFUSED: {r['error']}")
         for key in dict.fromkeys((r["engine"], r["label"]) for r in mine):
             got = {r["case"]: r["dip_mhz"] for r in mine if (r["engine"], r["label"]) == key}
             if len(got) < 3:
@@ -303,14 +346,16 @@ def main(argv: list[str] | None = None) -> int:
                    help="a measuring cable's shield, this far past the board's end")
     s.add_argument("--cable-loss", type=float, default=0.0,
                    help="loss tangent of a sleeve on the cable, from 30 mm past the board on")
-    s.add_argument("--ring-down-db", type=float, default=-50.0,
+    s.add_argument("--ring-down-db", type=float, default=RING_DOWN_DB,
                    help="energy at which the gate stops; its own default is -50")
     s.add_argument("--keep", type=Path,
-                   help="keep the gate's simulation directories here, for `recover`")
+                   help="keep the gate's simulation directories here, for `recover`; one that "
+                        "holds a record already is not overwritten")
     k = sub.add_parser("recover", help="keep a stopped gate run, from its simulation directory")
     k.add_argument("--antenna", required=True, choices=sorted(read_measured()["antennas"]))
     k.add_argument("--case", required=True)
     k.add_argument("--sim-dir", required=True, type=Path)
+    k.add_argument("--label", default=BASELINE, help="the label the stopped run had")
     sub.add_parser("report")
     args = ap.parse_args(argv)
     return {"solve": solve, "recover": recover, "report": report}[args.command](args)

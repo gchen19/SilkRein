@@ -15,22 +15,31 @@ Judged on the openEMS gate by the rule below, which was committed before the fir
 | DN023, L6 = 1 mm | 891.7 MHz | 911.2 | -2.1 %, agrees | none, fails |
 | CC2430DB, 2.4 GHz | 2283.0 MHz | 2424.1 | -5.8 %, close | 301 MHz against 378 (-20 %), passes |
 
+Only L6 = 3 mm ran to the gate's own end. L6 = 11 and 1 mm were stopped at about -32 dB; L6 = 9 mm and the
+CC2430DB were cut off after two hours and read from their port records. The last section says why, and what
+it is worth.
+
+* **The one width that passes is not a firm pass.** TI's curve lies within 0.3 dB of -10 dB from 2184 to 2260
+  MHz, and 0.3 dB is the error of reading it. Its width is 378 MHz as read and 358 to 471 within that error, so
+  the solved one is 16 to 36 % narrower, and 30 % was allowed.
 * **A millimetre of DN023's arm: fails.** 4.0 MHz solved, 6.2 measured (-35 %, and 15 % was allowed).
 * **The match of DN023: fails.** It is -4.6 to -5.3 dB at the dip, where TI measured -26 to -31 dB. The
   cause is open: a measuring cable accounts for part of it, on a model with a guess in it.
-* **CC2430DB, not judged: a port at TI's place agrees.** It solved at 2398.3 MHz (-1.1 %) and 414 MHz wide (+9 %).
-  The drawing was corrected after the first result
-  was seen, so it does not change the row above.
+* **CC2430DB, not judged: with its feed redrawn as TI measured it, it agrees.** It solved at 2398.3 MHz
+  (-1.1 %) and 414 MHz wide (+9 %). The drawing was corrected after the first result was seen, so it does not
+  change the row above.
 
 **What this supports.** The frequency of an antenna drawn with `construct_antenna` and solved by the gate, to
-about 2 %, where the port is drawn where the measurement was taken. **What it does not.** The depth or
-the width of a match on a ground much smaller than a quarter wave, or what a small change of a length does
-there. Two antennas of one maker are a small sample.
+about 2 %. That is judged on DN023 alone. The 2.4 GHz board was 5.8 % low, and met it only as redrawn after its
+result was known. **What it does not.** The depth or the width of a match on a ground much smaller than a
+quarter wave, or what a small change of a length does there. Two antennas of one maker are a small sample.
 
 ## The rule, written before the first solve
 
 The figures read from the documents and the rule are in `antenna_published_1085/measured.json`.
-They were committed before anything was solved.
+They were committed before anything was solved. One figure changed since: the CC2430DB's lower -10 dB edge
+was read again as 2259.6 MHz, not 2266.8, after EMerge had solved the board and before the gate had. The
+measured width went from 372 to 378 MHz, and the verdict is the same with either.
 
 * **What is judged.** The openEMS gate, at its default cell, on the board that `construct_antenna`
   writes from the drawing. Nothing is tuned. The laminate is FR-4 with a dielectric constant of 4.5
@@ -46,9 +55,10 @@ EMerge, which `construct_antenna` tunes with, is reported beside it and not judg
 ## A second question, written after the first solve and before the second
 
 The first solve (DN023, L6 = 11 mm, EMerge) put the dip at 851.9 MHz against 849.0 measured, and
-its match far off: 11.6 + j14.5 ohm and -3.8 dB, where TI measured -27 dB. TI measured through a
-coaxial cable soldered to a ground of 45 x 31 mm at a wavelength of 350 mm, and its AN058 warns
-that a ground this small drives the outside of the cable. If the cable is the cause, then a metal
+its match far off: 11.6 + j14.5 ohm and -3.8 dB, where TI measured -27 dB. DN023 does not say how
+its curves were taken. It refers to AN058, which solders a coaxial cable to the board, warns that a small
+ground drives the outside of that cable, and puts ferrites on it. A plain cable on the ground of 45 x 31 mm, at
+a wavelength of 350 mm, is therefore assumed here and not known. If the cable is the cause, then a metal
 shield joined to the ground at the feed and led away from the antenna
 
 * raises the resistance at the dip several times, and the dip passes -10 dB for some lengths;
@@ -60,13 +70,14 @@ prove its cause. It cannot turn the judged result, which stays the bare board's.
 
 ## A third question, written before its solves
 
-Four readers who had not drawn the boards checked them. They found the plots read right to 0.5 MHz,
-the copper right to 0.1 mm, and three things wrong:
+Four readers who had not drawn the boards checked them. They found the dips read right to 0.5 MHz,
+the copper right to 0.1 mm, one edge of a curve 7 MHz off (see the rule), and three things wrong:
 
 * **The CC2430DB's port was in the wrong place.** Figure 14 of SWRA161B is a photograph of TI's cable
   on this very board, soldered to the 0.46 mm trace at the ground's edge. The judged drawing has
   its port 3 mm behind, down a line that is not 50 ohm. `cc2430db_feed_point.json` is the corrected
-  drawing. It was made after the first result was seen, so it does not replace the judged one.
+  drawing. It also has TI's pad and the end of its trace behind the port, and the opening of the top
+  ground and the vias as in the gerbers. It was made after the first result was seen, so it does not replace the judged one.
 * **The first cable was no fair test.** A bare metal rod with an open end resonates by its length;
   a cable to an analyser is long and loses what runs along it. Its three lengths moved the dip by
   -2.2 to +5.6 % and the resistance to 16 to 30 ohm, so two of the three expectations above failed.
@@ -97,35 +108,46 @@ loss.
 
 * **DN023: the frequency is right and the match is not.** The board alone is 12 to 13 ohm at its dip
   and never reaches -10 dB. A millimetre of L6 is worth 4.2 MHz and TI measured 6.2 (-31 %).
-* **CC2430DB: 3 mm of feed line was the error.** With the port where TI soldered its cable the dip
+* **CC2430DB: the way its feed was drawn was the error.** With the feed as TI's cable saw it the dip
   moves up by 127 MHz, inside the 2350 to 2450 MHz written down first. Its width at -10 dB is
-  458 MHz against 378 (+21 %). A port has to be drawn where the measurement was taken.
+  458 MHz against 378 (+21 %). The port's place, the pad behind it and the opening in the ground changed
+  together and were not solved apart. By an estimate on the judged sweep, taking 2.7 mm of ideal line off
+  it, the port's place is worth half to two thirds of the shift.
 
 ## The measuring cable: a large effect, and not the whole answer
 
 DN023 at L6 = 9 mm, 250 mm of cable with a lossy sleeve from 30 mm on:
 
-| | dip | resistance | S11 | width at -10 dB |
-|---|---|---|---|---|
-| board alone | 862.8 MHz | 12 ohm | -3.9 dB | none |
-| sleeve of loss tangent 1 | 886.2 MHz | 34 ohm | -13.9 dB | 32 MHz |
-| sleeve of loss tangent 3 | 878.8 MHz | 32 ohm | -12.3 dB | 26 MHz |
-| written down first, if the cable is the cause | | over 45 ohm | | 45 to 65 MHz |
-| measured | 861.4 MHz | | -31.3 dB | 52 MHz |
+| | dip | resistance | S11 | width at -10 dB | radiated |
+|---|---|---|---|---|---|
+| board alone | 862.8 MHz | 12 ohm | -3.9 dB | none | 81 % |
+| sleeve of loss tangent 1 | 886.2 MHz | 34 ohm | -13.9 dB | 32 MHz | 28 % |
+| sleeve of loss tangent 3 | 878.8 MHz | 32 ohm | -12.3 dB | 26 MHz | 23 % |
+| written down first, if the cable is the cause | | over 45 ohm | | 45 to 65 MHz | |
+| measured | 861.4 MHz | | -31.3 dB | 52 MHz | |
 
 The answer is between the two bars, so **the cable is neither confirmed nor ruled out as the cause**.
-It does raise the resistance nearly three times and takes the dip past -10 dB. It does not mend the
+It does raise the resistance nearly three times and takes the dip past -10 dB. The added resistance is
+power lost in the sleeve, which stands for what a long cable carries away: over 70 % of what goes in, with
+no more radiated than before. It does not mend the
 trend: from L6 = 9 to 1 mm the dip moves 27 MHz with the cable, 32 without and 50 measured. The
 route and the loss could be varied until the figures fit. TI publishes neither, so that would show
 nothing, and it was not done.
+
+The cable moves the frequency too: at 9 mm it takes the dip from +0.2 % to between +2.0 and +2.9 %, and at
+1 mm from -1.8 to -0.6 %. The metal rods moved it by up to 5.6 %. If a cable did act on TI's board, part of the
+agreement of the bare one is chance.
+
+TI also writes that a larger ground brings no "big changes in reflection or bandwidth" (DN023, page 10),
+though on page 3 that the ground's size affects the impedance. If the first holds here, the gap in the match
+is not an effect of the ground's size alone. That was not tested.
 
 On the CC2430DB with its port at the feed point, the same cable led as in TI's photograph moves the
 dip by +1.7 % to 2470.0 MHz, with -26.3 dB and 379 MHz of width. That board's ground is 0.72 of a
 wavelength long; DN023's 45 x 31 mm is 0.13 by 0.09.
 
-**So an antenna on a ground much smaller than a quarter wave cannot be checked by |S11| through a plain
-cable, neither ours nor TI's.** Such a board needs a choke or ferrites on the cable, or a
-measurement without one.
+**So |S11| taken through a plain cable cannot settle a disagreement on a ground much smaller than a
+quarter wave.** Such a board needs a choke or ferrites on the cable, or a measurement without one.
 
 ## How the gate was run, written after its first case and before the others
 
@@ -148,7 +170,8 @@ mesh. This was a change to how the rule was to be applied, made for time.
 * DN023, L6 = 3 mm: the gate refused the row, because |S11| reached +0.17 dB on a passive port. The
   record had been cut off while it still swung. Its dip had stood at 884.8 MHz since step 130,000 of
   156,492, but a refused row judges nothing.
-* CC2430DB as first drawn: accepted, at 2286.8 MHz. Its dip was still falling, by 1 MHz in the last
+* CC2430DB as first drawn: read from its port record at 2286.8 MHz, because a fault of the bench, since
+  mended, lost the gate's own answer. Its dip was still falling, by 1 MHz in the last
   1,800 steps, and at -5.7 % it stands close to the 6 % where "close" ends.
 
 Both run again to the gate's own end, -50 dB or its cap of steps. Those rows are the judged ones, on
@@ -167,10 +190,16 @@ its row was read from the record, as at L6 = 9 mm. Its energy was then swinging 
 Over the last 8,000 steps its dip moved by 0.5 MHz and its -10 dB edges by 0.1 MHz. "Close" ends at 2278.7
 MHz, 4.3 MHz lower.
 
-So the two DN023 rows that were kept may be 0.6 MHz or so low and half a decibel too deep, and the
-drawing with its port at the feed point, stopped at -32 dB too, may be 4 MHz high. No verdict
-here is that close to a bar. Do not shorten the gate's ring-down to save time on a board that rings.
+So the two DN023 rows that were kept may be 0.6 MHz or so low and half a decibel too deep. The drawing with
+its feed corrected was stopped at -32 dB too, a little earlier; the first drawing moved by another 7 MHz down
+from that step, and grew 8 MHz wider, so it may too. None of this turns a verdict. Do not shorten the gate's ring-down to save time on a board that rings.
 
 A run stopped by the job's time limit is read by `antenna_published_bench.py recover`. On the 1 mm case,
-which ran to its end, that gives the gate's own figures to the last digit. The boards declare a solder
+whose run the gate finished, that gives the gate's own figures to the last digit.
+
+The quick openEMS engine of `antenna_estimate` was started on DN023 and not run to a result. It had 1.79 million
+cells and a time step of 4.59e-14 s, the gate 3.38 million and 8.01e-14 s: about the same work for the same
+ring-down.
+
+The boards declare a solder
 mask on their top face only, since `construct_antenna` writes none for the bottom.

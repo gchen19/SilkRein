@@ -1,6 +1,6 @@
 {
  "schema": "silkrein.published_antennas/1",
- "about": "Published antennas with a measured S11, as read from their documents before anything was solved. Figures only: the documents and plots stay with their publisher.",
+ "about": "Published antennas with a measured S11, as read from their documents before anything was solved, but for what `corrections` lists. Figures only: the documents and plots stay with their publisher.",
  "rule": {
   "written_before_solving": true,
   "judged_on": "openems_antenna_gate at its default cell, on the board construct_antenna writes from the drawing, untuned, eps_r 4.5, tan delta 0.02, a solder mask of the thickness JLCPCB publishes",
