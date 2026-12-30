@@ -17,6 +17,7 @@ FEW = 15
 PAIR = 30
 FEWEST = 3
 LEAD = 46
+NOWHERE = ("", (-1, ""))  # the group of a symbol that no part is wired to; it sorts like the rest
 
 
 def groups(spec):
@@ -25,7 +26,7 @@ def groups(spec):
     return g if len(set(g.values())) > 1 else dict.fromkeys(g, "")
 
 
-def _owners(d, group):
+def _owners(d, group, nowhere=""):
     """{glyph: group of the parts wired to it}, by following the drawn wire."""
     par = {}
 
@@ -47,22 +48,24 @@ def _owners(d, group):
                 par[find(p)] = find(a)
     vote = defaultdict(Counter)
     for at, r in pts.items():
-        vote[find(at)][group.get(r, "")] += 1
+        vote[find(at)][group.get(r, nowhere)] += 1
     return {
-        g: (vote[find(g[1])].most_common(1)[0][0] if vote[find(g[1])] else "") for g in d.powers
+        g: (vote[find(g[1])].most_common(1)[0][0] if vote[find(g[1])] else nowhere)
+        for g in d.powers
     }, find
 
 
-def rails(d, spec, plain=()):
+def rails(d, spec, plain=(), row=None):
     """Join the symbols of each supply and ground of a block by a drawn rail where that is worth
-    its wire. The nets of ``plain`` keep a symbol at each place."""
-    group = groups(spec)
+    its wire. The nets of ``plain`` keep a symbol at each place. ``row`` says in which row of the
+    page and in which copied figure a part stands: no rail leads from one to the next."""
+    group = {r: (g, (row or {}).get(r, (0, ""))) for r, g in groups(spec).items()}
     nets = {g[0] for g in d.powers} - set(plain)
     for net in sorted(nets, key=lambda n: (not d.is_ground(n), n)):
         before = (list(d.wires), list(d.powers))
         for down in (True, False):
             for _ in range(12):
-                own, find = _owners(d, group)
+                own, find = _owners(d, group, NOWHERE)
                 done = False
                 for grp in sorted({own[g] for g in own if g[0] == net}):
                     done |= _one_rail(
@@ -93,7 +96,7 @@ def _two_styles(d, net, group, before):
     old = [g for g in before[1] if g[0] == net]
     if not len([g for g in d.powers if g[0] == net]) < len(old) <= FEWEST:
         return False
-    own, find = _owners(d, group)
+    own, find = _owners(d, group, NOWHERE)
     joined = Counter(find(g[1]) for g in old)
     for g in d.powers:
         for h in d.powers:
@@ -110,7 +113,7 @@ def _two_styles(d, net, group, before):
 def _join_two(d, group, plain):
     """Two glyphs of one net, one above the other (two inputs that share a source): one upright
     wire between their leads and one glyph less, when that wire is short and touches nothing."""
-    own, find = _owners(d, group)
+    own, find = _owners(d, group, NOWHERE)
     sc, best = Scene(d), None
     for g, h in itertools.combinations(sorted(d.powers), 2):
         (xa, ya), (xb, yb) = g[1], h[1]
@@ -172,7 +175,7 @@ def _join(d, sc, best):
 
 def _drop_spare(d, group):
     """Two glyphs of one net on one wired piece: the later one goes."""
-    _own, find = _owners(d, group)
+    _own, find = _owners(d, group, NOWHERE)
     seen, keep = set(), []
     for g in sorted(d.powers, key=lambda g: (g[0], g[2] % 360 != 0, g[1])):
         k = (g[0], find(g[1]))
@@ -313,8 +316,8 @@ def _alike(d, net, y, x0, x1):
 
 def _straight_pins(d, sc, net, y, run, find):
     """Two or three pins of one part that shared a short bar drop to the rail one by one,
-    without the bar."""
-    out = []
+    without the bar, where the rail can be as long as the bar was."""
+    out, joined = [], {find(f[1][1]) for f in run}
     for x, g, path in run:
         root = find(g[1])
         pins = [q for q in sc.pins if q[1] == net and find(q[0]) == root]
@@ -327,7 +330,10 @@ def _straight_pins(d, sc, net, y, run, find):
         ):
             rest = [w for w in d.wires if w not in bar]
             keep, d.wires = d.wires, rest
-            if all(sc.free(net, q[0], (q[0][0], y), [g], (q[0],)) for q in pins):
+            ends = [(f([x, *[q[0][0] for q in pins]]), y) for f in (min, max)]
+            if sc.free(net, *ends, [g], (), lambda p: find(p) in joined) and all(
+                sc.free(net, q[0], (q[0][0], y), [g], (q[0],)) for q in pins
+            ):
                 out += [(q[0][0], g, [q[0], (q[0][0], y)]) for q in pins]
                 continue
             d.wires = keep

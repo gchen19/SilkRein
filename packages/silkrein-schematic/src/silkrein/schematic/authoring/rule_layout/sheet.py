@@ -96,9 +96,9 @@ class Drawing:
         self.parts, self.net_of, self.placed = {}, {}, set()
         self.local = set()  # glyphs that stay beside their part: never drawn as a rail
         self.units = {str(p["ref"]): p["package"] for p in self.spec["parts"] if "package" in p}
-        self.pins_kept = None  # {ref: (part, its pins)}, for passes that ask many times
         self._beside = {}  # wired pins beside the grid, by part and pose
         self._boxes, self._like = {}, {}  # of the units: drawn size, and pads that match
+        self._drawn = {}  # (what, ref) -> (the part as it is placed, its pins or its bodies)
         for p in self.circuit.parts:
             lib = p.symbol or default_symbol_for(p.ref, p.footprint)
             self.cat.ensure(lib)
@@ -136,6 +136,7 @@ class Drawing:
             off = unit_world_offsets(p, self.cat)
             for i, u in enumerate(sorted(off, key=lambda u: off[u][0])):
                 off[u] = (off[u][0] + i * max(0.0, gap), off[u][1])
+        self._drawn.clear()  # the offsets are part of it
 
     # --- queries
     def is_ground(self, net):
@@ -159,16 +160,20 @@ class Drawing:
         self.parts[ref] = replace(self.parts[ref], at_mm=point(spot))
         self.placed.add(ref)
 
+    def _once(self, what, ref, make):
+        """What ``make(ref)`` says of a part, worked out once for each place it is put: the passes
+        that finish a sheet ask for it a million times. A part that moves is a new object."""
+        p = self.parts[ref]
+        known = self._drawn.get((what, ref))
+        if known is None or known[0] is not p:
+            known = self._drawn[what, ref] = (p, make(ref))
+        return known[1]
+
     def pins(self, ref) -> list[Pin]:
         """The drawn pins of a part, those of the units that are on the sheet."""
-        if self.pins_kept is None:
-            return self._read_pins(ref)
-        part, found = self.pins_kept.get(ref, (None, ()))
-        if part is not self.parts[ref]:  # a part that moved is a new object
-            part, found = self.pins_kept[ref] = self.parts[ref], self._read_pins(ref)
-        return list(found)
+        return list(self._once("pins", ref, self._pins))
 
-    def _read_pins(self, ref) -> list[Pin]:
+    def _pins(self, ref):
         p, cat = self.parts[ref], self.cat
         units = self._units(p) | {0} if cat.is_multi_unit(p.symbol) else None
         out = []
@@ -202,9 +207,14 @@ class Drawing:
 
     def body(self, ref):
         """The drawn body of a part, ``(x0, y0, x1, y1)``."""
+        return self._once("body", ref, self._body)
+
+    def _body(self, ref):
         p, cat = self.parts[ref], self.cat
-        if (k := (p.symbol, p.unit, ref in self.units)) not in self._boxes:
-            whole = cat.is_multi_unit(p.symbol) or is_drawn(cat.block(p.symbol))
+        several = len(self._units(p)) > 1  # units of the symbol that are on the sheet
+        if (k := (p.symbol, p.unit, ref in self.units, several)) not in self._boxes:
+            whole = several or (
+                not cat.is_multi_unit(p.symbol) and is_drawn(cat.block(p.symbol)))
             named = not k[2] and not hides_names(cat.block(p.symbol))
             self._boxes[k] = cat if whole and not k[2] else \
                 UnitBox(cat, p.symbol, p.unit, named)
@@ -223,6 +233,9 @@ class Drawing:
     def bodies(self, ref) -> dict:
         """``{unit: drawn body}``. Units that stand side by side have a body each, with room for
         wires and names between them; any other part has one, under the key 0."""
+        return self._once("bodies", ref, self._bodies)
+
+    def _bodies(self, ref):
         p = self.parts[ref]
         return unit_body_world_bboxes(p, p.symbol, self.cat) or {0: self.body(ref)}
 

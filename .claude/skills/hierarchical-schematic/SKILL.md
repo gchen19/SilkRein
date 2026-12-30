@@ -1,6 +1,6 @@
 ---
 name: hierarchical-schematic
-description: How to turn a circuit of more than about 15 parts into a KiCad hierarchy of titled blocks with check_sheets and compose_sheets — divide it by function, check, draw, look once, correct the division, hand over to the board. Use whenever a design needs more than one sheet, a sheet from build_project is too full to read, or somebody asks for a hierarchical, multi-sheet or block-structured schematic.
+description: How to turn a circuit of more than about 25 parts into a KiCad hierarchy of titled blocks with check_sheets and compose_sheets — divide it by function, check, draw, look once, correct the division, hand over to the board. Use whenever a design needs more than one sheet, a sheet from build_project is too full to read, or somebody asks for a hierarchical, multi-sheet or block-structured schematic.
 ---
 
 # A schematic of several sheets
@@ -9,7 +9,7 @@ description: How to turn a circuit of more than about 15 parts into a KiCad hier
 wires or labels, and never edit a drawn sheet to make it look better: the next call draws it anew
 (a file changed by hand is copied to `<file>.<time>.bak` first).
 
-For up to 15 parts use `build_project` alone.
+For up to 25 parts use `build_project` alone.
 
 ## 1. Divide, in the spec file
 

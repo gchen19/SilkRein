@@ -14,15 +14,18 @@ from .elements import CLR, RAIL_H
 from .facing import back_price, turned_back
 from .flow import backwards, power_flow
 from .grid import text_width
+from .ladder import irregular
 from .net_use import is_auto_name
 from .oscillator_figure import twisted
 from .pairs import lopsided
+from .pin_parts import remote
 from .shapes import askew, uneven
 from .split_nets import HALF, real
 from .values import PLUGS, _padkey, value_num
 
 EPS = 1e-6
 BEHIND = 3  # grid steps that a wire up the open back of a header stands further off
+ONE_ROW = 50  # crossings that two wires on one row cost: it would be a short
 COST = {
     "cross": 16.0,
     "lead": 14.0,
@@ -279,7 +282,7 @@ def _shape(sv, s):
                     * min(12, abs(first[a] - first[b]))
                 )
     out += lopsided(m, sv.facing, s.at, first) if sv.facing else 0
-    out += uneven(m, m.pairs, s) + askew(m, s) + unlike(m, s)
+    out += uneven(m, m.pairs, s) + askew(m, s) + unlike(m, s) + irregular(m, s) + remote(m, s)
     if len(m.sections) > 1:
         box = {}
         for i, e in enumerate(s.els):
@@ -375,7 +378,7 @@ def _rail_ends(sv, s):
 LOOP = 4  # O3: a wire across the feedback of an amplifier costs as much as this many others
 
 
-def _channel(s, m, nets):
+def _channel(s, m, nets, apart=False):
     """One channel between two columns: ``(tracks from left to right, crossings, bends, upright
     length)``."""
     bends, vert, loops = 0.0, 0.0, m.loops
@@ -399,7 +402,7 @@ def _channel(s, m, nets):
     if not wig:
         return (), cross, bends, vert
     if len(wig) > 5:
-        more, tracks = _many_tracks(info, wig, loops)
+        more, tracks = _many_tracks(info, wig, loops, apart)
         return tracks, cross + more, bends, vert
     pc = {
         (a, b): _track_pair(info[a], info[b]) * (LOOP if loops & {a, b} else 1)
@@ -414,9 +417,10 @@ def _channel(s, m, nets):
     return tracks, cross + more, bends, vert
 
 
-def _many_tracks(info, wig, loops):
+def _many_tracks(info, wig, loops, apart=False):
     """``(crossings, order)`` of more tracks than all orders can be tried for. The price of each
-    pair is that of :func:`_track_pair`, for all pairs at once."""
+    pair is that of :func:`_track_pair`, for all pairs at once. The order is a quick guess, which
+    does for the search; a sheet to keep has its wires ``apart``."""
     n = len(wig)
     left, right = (
         np.array([(i, r) for i, k in enumerate(wig) for r in info[k][side]]).reshape(-1, 2)
@@ -434,7 +438,7 @@ def _many_tracks(info, wig, loops):
 
     cost = met(right) + met(left).T
     a, b = np.nonzero(right[:, 1:] == left[:, 1])  # two wires on one row
-    np.add.at(cost, (right[a, 0].astype(int), left[b, 0].astype(int)), 50)
+    np.add.at(cost, (right[a, 0].astype(int), left[b, 0].astype(int)), ONE_ROW)
     if loops:
         mine = np.array([k in loops for k in wig])
         cost = np.where(mine[:, None] | mine, LOOP, 1) * cost
@@ -442,7 +446,37 @@ def _many_tracks(info, wig, loops):
     lean = (cost.sum(1) - cost.sum(0)).tolist()
     order = sorted(range(n), key=lean.__getitem__)
     more = int(np.triu(cost[np.ix_(order, order)], 1).sum())
+    if apart and more >= ONE_ROW:
+        better = _apart(cost.tolist(), order)
+        less = int(np.triu(cost[np.ix_(better, better)], 1).sum())
+        if less < more:
+            more, order = less, better
     return more, tuple(wig[i] for i in order)
+
+
+def _apart(cost, order):
+    """The order without two wires on one row, or with as few as there must be: the order by
+    :func:`_many_tracks` does not look at that. From the left, the next track is the first one that
+    shares no row with those after it; then each moves to where it costs least."""
+    left, order = list(order), []
+    while left:
+        a = min(left, key=lambda a: sum(cost[a][b] // ONE_ROW for b in left if b != a))
+        left.remove(a)
+        order.append(a)
+    moved = True
+    while moved:
+        moved = False
+        for a in tuple(order):
+            at, rest = order.index(a), [b for b in order if b != a]
+            price = sum(cost[a][b] for b in rest)  # with the track left of all others
+            prices = [price]
+            for b in rest:
+                price += cost[b][a] - cost[a][b]
+                prices.append(price)
+            best = min(range(len(prices)), key=lambda i: (prices[i], abs(i - at)))
+            if prices[best] < prices[at]:
+                order, moved = [*rest[:best], a, *rest[best:]], True
+    return order
 
 
 def _track_pair(a, b):
@@ -450,7 +484,7 @@ def _track_pair(a, b):
     _la, ra, a0, a1 = a
     lb, _rb, b0, b1 = b
     k = sum(1 for r in ra if b0 < r < b1) + sum(1 for r in lb if a0 < r < a1)
-    k += 50 * sum(1 for r in ra if r in lb)  # two wires on one row
+    k += ONE_ROW * sum(1 for r in ra if r in lb)  # two wires on one row
     return k + 5 * (sum(1 for r in ra if r in (b0, b1)) + sum(1 for r in lb if r in (a0, a1)))
 
 
@@ -592,9 +626,10 @@ def _against_flow(sv, s, opt):
 def price(sv, s, opt):
     """Give the solution its tracks, its columns and its cost."""
     m = sv.m
-    cross, bends, vert, s.tracks = 0, 0.0, 0.0, {}
+    cross, bends, vert, s.tracks, s.clash = 0, 0.0, 0.0, {}, False
     for c, nets in s.chan.items():
-        s.tracks[c], more, turns, tall = _channel(s, m, nets)
+        s.tracks[c], more, turns, tall = _channel(s, m, nets, sv.apart)
+        s.clash |= more >= ONE_ROW
         cross, bends, vert = cross + more, bends + turns, vert + tall
     inner, slack = _inside(s, m.loops)
     set_columns(sv, s)

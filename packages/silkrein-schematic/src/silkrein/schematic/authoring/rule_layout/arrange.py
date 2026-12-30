@@ -170,7 +170,8 @@ def _groups(task, named):
         msg = f"a bridge of transistors ({pairs}) has none here yet"
         raise NoDrawing(msg)
     at_pins = m.at_pins
-    cut, apart = ({n for n in m.cls if real(n) in ns} for ns in (task.cut | at_pins, task.apart))
+    cut, apart = ({n for n in m.cls if real(n) in ns}
+                  for ns in (task.cut | at_pins | task.reading.folds, task.apart))
     b = Builder(m, cut | named | m.walled(), task.roomy, apart)
     if kept := kept_wired(m, b.cut - task.bare):
         m = Model(task.source, task.reading, kept)

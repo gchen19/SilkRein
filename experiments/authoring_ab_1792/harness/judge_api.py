@@ -71,15 +71,17 @@ import sys
 import time
 from pathlib import Path
 
-# $ per million tokens (input, output), first-party list prices as of 2026-10-06. Batches bill at half.
+# $ per million tokens (input, output), first-party list prices as of 2026-10-06 (Opus 5.6: 2026-12-10).
+# Batches bill at half.
 PRICES = {
     "claude-fable-5-1": (10.00, 50.00),
+    "claude-opus-5-6": (4.00, 20.00),
     "claude-opus-5-5": (4.00, 20.00),
     "claude-sonnet-5-5": (2.00, 10.00),
     "claude-haiku-5-5": (0.10, 0.50),
 }
 BATCH_DISCOUNT = 0.5
-DEFAULT_JUDGES = "j1=claude-opus-5-5,j2_mirrored=claude-sonnet-5-5,j3=claude-fable-5-1"
+DEFAULT_JUDGES = "j1=claude-opus-5-6,j2_mirrored=claude-sonnet-5-5,j3=claude-fable-5-1"
 MAX_EDGE_PX, MAX_AREA_PX, MAX_IMAGE_TOKENS = 2576, 3_750_000, 4784   # high-resolution vision tier
 PROMPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "prompts")
 FILE_OUTPUT_CLAUSE = "Write your answer as JSON"   # the in-session prompts end by naming a file to write

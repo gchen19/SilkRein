@@ -39,11 +39,12 @@ def check_sheets(spec_path) -> dict:
             "errors": e.errors,
             "next": "correct these in the spec, then check again",
         }
-    return {"ok": True, "errors": [], **report(division, circuit, said)}
+    notes = spec.get("annotations") or ()
+    return {"ok": True, "errors": [], **report(division, circuit, said, notes)}
 
 
-def report(division: Mapping, circuit, said=()) -> dict:
-    """The rows and warnings of a division that can be drawn."""
+def report(division: Mapping, circuit, said=(), notes=()) -> dict:
+    """The rows and warnings of a division that can be drawn; ``notes``: the spec's annotations."""
     rows, big = [], []
     for s in division["sheets"]:
         blocks = [_row(b, circuit) for b in s["blocks"]]
@@ -86,6 +87,11 @@ def report(division: Mapping, circuit, said=()) -> dict:
             "named signals that end at one pin, or a crystal without its "
             "chip: is a part or a pin missing in the spec?",
             division["open_nets"],
+        ),
+        _warning(
+            "notes_not_drawn",
+            "a sheet of blocks draws no 'annotations' of the spec",
+            [str(a["text"]).split("\n")[0][:60] for a in notes],
         ),
     ]
     moves = [m for m in division["moves"] if "part" in m]

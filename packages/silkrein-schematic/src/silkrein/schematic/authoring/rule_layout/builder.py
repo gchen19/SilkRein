@@ -74,7 +74,8 @@ class Builder:
                 "open_collector",
                 "open_emitter",
             }  # wired outputs that nothing reads
-            fed = m.types[n] == {"input"} and not others  # inputs that nothing drives
+            # inputs that nothing drives; a pin called OUT drives, whatever its type
+            fed = m.types[n] == {"input"} and not others and not m.drv[n]
             if (out or od or ((tied or fed) and not devs & set(m.strip))) and not any(
                 r in m.conn for r in devs
             ):

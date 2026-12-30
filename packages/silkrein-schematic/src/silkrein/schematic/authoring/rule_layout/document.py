@@ -17,6 +17,7 @@ from silkrein.schematic.authoring.sch_gd.serialize_frame import (
 )
 
 from .grid import point, snap
+from .legend import placed_here
 from .sheet import Drawing
 
 
@@ -86,7 +87,11 @@ def on_page(d: Drawing, paper: str = "auto") -> tuple[Drawing, str]:
 
 
 def remarks(d: Drawing, doc: Document, paper: str) -> list[str]:
-    """The spec's own ``annotations``, moved off what is drawn."""
+    """The spec's own ``annotations``, moved off what is drawn. Those without a place on the page
+    are notes of the drawing already (:mod:`.legend`)."""
     return _spec_annotation_lines(
-        doc.annotations, d.parts, d.cat, paper, title_bboxes=ink_boxes(d)[1:]
+        [a for a in doc.annotations if not placed_here(a)],
+        d.parts, d.cat, paper,
+        title_bboxes=[*ink_boxes(d)[1:], *(d.note_box(t, at) for t, at in d.notes)],
+        wires=[(a, b) for _net, a, b in d.wires],
     )

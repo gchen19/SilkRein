@@ -70,6 +70,7 @@ from .serialize_grid import (
     _snap,
     snap_wire_ends,
 )
+from .unplaced_notes import in_lines, off_page, places
 
 _CONN_LIB_RE = _re.compile(r"^Connector_Generic:Conn_\d+x\d+$")
 
@@ -121,7 +122,7 @@ def _hide_pin_numbers_in_blocks(blocks: list, libs: set) -> list:
 
 
 def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
-                           geometry=None, title_bboxes=()) -> list:
+                           geometry=None, title_bboxes=(), wires=()) -> list:
     """SR-685: emit the spec's free-text ``annotations`` as ``(text …)`` /
     ``(text_box …)`` blocks, in the FINAL (post-centering) coordinate frame.
 
@@ -187,9 +188,8 @@ def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
 
     # Obstacle set, all in the emitted frame. Bodies carry no pin extent — a
     # caption grazing a 2.54 mm pin stub is fine, and legacy allows it too.
-    obstacles: list[tuple[float, float, float, float]] = [
-        bb for ref, p in parts.items() if (bb := _body(ref, p)) is not None
-    ]
+    bodies = {ref: bb for ref, p in parts.items() if (bb := _body(ref, p)) is not None}
+    obstacles: list[tuple[float, float, float, float]] = list(bodies.values())
     if geometry is not None:
         try:
             obstacles += [_pwr_glyph_bbox(ps) for ps in geometry.power_symbols]
@@ -199,21 +199,36 @@ def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
     obstacles += list(title_bboxes or ())
 
     pw, ph = _PAGE_DIMS.get(paper, _PAGE_DIMS["A4"])
-    out: list = []
+    anns = [in_lines(ann, (pw, ph)) for ann in anns]
+    at: dict[int, tuple[float, float]] = {}
     for i, ann in enumerate(anns):
+        if ann.at_mm is None:
+            continue
         anchor = (float(ann.at_mm[0]), float(ann.at_mm[1]), float(ann.rotation_deg))
         explicit = (None if ann.style == "note"
                     else (float(ann.size_mm[0]), float(ann.size_mm[1])))
-        shifted = collision_shift_annotation(
+        at[i] = collision_shift_annotation(
             ann.text, anchor, obstacles,
             font_size_mm=float(ann.font_size_mm),
             explicit_size_mm=explicit,
         )
-        if not (0.0 <= shifted[0] <= pw and 0.0 <= shifted[1] <= ph):
+    if len(at) < len(anns):  # #1006: the ones that name no place, off everything there is
+        ends = [*wires, *((w.a, w.b) for w in getattr(geometry, "wires", ()))]
+        lines = [(min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1]))
+                 for a, b in ends]
+        named = [(real_ref_of(parts[r], catalog) or parts[r].ref, b) for r, b in bodies.items()]
+        at |= places(anns, named, [*obstacles, *lines], at, (pw, ph))
+
+    out: list = []
+    for i, ann in enumerate(anns):
+        shifted = at[i]
+        if not (0.0 <= shifted[0] <= pw and 0.0 <= shifted[1] <= ph) or (
+                ann.at_mm is None and off_page(ann, shifted, (pw, ph))):
             warnings.warn(
                 f"annotation {i} ({ann.text[:40]!r}) anchors at {shifted} which is "
                 f"outside the {paper} page ({pw} x {ph} mm) — it will not render. "
-                f"Annotation at_mm is a page-absolute coordinate.",
+                + ("Annotation at_mm is a page-absolute coordinate." if ann.at_mm else
+                   "There is no room for it on the page: give it an at_mm."),
                 stacklevel=2,
             )
         out.append(emit_annotation(ann, i, anchor_override=shifted))

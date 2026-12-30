@@ -16,6 +16,7 @@ from .box_need import is_plain
 from .buses import own_names
 from .channels import misfits
 from .connectivity import pieces, place
+from .copies import stage_of
 from .counts import crossing, metrics
 from .flow import power_flow, stays
 from .known_caps import known_part, users
@@ -43,10 +44,11 @@ class Rule:
     undecided: tuple[str, ...] = ()
 
 
-def check_rules(d, m, left=()):
+def check_rules(d, m, left=(), faults=None):
     """Every owner rule as a :class:`Rule`. ``m`` is the model the drawing was made from;
-    ``left`` names the notes and outlines that found no room."""
-    sheet = _Sheet(d, m, tuple(left))
+    ``left`` names the notes and outlines that found no room; ``faults`` is what
+    :func:`.counts.metrics` says of the drawing, for a caller who has asked it already."""
+    sheet = _Sheet(d, m, tuple(left), metrics(d) if faults is None else faults)
     out = []
     for rule, text, check in _RULES:
         found = check(sheet)
@@ -62,7 +64,7 @@ def check_rules(d, m, left=()):
 class _Sheet:
     """The drawing with what the checks share: which pins one drawn wire joins."""
 
-    def __init__(self, d, m, left):
+    def __init__(self, d, m, left, faults):
         self.d, self.m, self.reading, self.left = d, m, m.reading, left
         self.piece, self._find, _names = pieces(d)
         self.on = defaultdict(list)  # net -> pins that are on the sheet
@@ -70,8 +72,8 @@ class _Sheet:
             for q in d.pins(r):
                 if q.net:
                     self.on[q.net].append(q)
-        self.crossed = metrics(d).get("crossing", ())
-        self.over = metrics(d).get("wire_through_body", ())
+        self.crossed = faults.get("crossing", ())
+        self.over = faults.get("wire_through_body", ())
 
     def wire_of(self, pin):
         """The piece of drawn wire a pin is on."""
@@ -235,11 +237,12 @@ def _wired_feedback(s):
 
 
 def _wired_pulls(s):
-    """O6."""
-    pulled, found = pulls(s.m), []
+    """O6. At the transistor of a copied stage the resistor is wired to that one."""
+    pulled, found, stage = pulls(s.m), [], stage_of(s.m)
     for q in (q for r, n in pulled.items() for q in s.d.pins(r) if q.net == real(n)):
         ends = [k for k in s.on[q.net] if k.ref in s.m.dev]
-        ends = [k for k in ends if s.d.kinds.get(k.ref) in CHIPS] or ends
+        mine = [k for k in ends if q.ref in stage and stage.get(k.ref) == stage[q.ref]]
+        ends = mine or [k for k in ends if s.d.kinds.get(k.ref) in CHIPS] or ends
         if ends and all(s.wire_of(k) != s.wire_of(q) for k in ends):
             found.append(f"{q.ref} is joined to {q.net} by name")
     return found if pulled else None

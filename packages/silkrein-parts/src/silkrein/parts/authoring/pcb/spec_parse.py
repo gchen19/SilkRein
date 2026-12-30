@@ -295,6 +295,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
     metadata, annotations, junctions = _parse_sheet_extras(
         obj=obj
     )
+    _check_about(annotations, {p.ref for p in parts})                  # #1006
 
     review_strictness_val = obj.get("review_strictness")
     if review_strictness_val is not None and review_strictness_val not in REVIEW_STRICTNESS_ENUM:
@@ -376,13 +377,15 @@ def _parse_sheet_extras(
     if not isinstance(ann_raw, list):
         raise ValueError(f"'annotations' must be a list, got {type(ann_raw).__name__}")
     for i, a in enumerate(ann_raw):
-        if not isinstance(a, dict) or "text" not in a or "at_mm" not in a:
-            raise ValueError(f"annotations[{i}] must be dict with 'text' and 'at_mm'")
-        at = a["at_mm"]
+        about = (a.get("about") or []) if isinstance(a, dict) else None
+        if not isinstance(about, list) or "text" not in a:
+            raise ValueError(f"annotations[{i}] must be a dict with a 'text', and 'about' a list")
+        at = a.get("at_mm")
         size = a.get("size_mm", (40.0, 5.0))
         annotations.append(Annotation(
             text=str(a["text"]),
-            at_mm=(float(at[0]), float(at[1])),
+            at_mm=None if at is None else (float(at[0]), float(at[1])),
+            about=[str(r) for r in about],
             rotation_deg=float(a.get("rotation_deg", 0.0)),
             style=str(a.get("style", "note")),
             size_mm=(float(size[0]), float(size[1])),
@@ -398,6 +401,14 @@ def _parse_sheet_extras(
             raise ValueError(f"junctions[{i}] must be [x, y]")
         junctions.append((float(j[0]), float(j[1])))
     return metadata, annotations, junctions
+
+
+def _check_about(annotations: list[Annotation], refs: set[str]) -> None:
+    """A remark on a part that is not there would be read as one on the whole circuit."""
+    for i, a in enumerate(annotations):
+        if unknown := [r for r in a.about if r not in refs]:
+            said = f"annotations[{i}] is about {unknown}: no such part in the spec"
+            raise ValueError(said)
 
 
 def _parse_check_decouples(
