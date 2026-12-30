@@ -18,7 +18,7 @@
 {"board": "SAMPad_SAMPad", "half": "dev", "connections": 285, "forecast": 241, "kicad": 244, "nets": 79, "nets_off": 1, "worst": {"VSS": [0, 3]}}
 {"board": "Librecalc-Hardware__autosave-calculator", "half": "held", "connections": 500, "forecast": 427, "kicad": 431, "nets": 128, "nets_off": 2, "worst": {"GND": [25, 30], "+2.5V": [27, 26]}}
 {"board": "zx-sizif-128_sizif128", "half": "dev", "connections": 326, "forecast": 271, "kicad": 272, "nets": 120, "nets_off": 1, "worst": {"GND": [0, 1]}}
-{"board": "KiwiSDR_PCB_kiwi", "half": "held", "connections": 497, "forecast": 296, "kicad": 329, "nets": 119, "nets_off": 1, "worst": {"GND": [0, 33]}}
+{"board": "KiwiSDR_PCB_kiwi", "half": "held", "connections": 497, "forecast": 299, "kicad": 329, "nets": 119, "nets_off": 4, "worst": {"GND": [0, 33], "/ADC/VA": [10, 9], "1.0": [20, 19], "1.8": [11, 10]}}
 {"board": "kitspace_XassetteAsterisk", "half": "dev", "connections": 443, "forecast": 316, "kicad": 316, "nets": 151, "nets_off": 0, "worst": {}}
 {"board": "LibreSolar_MPPT_charger_20A", "half": "dev", "connections": 318, "forecast": 264, "kicad": 264, "nets": 102, "nets_off": 0, "worst": {}}
 {"board": "Board-RZA1L_BoardRZA1", "half": "dev", "connections": 504, "forecast": 419, "kicad": 423, "nets": 167, "nets_off": 1, "worst": {"VSS": [120, 124]}}

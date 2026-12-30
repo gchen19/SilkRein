@@ -21,6 +21,9 @@ from .view import View, read_view
 
 __all__ = ["SETS", "export_router_brief", "read_view", "router_brief"]
 
+NO_RULES = ("The sizes and clearances of the nets and the board's minima are not the designer's "
+            "(ensure_project_file adds a .kicad_pro with rules). They are ")
+
 #: name -> (the router decision it is there for, how it is computed)
 SETS: dict[str, tuple[str, Callable[[View], dict]]] = {
     "features": ("what the program has to support, or refuse", features),
@@ -49,6 +52,7 @@ def router_brief(pcb_path: Path | str, sets: str | Iterable[str] = "all",
     names = _wanted(sets)
     v = view or read_view(pcb_path)
     return {"ok": True, "pcb": str(pcb_path),
+            **({} if v.rules_from == "project" else {"warnings": [NO_RULES + v.rules_from]}),
             "sets": {n: {"decides": SETS[n][0], **SETS[n][1](v)} for n in names}}
 
 

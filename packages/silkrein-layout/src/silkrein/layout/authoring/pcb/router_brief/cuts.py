@@ -10,6 +10,8 @@ the cell.
 """
 from __future__ import annotations
 
+import itertools
+import math
 import operator
 
 import numpy as np
@@ -21,14 +23,26 @@ from .view import View
 
 CUTS = 24
 CELLS = 12
+LINES = 8
 
 
 def _r(v: float, nd: int = 2) -> float:
     return round(float(v), nd)
 
 
-def _free(spans, blocks) -> list[float]:
-    """Lengths left of ``spans`` after ``blocks`` are taken out."""
+def _share(need: float, room: float) -> float | None:
+    """``need / room``; ``None`` where something has to pass and there is no room at all."""
+    if room:
+        return _r(need / room, 3)
+    return None if need else 0.0
+
+
+def _full(share: float | None) -> float:
+    return math.inf if share is None else share
+
+
+def _left(spans, blocks) -> list[tuple[float, float]]:
+    """What is left of ``spans`` after ``blocks`` are taken out."""
     out = []
     for lo, hi in spans:
         at = lo
@@ -36,11 +50,15 @@ def _free(spans, blocks) -> list[float]:
             if b <= at or a >= hi:
                 continue
             if a > at:
-                out.append(a - at)
+                out.append((at, a))
             at = max(at, b)
         if hi > at:
-            out.append(hi - at)
+            out.append((at, hi))
     return out
+
+
+def _free(spans, blocks) -> list[float]:
+    return [hi - lo for lo, hi in _left(spans, blocks)]
 
 
 def _on_pad(v: View, pad, axis: int, at: float, clear: float) -> list[tuple[float, float]]:
@@ -56,10 +74,11 @@ def _on_pad(v: View, pad, axis: int, at: float, clear: float) -> list[tuple[floa
 
 
 def _rest(v: View, axis: int, at: float, layer: str) -> list[tuple[float, float]]:
-    """The stretches that cutouts, holes and rule areas take."""
+    """The stretches that cutouts, holes, rule areas and other lines of the edge take."""
     rules = v.project["rules"]
     edge = rules["min_copper_edge_clearance"]
     out = [(a - edge, b + edge) for c in v.placed.cutouts for a, b in spans([c], axis, at)]
+    out += [q for ln in v.edge_lines for q in chord(ln, edge, axis, at)]
     for pad in v.bare_holes:
         need = max(rules["min_hole_clearance"], pad.own_clearance_mm or 0.0,
                    edge if v.is_open_slot(pad) else 0.0)
@@ -84,6 +103,7 @@ def _cut(v: View, axis: int, at: float, pads: dict, width: float, clear: float) 
     # The certain bound takes each net at its own width, and all at the smallest clearance.
     least = min((c["clearance"] for c in must), default=clear)
     need = sum(c["track_width"] + least for c in must)
+    thin = min((c["track_width"] for c in must), default=0.0)       # a narrower gap is no room
     fit, room = {}, 0.0
     outer = v.placed.outline_polygon
     line = [(a + edge, b - edge) for a, b in (spans([outer], axis, at) if outer else [(lo, hi)])]
@@ -92,13 +112,12 @@ def _cut(v: View, axis: int, at: float, pads: dict, width: float, clear: float) 
         rest = _rest(v, axis, at, layer)
         fit[layer] = sum(tracks_that_fit(g, width, clear) for g in _free(
             line, rest + [q for p in on for q in _on_pad(v, p, axis, at, clear)]))
-        room += sum(g + least for g in _free(
-            line, rest + [q for p in on for q in _on_pad(v, p, axis, at, least)]))
+        gaps = _free(line, rest + [q for p in on for q in _on_pad(v, p, axis, at, least)])
+        room += sum(g + least for g in gaps if g > thin - 1e-6)
     most = sum(fit.values())
     return {"line": f"{'xy'[axis]}={_r(at)}", "nets_that_must_cross": len(must),
             "tree_connections_across": joins, "tracks_that_fit": most, "fit_by_layer": fit,
-            "fill": _r(joins / most if most else float(joins > 0), 3),
-            "least_fill": _r(need / room if room else float(bool(must)), 3)}
+            "fill": _share(joins, most), "least_fill": _share(need, room)}
 
 
 def usual_size(v: View) -> tuple[float, float]:
@@ -107,7 +126,9 @@ def usual_size(v: View) -> tuple[float, float]:
     for net in v.signals:
         key = (v.of(net)["track_width"], v.of(net)["clearance"])
         kinds[key] = kinds.get(key, 0) + 1
-    return max(kinds, key=lambda k: (kinds[k], k)) if kinds else (0.2, 0.2)
+    default = v.of("")
+    return max(kinds, key=lambda k: (kinds[k], k), default=(default["track_width"],
+                                                            default["clearance"]))
 
 
 def cuts(v: View, n: int = CUTS) -> list[dict]:
@@ -164,22 +185,61 @@ def pad_map(v: View, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
     return out
 
 
+def open_map(v: View, xs: np.ndarray, ys: np.ndarray) -> np.ndarray:
+    """Area per cell that tracks may use, mm2, summed over the signal layers: inside the outline
+    and outside cutouts and rule areas, measured on ``LINES`` lines through each row of cells."""
+    out = np.zeros((len(ys) - 1, len(xs) - 1))
+    outer = v.placed.outline_polygon
+    bars = [(v.shape(k), set(copper_layers_on(k.layers, v.placed.copper_layers)))
+            for k in v.placed.keepouts if "tracks" in k.bars]
+    for i, (y0, y1) in enumerate(itertools.pairwise(ys)):
+        step = (y1 - y0) / LINES
+        for at in y0 + step * (np.arange(LINES) + 0.5):
+            line = spans([outer], 1, at) if outer else [(v.box[0], v.box[2])]
+            line = _left(line, [q for c in v.placed.cutouts for q in spans([c], 1, at)])
+            barred = [(spans(shape, 1, at), on) for shape, on in bars]
+            for layer in v.signal_layers:
+                for lo, hi in _left(line, [q for qs, on in barred if layer in on for q in qs]):
+                    out[i] += step * _overlap(xs, lo, hi)
+    return out
+
+
+def _map(v: View, xs: np.ndarray, ys: np.ndarray, pitch: float) -> list[list[float | None]]:
+    """Track area asked for over free area. ``None``: next to nothing is free there."""
+    ask = demand_map(v, xs, ys) * pitch
+    room = open_map(v, xs, ys) - pad_map(v, xs, ys)
+    least = 0.02 * (xs[1] - xs[0]) * (ys[1] - ys[0]) * len(v.signal_layers)
+    return [[_r(a / b) if b > least else None if a > 0 else 0.0
+             for a, b in zip(*rows, strict=True)] for rows in zip(ask, room, strict=True)]
+
+
 def congestion_set(v: View, max_rows: int = 10) -> dict:
     """The fullest cuts and a coarse map of demand against room."""
-    rows = sorted(cuts(v), key=lambda c: (-c["fill"], c["line"]))
+    def over(c: dict) -> bool:
+        return _full(c["least_fill"]) > 1
+    rows = sorted(cuts(v), key=lambda c: (not over(c), -_full(c["fill"]),
+                                          -_full(c["least_fill"]), c["line"]))
     xs, ys = cell_axes(v)
-    pitch = np.mean([v.of(n)["track_width"] + v.of(n)["clearance"] for n in v.signals] or [0.4])
-    cell = (xs[1] - xs[0]) * (ys[1] - ys[0]) * len(v.signal_layers)
-    room = np.maximum(cell - pad_map(v, xs, ys), cell * 0.02)
-    fill = demand_map(v, xs, ys) * pitch / room
-    over = [c["line"] for c in rows if c["least_fill"] > 1]
-    return {"fullest_cuts": rows[:max_rows], "cuts_measured": len(rows),
+    pitch = np.mean([v.of(n)["track_width"] + v.of(n)["clearance"] for n in v.signals]
+                    or [sum(usual_size(v))])
+    return {**v.outline_note,
+            "fill_means": "tree connections across over tracks_that_fit; null: some go across and "
+                          "no track of tracks_counted_at fits. They may have another way, or a "
+                          "pour",
+            "least_fill_means": "for the nets that must cross only: their widths over the gaps "
+                                "that a track of the narrowest of them fits in, with one clearance "
+                                "added to each width and each gap. null: there is no such gap. "
+                                "Above 1 or null they cannot all cross on the signal layers "
+                                "(cuts_that_cannot_hold, which come first in fullest_cuts); 1 or "
+                                "less promises nothing",
+            "fullest_cuts": rows[:max_rows], "cuts_measured": len(rows),
             "tracks_counted_at": dict(zip(("width", "clearance"), map(_r, usual_size(v)),
                                           strict=True)),
-            "cuts_that_cannot_hold": over,
+            "cuts_that_cannot_hold": [c["line"] for c in rows if over(c)],
             "board_fill": _r(sum(e[2] for t in v.trees.values() for e in t) * pitch
                              / (v.board_area * len(v.signal_layers)), 3),
             "map": {"what": "track area the straight trees ask for over free area, all signal "
-                            "layers",
+                            "layers: without pads, rule areas and cutouts. null: some is asked "
+                            "for, and less than 2 % of the cell is free",
                     "x_edges": [_r(x) for x in xs], "y_edges": [_r(y) for y in ys],
-                    "rows_from_y0": [[_r(c) for c in row] for row in fill]}}
+                    "rows_from_y0": _map(v, xs, ys, pitch)}}

@@ -349,6 +349,58 @@ def test_a_rule_area_that_frames_the_board_leaves_its_middle_free(tmp_path):
     assert set(got.values()) == {"surface"}
 
 
+def _wall(x0: float, x1: float, layers='"F.Cu" "B.Cu"') -> str:
+    """A rule area that bars tracks from edge to edge of the board."""
+    return (f' (zone (net 0) (layers {layers}) (hatch edge 0.5) (keepout (tracks not_allowed)'
+            ' (vias not_allowed) (pads allowed) (copperpour allowed) (footprints allowed))'
+            f' (polygon (pts (xy {x0} -1) (xy {x1} -1) (xy {x1} 31) (xy {x0} 31))))\n')
+
+
+def test_a_cut_without_any_room_is_the_fullest_and_cannot_hold(tmp_path):
+    """No room at all read as "exactly full" (1.0), so the worst cut was in no list."""
+    nets = two("A", (5, 10), (35, 10)) + two("B", (5, 20), (15, 20))
+    full = cuts.congestion_set(read_view(write(tmp_path, nets, _wall(19, 21))))
+    assert sorted(full["cuts_that_cannot_hold"]) == ["x=19.17", "x=20.83"]
+    for row in full["fullest_cuts"][:2]:
+        assert row["line"] in full["cuts_that_cannot_hold"]
+        assert (row["nets_that_must_cross"], row["tracks_that_fit"]) == (1, 0)
+        assert row["fill"] is row["least_fill"] is None
+    json.dumps(full, allow_nan=False)
+    # nothing has to cross: no room there is no trouble
+    v = read_view(write(tmp_path, two("B", (5, 20), (15, 20)), _wall(19, 21)))
+    assert cuts.congestion_set(v)["cuts_that_cannot_hold"] == []
+    calm, = (c for c in cuts.cuts(v) if c["line"] == "x=19.17")
+    assert (calm["tracks_that_fit"], calm["fill"], calm["least_fill"]) == (0, 0.0, 0.0)
+    # one layer is left open
+    half = cuts.congestion_set(read_view(write(tmp_path, nets, _wall(19, 21, '"F.Cu"'))))
+    assert half["cuts_that_cannot_hold"] == []
+
+
+def test_room_for_too_few_tracks_cannot_hold_and_room_for_all_can(tmp_path):
+    """The wall leaves 0.7 at the lower edge, on two layers; the edge takes 0.3 of it."""
+    def over(n):
+        nets = "".join(two(f"N{k}", (5, 3 + 2 * k), (35, 3 + 2 * k)) for k in range(n))
+        wall = _wall(19, 21).replace("31)", "29.3)")
+        return cuts.congestion_set(read_view(write(tmp_path, nets, wall)))
+    assert over(2)["cuts_that_cannot_hold"] == []
+    tight = over(8)
+    assert sorted(tight["cuts_that_cannot_hold"]) == ["x=19.17", "x=20.83"]
+    assert all(c["least_fill"] > 1 for c in tight["fullest_cuts"][:2])
+
+
+def test_a_board_without_a_project_says_so_everywhere(tmp_path):
+    from silkrein.layout.authoring.pcb.router_brief.problem import problem
+    pcb = write(tmp_path, chip(), far_ends())
+    assert problem(read_view(pcb))["rules_from"] == "project"
+    assert "warnings" not in router_brief(pcb, "nets")
+    pcb.with_suffix(".kicad_pro").unlink()
+    got = _call({"pcb_path": str(pcb), "sets": ["nets"], "out_dir": str(tmp_path / "out")})
+    assert ".kicad_pro" in got["warnings"][0]
+    told = json.loads(Path(got["files"]["problem"]).read_text())
+    assert told["rules_from"].startswith("KiCad defaults") and "rules_from" in told["fields"]
+    assert json.loads(Path(got["files"]["brief"]).read_text())["warnings"] == got["warnings"]
+
+
 def test_a_turned_pad_blocks_a_cut_by_its_copper_not_its_box(tmp_path):
     """A 10 x 0.4 bar at 45 degrees covers 0.57 of the line through it, its box 7.4."""
     bar = part("U1", (20, 15), [("1", "A", 0, 0, 10, 0.4)], 45)
@@ -935,3 +987,193 @@ def test_a_bare_hole_does_not_get_the_clearance_of_copper(tmp_path):
                    .replace('"min_clearance": 0.1', '"min_clearance": 0.2'))
     bare, = (p for p in problem_file(pcb)["pads"] if p["ref"] == "J1")
     assert bare["layers"] == [] and bare["keep"] == 0.1
+
+
+# --- what the checkers of the pull request found ----------------------------------
+
+def _told(pcb: Path) -> dict:
+    from silkrein.layout.authoring.pcb.router_brief.problem import problem
+    return problem(read_view(pcb))
+
+
+def _rules(pcb: Path, **rules) -> Path:
+    """The board with these board rules set besides its own."""
+    pro = pcb.with_suffix(".kicad_pro")
+    project = json.loads(pro.read_text())
+    project["board"]["design_settings"]["rules"] |= rules
+    pro.write_text(json.dumps(project))
+    return pcb
+
+
+def _setup(pcb: Path, setup: str) -> Path:
+    pcb.write_text(pcb.read_text().replace("(setup (pad_to_mask_clearance 0))", f"(setup {setup})"))
+    return pcb
+
+
+def test_a_slit_too_narrow_for_a_track_is_no_room(tmp_path):
+    """0.05 mm is left beside the wall on each layer. It counted as 0.2 with its clearance."""
+    slit = _wall(19, 21).replace("31)", "29.65)")
+    full = cuts.congestion_set(read_view(write(tmp_path, two("A", (5, 10), (35, 10)), slit)))
+    assert sorted(full["cuts_that_cannot_hold"]) == ["x=19.17", "x=20.83"]
+    assert [c["least_fill"] for c in full["fullest_cuts"][:2]] == [None, None]
+    # a gap of exactly one track is room
+    door = _wall(19, 21).replace("31)", "29.5)")
+    v = read_view(write(tmp_path, two("A", (5, 10), (35, 10)), door))
+    row, = (c for c in cuts.cuts(v) if c["line"] == "x=19.17")
+    assert row["least_fill"] == pytest.approx(0.5) and row["tracks_that_fit"] == 2
+
+
+def test_the_map_has_no_free_area_in_a_rule_area_or_a_cutout(tmp_path):
+    net = two("A", (5, 16), (35, 16))
+    hole = (' (gr_rect (start 16 1) (end 24 29) (stroke (width 0.1) (type solid)) (fill no)'
+            ' (layer "Edge.Cuts"))\n')
+    for bar in (_wall(16, 24), hole):
+        v = read_view(write(tmp_path, net, bar))
+        rows = cuts.congestion_set(v)["map"]
+        k = next(i for i, y in enumerate(rows["y_edges"]) if y > 16) - 1
+        assert rows["rows_from_y0"][k][5:7] == [None, None]           # x 16.67 to 23.33
+        assert all(c is not None and c > 0 for c in rows["rows_from_y0"][k][2:4])
+    xs, ys = cuts.cell_axes(v)
+    assert cuts.open_map(v, xs, ys).sum() == pytest.approx(2 * (40 * 30 - 8 * 28), rel=0.01)
+
+
+def test_a_cell_under_a_foreign_pad_is_full_on_any_number_of_layers(tmp_path):
+    big = part("U1", (20, 15), [("1", "Z", 0, 0, 10, 10)]).replace('smd', 'thru_hole').replace(
+        '(layers "F.Cu"', '(drill 1) (layers "*.Cu"')
+    inner = " ".join(f'({4 + 2 * k} "In{k}.Cu" signal)' for k in range(1, 5))
+    v = read_view(write(tmp_path, big, two("A", (5, 16), (35, 16)), inner=inner))
+    assert len(v.signal_layers) == 6
+    rows = cuts.congestion_set(v)["map"]["rows_from_y0"]
+    assert None in {c for row in rows for c in row}
+
+
+def test_an_outline_that_does_not_close_is_said_in_every_set_that_measures_it(tmp_path):
+    pcb = write(tmp_path, two("A", (5, 10), (35, 10)))
+    assert "outline" not in router_brief(pcb, "nets")["sets"]["nets"]
+    rect = '(gr_rect (start 0 0) (end 40 30)'
+    text = pcb.read_text()
+    assert rect in text
+    line = (' (gr_line (start {} {}) (end {} {}) (stroke (width 0.1) (type solid))'
+            ' (layer "Edge.Cuts"))')
+    sides = [(0, 0, 40, 0), (40, 0, 40, 30), (40, 30, 0, 30), (0, 30, 0, 0.5)]
+    slot = [(19, .5, 21, .5), (21, .5, 21, 29.5), (21, 29.5, 19, 29.5), (19, 29.5, 19, .5)]
+    whole = next(ln for ln in text.splitlines() if rect in ln)
+    pcb.write_text(text.replace(whole, "\n".join(line.format(*s) for s in sides + slot)))
+    got = router_brief(pcb, "nets,congestion")["sets"]
+    assert all("not one closed shape" in got[s]["outline"] for s in ("nets", "congestion"))
+    # what is known of the slot, its sides, still bars the cuts beside them
+    assert "x=19.17" in got["congestion"]["cuts_that_cannot_hold"]
+
+
+def test_planes_are_seen_in_an_outline_that_a_footprint_draws(tmp_path):
+    inner = '(4 "In1.Cu" signal) (6 "In2.Cu" signal)'
+    pcb = write(tmp_path, two("GND", (5, 5), (35, 5)), two("A", (5, 20), (35, 20)),
+                pour("GND", "In1.Cu", (0, 0, 40, 30)), inner=inner)
+    assert list(read_view(pcb).planes) == ["In1.Cu"]
+    text = pcb.read_text()
+    whole = next(ln for ln in text.splitlines() if "gr_rect" in ln)
+    frame = (' (footprint "t:edge" (layer "F.Cu") (at 0 0)\n  (property "Reference" "E1" (at 0 0)'
+             ' (layer "F.SilkS"))\n ' + whole.replace("gr_rect", "fp_rect") + " )")
+    pcb.write_text(text.replace(whole, frame))
+    v = read_view(pcb)
+    assert v.closed and v.planes == {"In1.Cu": ["GND"]}
+    assert v.plane_reason == {"In1.Cu": "zone_coverage"} and v.signal_layers[1] == "In2.Cu"
+
+
+def test_a_project_without_rules_is_no_source_of_them(tmp_path):
+    pcb = write(tmp_path, two("A", (5, 10), (35, 10)))
+    assert router_brief(pcb, "rules")["sets"]["rules"]["source"] == "project"
+    pcb.with_suffix(".kicad_pro").write_text("{}")
+    got = router_brief(pcb, "rules")
+    assert "sets no net class" in got["sets"]["rules"]["source"]
+    assert "sets no net class" in got["warnings"][0]
+
+
+def test_a_via_without_a_hole_in_the_file_has_that_of_its_class(tmp_path):
+    vias = "".join(f' (via (at {x} 10) (size 0.6) {drill} (layers "F.Cu" "B.Cu") (net "A"))\n'
+                   for x, drill in ((20, ""), (22, "(drill 0.25)")))
+    told = _told(write(tmp_path, two("A", (5, 10), (35, 10)), vias))
+    assert [v[4] for v in told["existing"]["vias"]] == [0.3, 0.25]
+
+
+def test_copper_of_a_net_with_one_pad_keeps_the_distance_of_its_class(tmp_path):
+    """It was given as copper without a net, with the distance of the Default class."""
+    ant = part("U1", (10, 10), [("1", "ANT", 0, 0, 0.6, 0.6)])
+    track = (' (segment (start 10 10) (end 25 10) (width 0.2) (layer "F.Cu") (net "ANT"))\n')
+    high = {"classes": [{"name": "HV", "track_width": 0.2, "clearance": 0.6, "via_diameter": 0.6,
+                         "via_drill": 0.3}], "nets": {"ANT": ["HV"]}}
+    pcb = write(tmp_path, ant, two("S", (5, 20), (35, 20)), track, classes=high)
+    told = _told(pcb)
+    net, = {t[0] for t in told["existing"]["tracks"]}
+    assert told["nets"][net] | {"name": "ANT", "role": "nothing_to_join", "keep": 0.6,
+                                "pads": 1} == told["nets"][net]
+    assert net == len(told["nets"]) - 1 and net not in {c[0] for c in told["connections"]}
+    assert next(p for p in told["pads"] if p["ref"] == "U1")["net"] == net
+    assert [n["name"] for n in _told(write(tmp_path, ant, two("S", (5, 20), (35, 20)),
+                                           classes=high))["nets"]] == ["S"]
+
+
+@pytest.mark.parametrize(("rule", "margin", "keep"), [(0.2, 0.05, 0.25), (0.1, 0.3, 0.4),
+                                                      (0.1, 0.0, S)])
+def test_the_boards_mask_to_copper_distance_is_in_keep(tmp_path, rule, margin, keep):
+    """KiCad 10.0.9 counts it from the opening: 0.1 and a margin of 0.3 are clean from 0.4."""
+    pcb = _rules(write(tmp_path, two("A", (5, 10), (35, 10))),
+                 solder_mask_to_copper_clearance=rule)
+    told = _told(_setup(pcb, f"(pad_to_mask_clearance {margin})"))
+    lands = [p for p in told["pads"] if p.get("mask_margin")]
+    assert lands and {p["keep"] for p in lands} == {keep}
+    assert all(p["mask_margin"] == pytest.approx(rule + margin) for p in lands)
+
+
+@pytest.mark.parametrize(("tenting", "keep"), [
+    ("", S), ("(tenting front back)", S), ("(tenting (front yes) (back yes))", S),
+    ("(tenting none)", 0.3), ("(tenting front)", 0.3), ("(tenting (front no) (back yes))", 0.3)])
+def test_a_via_with_an_open_mask_keeps_the_mask_margin(tmp_path, tenting, keep):
+    pcb = _setup(write(tmp_path, two("A", (5, 10), (35, 10))),
+                 f"(pad_to_mask_clearance 0.3) {tenting}")
+    net, = _told(pcb)["nets"]
+    assert (net["via_keep"], net["keep"]) == (keep, S)
+
+
+def test_an_unplated_slot_with_a_land_keeps_the_edge_clearance(tmp_path):
+    """The slot ends 0.3 inside its land, and the edge asks for 0.6: 0.3 is left outside it."""
+    slot = part("H1", (20, 15), [("1", "", 0, 0, 2.6, 1.6)]).replace(
+        "smd rect", "np_thru_hole oval").replace(
+        '(layers "F.Cu"', '(drill oval 2 1) (layers "*.Cu"')
+    pcb = _rules(write(tmp_path, slot, two("A", (5, 5), (35, 5))), min_copper_edge_clearance=0.6)
+    land, = (p for p in _told(pcb)["pads"] if p["ref"] == "H1")
+    assert land["layers"] and not land["plated"] and land["keep"] == pytest.approx(0.3, abs=1e-3)
+
+
+def test_a_minimum_of_nothing_is_the_smallest_class(tmp_path):
+    """A via of 0.1 that is all hole made nine closed pads ways out."""
+    pcb = write(tmp_path, grid_part(0.08, 0), ends(), via=1.2)
+    walled = exits(pcb)
+    assert "walled" in walled.values()
+    _rules(pcb, min_via_diameter=0, min_through_hole_diameter=0, min_via_annular_width=0)
+    assert exits(pcb) == walled
+    assert (_told(pcb)["minima"]["min_via_diameter"],
+            _told(pcb)["minima"]["min_through_hole_diameter"]) == (1.2, 0.3)
+
+
+def test_the_share_of_pads_on_pours_counts_every_pad_with_a_net(tmp_path):
+    lone = part("U1", (20, 25), [("1", "GND", 0, 0, 0.6, 0.6)])
+    flood = pour("GND", "B.Cu", (0, 0, 40, 30))
+    share = "share_of_pads_on_pours"
+    pcb = write(tmp_path, lone, two("A", (5, 10), (35, 10)), flood)
+    assert router_brief(pcb, "planes")["sets"]["planes"][share] == pytest.approx(1 / 3, abs=1e-3)
+
+
+def test_features_name_every_signal_layer_with_a_pour(tmp_path):
+    small = pour("A", "F.Cu", (2, 2, 12, 12))
+    pcb = write(tmp_path, two("A", (5, 10), (35, 10)), small)
+    assert router_brief(pcb, "features")["sets"]["features"]["pours_on_signal_layers"] == ["F.Cu"]
+
+
+def test_every_name_in_the_problem_file_is_explained(tmp_path):
+    told = _told(write(tmp_path, two("A", (5, 10), (35, 10)), pour("A", "F.Cu", (2, 2, 12, 12))))
+    guide = " ".join(f"{k} {v}" for k, v in told["fields"].items())
+    plain = {"ref", "pad", "name", "class", "track_width", "via_diameter", "via_drill", "net"}
+    used = {k for part in ("nets", "pads", "layers", "zones") for row in told[part] for k in row}
+    assert {k for k in used - plain if k not in guide} == set()
+    assert {n["role"] for n in told["nets"]} <= {"signal", "poured", "nothing_to_join"}

@@ -2175,8 +2175,10 @@ What each set was worth on human-routed boards is in `experiments/router_brief_1
   with less room to spare than that is missed: 12 of the 929 pads called closed that were solved
   again without a raster.
 - **`keep` in the problem file is not every rule.** It holds clearance, mask
-  opening and hole distance. Hole to hole (`via_hole_to_hole`), custom rules and openings drawn in the
-  mask outside the pads (a logo on `F.Mask`) are not in it. Where a
+  opening and hole distance. Hole to hole (`via_hole_to_hole`), custom rules, openings drawn in the
+  mask outside the pads (a logo on `F.Mask`) and those of uncovered vias that are on the board already
+  are not in it. Mask margin and `solder_mask_to_copper_clearance` are added up; where the second is
+  the larger, KiCad's DRC reports less than that. Where a
   pad allows less than a via's hole needs, the net has `via_hole_keep` besides. On 25 boards KiCad
   reported 3 of 2,983 test tracks laid 4 um further off than `keep`, all three laid badly by the test,
   and 2,966 of 2,985 laid 4 um nearer; for the other 19 `keep` asks for more than KiCad does.
@@ -2191,7 +2193,10 @@ What each set was worth on human-routed boards is in `experiments/router_brief_1
   clearances or `island` rules: on one pilot board all 86 AGND pads lie under their pour, and KiCad
   leaves 14 of them open before any track is drawn. Where only the edge of a pour lies on a pad
   (0.02 to 0.1 mm), KiCad joins some and not others, and the count can be off by one or two.
-- **An outline that is not one closed shape is a box** (`outline_is_closed: false`). KiCad's
+- **`part_pairs` in `order` are parts with 6 or more SMD pads that share 3 or more signal nets.** Parts
+  with holes are not looked at.
+- **An outline that is not one closed shape is a box** (`outline_is_closed: false`). Its lines still bar
+  the cuts of `congestion`, but the area inside a cutout counts as free. KiCad's
   own check calls that `invalid_outline`.
 - **`pairs` go by net names.** On some boards people drew most of them side by side, on others few.
 - **Custom rules (`.kicad_dru`) are quoted in `rules`, not evaluated.** The problem file only says that

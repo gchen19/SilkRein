@@ -37,8 +37,16 @@ CHORD_MM = 0.01
 #: Said in the file itself: an agent whose board has no keepout sees only an empty list, and the
 #: agents of the pilot guessed the names (``experiments/router_brief_1054``).
 FIELDS = {
-    "net": "an index into nets; -1 is no net",
-    "connections": "[net, pad, pad, mm]: one spanning tree per net; pads are indices into pads",
+    "net": "an index into nets; -1 is no net, or on a pad also a net of that pad alone, whose "
+           "distance is the pad's keep",
+    "nets.role": "signal: tracks have to join it. poured: a plane, or a pour over half of an outer "
+                 "layer, carries it and joins most of its pads when filled. nothing_to_join: "
+                 "listed only because others keep its distance from copper it has",
+    "layers": "signals_allowed is false, and plane_nets are its nets, where the designer "
+              "declared the layer power or pours cover half of it: advice, no rule of KiCad",
+    "connections": "[net, pad, pad, mm]: one spanning tree per net, poured nets too; pads are "
+                   "indices into pads. Tracks and vias in existing are not taken off: they may "
+                   "have made a connection already",
     "pairs": "[net, net]: differential pairs, by the names of the nets",
     "pads": "at, copper {shape, centre, size, angle, corner_radius, "
             "polygons if no such shape}, layers, "
@@ -60,15 +68,23 @@ FIELDS = {
             "tracks, via_keep for vias of that size. keep_no_net: for copper in existing that has "
             "no net. keep_edge: from the outline, cutouts and edge_lines. Not in it: hole "
             "to hole (via_hole_to_hole, wall to wall, also within a net), custom rules, and "
-            "openings drawn in the mask outside the pads",
+            "openings that the mask has besides those of pads and new vias (drawn ones, and those "
+            "of vias in existing)",
     "angle": "degrees, counter-clockwise on screen",
-    "minima": "least values, rounded up. min_track_width is the narrowest class where the project "
-              "says 0",
-    "classes_with_doubtful_sizes": "tracks or vias of these classes are too large for the board's "
-                                   "own pads: the project file is wrong, no router can keep it",
+    "minima": "least values, rounded up. Where the project says 0 for a track, a via or its hole, "
+              "it is that of the smallest class",
+    "classes_with_doubtful_sizes": "a guess, look at them: the track is more than twice as wide as "
+                                   "most pads of the class are long, or the via over ten times "
+                                   "its hole. Wide tracks to small pads can be meant; in some "
+                                   "projects the class is simply wrong",
+    "rules_from": "project, or KiCad's defaults where the board has no project with rules: then "
+                  "the sizes and clearances of nets and the minima are not the designer's. What a "
+                  "pad or a pour asks for itself still is",
     "zones": "a pour, filled after routing: {net, layers, clearance, connect: thermal | solid | "
              "none | thru_hole_only, min_thickness, thermal_gap, spoke_width, priority (higher "
-             "is filled first), outline, holes}",
+             "is filled first), outline, holes}. Pads of its net that it covers are joined: "
+             "thermal by spokes, solid without a gap, thru_hole_only plated holes by spokes and "
+             "SMD pads solid; only none joins no pad",
     "keepouts": "{layers, bars, outline, holes}. bars: which of copperpour, footprints, pads, "
                 "tracks, vias it bars. holes: areas inside the outline that are not barred. Read "
                 "them: a keepout can be a ring round the whole board",
@@ -94,10 +110,9 @@ def _spot(number: str, at) -> tuple[str, float, float]:
     return number, round(at[0], 3), round(at[1], 3)
 
 
-def _wall(v: View, drill: float, land: float, off: float = 0.0) -> float:
-    """What the hole distance still asks for outside a land of that width round a hole, whose
-    middle is ``off`` from the land's."""
-    need = v.minima["min_hole_clearance"]
+def _wall(need: float, drill: float, land: float, off: float = 0.0) -> float:
+    """What a distance from a hole still asks for outside a land of that width round it, whose
+    middle is ``off`` from the hole's."""
     return min(need, need - (land - drill) / 2 + off)
 
 
@@ -110,7 +125,9 @@ def _keeps(v: View, pad, row: dict) -> dict:
         return {"keep": at_least(max(asked))}
     inner = pad.own_clearance_mm or v.of(pad.net)["clearance"]
     if row.get("drill"):
-        inner = max(inner, *(_wall(v, w, s, math.dist(row["at"], c["centre"]))
+        need = max(v.minima["min_hole_clearance"],
+                   v.minima["min_copper_edge_clearance"] if v.is_open_slot(pad) else 0.0)
+        inner = max(inner, *(_wall(need, w, s, math.dist(row["at"], c["centre"]))
                              for c in (row["copper"], *row.get("copper_on", {}).values())
                              for w, s in zip(sorted(row["drill"]), sorted(c["size"]), strict=True)))
     keep, inner = at_least(max(inner, v.mask_margin(pad))), at_least(inner)
@@ -121,8 +138,9 @@ def _keeps(v: View, pad, row: dict) -> dict:
 def _net_keeps(v: View, net: str, least: float) -> dict:
     """``least``: the smallest clearance a pad here has of its own."""
     c = v.of(net)
-    hole = _wall(v, c["via_drill"], c["via_diameter"])
-    return {"keep": at_least(c["clearance"]), "via_keep": at_least(max(c["clearance"], hole)),
+    hole = _wall(v.minima["min_hole_clearance"], c["via_drill"], c["via_diameter"])
+    return {"keep": at_least(c["clearance"]),
+            "via_keep": at_least(max(c["clearance"], hole, v.via_mask)),
             **({"via_hole_keep": at_least(hole)} if hole > least else {})}
 
 
@@ -196,8 +214,9 @@ def existing(v: View, number: dict[str, int]) -> dict:
             return float(x), float(y)
         if tag == "via":
             on = copper_layers_on(sexpr.first(node, "layers")[1:], v.placed.copper_layers)
-            vias.append([net, *map(_r, (*at("at"), float(sexpr.value_of(node, "size")),
-                                        float(sexpr.value_of(node, "drill", 0) or 0))),
+            name = v.names.get(_extract_net_id(node, ids) or 0, "")
+            drill = float(sexpr.value_of(node, "drill", 0) or 0) or v.of(name)["via_drill"]
+            vias.append([net, *map(_r, (*at("at"), float(sexpr.value_of(node, "size")), drill)),
                          [on[0], on[-1]]])
             continue
         path = [at("start"), at("end")]
@@ -209,6 +228,17 @@ def existing(v: View, number: dict[str, int]) -> dict:
         {"net": number.get(g["net"], -1), "layers": list(g["layers"]),
          "outline": _pts(g["outline"]), "width": _r(g["width"]), "solid": g["solid"]}
         for g in drawings(v.doc, *_net_tables(v.doc))]}
+
+
+def _held(v: View) -> list[str]:
+    """Nets with nothing to join that have copper besides their pads: others keep their distance
+    from it, and that is the distance of its class."""
+    ids = {n: k for k, n in v.names.items()}
+    copper = {v.names.get(_extract_net_id(node, ids) or 0, "") for node in v.doc
+              if isinstance(node, list) and sexpr.tag_of(node) in ("segment", "arc", "via")}
+    copper |= {v.names.get(z.net_id, "") for z in v.zones}
+    copper |= {g["net"] for g in drawings(v.doc, *_net_tables(v.doc))}
+    return sorted(n for n in copper if n and n not in v.nets)
 
 
 def features(v: View) -> dict:
@@ -223,7 +253,9 @@ def features(v: View) -> dict:
             "outline": "closed" if v.closed else "not one closed shape: only its box is known",
             "pad_shapes": dict(sorted(shapes.items())), "parts_not_at_right_angles": turned,
             "parts_on_the_back": sum(1 for p in v.parts if p.side == "B"),
-            "pours_on_signal_layers": sorted(v.flood), "plane_layers": sorted(v.planes),
+            "pours_on_signal_layers": sorted({ly for z in v.zones for ly in z.layers
+                                              if ly in v.signal_layers}),
+            "plane_layers": sorted(v.planes),
             "net_classes": len({v.class_name(n) for n in v.nets}),
             "pads_with_own_clearance": sum(1 for p in v.pads if p.own_clearance_mm),
             "custom_rules": v.pcb.with_suffix(".kicad_dru").is_file(),
@@ -235,12 +267,13 @@ def problem(v: View) -> dict:
     ``[net, pad, pad, mm]``, a pad by its place in ``pads``. Pads that touch are joined already."""
     raw = _parse_pcb(v.pcb)
     names = raw["net_names"]
-    nets = list(v.nets)
+    held = _held(v)
+    nets = [*v.nets, *held]
     number = {n: i for i, n in enumerate(nets)}
-    roles = dict.fromkeys(v.poured, "poured")
+    roles = dict.fromkeys(v.poured, "poured") | dict.fromkeys(held, "nothing_to_join")
     pads, row_of = _pads(v, raw["all_pads"], number)
     joins = []
-    for net in nets:
+    for net in v.nets:
         ends = v.ends(net)
         joins += [[number[net], row_of[id(ends[i])], row_of[id(ends[j])], _r(d)]
                   for i, j, d in mst([p.at for p in ends])]
@@ -271,9 +304,11 @@ def problem(v: View) -> dict:
         "edge_lines": [[_r(x) for p in line for x in p] for line in v.edge_lines],
         "minima": minima,
         "classes_with_doubtful_sizes": v.doubtful,
+        "rules_from": v.rules_from,
         "custom_rules_not_in_this_file": v.pcb.with_suffix(".kicad_dru").is_file(),
         "nets": [{"name": n, "class": v.class_name(n), "role": roles.get(n, "signal"),
-                  "pads": len(v.nets[n]), **{k: at_least(x) for k, x in v.of(n).items()},
+                  "pads": sum(map(len, v.pieces.get(n, []))),
+                  **{k: at_least(x) for k, x in v.of(n).items()},
                   **_net_keeps(v, n, least)}
                  for n in nets],
         "pads": pads,

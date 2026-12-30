@@ -45,15 +45,15 @@ PAIRS
 ===== held: 91 boards
 RULES
   signal track drawn at the class width, median share 0.895 [0.753, 0.951] n=91
-  boards with > 10 % of it narrower than the class: 10 of 91; mean share narrower 0.057
+  boards with > 10 % of it narrower than the class: 11 of 91; mean share narrower 0.057
   vias of the class size, median share 1.000 [1.000, 1.000] n=85
 PLANES
     declared_power / ground   15 layers, signals on 1, mean share of the board's signal track 0.008
     declared_power / supply   10 layers, signals on 2, mean share of the board's signal track 0.034
-    zone_coverage / ground    18 layers, signals on 3, mean share of the board's signal track 0.023
+    zone_coverage / ground    22 layers, signals on 4, mean share of the board's signal track 0.021
     zone_coverage / supply     9 layers, signals on 1, mean share of the board's signal track 0.032
-  inner layers called planes: 52; with > 2 % of the signal track: 7
-  signal track on them 2014 mm; on inner layers called free 3953 mm (hardly used: 3); 'every inner layer is a plane' would miss 5967 mm
+  inner layers called planes: 56; with > 2 % of the signal track: 8
+  signal track on them 2073 mm; on inner layers called free 3894 mm (hardly used: 0); 'every inner layer is a plane' would miss 5967 mm
 ESCAPE
   narrow      pads   127 on   6 boards  via in pad 0.000  narrower than class at the pad 1.000  track got clear on the pad's layer 75 of 127
   surface     pads  4047 on  59 boards  via in pad 0.009  narrower than class at the pad 0.065  track got clear on the pad's layer 2486 of 3901
@@ -68,10 +68,10 @@ CONGESTION
     map minus pad count 0.210 [0.156, 0.251] n=91; better on 89, worse on 2
   person's track in the fullest fifth: map 0.394 [0.373, 0.421] n=91 | pad count 0.318 [0.302, 0.348] n=91 | best possible 0.479 [0.463, 0.505] n=91
   cuts: rank agreement of tree crossings with tracks drawn 0.933 [0.923, 0.947] n=91
-  cuts where fewer nets cross than must: 0 of 4368; where more tracks cross than fit: 4 of 4368
+  cuts where fewer nets cross than must: 0 of 4368; where more tracks cross than fit: 7 of 4368
   fullest cut as the person drew it 0.137 [0.109, 0.155] n=91
 ORDER
-  which surface-only nets got a via: AUC of crossings 0.850 [0.804, 0.884] n=63
+  which surface-only nets got a via: AUC of crossings 0.859 [0.812, 0.887] n=63
     tree length instead 0.875 [0.814, 0.917] n=63
     crossings minus length 0.000 [-0.018, 0.013] n=63; better on 28, worse on 30
 PAIRS
@@ -122,17 +122,17 @@ PAIRS
 ===== TOTALS
   signal track: typical factor off on 91 held boards
     size alone                       0.299 [0.196, 0.419] n=91
-    size + tree length               0.076 [0.053, 0.095] n=91
+    size + tree length               0.072 [0.053, 0.093] n=91
     size + crossings                 0.125 [0.085, 0.174] n=91
-    size + tree length + crossings   0.073 [0.056, 0.089] n=91
+    size + tree length + crossings   0.072 [0.056, 0.086] n=91
     size alone minus all 0.235 [0.138, 0.311] n=91; better on 74, worse on 17
-    gain of crossings on top of tree length 0.001 [-0.000, 0.003] n=91; better on 53, worse on 38
+    gain of crossings on top of tree length 0.001 [-0.000, 0.002] n=91; better on 53, worse on 38
   signal vias: typical factor off on 91 held boards
-    size alone                       1.552 [0.862, 2.029] n=91
-    size + tree length               1.286 [1.033, 1.878] n=91
-    size + crossings                 1.211 [0.857, 1.474] n=91
-    size + tree length + crossings   1.209 [0.902, 1.512] n=91
-    size alone minus all 0.051 [-0.153, 0.317] n=91; better on 47, worse on 44
+    size alone                       1.354 [0.853, 1.967] n=91
+    size + tree length               1.274 [0.973, 1.575] n=91
+    size + crossings                 1.135 [0.730, 1.381] n=91
+    size + tree length + crossings   1.156 [0.848, 1.508] n=91
+    size alone minus all 0.098 [-0.147, 0.403] n=91; better on 48, worse on 43
     gain of crossings on top of tree length 0.153 [0.034, 0.265] n=91; better on 64, worse on 27
   signal track: typical factor off on 49 outside boards
     size alone                       0.318 [0.178, 0.420] n=49

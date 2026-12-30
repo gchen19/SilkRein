@@ -69,8 +69,9 @@ def figures(row: dict) -> dict:
     n = nets["signal_connections"]
     return row | {
         "connections": n, "tree_mm": nets["tree_mm"], "density": n / nets["area_mm2"],
-        "board_fill": full["board_fill"], "fullest_cut": full["fullest_cuts"][0]["fill"],
-        "fullest_cell": max(max(r) for r in full["map"]["rows_from_y0"]),
+        "board_fill": full["board_fill"],
+        "fullest_cut": max((c["fill"] for c in full["fullest_cuts"]), key=cuts._full),
+        "fullest_cell": max((c for r in full["map"]["rows_from_y0"] for c in r), key=cuts._full),
         "crossings": order["tree_crossings"],
         "crossings_per_connection": order["per_connection"],
         "hard_pads": sum(n for k, n in kinds.items() if k != "surface"),
@@ -105,7 +106,7 @@ def report(rows: list[dict]) -> None:
                 continue
             print(f"  {what}: {bad.sum()} of {len(bad)}; AUC")
             for f in FIGURES:
-                x = np.array([r[f] for r in part], float)
+                x = np.array([cuts._full(r[f]) for r in part], float)
                 print(f"    {f:27} {interval(x, bad, base)}")
 
 

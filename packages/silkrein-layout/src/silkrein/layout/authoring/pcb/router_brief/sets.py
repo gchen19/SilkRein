@@ -50,7 +50,7 @@ def rules_set(v: View) -> dict:
     margins = Counter(at_least(v.mask_margin(p)) for p in v.pads)
     wide = sum(v.mask_margin(p) > (p.own_clearance_mm or v.of(p.net)["clearance"])
                for p in v.pads if p.net in v.nets)
-    return {"source": "project" if v.has_project else "KiCad defaults: the board has no project",
+    return {"source": v.rules_from,
             "classes": classes, "board_minima": keep,
             "classes_with_doubtful_sizes": v.doubtful,
             "via_hole_to_hole": at_least(v.floors["via_hole_to_hole"]),
@@ -167,7 +167,7 @@ def planes_set(v: View) -> dict:
                       "pads_under_the_pour": len(set().union(*(
                           k for z in mine for k in _under(v, z, net).values()))),
                       "vias_or_tracks_needed": _groups_left(v, net, True)})
-    total = sum(len(v.pieces[n]) for n in v.nets)
+    total = sum(map(len, v.pieces.values()))
     need = sum(p["vias_or_tracks_needed"] for p in pours)
     small = Counter(v.names[z.net_id] for z in v.zones if v.names.get(z.net_id) in v.signals)
     return {"layers": layers, "signal_layers": v.signal_layers, "pours": pours,
@@ -195,7 +195,7 @@ def nets_set(v: View, max_rows: int = 40) -> dict:
               "pads": [len(v.pieces[a]), len(v.pieces[b])],
               "parts_both_touch": len({p.ref for p in v.nets[a]} & {p.ref for p in v.nets[b]})}
              for a, b in v.pairs]
-    return {"parts": len(v.parts), "pads": len(v.pads), "ics": len(ics),
+    return {**v.outline_note, "parts": len(v.parts), "pads": len(v.pads), "ics": len(ics),
             "board_mm": [r(v.box[2] - v.box[0], 1), r(v.box[3] - v.box[1], 1)],
             "area_mm2": r(v.board_area, 1), "nets": len(v.nets), "signal_nets": len(v.signals),
             "connections": sum(len(v.pieces[n]) - 1 for n in v.nets),
@@ -249,6 +249,8 @@ def order_set(v: View, max_rows: int = 20) -> dict:
     groups.sort(key=lambda g: (-g["nets"], g["parts"]))
     return {"tree_crossings": total, "per_connection": r(total / max(1, edges), 2),
             "most_crossed_nets": dict(per.most_common(max_rows)),
+            "part_pairs_are": "parts with 6 or more SMD pads that share 3 or more signal nets; "
+                              "no other pair is looked at",
             "part_pairs": groups[:max_rows], "part_pairs_not_shown": max(0, len(groups) - max_rows)}
 
 

@@ -19,7 +19,11 @@ from silkrein.core.analysis.pdn_graphics import joined_ring, outline_points
 from silkrein.core.analysis.pdn_parse import _net_tables, _parse_zones, copper_layers_on
 from silkrein.core.diff_pair_names import find_diff_pairs
 from silkrein.core.pad_rect import pad_rect_delta, trapezoid_bound
-from silkrein.route.autorouter.plane_layers import detect_plane_layers
+from silkrein.route.autorouter.plane_layers import (
+    MIN_PLANE_COVERAGE,
+    _edge_cuts_bbox,
+    detect_plane_layers,
+)
 from silkrein.route.explain_errors import board_rules, class_values, classes_of
 from silkrein.route.rule_view import rules_view
 
@@ -78,7 +82,8 @@ class View:
     plane_reason: dict[str, str]
     flood: dict[str, list[str]]
     zones: list
-    has_project: bool
+    #: whose rules these are: :func:`_rules_from`
+    rules_from: str
     names: dict[int, str]
     #: the outline is one closed shape; else ``box`` is all that is known of it
     closed: bool
@@ -125,11 +130,13 @@ class View:
 
     @cached_property
     def minima(self) -> dict[str, float]:
-        """The board's minima. A least track width of 0 is no figure to neck a track to (three
-        routers of the pilot did, and KiCad has no track of width 0): the narrowest class then."""
+        """The board's minima. A least width, via or hole of 0 is no figure to draw one at (three
+        routers of the pilot did, and KiCad has no track of width 0): the smallest class then."""
         out = {k: x for k, x in self.project["rules"].items() if k.startswith("min_")}
-        if out["min_track_width"] <= 0 and self.nets:
-            out["min_track_width"] = min(self.of(n)["track_width"] for n in self.nets)
+        for name, size in (("min_track_width", "track_width"), ("min_via_diameter", "via_diameter"),
+                           ("min_through_hole_diameter", "via_drill")):
+            if out[name] <= 0 and self.nets:
+                out[name] = min(self.of(n)[size] for n in self.nets)
         return out
 
     @cached_property
@@ -146,12 +153,34 @@ class View:
                       or size[c]["via_diameter"] > 10 * size[c]["via_drill"])
 
     def mask_margin(self, pad: BoardPad) -> float:
-        """How far the mask opening of ``pad`` reaches past its copper. Foreign copper nearer
-        than that is KiCad's ``solder_mask_bridge``, whatever the clearance."""
-        if not pad.mask_sides:
+        """How far foreign copper has to stay from ``pad`` for its mask opening; nearer is
+        KiCad's ``solder_mask_bridge``, whatever the clearance."""
+        return self._opening(pad.mask_margin_mm) if pad.mask_sides else 0.0
+
+    def _opening(self, own: float | None) -> float:
+        """The margin of an opening, and the board's least distance from it to other copper.
+        KiCad 10.0.9 asks for the sum. It overlooks some of it where the distance is larger than
+        the margin, so there the sum is more than its DRC would report."""
+        return max(0.0, self.mask_margin_mm if own is None else own) + (
+            self.project["rules"].get("solder_mask_to_copper_clearance") or 0.0)
+
+    @cached_property
+    def via_mask(self) -> float:
+        """The same for a new via: 0 where the board covers its vias with mask (KiCad's default)."""
+        root = self.doc[0] if isinstance(self.doc[0], list) else self.doc
+        said = sexpr.first(sexpr.first(root, "setup") or [], "tenting")
+        if said is None:
             return 0.0
-        own = pad.mask_margin_mm
-        return max(0.0, self.mask_margin_mm if own is None else own)
+        # (tenting front back), or since KiCad 10 (tenting (front yes) (back no))
+        on = {str(x) for x in said[1:] if not isinstance(x, list)}
+        on |= {sexpr.tag_of(x) for x in said[1:] if isinstance(x, list) and str(x[1]) == "yes"}
+        return 0.0 if {"front", "back"} <= on else self._opening(None)
+
+    @property
+    def outline_note(self) -> dict:
+        """What a figure of the whole board has to say when its outline is not known."""
+        return {} if self.closed else {
+            "outline": "not one closed shape: its box is measured, and cutouts are not known"}
 
     @cached_property
     def pieces(self) -> dict[str, list[list[BoardPad]]]:
@@ -352,6 +381,28 @@ def _as_drawn(placed: PlacedBoard) -> None:
                     setattr(pad, name, (q[0] - w, q[1] - h, q[2] + w, q[3] + h))
 
 
+def _rules_from(project: dict | None) -> str:
+    if project is None:
+        return "KiCad defaults: the board has no project"
+    rules = ((project.get("board") or {}).get("design_settings") or {}).get("rules")
+    if not rules and not (project.get("net_settings") or {}).get("classes"):
+        return "KiCad defaults: the project sets no net class and no minimum"
+    return "project"
+
+
+def _unseen_planes(view: View, text: str) -> None:
+    """:func:`detect_plane_layers` measures against the lines of the board on Edge.Cuts. For an
+    outline that a footprint draws it has none, and finds no plane by its pours."""
+    if _edge_cuts_bbox(text) is not None or not view.closed:
+        return
+    for layer in view.placed.copper_layers[1:-1]:
+        on = [z for z in view.zones if layer in z.layers and view.names.get(z.net_id)]
+        if layer not in view.planes and sum(area(z.outline) for z in on) >= \
+                MIN_PLANE_COVERAGE * view.board_area:
+            view.planes[layer] = sorted({view.names[z.net_id] for z in on})
+            view.plane_reason[layer] = "zone_coverage"
+
+
 def _no_less_than_the_board(view: View) -> None:
     """KiCad holds the board's minimum also at a pad that asks for less. A bare hole has the hole
     clearance for its minimum."""
@@ -404,18 +455,19 @@ def read_view(pcb: Path | str) -> View:
     names, ids = _net_tables(doc)
     zones = [z for z in _parse_zones(doc, ids, placed.copper_layers) if not z.teardrop]
     pro = pcb.with_suffix(".kicad_pro")
-    project = json.loads(pro.read_text()) if pro.is_file() else {}
+    project = json.loads(pro.read_text()) if pro.is_file() else None
     found = detect_plane_layers(pcb)
     lines = drawn_lines(doc, "Margin") + ([] if closed else drawn_lines(doc, "Edge.Cuts"))
     view = View(pcb=pcb, placed=placed, doc=doc,
-                rules=board_rules(pcb), project=rules_view(project), floors=repair.floors,
+                rules=board_rules(pcb), project=rules_view(project or {}), floors=repair.floors,
                 mask_margin_mm=repair.mask_margin_mm,
                 planes={ly: found["detail"][ly]["nets"] for ly in found["layers"]},
                 plane_reason={ly: found["detail"][ly]["reason"] for ly in found["layers"]},
-                flood={}, zones=zones, has_project=pro.is_file(), names=names, closed=closed,
+                flood={}, zones=zones, rules_from=_rules_from(project), names=names, closed=closed,
                 more=_zone_more(doc, placed.copper_layers), edge_lines=lines,
                 connect=_connects(placed, doc))
     _no_less_than_the_board(view)
+    _unseen_planes(view, pcb.read_text(errors="replace"))
     view.flood = _floods(zones, names, placed.copper_layers, view.board_area)
     # The channel and escape reports look classes up by pattern only: give them each net's own.
     placed.patterns = [(n, view.class_name(n)) for n in {p.net for p in placed.pads if p.net}]
