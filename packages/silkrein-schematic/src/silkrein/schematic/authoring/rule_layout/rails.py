@@ -272,10 +272,13 @@ def _runs(sc, net, y, feet, pool, find, one_group):
             def mine(p, roots=roots):
                 return find(p) in roots
 
-            if not sc.free(net, (last[0], y), (f[0], y), pool, ends, mine) or not one_group(
-                [k[1][1] for k in (*runs[-1], f)]
-            ):
+            if not sc.free(net, (last[0], y), (f[0], y), pool, ends, mine):
                 runs.append([])
+            elif not one_group([k[1][1] for k in (*runs[-1], f)]):
+                near = list(runs[-1])  # those before it that do belong to it
+                while near and not one_group([k[1][1] for k in (*near, f)]):
+                    near.pop(0)
+                runs.append(near)
         runs[-1].append(f)
     return runs
 

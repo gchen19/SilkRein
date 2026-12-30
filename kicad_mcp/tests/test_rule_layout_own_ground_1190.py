@@ -147,6 +147,24 @@ def test_a_ground_wire_joins_what_belongs_together(second, wired, serves, togeth
     assert OwnGround(d, serves).mixed() == []
 
 
+def test_a_part_between_two_groups_keeps_its_rail():
+    """R1 stands between the capacitors of two chips and nearer to the second: the rail of those
+    two still takes it in."""
+    text = "GND: C1.2 R1.2 C2.2 C3.2"
+    d = Drawing(written("C1 | 100nF\nR1 | 1k\nC2 | 100nF\nC3 | 100nF",
+                        f"+5V: C1.1\n+3V3: C2.1 C3.1\nX: R1.1\n{text}"))
+    refs = ("C1", "R1", "C2", "C3")
+    for x, r in zip((20, 40, 46, 52), refs, strict=True):
+        d.place(r, (x * G, 40 * G))
+        d.power("GND", _pin(d, r, 2), 0)
+    rails(d, written("C1 | 100nF\nR1 | 1k\nC2 | 100nF\nC3 | 100nF", text), plain=SUPPLIES,
+          serves={"C1": "U1", "C2": "U2", "C3": "U2"})
+    one, r, two, three = (_pin(d, x, 2) for x in refs)
+    assert way_between(d, "GND", r, two)
+    assert way_between(d, "GND", two, three)
+    assert not way_between(d, "GND", one, r)
+
+
 def test_a_capacitor_between_two_others_joins_them():
     """C2 is on the supply wire of C1 and serves the chip of C3: one group of three."""
     d = Drawing(written("C1 | 100nF\nC2 | 100nF\nC3 | 100nF",
