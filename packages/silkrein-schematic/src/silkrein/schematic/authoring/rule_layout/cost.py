@@ -25,6 +25,7 @@ from .values import PLUGS, _padkey, value_num
 
 EPS = 1e-6
 BEHIND = 3  # grid steps that a wire up the open back of a header stands further off
+LEVEL = 4  # grid steps that a capacitor may stand higher or lower than the supply pin of its chip
 ONE_ROW = 50  # crossings that two wires on one row cost: it would be a short
 COST = {
     "cross": 16.0,
@@ -274,8 +275,7 @@ def _shape(sv, s):
     for i, k in enumerate(s.key):
         if k[0] in m.nodes and s.els[i].draw and not s.els[i].row:
             first.setdefault(k[0], s.y[i])
-    # a capacitor that takes its supply by symbol stands level with its chip, not with another one
-    out += sum(w * abs(first[a] - first[b]) for a, b, w in sv.serve
+    out += sum(w * _off_level(m, s, a, b, first) for a, b, w in sv.serve
                if a in m.byname and a in first and b in first)  # fmt: skip
     for pair in m.twins:
         for a, b in itertools.combinations([n for n in pair if n in first and n in s.at], 2):
@@ -638,6 +638,17 @@ def _supply_side(m, chip, net, opt):
     pins = m.dev_pins(chip, opt.get("mir"), opt.get("plan"))[0]
     ways = {o[0] for _p, n, _t, _at, o in pins if n == net}
     return ways.pop() if len(ways) == 1 else 0
+
+
+def _off_level(m, s, cap, chip, first):
+    """How far a capacitor that takes its supply by symbol stands above or below the supply pins of
+    its chip, beyond what a short rail makes good: it is level with these, not with the pins of
+    another chip over or under it. ``first``: the height of each part."""
+    net, opt = m.nodes[cap].nets[0], s.opt[chip]
+    tip = first[cap] - s.els[s.key.index((cap, 0))].up + RAIL_H
+    pins = m.dev_pins(chip, opt.get("mir"), opt.get("plan"))[0]
+    away = [abs(tip - first[chip] - at[1]) for _p, n, _t, at, _o in pins if n == net]
+    return max(0, min(away, default=0) - LEVEL)
 
 
 def _to_pins(m, s, cap, chip):
