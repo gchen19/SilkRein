@@ -274,6 +274,9 @@ def _shape(sv, s):
     for i, k in enumerate(s.key):
         if k[0] in m.nodes and s.els[i].draw and not s.els[i].row:
             first.setdefault(k[0], s.y[i])
+    # a capacitor that takes its supply by symbol stands level with its chip, not with another one
+    out += sum(w * abs(first[a] - first[b]) for a, b, w in sv.serve
+               if a in m.byname and a in first and b in first)  # fmt: skip
     for pair in m.twins:
         for a, b in itertools.combinations([n for n in pair if n in first and n in s.at], 2):
             if s.at[a] != s.at[b]:

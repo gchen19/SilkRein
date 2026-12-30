@@ -250,3 +250,40 @@ On the 53, wires over the name of a supply symbol went from 6 to 0. The four not
 dev093 went by name and is wired now: with the right width of its names it is just under the measure for "hard to follow".
 Two of the 38 (big006, big037) are declined later, by the checks of a build, and count here as drawn. The owner has not seen
 the changed sheets.
+
+## The fourth look
+
+The owner looked at the same nine sheets as redrawn after the third look (2026-12-30). 8 accept, 1 small edits. With the
+eleven that were accepted before:
+
+| | accept | small edits | redraw |
+|---|---|---|---|
+| 16-25 parts | 10 | 0 | 0 |
+| 26-40 parts | 9 | 1 | 0 |
+
+| sheet | parts | third | fourth | the owner's words |
+|---|---|---|---|---|
+| lock011, 022, 057, 058, 070, 071, 078 | 17-33 | accept | accept | |
+| lock069 | 32 | small edits | accept | |
+| lock052 | 33 | accept | small edits | "strange decap cascade for U9 U10 wherein GND is oddly shared between the two components" |
+
+Again no measure 3: the rules were made from these sheets. The fault on lock052 was there in the third look too.
+
+### The rules made from the fourth look
+
+The bypass capacitors of two chips share no wire, neither ground nor supply, and each stands at the supply pins of its own
+chip (#1190). "Before" is main as of the fourth look. Ground shared: sheets on which one ground wire joins
+capacitors that no supply wire and no chip has in common, as far as the wires tell.
+
+| circuits | drawn, before and now | same sheet | crossings, before and now | ground shared before | now | wire in the changed sheets |
+|---|---|---|---|---|---|---|
+| the 20 rated ones | 20 | 17 | 25 | 2 | 0 | 3.2 m to 3.0 m |
+| 38 of 16 to 40 parts | 38 | 30 | 200 | 1 | 0 | 7.0 m to 7.0 m |
+| 150 of up to 15 parts | 150 | 142 | 296 | 3 | 1 | 4.1 m to 4.0 m |
+| 53 of this repository, 15 to 24 parts | 49 | 48 | 150 | 3 | 2 | 0.4 m to 0.4 m |
+
+Every net is right and no count of faults rose on any sheet. Of the nine sheets of this look only lock052 changed: U9, U10
+and U8 each have their capacitor at their own +3V3 pins with a ground of its own, on 6 % less paper. lock005 and lock066, accepted
+earlier, changed too. Of the three that still share a ground two are chains of regulators on a small sheet, where the drawn ground
+runs under all of them (O2), and on the third they are the battery and the system capacitors of one charger. One sheet is a trade: on big018 the op-amp has its capacitors at its own pins now, but the input
+capacitors of the regulator stand above it and not in line. The owner has not seen the changed sheets.

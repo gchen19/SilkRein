@@ -506,6 +506,9 @@ def _finish(d, m, b, busy, plain, named, row_of):
     name_board_nets(d, m, Scene)
     place_under(d, m, b, Scene)
     where = {r: (row_of.get(r, 0), m.block.get(r, "")) for r in d.parts}
+    for c, chip in m.serves.items():  # it stands with its chip, in no stage that is drawn alike
+        if c in where and chip in where and not where[c][1]:
+            where[c] = where[chip]
     rails(d, m.source, plain, where, bypass(m))
     tidy(d)
     align(d, m.cls)

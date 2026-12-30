@@ -57,8 +57,32 @@ def _board(chips=3, bulk=3):
     return spec
 
 
-@pytest.fixture(scope="module")
-def drawn():
+def _bus(chips=4):
+    """Buffers on two buses, each with a capacitor: they stand one over the other."""
+    names = [("VCC", -10.16, 5.08, 0), ("IA", -10.16, 2.54, 0), ("IB", -10.16, 0, 0),
+             ("GND", -10.16, -2.54, 0), ("OA", 10.16, 5.08, 180), ("OB", 10.16, 2.54, 180)]
+    kind = {"V": "power_in", "G": "power_in", "I": "input", "O": "output"}
+    on = range(1, chips + 1)
+    nets = {"+3V3": ["J1.1", *[f"{r}{u}.1" for u in on for r in "UC"]],
+            "GND": ["J1.3", *[f"U{u}.4" for u in on], *[f"C{u}.2" for u in on]]}
+    for k in range(10):
+        nets[f"D{k}"] = [f"J2.{k + 1}", f"J3.{10 - k}"]
+    for k in range(2 * chips):  # every third line of the bus to the next input
+        nets[f"D{3 * k % 10}"].append(f"U{k // 2 + 1}.{2 + k % 2}")
+        nets[f"Q{k}"] = [f"J4.{10 - k}", f"U{k // 2 + 1}.{5 + k % 2}"]
+    parts = [*[f"U{u} | BUF{u} | my:BUF" for u in on], "J1 | POWER | x3",
+             *[f"J{j} | BUS{j} | x10" for j in (2, 3, 4)], *[f"C{u} | 100nF" for u in on]]
+    spec = written("\n".join(parts), "\n".join(f"{n}: {' '.join(p)}" for n, p in nets.items()))
+    for p in spec["parts"]:
+        if p["ref"][0] == "C":
+            p["decouples"] = "U" + p["ref"][1:]
+    spec["_lib_symbols"] = {"my:BUF": _own("BUF", [
+        (k, n, kind[n[0]], x, y, turn) for k, (n, x, y, turn) in enumerate(names, 1)])}
+    return spec
+
+
+def _laid_out(spec):
+    """The drawing, the model of the circuit and the report."""
     got = []
 
     def keep(result):
@@ -69,9 +93,14 @@ def drawn():
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr("silkrein.schematic.authoring.rule_layout.entry.lay_out",
                       lambda *a: keep(lay_out(*a)))
-        report = draw(_board(), max_seconds=None).report
+        report = draw(spec, max_seconds=None).report
     assert not report.declined
     return got[-1][0], got[-1][1], report
+
+
+@pytest.fixture(scope="module")
+def drawn():
+    return _laid_out(_board())
 
 
 def _pin(d, ref, num):
@@ -95,6 +124,36 @@ def test_each_capacitor_stands_at_the_supply_pins_of_its_own_chip(drawn):
         at = _pin(d, c, 1)
         assert _wired(d, "+3V3", [at], vccb[u]) or d.body(u)[2] < at[0] < after, (c, u)
         assert not _wired(d, "+3V3", [at], [p for v in where if v != u for p in vccb[v]]), c
+
+
+def test_the_other_supply_is_on_the_left_and_so_are_its_capacitors(drawn):
+    d, m, _report = drawn
+    where = sorted(("U1", "U2", "U3"), key=lambda u: d.body(u)[0])
+    before = [float("-inf")] + [d.body(u)[2] for u in where[:-1]]
+    for u, last in zip(where, before, strict=True):
+        c = next(c for c, chip in m.serves.items() if chip == u and c in ("C4", "C5", "C6"))
+        at = _pin(d, c, 1)
+        assert _wired(d, "+5V", [at], [_pin(d, u, 1)]) or last < at[0] < d.body(u)[0], (c, u)
+        assert not _wired(d, "+5V", [at], [_pin(d, v, 1) for v in where if v != u]), c
+
+
+def test_each_capacitor_stands_level_with_its_own_chip():
+    """Four chips one over the other: no row of all four capacitors at the first one."""
+    d, _m, _report = _laid_out(_bus())
+    chips = [f"U{u}" for u in range(1, 5)]
+    assert max(d.body(u)[0] for u in chips) < min(d.body(u)[2] for u in chips)  # one column
+    for k, u in enumerate(chips, 1):
+        at = _pin(d, f"C{k}", 1)
+        far = {v: abs(_pin(d, v, 1)[0] - at[0]) + abs(_pin(d, v, 1)[1] - at[1]) for v in chips}
+        assert min(far, key=far.get) == u, (k, far)
+        assert _wired(d, "+3V3", [at], [_pin(d, u, 1)])
+
+
+def test_no_supply_has_two_symbols_where_one_rail_fits():
+    """The third capacitor stands at its chip: one rail takes both (O2)."""
+    report = draw(_board(bulk=0), max_seconds=None).report
+    assert not report.declined
+    assert [r.findings for r in report.missed] == []
 
 
 def test_the_capacitors_of_two_chips_share_no_wire(drawn):
@@ -133,6 +192,7 @@ def _two(second, wired=False):
     ("+3V3", False, {"C1": "U1", "C2": "U2"}, False),
     ("+5V", False, {"C1": "U1", "C2": "U2"}, False),
     ("+3V3", False, {"C1": None, "C2": "U2"}, False),
+    ("+5V", False, {"C1": None, "C2": "U2"}, False),
     ("+3V3", False, {"C1": "U1", "C2": "U1"}, True),  # before and behind one regulator
     ("+5V", False, {"C1": None, "C2": None}, True),  # a row that nobody knows a chip for
     ("+5V", True, {"C1": "U1", "C2": "U2"}, True),  # one supply wire over both
@@ -199,6 +259,46 @@ def test_a_short_ground_wire_of_two_chips_is_cut(serves, cut):
     assert netcheck(d) == set()
 
 
+def _three(nets, serves, refs=("C1", "C2", "C3")):
+    """Three parts side by side with one ground wire under them, taken through the cuts."""
+    d = Drawing(written("\n".join(f"{r} | 100nF" for r in refs),
+                        nets + "\nGND: " + " ".join(f"{r}.2" for r in refs)))
+    for k, r in enumerate(refs):
+        d.place(r, ((20 + 12 * k) * G, 40 * G))
+    at = {n: [_pin(d, r, n) for r in refs] for n in (1, 2)}
+    d.wire("GND", *at[2])
+    d.power("GND", at[2][0], 0)
+    first = d.pins(refs[0])
+    supply = next(q.net for q in first if q.net != "GND")
+    d.power(supply, at[1][0], 0)
+    if all(any(q.net == supply for q in d.pins(r)) for r in (refs[0], refs[2])):
+        up = [(x, y - 3 * G) for x, y in (at[1][0], at[1][2])]
+        d.wire(supply, at[1][0], *up, at[1][2])
+    else:
+        d.power(next(q.net for q in d.pins(refs[1]) if q.net != "GND"), at[1][1], 0)
+        d.power(next(q.net for q in d.pins(refs[2]) if q.net != "GND"), at[1][2], 0)
+    assert netcheck(d) == set()
+    assert _short(d, serves)
+    assert netcheck(d) == set()
+    return d
+
+
+@pytest.mark.parametrize("supply", ["+5V", "VDD"])
+def test_a_supply_is_cut_before_the_ground_under_it(supply):
+    """Whatever its name: until then the two share a supply wire, and may share the ground."""
+    serves = {"C1": "U1", "C2": "U2"}
+    d = _three(f"{supply}: C1.1 C2.1\nX: R1.1", serves, ("C1", "R1", "C2"))
+    assert not way_between(d, supply, _pin(d, "C1", 1), _pin(d, "C2", 1))
+    assert OwnGround(d, serves).mixed() == []
+
+
+def test_a_ground_wire_with_the_two_chips_in_turn_is_cut():
+    """C1 and C3 serve one chip and C2 between them another: no one cut parts them."""
+    serves = {"C1": "U1", "C2": "U2", "C3": "U1"}
+    d = _three("+5V: C1.1\n+3V3: C2.1\n+1V8: C3.1", serves)
+    assert OwnGround(d, serves).mixed() == []
+
+
 def test_a_capacitor_joins_its_own_on_a_wire_that_has_two_groups():
     """C1 and C2 are of two chips and share a ground wire already: C3 may still go to C2."""
     d = Drawing(written("C1 | 100nF\nC2 | 100nF\nC3 | 100nF",
@@ -224,6 +324,43 @@ def test_the_capacitors_around_the_only_chip_share_its_ground():
     ends = [_pin(d, c, 2) for c in ("C1", "C2")]
     assert OwnGround(d, {"C1": "U1", "C2": None}).one_group(ends)
     assert not OwnGround(d, {"C1": "U2", "C2": None}).one_group(ends)
+
+
+def test_a_capacitor_takes_no_wire_to_the_supply_of_the_chip_next_door():
+    """C2 stands right beside U1 and serves U2: the wire would make it the capacitor of U1."""
+    parts = "C2 | 100nF\nU1 | A | x2\nU2 | B | x2"
+    nets = "+3V3: C2.1 U1.1 U2.1\nGND: C2.2 U1.2 U2.2"
+    d = Drawing(written(parts, nets), kinds={"U1": "ic", "U2": "ic"})
+    for r, x, y in (("C2", 20, 40), ("U1", 32, 40), ("U2", 90, 70)):
+        d.place(r, (x * G, y * G))
+        d.power("+3V3", _pin(d, r, 1), 0)
+        d.power("GND", _pin(d, r, 2), 0)
+    cap, one = (_pin(d, r, 1) for r in ("C2", "U1"))
+    assert OwnGround(d, {"C2": "U1"}).one_group([cap, one])
+    assert not OwnGround(d, {"C2": "U2"}).one_group([cap, one])
+    rails(d, written(parts, nets), serves={"C2": "U2"})
+    assert not way_between(d, "+3V3", cap, one)
+    assert netcheck(d) == set()
+
+
+def test_a_rail_that_gets_shorter_still_joins_one_group_only():
+    """C1 is on a wire to both chips and holds C2 and C3 together. It is too far off to be worth
+    its wire, and without it the two are of two chips."""
+    parts, nets = ("C1 | 1u\nC2 | 1u\nC3 | 1u\nU1 | A | x2\nU2 | B | x2",
+                   "+5V: C1.1 U1.1 U2.1\n+3V3: C2.1\n+1V8: C3.1\nGND: C1.2 C2.2 C3.2 U1.2 U2.2")
+    d = Drawing(written(parts, nets), kinds={"U1": "ic", "U2": "ic"})
+    for r, x in (("C1", 20), ("C2", 110), ("C3", 120)):
+        d.place(r, (x * G, 40 * G))
+        d.power("GND", _pin(d, r, 2), 0)
+    d.place("U1", (20 * G, 10 * G))
+    d.place("U2", (30 * G, 10 * G))
+    d.wires += [("+5V", _pin(d, "C1", 1), _pin(d, u, 1)) for u in ("U1", "U2")]  # as the crow flies
+    serves = {"C1": "U1", "C2": "U1", "C3": "U2"}
+    ends = [_pin(d, c, 2) for c in ("C1", "C2", "C3")]
+    assert OwnGround(d, serves).one_group(ends)
+    rails(d, written("C1 | 1u\nC2 | 1u\nC3 | 1u", "GND: C1.2 C2.2 C3.2"), plain=SUPPLIES,
+          serves=serves)
+    assert not way_between(d, "GND", *ends[1:]) or way_between(d, "GND", *ends[:2])
 
 
 def test_the_ground_of_a_chip_with_its_capacitor_leads_to_no_other_chip():

@@ -275,7 +275,7 @@ The nine sheets as redrawn after the third look: 8 accept, 1 small edits (lock05
 
 | the owner's words | the rule |
 |---|---|
-| "strange decap cascade for U9 U10 wherein GND is oddly shared between the two components" | The bypass capacitors of two chips share no wire, neither the ground nor the supply (`own_ground.py`), and each stands at the supply pins of its own chip (`cost.py`) |
+| "strange decap cascade for U9 U10 wherein GND is oddly shared between the two components" | The bypass capacitors of two chips share no wire, neither the ground nor the supply (`own_ground.py`) unless one drawn supply leads to both chips, and each stands at the supply pins of its own chip (`cost.py`) |
 
 Our reading, not the owner's words:
 
@@ -286,7 +286,7 @@ Our reading, not the owner's words:
   it still says only what is known.
 - A ground wire that joins two groups in the end is cut between them, however short it is. The check of O4 names any that stays.
 - A capacitor that takes its supply by symbol stands on the side of the chip where the pins of that supply are, not in the
-  column of the chip. With the pin on top, or pins on both sides, either side will do. It takes no wire to the supply of the
-  chip next door.
+  column of the chip, and level with it where chips stand one over the other. With the pin on top, or pins on both sides,
+  either side will do. It takes no wire to the supply of the chip next door.
 - On a sheet that goes by name the ground wire of a chip with its capacitor leads to no pin of another chip either. On a
   smaller sheet the drawn ground still runs under all of them (O2).

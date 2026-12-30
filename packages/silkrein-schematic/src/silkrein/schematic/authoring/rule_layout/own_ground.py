@@ -3,11 +3,12 @@
 A row of bypass capacitors with one ground wire under it reads as the capacitors of one part. So
 two capacitors share a wire where one supply wire leads to both, or where one chip has both, as the
 regulator has the capacitor at its input and the one at its output. A supply that leads to one chip
-only has the capacitors of that chip. The capacitors of two chips
-have symbols of their own (owner, 2026-12-30: "strange decap cascade for U9 U10 wherein GND is
-oddly shared between the two components"). Capacitors of one supply that no chip is known for are
-a group as well. On a sheet that goes by name the ground wire of a chip with its capacitor leads to
-no pin of another chip either; a smaller one keeps its drawn ground under all of them.
+only has the capacitors of that chip. The capacitors of two chips have symbols of their own (owner,
+2026-12-30: "strange decap cascade for U9 U10 wherein GND is oddly shared between the two
+components"), and none takes a wire to the supply pin of the chip next door. Capacitors of one
+supply that no chip is known for are a group as well. On a sheet that goes by name the ground wire
+of a chip with its capacitor leads to no pin of another chip either; a smaller one keeps its drawn
+ground under all of them.
 """
 
 from __future__ import annotations
@@ -22,25 +23,26 @@ SHARED = "share a ground wire and serve no one chip"  # what the check of O4 say
 
 
 class _Cap(NamedTuple):
-    """A capacitor, or a chip that stands for its ground pins."""
+    """A capacitor, or a chip that stands for its pins on this piece of a rail."""
 
     ref: str
-    net: str  # its supply, "" for a chip
-    wire: tuple  # the piece of wire its supply end is on
+    net: str  # its supply, "" for the ground pins of a chip
+    wire: tuple  # the piece of wire its supply end is on, or the chip
     chips: frozenset  # those it belongs to; the chip itself
 
     def beside(self, other):
         """Do the two belong together?"""
         if self.wire == other.wire:
             return True
-        if self.chips and other.chips:
+        if self.chips or other.chips:
             return bool(self.chips & other.chips)
         return self.net == other.net
 
 
 class OwnGround:
     """What each capacitor of ``serves``, ``{capacitor: its chip or None}``, is wired to in the
-    drawing as it is now, and the ground pins of each chip that is in it as ``{chip: chip}``."""
+    drawing as it is now, the supply pins of the chips, and the ground pins of each chip that is in
+    it as ``{chip: chip}``."""
 
     def __init__(self, d, serves):
         _on, find, _names = pieces(d)
@@ -52,6 +54,8 @@ class OwnGround:
                 if q.net and not d.is_ground(q.net):
                     chips[find(place(q.at))].add(r)
                     only[q.net].add(r)
+        for wire, on in sorted(chips.items()):
+            self._at[wire] += [_Cap(r, "", (r,), frozenset({r})) for r in sorted(on)]
         for c, who in sorted(serves.items()):
             ends = [q for q in d.pins(c) if q.net]
             foot = [q for q in ends if d.is_ground(q.net)]
@@ -74,9 +78,11 @@ class OwnGround:
         directly or over one between them. A wire that has two groups already takes one more of
         either."""
         on = [self._at[k] for k in {*map(self._piece, points)}]
-        return len(_groups([c for caps in on for c in caps])) <= max(
-            (len(_groups(caps)) for caps in on), default=0
-        )
+        return _count(on) <= max((len(_groups(caps)) for caps in on), default=0)
+
+    def alone(self, points):
+        """Would one wire over these places have one group only?"""
+        return _count([self._at[k] for k in {*map(self._piece, points)}]) < 2
 
     def mixed(self, net=None):
         """Each ground wire, of this net or of any, that joins the capacitors of two groups or
@@ -86,6 +92,10 @@ class OwnGround:
 
     def _piece(self, point):
         return self._find(place(point))
+
+
+def _count(pieces_):
+    return len(_groups([c for caps in pieces_ for c in caps]))
 
 
 def _groups(caps):

@@ -219,7 +219,8 @@ def _one_rail(d, net, down, pool, find, serves):
                 gain = len({find(f[1][1]) for f in run}) - 1
                 score = gain * (SMALL if len(d.parts) <= FEW else WORTH) - _length(run)
                 score -= _alike(d, net, y, run[0][0], run[-1][0])
-                if gain and score > 0 and (best is None or score > best[0] + 1e-6):
+                if (gain and score > 0 and (best is None or score > best[0] + 1e-6)
+                        and one_group([f[1][1] for f in run])):  # fmt: skip
                     spot = _spot(sc, net, y, run, face, pool)
                     if spot is not None:
                         best = (score, y, list(run), spot)

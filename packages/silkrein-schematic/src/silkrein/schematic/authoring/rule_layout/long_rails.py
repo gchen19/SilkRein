@@ -26,7 +26,8 @@ def split_long_rails(d, m, scene, worse, long=LONG) -> bool:
     grounds of two chips' capacitors. ``worse(d)`` gives numbers of which none may rise. True when
     one went."""
     done, marks = False, None  # what ``worse`` says of the sheet as it is
-    for net in sorted({n for n, *_ in d.powers if m.c(n) in ("P", "G")}):
+    nets = {n for n, *_ in d.powers if m.c(n) in ("P", "G")}
+    for net in sorted(nets, key=lambda n: (m.c(n) == "G", n)):  # who shares a ground shows last
         rail = net, m.below(net), bypass(m)
         for _ in range(_MOST):
             shared = _shared(d, rail)
@@ -46,9 +47,9 @@ def _pins(d, net):
 
 
 def _shared(d, rail):
-    """How many groups of capacitors have to leave the wires of this ground that lead to more than
-    one."""
-    return sum(len(groups) - 1 for groups in OwnGround(d, rail[2]).mixed(rail[0]))
+    """How many pairs of capacitors that do not belong together a wire of this ground joins."""
+    return sum(len(a) * len(b) for groups in OwnGround(d, rail[2]).mixed(rail[0])
+               for a, b in itertools.combinations(groups, 2))  # fmt: skip
 
 
 def _runs(d, net):
@@ -73,7 +74,7 @@ def _cut(d, scene, rail, run, marks):
     d.wires = [w for w in d.wires if w[0] != net] + [(net, *w) for w in kept]
     d.powers = [g for g in d.powers if g[0] != net or g[1] not in run[1:-1]]
     sides = [_reach(kept, end) for end in (run[0], run[-1])]
-    if run[-1] not in sides[0] and _symbols(d, scene, rail, sides) and not idle(d, net):
+    if run[-1] not in sides[0] and _symbols(d, scene, rail, sides, shared) and not idle(d, net):
         now, apart = worse(d), shared is None or _shared(d, rail) < shared
         if apart and netcheck(d) <= joined and all(a <= b for a, b in zip(now, was, strict=True)):
             return now
@@ -94,8 +95,9 @@ def _reach(wires, start):
     return seen
 
 
-def _symbols(d, scene, rail, sides):
-    """Give each side a symbol, where it has none. A side with no pin on it goes, symbol and all."""
+def _symbols(d, scene, rail, sides, shared):
+    """Give each side a symbol, where it has none. A side with no pin on it goes, symbol and all.
+    ``shared``: not None where the cut is there to part two groups of capacitors."""
     net = rail[0]
     pins = _pins(d, net)
     for side in sides:
@@ -103,25 +105,26 @@ def _symbols(d, scene, rail, sides):
         if not side & set(pins):
             d.powers = [g for g in d.powers if g not in mine]
             d.wires = [w for w in d.wires if w[0] != net or w[1] not in side]
-        elif not mine and not (_to_the_row(d, scene, rail, side, pins)
+        elif not mine and not (_to_the_row(d, scene, rail, side, pins, shared is not None)
                                or _put(d, scene, rail, side, pins)):  # fmt: skip
             return False
     return True
 
 
-def _to_the_row(d, scene, rail, side, pins):
+def _to_the_row(d, scene, rail, side, pins, apart):
     """Join this piece to the next part in its row, whose pin points the same way from the same
     height: two capacitors side by side are one group, and want one rail, but not those of two
-    chips."""
+    chips. ``apart``: nor any wire that has those of two chips already."""
     net, down = rail[0], 1 if rail[1] or d.is_ground(rail[0]) else -1
     row = [(abs(a[0] - b[0]), a, b) for a, b in itertools.product(sorted(side), sorted(pins))
            if a in pins and b not in side and a[1] == b[1]
            and pins[a].out == pins[b].out == (0, down)]  # fmt: skip
     own_ground = OwnGround(d, rail[2])
+    may = own_ground.alone if apart else own_ground.one_group
     for wide, a, b in sorted(row):
         if wide >= LONG * G:
             break
-        if not own_ground.one_group((a, b)):
+        if not may((a, b)):
             continue
         for k in range(3):
             ends = [point((x, a[1] + down * k * G)) for x in (a[0], b[0])]
