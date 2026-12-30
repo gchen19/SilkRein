@@ -623,13 +623,14 @@ def _read_outline(root) -> tuple[Rect | None, list | None]:
 
 def _read_edges(root) -> tuple[Rect | None, list | None, list]:
     """``(box, polygon, cutouts)``: :func:`_read_outline`, and for an outline that is not one
-    ``gr_poly`` the shape its graphics close into (#705), one circle or curve too (#1120)."""
+    ``gr_poly`` of straight sides the shape its graphics close into (#705), one circle or
+    curve too (#1120)."""
     box, polygon = _read_outline(root)
-    if polygon is not None:
+    drawn = [n for n in root if isinstance(n, list) and (sexpr.tag_of(n) or "").startswith("gr_")
+             and "Edge.Cuts" in _layer_names(n)]
+    if polygon is not None and not any(map(_poly_arc_points, drawn)):
         return box, polygon, []
-    return (box, *read_shape([
-        n for n in root if isinstance(n, list) and (sexpr.tag_of(n) or "").startswith("gr_")
-        and "Edge.Cuts" in _layer_names(n)]))
+    return (box, *read_shape(drawn))
 
 
 def _read_pours(root, net_names, name_to_id) -> list[dict]:

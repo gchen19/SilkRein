@@ -14,6 +14,7 @@ from itertools import pairwise
 
 from silkrein.core import sexpr
 from silkrein.core.authoring.outline_shape import (
+    CHORD_ERROR_MM,
     OutlineEdge,
     Pt,
     arc_points,
@@ -24,6 +25,7 @@ from silkrein.core.authoring.outline_shape import (
     point_in_polygon,
     straight_edges,
 )
+from silkrein.core.copper_geometry import _pts as _poly_points
 from silkrein.core.copper_raster import bezier_points
 
 from .board_walls import off_board
@@ -160,6 +162,8 @@ def _traced(node) -> tuple[list[Pt] | None, list[Pt] | None]:
         if path and _near(path[0], path[-1]) and not all(_near(path[0], p) for p in path):
             return path[:-1], None
         return None, path
+    if sexpr.tag_of(node) == "gr_poly":           # its arcs as finely as any other (#1120)
+        return _poly_points(node, CHORD_ERROR_MM), None
     shape = _whole_circle(node) if sexpr.tag_of(node) == "gr_circle" else _closed_shape(node)
     if shape is not None:
         return shape, None
