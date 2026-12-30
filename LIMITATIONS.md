@@ -4009,7 +4009,12 @@ Method: `design/footprint_symbol_methodology_570.md`.
 - A diode whose reading names neither end gets its mark at pad 1 and a warning.
 - A slotted plated hole becomes a round hole of the larger size, with a review reason.
 - A height limit is only a drawing on `Cmts.User` and a warning. No DRC rule checks it.
-- `vqfn_rhl0020a` puts its lands at 1.5 / 2.05 mm; KiCad's stock part has 1.65 / 2.15 mm.
+- `vqfn_rhl0020a` puts its lands at 1.5 / 2.05 mm; TI's drawing and KiCad's stock part have
+  1.65 / 2.15 mm. `wqfn_fcrlf33` has a 0.45 mm column pitch where TI draws 0.5 mm. Use
+  `vqfn20_rhl0020a` and `wqfn_fcrlf33_vbd0033a` (#1114). The old two stay because the
+  reference files of `tps61088` and `tps546c25`, which have the same errors, are held to them.
+- `vqfn20_rhl0020a` has 0.185 mm between pad 21's fingers and pads 1, 10, 11 and 20, as TI
+  draws it. A board with a 0.2 mm clearance gets four DRC errors there.
 - CERN's libraries (#827) have few recent parts: 6 of the 24 in `tests/datasets/live_parts`.
   An exposed pad may be the size of the mask opening: TPS54331DDA has 2.4 x 3.1 mm where
   the datasheet prints 4.89 x 2.94 mm of copper. Many connectors have no courtyard. Of 647
