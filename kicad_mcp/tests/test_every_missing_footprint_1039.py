@@ -31,7 +31,10 @@ def test_empty_fields_and_unknown_ids_are_all_named_in_one_error():
                         _spec("", "", "0603", "NoLib:A", "NoLib:B", "NO_SUCH_KEY"))
     assert err.parts == [("R1", ""), ("R2", ""), ("R4", "NoLib:A"), ("R5", "NoLib:B"),
                          ("R6", "NO_SUCH_KEY")]
-    assert "R3" not in msg                                   # its footprint is known
+    # R3's footprint is known, so it is not named as a part. The message also lists the
+    # catalog's keys, and one of those can hold the letters (``Module:Arduino_UNO_R3``,
+    # once another test in the process has resolved it), so the part's own form is read.
+    assert "(R3)" not in msg
     empty, named, ids = (next(ln for ln in msg.splitlines() if word in ln)
                          for word in ("Empty", "Unknown name", "'NoLib:A'"))
     assert "parts[0] (R1)" in empty
