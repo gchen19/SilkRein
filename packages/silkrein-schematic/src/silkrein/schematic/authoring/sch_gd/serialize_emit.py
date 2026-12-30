@@ -39,7 +39,7 @@ from .flag_own_place import (
 )
 from .glyph_reface import repair_glyph_drawn_into_own_body
 from .ir import Geometry
-from .pwr_flag_unstack import _on_segment
+from .pwr_flag_unstack import _on_segment, place_coincident_flag
 from .serialize_annotations import (
     _annotation_overrides,
     _repair_ship_annotation_overlaps,
@@ -237,7 +237,7 @@ class _SerializePass:
                  emit_sheet_instances_block, skip_pwr_flag_for, net_intent,
                  omit_invented_titles=False, collapse_point_wires=False,
                  turn_stacked_flags=False, turn_flags_off_own_pin=False,
-                 subsystem_titles=None, strip_caption_repair=False):
+                 subsystem_titles=None, strip_caption_repair=False, flags_own_place=True):
         self.geometry, self.parts, self.catalog = geometry, parts, catalog
         self.metadata, self.annotations, self.paper = metadata, annotations, paper
         self.sheet_uuid, self.instance_project = sheet_uuid, instance_project
@@ -249,6 +249,7 @@ class _SerializePass:
         self.omit_invented_titles = omit_invented_titles
         self.collapse_point_wires = collapse_point_wires
         self.turn_stacked_flags = turn_stacked_flags
+        self.flags_own_place = turn_stacked_flags and flags_own_place
         self.turn_flags_off_own_pin = turn_flags_off_own_pin
         self.strip_caption_repair = strip_caption_repair      # #443
         self.subsystem_titles = dict(subsystem_titles or {})   # #406: cluster ``title``s
@@ -690,7 +691,7 @@ class _SerializePass:
                 # auto-connect). Fall back to coincident when nothing cleared, so a
                 # dense board is never regressed.
                 # A flag handed to another glyph of the net rides that glyph's anchor.
-                carrier, drawn = (ridden_glyph(ps, geometry) if self.turn_stacked_flags
+                carrier, drawn = (ridden_glyph(ps, geometry) if self.flags_own_place
                                   else (None, geometry))
                 if ps.flag_at is not None and carrier is None:
                     flag_pos = _snap(ps.flag_at)
@@ -734,6 +735,11 @@ class _SerializePass:
     def _place_flag(self, ps, lib, rot, geometry):
         """``(anchor, rotation, stub)`` of the driver flag that shares ``ps``'s glyph."""
         sym = _snap(ps.sym_at if ps.sym_at is not None else ps.at)
+        if not self.flags_own_place:
+            return place_coincident_flag(
+                ps, lib, sym, rot, self.parts, self.catalog, geometry,
+                points=self._node_points(ps, sym), taken=self._relocated,
+                fields=self._part_field_boxes)
         return place_flag(
             ps, getattr(ps, "lib", None) or lib, sym, rot, self.parts, self.catalog, geometry,
             points=self._node_points(ps, sym), moved=self._relocated,
@@ -743,7 +749,7 @@ class _SerializePass:
     def _flag_off_label(self, ps, sym, rot):
         """#915: ``(anchor, rotation)`` for a flag that is its net's only symbol, off the
         label that names the net (ship frame only)."""
-        if not self.turn_stacked_flags or not shares_a_label(ps, sym, self.geometry):
+        if not self.flags_own_place or not shares_a_label(ps, sym, self.geometry):
             return sym, rot
         seeds = [_snap(q.at) for q in self.geometry.labels if q.net == ps.net]
         sym, rot, stub = place_named_flag(
@@ -915,6 +921,7 @@ def serialize(
     turn_stacked_flags: bool = False,
     turn_flags_off_own_pin: bool = False,
     strip_caption_repair: bool = False,
+    flags_own_place: bool = True,
     frame_out: dict | None = None,
     subsystem_titles: dict | None = None,
 ) -> str:
@@ -1073,6 +1080,9 @@ def serialize(
     label there) — solar_charger_pd +1 LETHAL, a reshuffled lmr33630 and a
     mcu_quad_decoupling ``{}`` build with a new inter-net glyph overlap.
 
+    ``flags_own_place=False`` (#1145) leaves out the first of these, the place of its own:
+    ``side_comb`` plans on that sheet, where the flag still takes its room at the mark.
+
     ``turn_flags_off_own_pin`` (default OFF, SR-2314): a stubless glyph whose DRAWN
     body points back along its own pin (an op-amp's ``V+``/``V-`` PWR_FLAG,
     rotated by the GND table its net would get) is turned to point along
@@ -1110,7 +1120,8 @@ def serialize(
                         turn_stacked_flags=turn_stacked_flags,
                         turn_flags_off_own_pin=turn_flags_off_own_pin,
                         subsystem_titles=subsystem_titles,
-                        strip_caption_repair=strip_caption_repair)
+                        strip_caption_repair=strip_caption_repair,
+                        flags_own_place=flags_own_place)
     p.prepare()
     if frame_out is not None:
         frame_out["translation"] = p.page_translation
