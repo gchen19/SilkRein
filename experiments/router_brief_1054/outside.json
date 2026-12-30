@@ -1,0 +1,1462 @@
+{
+ "boards": [
+  {
+   "id": "glasgow",
+   "source": "https://github.com/GlasgowEmbedded/glasgow",
+   "commit": "d884af4b22846c96c4dba9b1c347e62207ea6c8d",
+   "path": "hardware/boards/glasgow/glasgow.kicad_pcb",
+   "licence": "0BSD OR Apache-2.0",
+   "krt_input": true,
+   "routing_origin": "human (KRT treats it as the human reference; no .dsn/.ses/freerouting file in the repo tree at this commit)",
+   "sha256": "99eff5e27cccb639fbcc9dc61d69b81175ea78a4bb060ce8a70fe5b328c97493",
+   "own_project": true,
+   "layers": 4,
+   "parts": 272,
+   "size_mm": [
+    80.1,
+    49.1
+   ],
+   "pads": 1149,
+   "connections": 879,
+   "tracks": 4715,
+   "vias": 416,
+   "human_unconnected": 0,
+   "human_errors": {
+    "footprint_type_mismatch": 4
+   },
+   "mb": 3.8,
+   "note": "an earlier revision is in the PCBench part, development half"
+  },
+  {
+   "id": "watchy",
+   "source": "https://github.com/sqfmi/watchy-hardware",
+   "commit": "5f147972aa2148d4971f3c41fc3ce39ff8c48131",
+   "path": "Watchy.kicad_pcb",
+   "licence": "MIT",
+   "krt_input": true,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "d7f8eb56613968aa061cd612a8679a034430fd9a1fcb08f83690b92c167db217",
+   "own_project": true,
+   "layers": 4,
+   "parts": 86,
+   "size_mm": [
+    34.0,
+    46.1
+   ],
+   "pads": 312,
+   "connections": 192,
+   "tracks": 697,
+   "vias": 108,
+   "human_unconnected": 0,
+   "human_errors": {
+    "shorting_items": 3,
+    "clearance": 6,
+    "courtyards_overlap": 1,
+    "copper_edge_clearance": 3,
+    "footprint_type_mismatch": 3
+   },
+   "mb": 0.7
+  },
+  {
+   "id": "chainlinkdriver",
+   "source": "https://github.com/scottbez1/splitflap",
+   "commit": "d9bad5614b7e70db0629d85bbf191c7bf50c3b07",
+   "path": "electronics/chainlinkDriver/chainlinkDriver.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": true,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "94cb03eb89a1812905a0791abe3416ccfeadac9936320a2f210f6832f725fcd9",
+   "own_project": false,
+   "layers": 2,
+   "parts": 65,
+   "size_mm": [
+    198.2,
+    30.5
+   ],
+   "pads": 297,
+   "connections": 201,
+   "tracks": 687,
+   "vias": 111,
+   "human_unconnected": 0,
+   "human_errors": {
+    "copper_edge_clearance": 29
+   },
+   "mb": 0.6
+  },
+  {
+   "id": "tigard",
+   "source": "https://github.com/tigard-tools/tigard",
+   "commit": "0dd58e710374880a3ae988f2ddfeb46f5ec8061d",
+   "path": "tigard.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": true,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "ceaf559532c4e06a864af8e6400fe939ddb87d96647d6a6b79c26d87a785265c",
+   "own_project": false,
+   "layers": 4,
+   "parts": 92,
+   "size_mm": [
+    46.0,
+    46.0
+   ],
+   "pads": 451,
+   "connections": 311,
+   "tracks": 823,
+   "vias": 148,
+   "human_unconnected": 0,
+   "human_errors": {
+    "hole_clearance": 2,
+    "shorting_items": 2,
+    "courtyards_overlap": 2,
+    "copper_edge_clearance": 2,
+    "drill_out_of_range": 16,
+    "starved_thermal": 10,
+    "solder_mask_bridge": 2
+   },
+   "mb": 1.5
+  },
+  {
+   "id": "flat-hierarchy",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "9.0.0",
+   "path": "demos/flat_hierarchy/flat_hierarchy.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": true,
+   "routing_origin": "unknown/likely human (KiCad demo; origin not documented in what I read)",
+   "sha256": "4bd316f0609b689c90add7426362ece5763dd3a4443a3d26fd73bce987a438aa",
+   "own_project": true,
+   "layers": 2,
+   "parts": 64,
+   "size_mm": [
+    160.4,
+    99.4
+   ],
+   "pads": 247,
+   "connections": 127,
+   "tracks": 371,
+   "vias": 7,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 1.0
+  },
+  {
+   "id": "interf-u",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "10.0.4",
+   "path": "demos/interf_u/interf_u.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": true,
+   "routing_origin": "unknown/likely human",
+   "sha256": "a740ce7fde77ab6af191e23ece21e57d36bb3c29325879248520dcd9ab47b57e",
+   "own_project": true,
+   "layers": 2,
+   "parts": 25,
+   "size_mm": [
+    115.7,
+    108.3
+   ],
+   "pads": 379,
+   "connections": 200,
+   "tracks": 731,
+   "vias": 84,
+   "human_unconnected": 0,
+   "human_errors": {
+    "starved_thermal": 2
+   },
+   "mb": 0.6
+  },
+  {
+   "id": "sonde-xilinx",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "10.0.4",
+   "path": "demos/sonde xilinx/sonde xilinx.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": true,
+   "routing_origin": "unknown/likely human",
+   "sha256": "d0dee876715fcdd3f656dd6a77cc1141c39bec4d6f8492a3784d38edd6b9a998",
+   "own_project": true,
+   "layers": 2,
+   "parts": 25,
+   "size_mm": [
+    80.6,
+    43.4
+   ],
+   "pads": 108,
+   "connections": 66,
+   "tracks": 208,
+   "vias": 3,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 0.3
+  },
+  {
+   "id": "kit-dev-coldfire-xilinx-5213",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "10.0.4",
+   "path": "demos/kit-dev-coldfire-xilinx_5213/kit-dev-coldfire-xilinx_5213.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": true,
+   "routing_origin": "unknown/likely human",
+   "sha256": "392cf6bf4b9b62beb435f965ccd7671a46decb17f947b74bfde482acd2132a5e",
+   "own_project": true,
+   "layers": 4,
+   "parts": 160,
+   "size_mm": [
+    157.9,
+    91.8
+   ],
+   "pads": 825,
+   "connections": 538,
+   "tracks": 2935,
+   "vias": 253,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 2.8
+  },
+  {
+   "id": "pic-programmer",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "10.0.4",
+   "path": "demos/pic_programmer/pic_programmer.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": false,
+   "routing_origin": "likely human; Koppar describes its set as professionally routed",
+   "sha256": "1ca70b620506818eb0227e2863bbd573d1fec1672072dc43d0dbe8475e69c8fb",
+   "own_project": true,
+   "layers": 2,
+   "parts": 63,
+   "size_mm": [
+    160.1,
+    99.2
+   ],
+   "pads": 247,
+   "connections": 125,
+   "tracks": 370,
+   "vias": 6,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 0.6
+  },
+  {
+   "id": "h616-devboard",
+   "source": "https://github.com/Kononenko-K/Allwinner_H616_Devboard",
+   "commit": "94fe1071ff3d7c2e6a227a3e4dfccb6acae305c4",
+   "path": "Hardware/H616_LPDDR4/H616_devboard.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "26b8fab015a4cd0af48eaff29da48dcee52e678eae5369369e99e2a78964631c",
+   "own_project": true,
+   "layers": 4,
+   "parts": 165,
+   "size_mm": [
+    58.1,
+    66.1
+   ],
+   "pads": 1025,
+   "connections": 675,
+   "tracks": 6210,
+   "vias": 715,
+   "human_unconnected": 0,
+   "human_errors": {
+    "skew_out_of_range": 5
+   },
+   "mb": 3.6
+  },
+  {
+   "id": "kintex-pcie",
+   "source": "https://github.com/piotr-binkowski/kintex-pcie-board",
+   "commit": "056792c009a8920d4ef11e76ba3284ee58376078",
+   "path": "kintex-pcie.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "5a56f398eb20a626293956ddac3cf3e630c9197cc602e857e47eb12ced6b237d",
+   "own_project": true,
+   "layers": 8,
+   "parts": 166,
+   "size_mm": [
+    72.6,
+    75.3
+   ],
+   "pads": 1254,
+   "connections": 706,
+   "tracks": 3945,
+   "vias": 779,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 5.6
+  },
+  {
+   "id": "sdi-mipi-video-converter",
+   "source": "https://github.com/antmicro/sdi-mipi-video-converter-hw",
+   "commit": "5e181748d4a3a20ef88889025bc3085ef7652e36",
+   "path": "sdi-mipi-video-converter.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "cd01fdc9ecd4e91e3519e5053be797c5cb0d1485a55ecff66248cf3c94cadf8e",
+   "own_project": true,
+   "layers": 8,
+   "parts": 396,
+   "size_mm": [
+    100.1,
+    70.1
+   ],
+   "pads": 1548,
+   "connections": 1083,
+   "tracks": 8337,
+   "vias": 1093,
+   "human_unconnected": 0,
+   "human_errors": {
+    "clearance": 1,
+    "hole_clearance": 4,
+    "courtyards_overlap": 10,
+    "copper_edge_clearance": 2,
+    "padstack": 4
+   },
+   "mb": 24.7
+  },
+  {
+   "id": "zynq-som",
+   "source": "https://github.com/pinguz97/Zynq-SoM",
+   "commit": "ad96951a225fbf9f263b555ef070a536b09ff710",
+   "path": "Zynq_SoM.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "35bdb391b1d4c6bc5c60e27e1a4c9378aa1796ea270fef3d52b2730b4f8f8c0b",
+   "own_project": true,
+   "layers": 8,
+   "parts": 288,
+   "size_mm": [
+    50.1,
+    42.1
+   ],
+   "pads": 1912,
+   "connections": 1171,
+   "tracks": 7394,
+   "vias": 941,
+   "human_unconnected": 0,
+   "human_errors": {
+    "tracks_crossing": 1,
+    "zones_intersect": 2,
+    "courtyards_overlap": 34,
+    "hole_to_hole": 4
+   },
+   "mb": 9.3
+  },
+  {
+   "id": "rk3328-som-evb-rev-a",
+   "source": "https://github.com/OLIMEX/RK3328-SOM-EBV",
+   "commit": "0b6bb8aefd9b1f46acbfe0997752294316314ef4",
+   "path": "HARDWARE/RK3328-SOM-EVB_Rev-A/RK3328-SOM-EVB_Rev_A.kicad_pcb",
+   "licence": "GPL-3.0 / CERN-OHL-1.2",
+   "krt_input": false,
+   "routing_origin": "human (Koppar: professionally routed); no autorouter files in the repo tree",
+   "sha256": "df2a1d3fcc307f16fe6fce27ef1a026002428270aa83379641e82e468d05628a",
+   "own_project": false,
+   "layers": 4,
+   "parts": 146,
+   "size_mm": [
+    99.3,
+    79.0
+   ],
+   "pads": 781,
+   "connections": 468,
+   "tracks": 2983,
+   "vias": 520,
+   "human_unconnected": 0,
+   "human_errors": {
+    "hole_clearance": 49,
+    "zones_intersect": 199,
+    "starved_thermal": 7
+   },
+   "mb": 3.8
+  },
+  {
+   "id": "scalenode-cm4-baseboard",
+   "source": "https://github.com/antmicro/scalenode-cm4-baseboard",
+   "commit": "77f5bf281d13e43154cac9645f7cc22a82e56971",
+   "path": "scalenode-cm4-baseboard.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human (Koppar: professionally routed); no autorouter files in the repo tree",
+   "sha256": "e20413ed7ab5184c46a377437e5fd4560ea3920add5019f25e05df479844e5fa",
+   "own_project": true,
+   "layers": 4,
+   "parts": 146,
+   "size_mm": [
+    128.6,
+    40.1
+   ],
+   "pads": 757,
+   "connections": 454,
+   "tracks": 2743,
+   "vias": 536,
+   "human_unconnected": 0,
+   "human_errors": {
+    "shorting_items": 16,
+    "clearance": 1,
+    "courtyards_overlap": 4,
+    "starved_thermal": 1,
+    "copper_edge_clearance": 2,
+    "footprint_type_mismatch": 2
+   },
+   "mb": 10.9
+  },
+  {
+   "id": "stmp15x-base-som-evb-rev-b",
+   "source": "https://github.com/OLIMEX/STMP157-BASE-SOM-EVB",
+   "commit": "75648b2100a4b125dc0a1575a7d5913c11e080d4",
+   "path": "HARDWARE/STMP157-BASE-SOM-EVB-Rev.B/STMP15x-BASE-SOM-EVB_Rev_B.kicad_pcb",
+   "licence": "GPL-3.0",
+   "krt_input": false,
+   "routing_origin": "human (Koppar: professionally routed)",
+   "sha256": "e2500f3aef344957a08e8c3c3adfbfee12f5010507127b0f6e97cef235e1e5f6",
+   "own_project": false,
+   "layers": 4,
+   "parts": 286,
+   "size_mm": [
+    122.2,
+    106.9
+   ],
+   "pads": 1559,
+   "connections": 923,
+   "tracks": 7876,
+   "vias": 1294,
+   "human_unconnected": 0,
+   "human_errors": {
+    "shorting_items": 3,
+    "clearance": 5,
+    "hole_clearance": 155,
+    "zones_intersect": 61,
+    "copper_edge_clearance": 14,
+    "starved_thermal": 16,
+    "solder_mask_bridge": 4
+   },
+   "mb": 9.1
+  },
+  {
+   "id": "imx8mplus-som-evb-rev-b",
+   "source": "https://github.com/OLIMEX/iMX8MP-SOM-EVB",
+   "commit": "54724b6c9ba75aaab09046f3e3a27aca5d20024d",
+   "path": "HARDWARE/iMX8MP-SOM-EVB-rev.b/iMX8MPLUS-SOM-EVB_Rev_B.kicad_pcb",
+   "licence": "GPL-3.0",
+   "krt_input": false,
+   "routing_origin": "human (Koppar: professionally routed)",
+   "sha256": "b8fcba0c00f6d7c344721b3836c01be5d61d5d726cb9b03a53fe1bc341360265",
+   "own_project": false,
+   "layers": 4,
+   "parts": 337,
+   "size_mm": [
+    154.9,
+    102.1
+   ],
+   "pads": 1677,
+   "connections": 1013,
+   "tracks": 7518,
+   "vias": 1183,
+   "human_unconnected": 0,
+   "human_errors": {
+    "hole_clearance": 66,
+    "zones_intersect": 27,
+    "copper_edge_clearance": 71,
+    "starved_thermal": 15
+   },
+   "mb": 8.3
+  },
+  {
+   "id": "water-level",
+   "source": "https://github.com/Srushti-D-Hebbar/arduino-water-level-monitor",
+   "commit": "7b47f46949e99d8075590de0c5a08a550d646d84",
+   "path": "hardware/water_level.kicad_pcb",
+   "licence": "MIT",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "91fb081c3b764ea8f5cd917f657872217028d7df177a4e099e6d2089aa3c4d49",
+   "own_project": true,
+   "layers": 2,
+   "parts": 19,
+   "size_mm": [
+    88.7,
+    78.9
+   ],
+   "pads": 94,
+   "connections": 52,
+   "tracks": 193,
+   "vias": 24,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 0.4
+  },
+  {
+   "id": "loadcellsensor",
+   "source": "https://github.com/jujojujo2003/Ender-3-3DPrinter-Load-Cell-Bed-Leveling-Sensor",
+   "commit": "eae5c6f3e67d0b7f83a500bfb3d1aef38cb69b0b",
+   "path": "PCB/LoadcellSensor.kicad_pcb",
+   "licence": "MIT",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "19e65be35202c2c0040636ebac16a26d2a6c0d6f42667c7c520ee997af314f56",
+   "own_project": true,
+   "layers": 2,
+   "parts": 56,
+   "size_mm": [
+    42.1,
+    42.1
+   ],
+   "pads": 243,
+   "connections": 157,
+   "tracks": 651,
+   "vias": 55,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 0.5
+  },
+  {
+   "id": "trellis-core",
+   "source": "https://github.com/protolux-electronics/trellis_core",
+   "commit": "db4fe71623c14bcea47d7457d0db4c99d3899124",
+   "path": "src/trellis_core.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "3c640f77fb7e53b45115bb746899b73bd673e92b3919ef3056e4a0f0ba4f994d",
+   "own_project": true,
+   "layers": 4,
+   "parts": 89,
+   "size_mm": [
+    50.0,
+    50.0
+   ],
+   "pads": 342,
+   "connections": 208,
+   "tracks": 540,
+   "vias": 80,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 1.2
+  },
+  {
+   "id": "argos-demo",
+   "source": "https://github.com/CNES/argos-demo-board",
+   "commit": "1eccb3f20cb9004c046dba82b72bf85c500efcaa",
+   "path": "ARGOS DEMO.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "1b6cc778366e6ada089c600afb9977484d836ec01098ce26004f6f91b8ec0313",
+   "own_project": true,
+   "layers": 4,
+   "parts": 91,
+   "size_mm": [
+    50.1,
+    80.1
+   ],
+   "pads": 335,
+   "connections": 234,
+   "tracks": 608,
+   "vias": 252,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 2.0
+  },
+  {
+   "id": "jtagprogrammer",
+   "source": "https://github.com/anthony-bernaert/ftdi-jtag-programmer",
+   "commit": "c33005ef528526c137ba8fd1e9cf4e8ceab63a1f",
+   "path": "JTAGProgrammer/JTAGProgrammer.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "b71e7121af5eded491ccd9112c8ce47b608663373abefad86b19205dba11adf6",
+   "own_project": true,
+   "layers": 4,
+   "parts": 122,
+   "size_mm": [
+    44.1,
+    64.1
+   ],
+   "pads": 365,
+   "connections": 264,
+   "tracks": 791,
+   "vias": 123,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 0.9
+  },
+  {
+   "id": "cm4-lvds-adapter",
+   "source": "https://github.com/antmicro/cm4-baseboard-lvds-adapter",
+   "commit": "4af945ed558e58e4b8aea6fe909fc33d78b63f6f",
+   "path": "cm4-lvds-adapter.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed (Antmicro); no autorouter files in the repo tree",
+   "sha256": "ad92256f934034acc82db7adc18de833ffe6b8092a9ce938d52e13bc3a63c28f",
+   "own_project": true,
+   "layers": 6,
+   "parts": 155,
+   "size_mm": [
+    52.1,
+    43.1
+   ],
+   "pads": 519,
+   "connections": 377,
+   "tracks": 1596,
+   "vias": 254,
+   "human_unconnected": 0,
+   "human_errors": {
+    "courtyards_overlap": 1
+   },
+   "mb": 8.9
+  },
+  {
+   "id": "xerxes",
+   "source": "https://github.com/rapidanalysis/xerxes",
+   "commit": "43abf5730d092358bc6d10e9faa7233818b5412e",
+   "path": "Xerxes/Xerxes.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "11a9e6e4d8614eb9750494c66eec9ed53f4981e0838ce0bbdcd30247dfeccc58",
+   "own_project": true,
+   "layers": 6,
+   "parts": 58,
+   "size_mm": [
+    120.0,
+    40.0
+   ],
+   "pads": 544,
+   "connections": 314,
+   "tracks": 1770,
+   "vias": 328,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 3.3
+  },
+  {
+   "id": "stm32h7-hdmi-board-sodimm-module",
+   "source": "https://github.com/antmicro/stm32h7-hdmi-board-sodimm",
+   "commit": "27e3ac9968983f236155c288ded30beb1a2d24a1",
+   "path": "stm32h7-hdmi-board-sodimm-module.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed (Antmicro); no autorouter files in the repo tree",
+   "sha256": "72ba10d7a92f976e731acc248958ac02d0b7b3dbe5e2f5ccbab0b2008803bf3e",
+   "own_project": true,
+   "layers": 6,
+   "parts": 90,
+   "size_mm": [
+    67.7,
+    31.8
+   ],
+   "pads": 795,
+   "connections": 567,
+   "tracks": 5173,
+   "vias": 247,
+   "human_unconnected": 0,
+   "human_errors": {
+    "courtyards_overlap": 4
+   },
+   "mb": 10.5
+  },
+  {
+   "id": "emberone",
+   "source": "https://github.com/256foundation/emberone00-pcb",
+   "commit": "b21b32ca49710b99cb75f86406b0df5190c9beb4",
+   "path": "emberone.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "d70fcd77891a5c874e6d541a8e409cdcf6c4058c84cfb8b8c8eaa2e424489814",
+   "own_project": true,
+   "layers": 6,
+   "parts": 395,
+   "size_mm": [
+    128.1,
+    128.1
+   ],
+   "pads": 1500,
+   "connections": 1125,
+   "tracks": 3368,
+   "vias": 1010,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 3.8
+  },
+  {
+   "id": "praline",
+   "source": "https://github.com/greatscottgadgets/hackrf-pro",
+   "commit": "359b98f2451395408bc25dae64efa9fc518e93d0",
+   "path": "praline.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "95bc1e5b6318c25b228ff66d8af32b8ee3d5daac39a3380e926cd76d50d18d42",
+   "own_project": true,
+   "layers": 6,
+   "parts": 581,
+   "size_mm": [
+    120.4,
+    75.4
+   ],
+   "pads": 2812,
+   "connections": 1677,
+   "tracks": 4690,
+   "vias": 953,
+   "human_unconnected": 0,
+   "human_errors": {
+    "courtyards_overlap": 8
+   },
+   "mb": 8.0
+  },
+  {
+   "id": "lpddr4-testbed",
+   "source": "https://github.com/antmicro/lpddr4-testbed",
+   "commit": "93e67cfc3f267443d9b637073688457e8f5c1f91",
+   "path": "lpddr4-testbed.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed (Antmicro); no autorouter files in the repo tree",
+   "sha256": "1e8281a7e5eb7cd833e1117264f8766d850b5632610f1fc7b8a90c2d9f7bc792",
+   "own_project": true,
+   "layers": 6,
+   "parts": 68,
+   "size_mm": [
+    69.8,
+    30.1
+   ],
+   "pads": 677,
+   "connections": 344,
+   "tracks": 1498,
+   "vias": 248,
+   "human_unconnected": 0,
+   "human_errors": {
+    "zones_intersect": 5
+   },
+   "mb": 5.4
+  },
+  {
+   "id": "ecp5-mini",
+   "source": "https://github.com/joshajohnson/ecp5-mini",
+   "commit": "d137402f453477d6929667393363196ec0d24243",
+   "path": "hardware/0.2/ecp5-mini.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "229f1e7e99d34f8f2b9e71d9e6db651eda9e31ab531662d585972b93e73787d1",
+   "own_project": true,
+   "layers": 4,
+   "parts": 112,
+   "size_mm": [
+    52.1,
+    27.1
+   ],
+   "pads": 805,
+   "connections": 526,
+   "tracks": 3883,
+   "vias": 210,
+   "human_unconnected": 0,
+   "human_errors": {
+    "items_not_allowed": 3,
+    "clearance": 7,
+    "zones_intersect": 1,
+    "starved_thermal": 13
+   },
+   "mb": 2.3
+  },
+  {
+   "id": "butterstick",
+   "source": "https://github.com/gregdavill/butterstick",
+   "commit": "0694ddfa9824a07f0c6c6981186e45f80187659c",
+   "path": "hardware/ButterStick_r1.0/ButterStick.kicad_pcb",
+   "licence": "CERN-OHL-1.2",
+   "krt_input": false,
+   "routing_origin": "human presumed; no autorouter files in the repo tree",
+   "sha256": "2b25f3efcf32b8687f18ddfea6ccf379134ebd4b4e4285b92e126215a59aeeef",
+   "own_project": true,
+   "layers": 8,
+   "parts": 350,
+   "size_mm": [
+    80.1,
+    49.1
+   ],
+   "pads": 1639,
+   "connections": 1224,
+   "tracks": 19487,
+   "vias": 1163,
+   "human_unconnected": 0,
+   "human_errors": {
+    "clearance": 10,
+    "shorting_items": 2,
+    "footprint_type_mismatch": 12,
+    "solder_mask_bridge": 12,
+    "silk_overlap": 1
+   },
+   "mb": 10.4
+  },
+  {
+   "id": "cm5-minima-3",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "f7414d419cae5df2d00e7eaacb16fc0e803799bc",
+   "path": "demos/cm5_minima/CM5_MINIMA_3.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "unknown from the file; assumed human",
+   "sha256": "123e209e6245cbcc344c1c70b425dcb44a12cd0a2d05f00a39d3f2e7ff307ffa",
+   "own_project": true,
+   "layers": 6,
+   "parts": 112,
+   "size_mm": [
+    61.2,
+    64.2
+   ],
+   "pads": 633,
+   "connections": 391,
+   "tracks": 2084,
+   "vias": 444,
+   "human_unconnected": 0,
+   "human_errors": {
+    "copper_edge_clearance": 2,
+    "courtyards_overlap": 2
+   },
+   "mb": 3.4
+  },
+  {
+   "id": "rp2040-pico-pc-rev-d",
+   "source": "https://github.com/OLIMEX/RP2040-PICO-PC",
+   "commit": "ed0402adcdf9395f33c8d50def897c33ce96b5c3",
+   "path": "HARDWARE/RP2040-PICO-PC hardware revision D/RP2040-PICO-PC_rev_D.kicad_pcb",
+   "licence": "GPL-3.0",
+   "krt_input": false,
+   "routing_origin": "unknown: no autorouter mention in README or commit messages; single upload commit",
+   "sha256": "2bc5fb59cd0be14fe387d2fad95afb93416e860502c645b4e617d43c8bfc4f99",
+   "own_project": false,
+   "layers": 2,
+   "parts": 72,
+   "size_mm": [
+    72.3,
+    38.8
+   ],
+   "pads": 310,
+   "connections": 201,
+   "tracks": 934,
+   "vias": 110,
+   "human_unconnected": 0,
+   "human_errors": {
+    "copper_edge_clearance": 9,
+    "starved_thermal": 25
+   },
+   "mb": 0.9
+  },
+  {
+   "id": "cheap-focer-2-60mm",
+   "source": "https://github.com/shamansystems/Cheap-FOCer-2",
+   "commit": "c6852fba7ad925dff2006687ad09305694e4694d",
+   "path": "source/Cheap FOCer 2 60mm.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": false,
+   "routing_origin": "unknown: source/BLDC_4.dsn is in the repo, but it holds 0 wires, is named after the upstream VESC board, and there is no .ses",
+   "sha256": "28e0c4a4c483158e3533965d6814f56bd892c48873a2196013b8ef6834d82521",
+   "own_project": false,
+   "layers": 2,
+   "parts": 193,
+   "size_mm": [
+    59.2,
+    100.0
+   ],
+   "pads": 563,
+   "connections": 408,
+   "tracks": 2158,
+   "vias": 727,
+   "human_unconnected": 0,
+   "human_errors": {
+    "zones_intersect": 1,
+    "courtyards_overlap": 40,
+    "pth_inside_courtyard": 2,
+    "copper_edge_clearance": 33,
+    "solder_mask_bridge": 114
+   },
+   "mb": 2.0
+  },
+  {
+   "id": "stickhub",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "commit": "f9cca15266c75960aa158244b92205d8d0c6a3f9",
+   "path": "demos/stickhub/StickHub.kicad_pcb",
+   "licence": "CC-BY-NC-SA-4.0 with a commercial-use exemption",
+   "krt_input": false,
+   "routing_origin": "unknown: demo history not checked; 180 arc tracks",
+   "sha256": "cee5a90f8803791cc55498d2576ed1f3416060d37701a02d4ec2937073c76051",
+   "own_project": true,
+   "layers": 2,
+   "parts": 94,
+   "size_mm": [
+    16.6,
+    40.1
+   ],
+   "pads": 278,
+   "connections": 226,
+   "tracks": 1293,
+   "vias": 87,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 1.1
+  },
+  {
+   "id": "mainboard-mini",
+   "source": "https://github.com/llange/openinverter-hw-mainboard-mini",
+   "commit": "3902301daa3ad6725eb58531bc4758f33cea9303",
+   "path": "mainboard-mini.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": false,
+   "routing_origin": "unknown: no autorouter mention in README or commit messages; single commit for the file",
+   "sha256": "0bb9e11d4be92f2002cc84bc6c0397389e75b38479129c91102839136d344ae6",
+   "own_project": true,
+   "layers": 2,
+   "parts": 105,
+   "size_mm": [
+    56.9,
+    67.3
+   ],
+   "pads": 395,
+   "connections": 278,
+   "tracks": 852,
+   "vias": 109,
+   "human_unconnected": 0,
+   "human_errors": {
+    "starved_thermal": 2,
+    "solder_mask_bridge": 4
+   },
+   "mb": 2.3
+  },
+  {
+   "id": "antmicro-hdmi-mipi-bridge-hw",
+   "source": "https://github.com/antmicro/hdmi-mipi-bridge",
+   "commit": "6c683289a3191ee6c92cf4f9065ca9b6cb2c0784",
+   "path": "antmicro-hdmi-mipi-bridge-hw.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "likely human: 23 commits on the file, 324 arc tracks, no autorouter mention",
+   "sha256": "565fee5d249c0389b434458f0e5d21a97d377ae6d861dedfbdf5b4e5d5cd86a8",
+   "own_project": true,
+   "layers": 4,
+   "parts": 121,
+   "size_mm": [
+    68.1,
+    45.1
+   ],
+   "pads": 514,
+   "connections": 353,
+   "tracks": 1967,
+   "vias": 312,
+   "human_unconnected": 0,
+   "human_errors": {
+    "zones_intersect": 1,
+    "starved_thermal": 1
+   },
+   "mb": 9.7
+  },
+  {
+   "id": "gatematea1-evb-rev-c",
+   "source": "https://github.com/OLIMEX/GateMateA1-EVB",
+   "commit": "a2b3e4132a7db64adb5faff1b7263e4c48e14bc7",
+   "path": "HARDWARE/GateMateA1-EVB-Rev.C/GateMateA1-EVB_Rev_C.kicad_pcb",
+   "licence": "GPL-3.0",
+   "krt_input": false,
+   "routing_origin": "unknown: single upload commit, no autorouter mention",
+   "sha256": "fec9176c052449e2734660eafab9743db5ba8b80ce83f94b2f4400be31c2b31d",
+   "own_project": true,
+   "layers": 4,
+   "parts": 305,
+   "size_mm": [
+    120.3,
+    80.3
+   ],
+   "pads": 1825,
+   "connections": 937,
+   "tracks": 10156,
+   "vias": 1399,
+   "human_unconnected": 0,
+   "human_errors": {
+    "clearance": 12,
+    "hole_clearance": 12,
+    "footprint_type_mismatch": 2
+   },
+   "mb": 8.1
+  },
+  {
+   "id": "hackrf-one",
+   "source": "https://github.com/greatscottgadgets/hackrf",
+   "commit": "6166455ade2685559d2472e8ec8e178f5279bd14",
+   "path": "hardware/hackrf-one/hackrf-one.kicad_pcb",
+   "licence": "GPL-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 2013 commits step through 'clock signal routing', 'started back side routing', 'finished the trickiest digital signal routing'",
+   "sha256": "558d73553c7c2b2ae77dad541c87e671f3b2e982306f25e6fabed8d1e879e438",
+   "own_project": true,
+   "layers": 4,
+   "parts": 437,
+   "size_mm": [
+    120.4,
+    75.4
+   ],
+   "pads": 1639,
+   "connections": 1233,
+   "tracks": 3817,
+   "vias": 498,
+   "human_unconnected": 0,
+   "human_errors": {
+    "padstack": 2,
+    "footprint_type_mismatch": 7
+   },
+   "mb": 4.7
+  },
+  {
+   "id": "bms-c1",
+   "source": "https://github.com/LibreSolar/bms-c1",
+   "commit": "7c2dcc1c4f266ce2a977c386ddaa4319f1ed1095",
+   "path": "kicad/bms-c1.kicad_pcb",
+   "licence": "CERN-OHL-W-2.0",
+   "krt_input": false,
+   "routing_origin": "unknown: 13 commits (2022-2026), one 'improve routing', no autorouter mention",
+   "sha256": "e9da18c610ae379a185c97edc8ea0ab7d155d67807ca1d5dc02183acd1750aee",
+   "own_project": true,
+   "layers": 4,
+   "parts": 210,
+   "size_mm": [
+    135.1,
+    70.1
+   ],
+   "pads": 1344,
+   "connections": 772,
+   "tracks": 1097,
+   "vias": 805,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 2.7
+  },
+  {
+   "id": "inv-board",
+   "source": "https://github.com/davidmolony/MESC_FOC_ESC",
+   "commit": "0894c6b28ff915d71f7fb4fb8f169e0d44fd1a05",
+   "path": "INV_Board.kicad_pcb",
+   "licence": "BSD-3-Clause with an added stipulation",
+   "krt_input": false,
+   "routing_origin": "unknown: 17 commits, no autorouter mention",
+   "sha256": "91df81ab8e75661ba7e15f6a1aca0c1d859d0c65a1e7abc990cbd090fa18a1d4",
+   "own_project": false,
+   "layers": 4,
+   "parts": 192,
+   "size_mm": [
+    84.0,
+    66.5
+   ],
+   "pads": 864,
+   "connections": 478,
+   "tracks": 1169,
+   "vias": 579,
+   "human_unconnected": 0,
+   "human_errors": {
+    "shorting_items": 1,
+    "courtyards_overlap": 78,
+    "pth_inside_courtyard": 13,
+    "copper_edge_clearance": 36,
+    "drill_out_of_range": 8,
+    "starved_thermal": 4,
+    "solder_mask_bridge": 68
+   },
+   "mb": 2.0
+  },
+  {
+   "id": "rp2040-base",
+   "source": "https://github.com/Twisted-Fields/rp2040-motor-controller",
+   "commit": "d51dc5441ad7371df24abd6f7f8783ccf11461ff",
+   "path": "RP2040_base/RP2040_base.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "unknown: 12 commits, no autorouter mention",
+   "sha256": "1519c06cbc3cc8db5c31665fa763b5affd60bde538a868fcc6fa95166dd3f563",
+   "own_project": true,
+   "layers": 4,
+   "parts": 325,
+   "size_mm": [
+    94.5,
+    72.8
+   ],
+   "pads": 1081,
+   "connections": 777,
+   "tracks": 4544,
+   "vias": 553,
+   "human_unconnected": 0,
+   "human_errors": {
+    "items_not_allowed": 1,
+    "hole_clearance": 8
+   },
+   "mb": 3.5
+  },
+  {
+   "id": "mobo",
+   "source": "https://github.com/opulo-inc/lumenpnp",
+   "commit": "64cf68d5b7980f095ef11913065e7f45a1e3e447",
+   "path": "src/PCB/mobo/mobo.kicad_pcb",
+   "licence": "CERN-OHL-W-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 2023 commit 'most routing, about to dive into stepper driver pin routing' and later routing clean-ups",
+   "sha256": "15f5f03ede22de79fd4db057af0d0afdf195f9bc60b6ae61b4d87d2a76d5aeda",
+   "own_project": true,
+   "layers": 4,
+   "parts": 399,
+   "size_mm": [
+    149.1,
+    95.0
+   ],
+   "pads": 1167,
+   "connections": 875,
+   "tracks": 2176,
+   "vias": 1010,
+   "human_unconnected": 0,
+   "human_errors": {
+    "annular_width": 2,
+    "starved_thermal": 1
+   },
+   "mb": 6.2
+  },
+  {
+   "id": "pocketbeagle",
+   "source": "https://github.com/beagleboard/pocketbeagle",
+   "commit": "d793a63f48dd3041e333362d5ec870377d255f89",
+   "path": "KiCAD/PocketBeagle.kicad_pcb",
+   "licence": "CC-BY-4.0",
+   "krt_input": false,
+   "routing_origin": "unknown: 6 commits, no autorouter mention",
+   "sha256": "3208e126a89e999404de619b72e22453a6f87b3621808b505c58708654cccb30",
+   "own_project": false,
+   "layers": 4,
+   "parts": 50,
+   "size_mm": [
+    55.1,
+    35.1
+   ],
+   "pads": 486,
+   "connections": 296,
+   "tracks": 1297,
+   "vias": 171,
+   "human_unconnected": 0,
+   "human_errors": {
+    "copper_edge_clearance": 8
+   },
+   "mb": 1.3
+  },
+  {
+   "id": "f3-backplane",
+   "source": "https://github.com/arnarg/f3_backplane",
+   "commit": "572418112540718542c2215f02c97bd1c61a6bf0",
+   "path": "f3_backplane.kicad_pcb",
+   "licence": "Solderpad Hardware License 2.1",
+   "krt_input": false,
+   "routing_origin": "likely human: 2024 commits 'More routing' and 'Routing power', no autorouter mention",
+   "sha256": "cf6caedc756d2617a4460bcd7004f2017f541d14ab4df81bd06a8c4a79d925a9",
+   "own_project": true,
+   "layers": 4,
+   "parts": 50,
+   "size_mm": [
+    95.8,
+    82.5
+   ],
+   "pads": 339,
+   "connections": 236,
+   "tracks": 471,
+   "vias": 241,
+   "human_unconnected": 0,
+   "human_errors": {},
+   "mb": 1.2
+  },
+  {
+   "id": "cynthion",
+   "source": "https://github.com/greatscottgadgets/cynthion-hardware",
+   "commit": "40cbd9df5fc5237e8046e6e7c6f387bdbd8d226e",
+   "path": "cynthion.kicad_pcb",
+   "licence": "CERN-OHL-P-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 2019 commits 'get most of the major routing done' and 'get our routing significantly more complete', 2023 'Improve USB D+/D- signal routing'",
+   "sha256": "51e978f0e3c02f1b22c6e8013f2d26b309a6724749f27b39abd932545bcd5313",
+   "own_project": true,
+   "layers": 6,
+   "parts": 348,
+   "size_mm": [
+    56.1,
+    56.1
+   ],
+   "pads": 1472,
+   "connections": 1018,
+   "tracks": 3622,
+   "vias": 651,
+   "human_unconnected": 0,
+   "human_errors": {
+    "shorting_items": 4,
+    "courtyards_overlap": 5,
+    "footprint_type_mismatch": 3,
+    "copper_edge_clearance": 3
+   },
+   "mb": 6.0
+  },
+  {
+   "id": "moteus-x1",
+   "source": "https://github.com/mjbots/moteus",
+   "commit": "5d9c6693123a68a71894b2b1acdaa12868313307",
+   "path": "hw/x1/moteus_x1.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "unknown, with a warning: the same author's 2018 and 2020 EAGLE boards have commits 'r4.4 autorouted' and 'Autorouting and final silk placement'. Nothing says so",
+   "sha256": "a8057496b5cce8b57f831cf9bfbefd62e4eaf840334eb2237f5800a77dfe6242",
+   "own_project": true,
+   "layers": 6,
+   "parts": 187,
+   "size_mm": [
+    56.1,
+    56.1
+   ],
+   "pads": 743,
+   "connections": 567,
+   "tracks": 1473,
+   "vias": 1087,
+   "human_unconnected": 0,
+   "human_errors": {
+    "hole_clearance": 4,
+    "shorting_items": 1,
+    "courtyards_overlap": 1,
+    "clearance": 2
+   },
+   "mb": 3.1,
+   "note": "the author wrote of autorouting other boards; origin of this one unknown"
+  },
+  {
+   "id": "jetson-orin-baseboard",
+   "source": "https://github.com/antmicro/jetson-orin-baseboard",
+   "commit": "34f0e7f5fbca441191e20ed55d93cf8614e12bed",
+   "path": "jetson-orin-baseboard.kicad_pcb",
+   "licence": "Apache-2.0",
+   "krt_input": false,
+   "routing_origin": "human: 329 commits on the file, including 'Routed USB 2.0; Routed 5V and 3V3 power rails' and 'Fixed HS routing'; 1720 arc tracks",
+   "sha256": "eaeb87f5bceb46097c8161cf5e990c3609bf667f5a53668f76aa93595bd636ca",
+   "own_project": true,
+   "layers": 8,
+   "parts": 681,
+   "size_mm": [
+    120.1,
+    60.1
+   ],
+   "pads": 2827,
+   "connections": 1927,
+   "tracks": 14181,
+   "vias": 1345,
+   "human_unconnected": 0,
+   "human_errors": {
+    "hole_clearance": 7,
+    "zones_intersect": 1,
+    "courtyards_overlap": 15,
+    "solder_mask_bridge": 2
+   },
+   "mb": 36.1
+  },
+  {
+   "id": "reform2-rk3588",
+   "source": "https://source.mnt.re/reform/mnt-reform-rk3588-som",
+   "commit": "e906cc0c34a907505a8c2a0875071ba9df0693d7",
+   "path": "reform2-rk3588.kicad_pcb",
+   "licence": "CERN-OHL-S-2.0",
+   "krt_input": false,
+   "routing_origin": "human: commits count down 'routing snapshot at 129', '64', '50', '0' (January-February 2024), then 'fully routed R-1 snapshot before intra pair matching' and 'r",
+   "sha256": "291c65892a63b18ce800212cc2182a3a61f6c84aed89378b6b811aa384ccc994",
+   "own_project": true,
+   "layers": 8,
+   "parts": 196,
+   "size_mm": [
+    71.9,
+    67.8
+   ],
+   "pads": 1179,
+   "connections": 647,
+   "tracks": 5676,
+   "vias": 875,
+   "human_unconnected": 0,
+   "human_errors": {
+    "clearance": 7,
+    "courtyards_overlap": 4
+   },
+   "mb": 7.3
+  },
+  {
+   "id": "maxwell-main",
+   "source": "https://github.com/azonenberg/starshipraider",
+   "commit": "93b2d0d19ce35fa745e3cf6889a3ea70b23e41a1",
+   "path": "boards/MAXWELL/maxwell-main/maxwell-main.kicad_pcb",
+   "licence": "BSD-3-Clause",
+   "krt_input": false,
+   "routing_origin": "human: 62 commits on the file, including 'Began routing pod 6' and 'Continued MCU routing' (July 2020)",
+   "sha256": "48fa9b5328dba69deeadd0fda5ef6d53ea560305bfaeefe94df830a48d8dce2b",
+   "own_project": true,
+   "layers": 8,
+   "parts": 997,
+   "size_mm": [
+    280.1,
+    195.1
+   ],
+   "pads": 5463,
+   "connections": 3986,
+   "tracks": 53306,
+   "vias": 3708,
+   "human_unconnected": 0,
+   "human_errors": {
+    "hole_clearance": 199,
+    "footprint_type_mismatch": 199,
+    "track_width": 199
+   },
+   "mb": 24.6
+  },
+  {
+   "id": "hdmi2usb",
+   "source": "https://github.com/timvideos/HDMI2USB-numato-opsis-hardware",
+   "commit": "3cc555b58036da5fc018a13213d938d4ecdb912a",
+   "path": "board/HDMI2USB.kicad_pcb",
+   "licence": "CC-BY-SA-4.0",
+   "krt_input": false,
+   "routing_origin": "likely human: 45 commits (2014-2017), 'Cypress routing' 2015, no autorouter mention",
+   "sha256": "3c23a6d13acc3bfc657ce3110a5fb14ec25191760fb764a37d732795e4f3f6a2",
+   "own_project": false,
+   "layers": 10,
+   "parts": 550,
+   "size_mm": [
+    170.4,
+    170.4
+   ],
+   "pads": 2414,
+   "connections": 1859,
+   "tracks": 14026,
+   "vias": 1490,
+   "human_unconnected": 0,
+   "human_errors": {
+    "hole_clearance": 199,
+    "copper_edge_clearance": 2,
+    "starved_thermal": 2,
+    "solder_mask_bridge": 199
+   },
+   "mb": 8.6
+  }
+ ],
+ "left_out": [
+  {
+   "board": "ulx3s",
+   "source": "https://github.com/emard/ulx3s",
+   "why": "its commits say Freerouting did much of the routing"
+  },
+  {
+   "board": "ESP-PROG_Rev.C",
+   "source": "https://github.com/OLIMEX/ESP-PROG",
+   "why": "licence questioned when KRT's copy was removed from our fork"
+  },
+  {
+   "board": "allwinner-h3",
+   "source": "https://github.com/hvwyl/allwinner-h3-ddr3-16x1-kicad",
+   "why": "no licence found, 44 open"
+  },
+  {
+   "board": "CM5IO.kicad_pcb (inside the RP-008099-DD-1 zip)",
+   "source": "https://pip.raspberrypi.com/categories/1098-design-files",
+   "why": "only inside a zip file, no commit to pin"
+  },
+  {
+   "board": "RP2040_minimal_r2",
+   "source": "https://web.archive.org/web/20240521000034/https://datasheets.raspberrypi.com/rp2040/Minimal-KiCAD.zip",
+   "why": "only inside a zip file, no commit to pin"
+  },
+  {
+   "board": "pico_vga_sd_aud",
+   "source": "https://web.archive.org/web/20211203134822/https://datasheets.raspberrypi.com/rp2040/VGA-KiCAD.zip",
+   "why": "only inside a zip file, no commit to pin"
+  },
+  {
+   "board": "hwtest",
+   "source": "https://github.com/cnlohr/discretesim",
+   "why": "may be drawn by a script"
+  },
+  {
+   "board": "homebrew_486",
+   "source": "https://github.com/maniekx86/M8SBC-486",
+   "why": "no licence for the board"
+  },
+  {
+   "board": "A64-OlinuXino_Rev_H",
+   "source": "https://github.com/OLIMEX/OLINUXINO",
+   "why": "no hardware licence found"
+  },
+  {
+   "board": "orangecrab",
+   "source": "https://github.com/orangecrab-fpga/orangecrab-hardware",
+   "why": "the published routing leaves 1 connections open"
+  },
+  {
+   "board": "zynq7020-ad9364-v2",
+   "source": "https://github.com/kangyuzhe666/ZYNQ7010-7020_AD9363",
+   "why": "no closed board outline"
+  },
+  {
+   "board": "vme-wren",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "why": "over 40 MB"
+  },
+  {
+   "board": "jetson-agx-thor-baseboard",
+   "source": "https://gitlab.com/kicad/code/kicad",
+   "why": "over 40 MB"
+  },
+  {
+   "board": "ecp5-dc-scm",
+   "source": "https://github.com/antmicro/ecp5-dc-scm",
+   "why": "over 40 MB"
+  },
+  {
+   "board": "sparkpnt-gpsdo",
+   "source": "https://github.com/sparkfun/SparkFun_GNSSDO",
+   "why": "the published routing leaves 1 connections open"
+  },
+  {
+   "board": "thunderscope-rev5-3",
+   "source": "https://github.com/EEVengers/ThunderScope",
+   "why": "the published routing leaves 2 connections open"
+  },
+  {
+   "board": "pocket-reform-motherboard",
+   "source": "https://source.mnt.re/reform/pocket-reform",
+   "why": "the published routing leaves 1 connections open"
+  },
+  {
+   "board": "kria-k26-devboard",
+   "source": "https://github.com/antmicro/kria-k26-devboard",
+   "why": "over 40 MB"
+  },
+  {
+   "board": "lpddr4-test-board",
+   "source": "https://github.com/antmicro/lpddr4-test-board",
+   "why": "over 40 MB"
+  },
+  {
+   "board": "artix-dc-scm",
+   "source": "https://github.com/antmicro/artix-dc-scm",
+   "why": "over 40 MB"
+  },
+  {
+   "board": "ecp5-mainboard",
+   "source": "https://github.com/gatecat/TrellisBoard",
+   "why": "the published routing leaves 1 connections open"
+  },
+  {
+   "board": "sodimm-ddr5-tester",
+   "source": "https://github.com/antmicro/sodimm-ddr5-tester",
+   "why": "over 40 MB"
+  }
+ ]
+}

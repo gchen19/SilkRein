@@ -202,6 +202,7 @@ it ships with the result instead of being summarized away.
 | **Can the BGA be escaped at these rules?** (SR-2550): per area array and net class whether a dogbone via, a via-in-pad or a track between balls fits, the rule that blocks it with the margin, the rule change or fab profile that would not, and the signal layers the ball rows need — arithmetic checked against KiCad DRC on stamped coupons | `report_bga_escape` (summary in `check_placement`, `describe_placement_context`) |
 | **Which stackup?** (SR-3112): every stackup the spec's fab publishes, ranked, each with what it satisfies and what it does not — the signal layers an area array needs, a manufacturable width for each single-ended impedance target and a width / gap for each differential one (SR-2555; or the named refusal), plane roles, the trace a declared current needs, an antenna footprint's reference substrate, the cost delta — and the inputs the spec did not carry. `build_project` warns when `board.layers` is unset and 2 layers do not serve a part or net; the build result and the fab bundle say who chose the stackup (`caller` / `recommended` / `default`) and carry the impedance table | `recommend_stackup` (the record in `build_project`, `export_fab_package`) |
 | **Review the routed board by measurement** (SR-2545): nearest decoupling capacitor per IC power pin, track-angle census, vias under parts, fine-pitch escape, signal tracks on plane layers — located rows, no score | `report_board_craft` |
+| **Write a router for one board** (#1054): what an agent needs to know of a placed board, one information set per design decision — rules per net, layer roles, pad escapes, grid cost, fullest cuts, crossings — and the board as plain numbers for the program. Each set was tested on human-routed open-source boards | `export_router_brief` |
 | **Render & eyeball** | `render_schematic`, `render_pcb`, `render_part`, `render_gerbers`, `export_board_layers_pdf` |
 | **Route** headlessly — Freerouting **and** cooperative KiCadRoutingTools | `autoroute`, `fanout`, `cooperative_route`, `route_through_waypoints`, `route_with_intent`, `explain_route`, `patch_route`, `route_diff_pairs`, `route_length_matched`, `route_planes`, `repair_planes`, `stitch_planes`, `add_teardrops`, `list_unrouted_nets`, `diagnose_routability`, `routability_diagnostics`, `autorouter_diagnostics`, `router_backends`, `strip_tracks_and_vias`, `delete_tracks` |
 | **Mutate** a live board over IPC, with DRC deltas | `ipc_move_footprint`, `ipc_rotate_footprint`, `ipc_flip_footprint`, `ipc_set_footprint_layer`, `ipc_add_track`, `ipc_add_via`, `ipc_delete_track`, `ipc_delete_via`, `ipc_reroute_net`, `ipc_begin_batch`/`ipc_end_batch`/`ipc_rollback_batch`/`ipc_batch_status`; `ipc_check`, `ipc_list_footprints` to probe the session |
@@ -622,7 +623,7 @@ editable). The plain-pip route below also works, and it is what CI uses:
 cd kicad_mcp
 python -m venv .venv && source .venv/bin/activate
 pip install -e .                          # core
-pip install -e ".[ipc,dev]"               # + live-board IPC + pytest/xdist/ruff/mypy
+pip install -e ".[dev]"                   # + live-board IPC + pytest/xdist/ruff/mypy
 pip install -e ".[extract,lcsc]"          # + datasheet extraction + LCSC parts
 ```
 
@@ -651,7 +652,7 @@ Optional extras:
 |---|---|---|
 | `ipc` | `kicad-python` (kipy) | live-board mutation + query tools |
 | `plot` (packages only) | `matplotlib`, `Pillow` | plots, gerber PNGs, cropped renders |
-| `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy`, and the packages of `gerber`, `extract` and `lcsc` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
+| `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy`, and the packages of `gerber`, `extract`, `lcsc` and `ipc` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
 | `gerber` | `gerbonara` | gerber/Excellon inspection (`inspect_gerbers`) |
 | `extract` | `anthropic`, `pypdf` | datasheet → footprint/symbol/circuit |
 | `lcsc` | `easyeda2kicad` | LCSC/EasyEDA part catalog (~500k parts) |

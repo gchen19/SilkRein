@@ -2159,6 +2159,49 @@ violations subtracted. `u` = unconnected items, `e` = net-new DRC errors.
 
 ---
 
+### `export_router_brief` (#1054)
+
+What each set was worth on human-routed boards is in `experiments/router_brief_1054/README.md`.
+
+- **A figure that agrees with people's boards is not yet a figure that helps.** The
+  congestion map says where people's tracks are; it does not say which boards routers fail on.
+- **`called_a_plane_because: zone_coverage` is a guess.** The layer is typed `signal` and a pour
+  covers it. On 35 of 109 such layers people also routed signals there. `declared_power` is the
+  designer's own word: 12 of 100.
+- **Each pad is judged alone** (`escape`), with no other track laid. `surface` means a way out
+  exists, not that all pads can take theirs at once. `walled` can also mean that the pads of
+  the part stand closer than the net class allows: then the rule is what to look at.
+- **`escape` works on a raster of 0.05 mm, a quarter of that where a pad looks closed.** A way
+  with less room to spare than that is missed: 12 of the 929 pads called closed that were solved
+  again without a raster.
+- **`keep` in the problem file is not every rule.** It holds clearance, mask
+  opening and hole distance. Hole to hole (`via_hole_to_hole`), custom rules, openings drawn in the
+  mask outside the pads (a logo on `F.Mask`) and those of uncovered vias that are on the board already
+  are not in it. Mask margin and `solder_mask_to_copper_clearance` are added up; where the second is
+  the larger, KiCad's DRC reports less than that. Where a
+  pad allows less than a via's hole needs, the net has `via_hole_keep` besides. On 25 boards KiCad
+  reported 3 of 2,983 test tracks laid 4 um further off than `keep`, all three laid badly by the test,
+  and 2,966 of 2,985 laid 4 um nearer; for the other 19 `keep` asks for more than KiCad does.
+- **`escape` and `congestion` judge clearance, not solder mask.** On 44 of the 234 boards some pads
+  have a mask opening wider than their clearance, and KiCad reports foreign copper inside it.
+  `rules.mask` and each pad's `mask_margin` in the problem file say where.
+- **`nets_that_must_cross` leaves nets out on purpose**: one with a pour of its own, and one with a
+  pad on the line. It is a floor. `tracks_that_fit` counts tracks of the size most nets have
+  (`tracks_counted_at`) and ignores the tracks already spent on getting there.
+- **`congestion` does not count drawn copper** (lines and texts on a copper layer); `escape` does.
+- **`pads_under_the_pour` means inside its outline.** The fill can still be cut off by tracks,
+  clearances or `island` rules: on one pilot board all 86 AGND pads lie under their pour, and KiCad
+  leaves 14 of them open before any track is drawn. Where only the edge of a pour lies on a pad
+  (0.02 to 0.1 mm), KiCad joins some and not others, and the count can be off by one or two.
+- **`part_pairs` in `order` are parts with 6 or more SMD pads that share 3 or more signal nets.** Parts
+  with holes are not looked at.
+- **An outline that is not one closed shape is a box** (`outline_is_closed: false`). Its lines still bar
+  the cuts of `congestion`, but the area inside a cutout counts as free. KiCad's
+  own check calls that `invalid_outline`.
+- **`pairs` go by net names.** On some boards people drew most of them side by side, on others few.
+- **Custom rules (`.kicad_dru`) are quoted in `rules`, not evaluated.** The problem file only says that
+  there are some.
+
 ### Router dials, `explain_route` and `patch_route` (#143)
 
 `router_backends` lists the dials each router honours; `route_with_intent` takes them
@@ -2436,7 +2479,7 @@ We adopted the direct-emit path. Much cleaner surface.
   - `parts.pinout_mismatch` compares a `U*` connector strip with a symbol of the installed libraries (`KICAD_SYMBOL_DIR` first, then KiCad's own) only when the value (or MPN) is that symbol's name up to a voltage or order-code suffix, the symbol is drawn for the same package by name (its own footprint or, when it has none, a footprint filter), every such symbol agrees, and ground and supply are crossed. A library file that cannot be read is skipped without a word. Silence usually means "not compared", not "right": of the 199 parts of the 216 dataset specs that are drawn as a strip and are no connector, 8 have a symbol to compare with.
   - The symbol rules (`parts.chip_as_connector`, `symbol_wrong_kind`, `symbol_wrong_polarity`, `anonymous_symbol`, `unpolarised_symbol`, `connector_as_chip`; `authoring/part_identity`) judge a part by what the spec and KiCad's own libraries say of it. A part number KiCad has no symbol for (`LM2662`, `BSH103`) is known only by its reference letters or the nets round it, so a chip like that gets the mild `strip_without_pin_names`. A replacement is offered only when package, pin numbers and nets all agree; that is no proof of the pinout, since nets named after nothing (`SIG`, `N1`) contradict nothing. A transistor pin nobody names stays `unknown`. A connector's `flow` is `unknown` when only passives share its nets and the nets are not called `VIN` or `VOUT`.
 - **What the rule layout does not do yet (#366).** `authoring/rule_layout` draws a small single sheet by the owner's drafting rules. `build_project(sheet_layout="auto")`, the default, uses it where nothing the user fixed would be lost, and `result["sheet_layout"]` says which engine drew the sheet and why.
-  - `auto` leaves a sheet to sch_gd when it has more than 18 parts (`MAX_PARTS`, whose comment has the measurement), when a part carries `sch_at_mm` or `sch_rotation_deg`, when the spec has a `draw`, `clusters` or `synth_ic_symbols` block or a net with `net_style` / `show_purpose`, when `engine="sch_gd"`, `sch_gd_levers`, `lever_budget_seconds`, `stock_library_root` or `reuse_schematic="search"` is set (`reuse_schematic=True` keeps an unchanged sheet, whoever drew it, and draws a changed one as any other build does), when it wires a pin its symbol types `no_connect` (#620, reached only with `strict_net_merge=False`: a box would hide the open), on a hierarchy (the planner's own split of a flat spec into pages included), and on a sheet sch_gd drew before it left a mark in the lock (nobody can tell what was moved on it). `"rule"` lifts the part limit and nothing else. The legacy `at_mm` / `rotation_deg` place parts on the board; on the sheet they were only ever a seed of the search, so a small sheet that has them is drawn by rule and does not follow them.
+  - `auto` leaves a sheet to sch_gd when it has more than 25 parts (`MAX_PARTS`, the owner's decision), when a part carries `sch_at_mm` or `sch_rotation_deg`, when the spec has a `draw`, `clusters` or `synth_ic_symbols` block or a net with `net_style`, when `engine="sch_gd"`, `sch_gd_levers`, `lever_budget_seconds`, `stock_library_root` or `reuse_schematic="search"` is set (`reuse_schematic=True` keeps an unchanged sheet, whoever drew it, and draws a changed one as any other build does), when it wires a pin its symbol types `no_connect` (#620, reached only with `strict_net_merge=False`: a box would hide the open), on a hierarchy (the planner's own split of a flat spec into pages included), and on a sheet sch_gd drew before it left a mark in the lock (nobody can tell what was moved on it). `"rule"` lifts the part limit and nothing else. The legacy `at_mm` / `rotation_deg` place parts on the board; on the sheet they were only ever a seed of the search, so a small sheet that has them is drawn by rule and does not follow them.
   - A sheet ships only when KiCad's netlist is the spec's, its ERC has no error but those the circuit itself has (two outputs on one net; `circuit_erc.py`), no wire crosses a body or a foreign pin, KiCad's own plot has no text over text, and rules O1, O3, O4, O5, O11 and O12 hold. Anything else, an exception or the clock included, gives the sheet to sch_gd. The other rules are preferences: a miss ships and is listed in `sheet_layout.rules_missed`.
   - A ground that a plain output makes (the `AGND`, `GND` or `0V` of a rail splitter or of a follower), and that no pin reads as a supply, is a wire with its name, for KiCad would call a ground symbol there undriven. It does not matter whether the sheet has another ground. An output tied to a ground that a chip also has its ground pin on keeps the ground symbol. A follower's ground stays a wire even when a supply or ground pin takes it; KiCad then reports `power_pin_not_driven` at that pin, and the build calls it an error of the circuit.
   - The output of an amplifier and its own inverting input on one net are joined by a drawn wire and not by a name (rule O5), as are the output and the sense pin of a regulator when the net is no supply. The search keeps other wires off it as it does with a feedback through a part, and a wire that crosses it all the same is a miss of O3. On a supply net they may be joined by its supply symbol.
@@ -2672,6 +2715,21 @@ We adopted the direct-emit path. Much cleaner surface.
   the obstacle set on either engine, so a caption forced into the circuit can
   graze a value string; `build_project`'s caption pass then moves the value away
   from it where there is room (`place_captions`).
+  Since #1006 `at_mm` may be left out. The note then stands beside the parts that
+  `about: ["R1", "Q1"]` lists, or under the drawing when it lists none. The search
+  engine puts it under those parts, further down until it is off what is drawn, and
+  so does the rule layout with a framed note or one with a size or turn of its own;
+  only for a plain note does the rule layout look for the nearest free place. Where the
+  page ends first, both take the nearest free place on it; the page is not made larger.
+  When `build_project` draws several sheets, a note goes to the sheets with parts it is
+  `about`, one on the whole circuit to the first, and one with only an `at_mm` to every
+  sheet. `compose_sheets` draws no annotations; its warning `notes_not_drawn` names them.
+- **A net's visible `purpose` reads back only from the search engine's old text form
+  (#1006).** The rule layout lists the nets with `show_purpose` in a table "Signals", one
+  for each block on a sheet of `compose_sheets`.
+  `extract_spec` reads their `purpose` from the hidden property as before, but not
+  `show_purpose`, and it returns the texts of the table as `annotations`. sch_gd still
+  draws no visible purpose.
 - **`engine="sch_gd"` emitted no `(title_block …)` and no `annotations` at all
   before SR-685** — `parse_spec` built both, `serialize()` never took them, and
   `build_project` returned `ok: true`. Fixed by forwarding

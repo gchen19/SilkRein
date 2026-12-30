@@ -1,0 +1,4 @@
+beta-both far1 1 open 0 new 0 cpu 116.4 None
+beta-both far4 1 open 0 new 5 cpu 116.4 None
+alpha-both far1 1 open 0 new 0 cpu 110.3 None
+alpha-both far4 1 open 0 new 2 cpu 111.0 None

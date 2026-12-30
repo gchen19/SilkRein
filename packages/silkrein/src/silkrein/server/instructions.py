@@ -29,7 +29,7 @@ waits for: take that from the notes or datasheets, then call.""",
     ("Order of work. After any change, repeat from the check:", (
         """Build: `build_project` writes schematic and board from a JSON spec, often for \
 minutes: `build_status` shows progress, `stop_build` keeps the best.""",
-        "Over 15 parts: `check_sheets`, `compose_sheets`.",
+        "Over 25 parts: `check_sheets`, `compose_sheets`.",
         """Check: `verify` runs ERC and DRC and summarises start-up checks and schematic \
 legibility. "not_assessed" is not a pass. A check's "assessment" says its verdict and how \
 much it judged; "ok" may only mean it ran.""",

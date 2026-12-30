@@ -74,6 +74,22 @@ def test_a_supply_pin_is_the_circuits_matter_only_where_an_output_feeds_it(other
     assert circuit_errors([ours], alone) == []      # our symbol is the only supply input there
 
 
+@pytest.mark.parametrize(("others", "own"), [
+    ({("U1", "8"): (0, 0)}, True),       # both pads on one point: nothing to draw
+    ({("U1", "8"): (0, 5)}, False),      # apart: the wire between them is missing
+    ({("U1", "8"): (0, 0), ("R1", "1"): (9, 0)}, False), ({}, False)])
+def test_stacked_pads_wired_to_nothing_else_are_open_on_every_sheet(others, own):
+    """#1006: two ground pads that share a point, on a net of their own."""
+    places = {("U1", "3"): (0, 0), **others}
+    types = dict.fromkeys(places, "power_in")
+    pins = SpecPins(dict.fromkeys(places, "Net-(U1-GND-Pad3)"), types,
+                    {at: (at[0], *xy) for at, xy in places.items()}, types, {})
+    said = circuit_errors(
+        [_row("pin_not_connected", "Symbol U1 Pin 3 [GND, Power input, Line]")], pins)
+    assert said == (["U1 pin 3 (power input) is wired to nothing but the pads on its own point"]
+                    if own else [])
+
+
 def _two_outputs(kind="output"):
     pins = [(n, s, k, *at) for n, s, k, *at in (
         ("1", "GND", "power_in", 10.16, 2.54, 180), ("2", "IN", "passive", -10.16, 0, 0),

@@ -1,0 +1,181 @@
+
+mask against given: 76 runs
+  open 1729 -> 978, fewer in 21 runs, more in 18
+  clean 0 -> 13; new errors 6873 -> 3065
+  seconds by the clock for a CPU second 1.05 -> 1.09
+  mask                3903 ->    45   runs better 54, worse 3
+  hole                2426 ->  2414   runs better 2, worse 2
+  clearance            193 ->   181   runs better 8, worse 5
+  fill                 128 ->   134   runs better 10, worse 14
+  ring                  90 ->    90   runs better 0, worse 0
+  edge                  81 ->   160   runs better 4, worse 4
+  custom                31 ->    19   runs better 1, worse 0
+  drawn                 21 ->    20   runs better 2, worse 2
+  tracks_crossing        0 ->     1   runs better 0, worse 1
+  items_not_allowed      0 ->     1   runs better 0, worse 1
+
+ring against given: 6 runs
+  open 26 -> 28, fewer in 1 runs, more in 2
+  clean 0 -> 0; new errors 1159 -> 457
+  seconds by the clock for a CPU second 1.02 -> 1.01
+  ring                 588 ->     0   runs better 6, worse 0
+  hole                 558 ->   448   runs better 4, worse 0
+  mask                  11 ->     9   runs better 3, worse 1
+  tracks_crossing        2 ->     0   runs better 1, worse 0
+
+hole against given: 25 runs
+  open 665 -> 731, fewer in 9 runs, more in 12
+  clean 0 -> 0; new errors 4800 -> 1004
+  seconds by the clock for a CPU second 1.03 -> 1.02
+  hole                3387 ->    87   runs better 24, worse 1
+  mask                 869 ->   858   runs better 5, worse 5
+  ring                 392 ->     0   runs better 4, worse 0
+  clearance            108 ->    12   runs better 4, worse 1
+  fill                  36 ->    41   runs better 0, worse 2
+  edge                   4 ->     2   runs better 2, worse 0
+  drawn                  4 ->     4   runs better 0, worse 0
+
+exact against given: 3 runs
+  open 1 -> 1, fewer in 0 runs, more in 0
+  clean 0 -> 0; new errors 459 -> 16
+  seconds by the clock for a CPU second 1.01 -> 1.00
+  exact                443 ->     0   runs better 3, worse 0
+  drawn                 16 ->    16   runs better 0, worse 0
+
+custom against given: 5 runs
+  open 37 -> 20, fewer in 2 runs, more in 0
+  clean 0 -> 0; new errors 340 -> 45
+  seconds by the clock for a CPU second 1.02 -> 1.00
+  custom               339 ->    41   runs better 5, worse 0
+  hole                   1 ->     4   runs better 0, worse 2
+
+edge against given: 8 runs
+  open 128 -> 132, fewer in 0 runs, more in 1
+  clean 0 -> 0; new errors 168 -> 94
+  seconds by the clock for a CPU second 1.03 -> 1.01
+  edge                  94 ->    24   runs better 8, worse 0
+  mask                  58 ->    54   runs better 3, worse 2
+  clearance             13 ->    13   runs better 0, worse 0
+  fill                   3 ->     1   runs better 2, worse 1
+  items_not_allowed      0 ->     2   runs better 0, worse 1
+
+drawn against given: 15 runs
+  open 172 -> 135, fewer in 7 runs, more in 6
+  clean 0 -> 0; new errors 583 -> 322
+  seconds by the clock for a CPU second 1.03 -> 1.01
+  skew                 251 ->   252   runs better 3, worse 2
+  drawn                247 ->     0   runs better 15, worse 0
+  exact                 45 ->    39   runs better 1, worse 0
+  mask                  20 ->     0   runs better 3, worse 0
+  clearance             20 ->    24   runs better 0, worse 3
+  items_not_allowed      0 ->     1   runs better 0, worse 1
+  hole                   0 ->     6   runs better 0, worse 1
+
+floor against given: 7 runs
+  open 1321 -> 499, fewer in 5 runs, more in 0
+  clean 0 -> 0; new errors 11 -> 190
+  seconds by the clock for a CPU second 1.02 -> 1.01
+  clearance              6 ->    29   runs better 1, worse 1
+  drawn                  3 ->    36   runs better 0, worse 1
+  mask                   2 ->     1   runs better 1, worse 0
+  custom                 0 ->    77   runs better 0, worse 2
+  skew                   0 ->    47   runs better 0, worse 1
+
+fill against given: 11 runs
+  open 72 -> 60, fewer in 4 runs, more in 0
+  clean 0 -> 0; new errors 776 -> 790
+  seconds by the clock for a CPU second 1.07 -> 1.01
+  mask                 367 ->   403   runs better 3, worse 3
+  hole                 343 ->   327   runs better 1, worse 0
+  fill                  53 ->    47   runs better 3, worse 1
+  drawn                  9 ->     9   runs better 0, worse 0
+  edge                   4 ->     4   runs better 0, worse 0
+
+every against given: 192 runs
+  open 5890 -> 4478, fewer in 45 runs, more in 59
+  clean 24 -> 39; new errors 9811 -> 900
+  seconds by the clock for a CPU second 1.04 -> 1.31
+  mask                3921 ->    61   runs better 59, worse 13
+  hole                3394 ->    43   runs better 28, worse 1
+  ring                 588 ->     0   runs better 6, worse 0
+  exact                443 ->     0   runs better 3, worse 0
+  clearance            344 ->   268   runs better 19, worse 11
+  custom               339 ->     0   runs better 5, worse 0
+  drawn                271 ->     5   runs better 30, worse 1
+  skew                 251 ->   293   runs better 4, worse 3
+  fill                 150 ->   180   runs better 9, worse 23
+  edge                 107 ->    45   runs better 11, worse 3
+  tracks_crossing        3 ->     2   runs better 2, worse 2
+  items_not_allowed      0 ->     3   runs better 0, worse 3
+
+repeat against given: 32 runs
+  open 508 -> 1150, fewer in 2 runs, more in 16
+  clean 2 -> 3; new errors 2054 -> 1951
+  seconds by the clock for a CPU second 1.04 -> 2.70
+  mask                1050 ->  1023   runs better 8, worse 4
+  hole                 652 ->   649   runs better 3, worse 2
+  clearance             97 ->    92   runs better 2, worse 2
+  ring                  85 ->    99   runs better 0, worse 1
+  drawn                 50 ->     7   runs better 1, worse 1
+  fill                  44 ->    42   runs better 3, worse 2
+  skew                  41 ->     0   runs better 1, worse 0
+  edge                  35 ->    38   runs better 0, worse 2
+  items_not_allowed      0 ->     1   runs better 0, worse 1
+
+more against every: 16 runs
+  open 642 -> 566, fewer in 5 runs, more in 2
+  clean 0 -> 0; new errors 81 -> 91
+  seconds by the clock for a CPU second 1.42 -> 2.27
+  skew                  35 ->    45   runs better 0, worse 1
+  clearance             34 ->    35   runs better 0, worse 1
+  fill                   5 ->     6   runs better 0, worse 1
+  mask                   4 ->     2   runs better 2, worse 0
+  edge                   2 ->     2   runs better 0, worse 0
+  items_not_allowed      1 ->     1   runs better 0, worse 0
+
+== where_open.py, form every
+{"board": "c01", "routers": 8, "open": 0, "never": 46, "by_most": 0, "poured": 3, "auc": []}
+{"board": "c03", "routers": 8, "open": 4, "never": 57, "by_most": 0, "poured": 0, "auc": [0.77, 0.33, 0.71, 0.57, 0.73, 0.5]}
+{"board": "c04", "routers": 8, "open": 1, "never": 72, "by_most": 0, "poured": 0, "auc": []}
+{"board": "c05", "routers": 8, "open": 31, "never": 33, "by_most": 0, "poured": 1, "auc": [0.66, 0.71, 0.64, 0.59, 0.67, 0.5]}
+{"board": "c06", "routers": 8, "open": 12, "never": 87, "by_most": 0, "poured": 0, "auc": [0.64, 0.55, 0.7, 0.7, 0.7, 0.62]}
+{"board": "c07", "routers": 7, "open": 84, "never": 110, "by_most": 7, "poured": 1, "auc": [0.57, 0.47, 0.79, 0.84, 0.84, 0.5]}
+{"board": "c08", "routers": 8, "open": 1, "never": 118, "by_most": 0, "poured": 1, "auc": []}
+{"board": "c09", "routers": 8, "open": 20, "never": 58, "by_most": 0, "poured": 1, "auc": [0.67, 0.61, 0.69, 0.6, 0.68, 0.5]}
+{"board": "c10", "routers": 7, "open": 53, "never": 82, "by_most": 1, "poured": 3, "auc": [0.64, 0.51, 0.66, 0.58, 0.55, 0.5]}
+{"board": "c11", "routers": 7, "open": 6, "never": 95, "by_most": 1, "poured": 1, "auc": [0.72, 0.46, 0.84, 0.86, 0.89, 1.0]}
+{"board": "c12", "routers": 8, "open": 10, "never": 70, "by_most": 0, "poured": 1, "auc": [0.78, 0.72, 0.75, 0.44, 0.64, 0.5]}
+{"board": "c13", "routers": 8, "open": 7, "never": 23, "by_most": 0, "poured": 1, "auc": [0.75, 0.52, 0.62, 0.45, 0.5, 0.57]}
+{"board": "c14", "routers": 8, "open": 1, "never": 40, "by_most": 0, "poured": 1, "auc": []}
+{"board": "c15", "routers": 8, "open": 11, "never": 119, "by_most": 0, "poured": 2, "auc": [0.69, 0.64, 0.73, 0.58, 0.62, 0.5]}
+{"board": "c16", "routers": 8, "open": 2, "never": 92, "by_most": 0, "poured": 2, "auc": []}
+{"board": "c17", "routers": 8, "open": 15, "never": 130, "by_most": 4, "poured": 2, "auc": [0.43, 0.44, 0.51, 0.5, 0.57, 0.53]}
+{"board": "c18", "routers": 8, "open": 5, "never": 87, "by_most": 0, "poured": 1, "auc": [0.71, 0.73, 0.81, 0.71, 0.56, 0.5]}
+{"board": "c19", "routers": 7, "open": 181, "never": 97, "by_most": 57, "poured": 5, "auc": [0.91, 0.47, 0.91, 0.65, 0.83, 0.5]}
+{"board": "c20", "routers": 5, "open": 43, "never": 117, "by_most": 0, "poured": 4, "auc": [0.88, 0.39, 0.86, 0.63, 0.46, 0.5]}
+{"board": "c21", "routers": 8, "open": 35, "never": 62, "by_most": 7, "poured": 7, "auc": [0.76, 0.6, 0.69, 0.57, 0.64, 0.59]}
+{"board": "c22", "routers": 7, "open": 22, "never": 150, "by_most": 2, "poured": 1, "auc": [0.5, 0.53, 0.66, 0.72, 0.72, 0.49]}
+{"board": "c23", "routers": 8, "open": 1, "never": 82, "by_most": 0, "poured": 2, "auc": []}
+{"board": "c24", "routers": 7, "open": 5, "never": 202, "by_most": 0, "poured": 2, "auc": [0.86, 0.64, 0.88, 0.79, 0.81, 0.5]}
+{"board": "c25", "routers": 8, "open": 32, "never": 20, "by_most": 3, "poured": 3, "auc": [0.62, 0.5, 0.68, 0.66, 0.76, 0.5]}
+
+18 boards with at least 3 nets on either side; mean, 95 % range over boards
+tree length                0.70  0.64 to 0.75
+pads                       0.55  0.49 to 0.60
+crossings                  0.73  0.68 to 0.78
+crossings per mm           0.64  0.58 to 0.69
+fullest cell on the way    0.68  0.62 to 0.73
+a pad with a hard exit     0.54  0.51 to 0.61
+
+== pairs.py, form given
+143 pairs drawn by people on 19 boards
+who     pairs  beside: median  mean  at least half | person, same pairs | lengths differ by, median mm: router, person
+w1        138            0.20   0.31            26% | 0.90 0.78 85% | 1.06 0.01
+w2         64            0.08   0.28            27% | 0.87 0.71 78% | 0.81 0.06
+w3         83            0.21   0.36            34% | 0.88 0.79 86% | 0.75 0.00
+w4        124            0.15   0.29            28% | 0.89 0.76 83% | 0.75 0.01
+w5        118            0.15   0.27            23% | 0.89 0.76 83% | 0.93 0.01
+w6        125            0.11   0.26            26% | 0.90 0.77 84% | 0.88 0.01
+w7        100            0.20   0.33            27% | 0.88 0.73 79% | 0.73 0.03
+w8         92            0.12   0.27            25% | 0.89 0.81 87% | 1.36 0.00
+all       844            0.16   0.30            27% | 0.89 0.77 83% | 0.83 0.01

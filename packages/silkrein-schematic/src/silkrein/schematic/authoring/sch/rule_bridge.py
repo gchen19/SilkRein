@@ -255,10 +255,12 @@ def _written(result, spec: dict, out: Path, sheet_uuid: str, project: str,
     """The sheet of a drawing, written into the file ``out``."""
     circuit = parse_spec(spec, strict=False)
     refs = {p.ref for p in result.drawing.parts.values()}
+    names = result.report.renamed         # a property is found by the name the sheet has
+    nets = [{**n, "name": names.get(n["name"], n["name"])} for n in spec.get("nets") or ()]
     doc = rule_layout.Document(
         sheet_uuid=sheet_uuid, project=project, paper=sheet_paper(circuit),
         metadata=sheet_metadata(circuit), annotations=tuple(circuit.annotations or ()),
-        fields=net_intent_properties(spec.get("nets") or (), refs))
+        fields=net_intent_properties(nets, refs))
     drawing, doc = rule_layout.page(result.drawing, doc)
     sheet = Sheet(drawing, result.report)
     if hand is not None and (hand.poses or any(hand.shift)):

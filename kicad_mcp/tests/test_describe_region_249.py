@@ -10,9 +10,6 @@ import math
 from types import SimpleNamespace
 
 import pytest
-
-pytest.importorskip("kipy")
-
 from kipy.board_types import ArcTrack, BoardLayer, Net, Track, Via, Zone, ZoneType
 from kipy.geometry import ArcStartMidEnd, PolygonWithHoles, PolyLine, PolyLineNode, Vector2
 from silkrein.core import ipc, queries

@@ -207,8 +207,8 @@ done; done
 $PY $H/compose_pairs.py $J/pairs --modality pcb --controls 4 base=$J/png/base1 head=$J/png/head
 # 3. Opus on the image and on its mirror, with the targeted question (--dry-run first: prints the estimate)
 for b in $J/pairs/batch*; do
-  $PY $H/judge_api.py $b --out $J/j_std/$(basename $b) --judges j1=claude-opus-5-5          --targeted --max-usd 1 --key-file ~/.secrets/anthropic_key
-  $PY $H/judge_api.py $b --out $J/j_mir/$(basename $b) --judges j1_mirrored=claude-opus-5-5 --targeted --max-usd 1 --key-file ~/.secrets/anthropic_key
+  $PY $H/judge_api.py $b --out $J/j_std/$(basename $b) --judges j1=claude-opus-5-6          --targeted --max-usd 1 --key-file ~/.secrets/anthropic_key
+  $PY $H/judge_api.py $b --out $J/j_mir/$(basename $b) --judges j1_mirrored=claude-opus-5-6 --targeted --max-usd 1 --key-file ~/.secrets/anthropic_key
 done
 # 4. unseal: holistic tally, then `targeted crystal` and `targeted connector`; exit 1 = a control drew a preference
 $PY $H/judge_report.py $J/pairs --head head --runs $J/j_std $J/j_mir

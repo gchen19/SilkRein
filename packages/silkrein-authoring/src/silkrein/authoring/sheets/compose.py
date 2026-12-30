@@ -45,7 +45,7 @@ def compose_sheets(
                 "was drawn"}  # fmt: skip
     out = Path(out_dir).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
-    checked = report(division, circuit, said)
+    checked = report(division, circuit, said, spec.get("annotations") or ())
     with tempfile.TemporaryDirectory(prefix="silkrein_sheets_") as td:
         made = Path(td)
         got = compose_pages(

@@ -10,9 +10,6 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
-
-pytest.importorskip("kipy")
-
 from kipy.board_types import BoardLayer, Track
 from kipy.proto.board import board_types_pb2 as bt
 from silkrein.core import ipc

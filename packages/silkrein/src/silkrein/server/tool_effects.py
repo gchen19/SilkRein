@@ -72,6 +72,7 @@ WRITES = _names("""
     check_pinmux check_placement_plan compare_parts compare_solutions design_review
     download_jlc_parts_snapshot estimate_reliability export
     export_board_layers_pdf export_fab_package export_pcb_3d export_pin_map
+    export_router_brief
     extract_characteristic_curves extract_datasheet_layout extract_electrical_characteristics
     fetch_datasheet fmea_skeleton install_3d_library openems_antenna_gate
     openems_antenna_selftest openems_check_connectivity openems_chip_antenna_check
