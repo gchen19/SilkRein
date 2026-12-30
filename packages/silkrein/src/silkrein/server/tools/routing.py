@@ -294,7 +294,8 @@ def diagnose_routability(
     ``.kicad_pro`` beside the board, else generic rules (``rules_source``).
 
     Plane layers are left ROUTABLE here but not in ``autoroute``, so a net reported routable may
-    cross a plane (``plane_layers``). Seconds on a small board, minutes on a dense one.
+    cross a plane (``plane_layers``), or put a via's hole nearer a track than the board allows.
+    Seconds on a small board, minutes on a dense one.
     """
     res = _diagnose_routability(
         pcb_path, route_nets=route_nets, grid_step=grid_step,
@@ -755,9 +756,10 @@ def autoroute(
     rows; all of it goes to ``<routed stem>.autoroute.json`` (``full_report``).
 
     **``engine``** (any ``router_backends`` name too):
-    * ``"freerouting"``; ``"krt"`` (KiCadRoutingTools, whole board); ``"krt_guarded"`` (``krt``,
-      keeping vias in pads off foreign drills; KRT 0.22+); ``"krt_then_fr"`` (Freerouting finishes
-      round KRT's locked copper; jar 2.3.0+, else stage ``fr_unfit_for_locked_copper``).
+    * ``"freerouting"``; ``"krt"`` (KiCadRoutingTools, whole board); ``"krt_guarded"`` (``krt``
+      with wider clearances in place of its hole rule; KRT 0.22+); ``"krt_then_fr"``
+      (Freerouting finishes round KRT's locked copper; jar 2.3.0+, else stage
+      ``fr_unfit_for_locked_copper``).
     * ``"best"``: runs ``freerouting``, ``krt``, ``krt_then_fr``, ``trouting``,
       ``trouting_then_krt`` (or ``best_arms``) and keeps one: zero DRC errors beats any errors, then
       the lowest ``(unconnected, DRC errors, vias, track mm)``. One route per arm.

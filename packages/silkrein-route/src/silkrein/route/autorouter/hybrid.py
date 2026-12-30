@@ -139,7 +139,8 @@ def reusable(res: dict | None) -> bool:
 
 def _stage_summary(res: dict) -> dict:
     keys = ("ok", "engine", "stage", "reason", "route_secs", "budget_s", "timed_out",
-            "partial", "unconnected_after", "drc_unrun", "vias", "track_mm", "drc_errors_by_type")
+            "partial", "unconnected_after", "drc_unrun", "vias", "track_mm", "drc_errors_by_type",
+            "hole_clearance_rule")
     return {k: res.get(k) for k in keys if k in res}
 
 

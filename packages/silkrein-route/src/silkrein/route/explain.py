@@ -321,8 +321,10 @@ def _derived(board: Path) -> None:
 def _probe_opens(rows: list[dict], routed: Path, before: Path, facts: dict, *,
                  derived: bool = True, intent=None, **kw) -> list[dict]:
     """:func:`_probe_staged` on copies of both boards, under the rules the route had: the input
-    board's, the net classes of its intent and, with ``derived``, what ``autoroute`` makes of
-    them. Under the input's alone KRT closes nets with copper the route may not lay."""
+    board's, the net classes of its intent, with ``derived`` what ``autoroute`` makes of
+    them, and the hole clearance as KRT holds it (#1018). Under the input's alone KRT closes
+    nets with copper the route may not lay."""
+    from .autorouter.krt_hole_rule import held
     if all("cause" in r for r in rows):
         return []
     if not facts.get("plane_layers"):         # no record, or none that names them
@@ -334,7 +336,8 @@ def _probe_opens(rows: list[dict], routed: Path, before: Path, facts: dict, *,
                 _with_classes(board, intent)
             if derived:
                 _derived(board)
-        return _probe_staged(rows, pcb, bare, facts, **kw)
+        with held(pcb, pcb), held(bare, bare):
+            return _probe_staged(rows, pcb, bare, facts, **kw)
 
 
 def _probe_staged(rows: list[dict], pcb: Path, bare: Path, facts: dict, *, timeout_s: float,
