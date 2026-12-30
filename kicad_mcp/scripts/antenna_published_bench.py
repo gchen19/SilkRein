@@ -27,6 +27,7 @@ from silkrein.em.openems.antenna_kit_tool import construct_antenna
 
 HOME = Path(__file__).resolve().parents[2] / "design" / "antenna_published_1085"
 BASELINE = "baseline"
+CABLE_MM = 2.2
 
 
 def read_measured(home: Path = HOME) -> dict:
@@ -78,12 +79,23 @@ def figures(freq_hz: list, s11: np.ndarray, levels: tuple = (-10.0, -6.0)) -> di
             **{f"edges_{lv:g}_mhz": crossing(fine, db, lv, at) for lv in levels}}
 
 
-def by_emerge(board: Path, port: dict, entry: dict) -> dict:
+def cable(port: dict, length_mm: float) -> list[dict] | None:
+    """The shield of a measuring cable: 2.2 mm semi-rigid, joined to the back ground under the
+    port and led straight away from the antenna, ``length_mm`` past the board's end."""
+    if not length_mm:
+        return None
+    x, y = port["at"]
+    return [{"name": "cable", "shape": "box", "material": "metal", "z_ref": "bottom",
+             "x_mm": [x - CABLE_MM / 2, x + CABLE_MM / 2], "y_mm": [-length_mm, y],
+             "z_mm": [-CABLE_MM, 0.0]}]
+
+
+def by_emerge(board: Path, port: dict, entry: dict, bodies: list | None = None) -> dict:
     from silkrein.em.openems.antenna_estimate import board_model, emerge_solve
     lo, hi = entry["sweep_hz"]
     mid = sum(entry["band_hz"]) / 2
     points = sorted({*np.linspace(lo, hi, 21).round().tolist(), round(mid)})
-    model = board_model(board, port, f0_hz=mid)
+    model = board_model(board, port, f0_hz=mid, bodies=bodies)
     r = emerge_solve(model, f0_hz=mid, points_hz=points)
     if not r.get("ok"):
         return r
@@ -130,9 +142,13 @@ def solve(args: argparse.Namespace) -> int:
             made = construct_antenna(
                 str(board), [{"band_hz": entry["band_hz"], "s11_max_db": -10}], max_solves=0,
                 drawing=drawing(entry, entry["cases"][name], eps_r=args.eps_r, mask=not args.bare))
-            got = made if not made["ok"] else (
-                by_emerge(board, made["board"]["port"], entry) if args.engine == "emerge"
-                else by_openems(board, entry, tmp))
+            if made["ok"]:
+                port = made["board"]["port"]
+                bodies = cable(port, args.cable_mm)
+                got = (by_emerge(board, port, entry, bodies) if args.engine == "emerge"
+                       else by_openems(board, entry, tmp, bodies=bodies))
+            else:
+                got = made
             row = {"antenna": args.antenna, "case": name, "engine": args.engine,
                    "label": args.label, "seconds": round(time.monotonic() - started)}
             if got["ok"]:
@@ -201,6 +217,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--label", default=BASELINE)
     s.add_argument("--eps-r", type=float)
     s.add_argument("--bare", action="store_true", help="without a solder mask")
+    s.add_argument("--cable-mm", type=float, default=0.0,
+                   help="a measuring cable's shield, this far past the board's end")
     sub.add_parser("report")
     args = ap.parse_args(argv)
     return solve(args) if args.command == "solve" else report(args)

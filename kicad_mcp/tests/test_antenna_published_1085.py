@@ -4,7 +4,6 @@ The solves are recorded in design/antenna_published_1085/; nothing here runs a s
 from __future__ import annotations
 
 import importlib.util
-import json
 from pathlib import Path
 
 import numpy as np
