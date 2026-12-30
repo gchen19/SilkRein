@@ -83,13 +83,16 @@ the snapshot: every tool with its arguments, types and defaults. The script fail
 * the release version has moved from the last `v*` tag by less than the changes since then
   need. `--diff <tag>` lists them, with their reasons, for the changelog.
 
-Two more checks cover what a schema does not say:
+Three more checks cover what a schema does not say:
 
 * **Results:** `kicad_mcp/tests/test_tool_replay_903.py` calls the tools on two committed
   boards and compares with what was recorded. A field, a type or a call that is gone fails,
   and so does a verdict that moved. A new field passes. After a change that is meant, run
   `.venv/bin/python -m tests.util.tool_replay` from `kicad_mcp/` and read the diff. A moved
   verdict belongs under **Behaviour changes** (rule 5).
+* **The `silkrein` command:** the same test types those calls as commands (#1188). An exit code
+  or a first word that changed fails, and so does a full result that is not the MCP tool's.
+  The same run records it, in `goldens/tool_replay/silkrein_command.json`.
 * **Installs:** `.github/install_matrix.py` installs the wheels on every supported Python, and
   once with the oldest dependency versions the packages declare. `install-matrix.yml` runs it
   every night, and a publish workflow can call it.
