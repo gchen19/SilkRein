@@ -416,8 +416,8 @@ the band and no single Q describes it. Measured runs: `design/antenna_constructi
   measured. The cause is not known. The measuring cable is one suspect, so ask for a measurement with a
   choke or ferrites on it before you change the copper, and do not take the solved match as wrong or right.
 - Leave the gate's ring-down as it is. A meandered 868 MHz board took it 1.5 to 2 hours; stopped early, it
-  came out over 0 dB and was refused. `antenna_estimate`'s quick openEMS engine is no shortcut there:
-  half the cells, but a time step 0.57 as long.
+  came out over 0 dB and was refused. `antenna_estimate`'s quick openEMS engine stops at
+  -30 dB, about where that run was cut off, and costs about as much for the same ring-down.
 
 ## 2e. Which ceramic, on this board (#1086)
 

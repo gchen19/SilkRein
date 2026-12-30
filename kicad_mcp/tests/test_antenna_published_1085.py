@@ -98,25 +98,29 @@ def test_the_trend_is_a_slope() -> None:
     assert bench.trend([(1, 911.0), (3, 899.0), (9, 863.0)]) == pytest.approx(-6.0)
 
 
-def test_a_stopped_run_is_read_from_its_port_record(tmp_path: Path) -> None:
-    """A 50 ohm source into 25 ohm and 5 nH in series: the record gives that load back."""
-    entry = DOC["antennas"]["dn023"]
+def _record(at: Path, *, passive: bool = True) -> None:
+    """The port signals of 25 ohm and 5 nH in series, or of 25 ohm that turn negative."""
     t = np.linspace(0, 40e-9, 40001)
     i = np.exp(-(((t - 6e-9) / 0.6e-9) ** 2)) * np.cos(2 * np.pi * 866.5e6 * t)
-    u = 25 * i + 5e-9 * np.gradient(i, t)
+    turn = 25 / (2 * np.pi * 1.1e9) ** 2 * np.gradient(np.gradient(i, t), t)
+    u = 25 * i + (5e-9 * np.gradient(i, t) if passive else turn)
     for name, v in (("port_ut_1", u), ("port_it_1", -i)):
-        np.savetxt(tmp_path / name, np.column_stack([t, v]), header="t v", comments="% ")
-    (tmp_path / "openems_engine.log").write_text(
+        np.savetxt(at / name, np.column_stack([t, v]), header="t v", comments="% ")
+    (at / "openems_engine.log").write_text(
         "[@ 1m] Timestep:   1242 || Speed: 9 MC/s || Energy: ~5e-13 (- 0.00dB)\n"
         "[@ 2m] Timestep:   2484 || Speed: 9 MC/s || Energy: ~5e-17 (-42.70dB)\n")
+
+
+def test_a_stopped_run_is_read_from_its_port_record(tmp_path: Path) -> None:
+    entry = DOC["antennas"]["dn023"]
+    _record(tmp_path)
     got = bench.by_record(tmp_path, entry)
     k = int(np.argmin(abs(got["freq_hz"] - 866.5e6)))
     z = 50 * (1 + got["s11"][k]) / (1 - got["s11"][k])
     assert z == pytest.approx(25 + 27.2j, abs=0.2)
     assert got["health"] == {"stopped_at_step": 2484, "final_energy_db": -42.7}
-    # 25 ohm that turn negative over 1.1 GHz give power back, and the gate would refuse them
-    u = 25 * i + 25 / (2 * np.pi * 1.1e9) ** 2 * np.gradient(np.gradient(i, t), t)
-    np.savetxt(tmp_path / "port_ut_1", np.column_stack([t, u]), header="t v", comments="% ")
+    # a resistance that turns negative over 1.1 GHz gives power back: the gate would refuse it
+    _record(tmp_path, passive=False)
     assert "passive port" in bench.by_record(tmp_path, entry)["error"]
 
 
@@ -166,6 +170,7 @@ def test_the_report_prints_every_row_and_judges_five(capsys: pytest.CaptureFixtu
     assert out.count("JUDGED") == 5
     assert "JUDGED" not in late
     assert "not judged" in late
+    assert out.count("rung down to -33 dB, JUDGED") == 1
     assert "openems baseline: -4.03 MHz a mm, measured -6.15 (-35 %)" in out
 
 
@@ -201,17 +206,76 @@ def test_a_solve_that_could_not_be_used_does_not_start(
     assert not rows.exists()
 
 
-def test_a_study_row_says_what_it_changed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(bench, "by_openems", lambda *a, **k: {
-        "ok": True, "freq_hz": np.linspace(7e8, 1e9, 31), "s11": np.full(31, 0.5 + 0j)})
+@pytest.mark.parametrize(("engine", "more", "changed"), [
+    ("openems", [], None),
+    ("openems", ["--eps-r", "3"], {"eps_r": 3.0}), ("openems", ["--bare"], {"bare": True}),
+    ("openems", ["--ring-down-db", "-32"], {"ring_down_db": -32.0}),
+    ("emerge", ["--cable-mm", "250"], {"cable_mm": 250.0})])
+def test_a_row_says_what_was_solved(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                    engine: str, more: list[str], changed: dict | None) -> None:
+    drawn, solved = {}, {}
+    real = bench.construct_antenna
+    done = {"ok": True, "freq_hz": np.linspace(7e8, 1e9, 31), "s11": np.full(31, 0.5 + 0j)}
+    monkeypatch.setattr(bench, "construct_antenna",
+                        lambda *a, **k: (drawn.update(k["drawing"]), real(*a, **k))[1])
+    monkeypatch.setattr(bench, "by_openems", lambda *a, **k: (solved.update(k), done)[1])
+    monkeypatch.setattr(bench, "by_emerge",
+                        lambda b, p, e, bodies: (solved.update(bodies=bodies), done)[1])
+    rows = tmp_path / "not" / "there" / "rows.jsonl"          # made before the solve, not after
+    label = ["--label", "study"] if more else []
+    assert bench.main(["--rows", str(rows), "solve", "--antenna", "dn023", "--engine", engine,
+                       "--cases", "L6=9", *more, *label]) == 0
+    assert json.loads(rows.read_text()).get("settings") == changed
+    changed = changed or {}
+    assert drawn["substrate"]["eps_r"] == changed.get("eps_r", 4.5)
+    assert (drawn["substrate"]["coverlay"] is None) is changed.get("bare", False)
+    assert bool(solved["bodies"]) is ("cable_mm" in changed)
+    if engine == "openems":
+        assert solved["end_criteria"] == pytest.approx(
+            10 ** (changed.get("ring_down_db", -50.0) / 10))
+
+
+def test_a_refused_solve_leaves_a_row_that_says_so(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bench, "by_openems", lambda *a, **k: {"ok": False, "error": "over 0 dB"})
     rows = tmp_path / "rows.jsonl"
     assert bench.main(["--rows", str(rows), "solve", "--antenna", "dn023", "--engine", "openems",
-                       "--cases", "L6=9", "--eps-r", "3", "--label", "eps3"]) == 0
-    assert json.loads(rows.read_text())["settings"] == {"eps_r": 3.0}
+                       "--cases", "L6=9"]) == 1
+    assert json.loads(rows.read_text())["error"] == "over 0 dB"
 
 
-def test_recover_takes_only_a_case_the_antenna_has(tmp_path: Path) -> None:
-    rows = tmp_path / "rows.jsonl"
-    assert bench.main(["--rows", str(rows), "recover", "--antenna", "dn023", "--case", "L6=99",
-                       "--sim-dir", str(tmp_path)]) == 2
-    assert not rows.exists()
+def test_a_stopped_study_is_recovered_as_what_it_was(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def stopped(board: Path, entry: dict, work: str, **_: object) -> dict:
+        Path(work).mkdir()
+        _record(Path(work))
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(bench, "by_openems", stopped)
+    rows, kept = tmp_path / "rows.jsonl", tmp_path / "keep"
+    with pytest.raises(KeyboardInterrupt):
+        bench.main(["--rows", str(rows), "solve", "--antenna", "dn023", "--engine", "openems",
+                    "--cases", "L6=9", "--eps-r", "3", "--label", "eps3", "--keep", str(kept)])
+
+    def recover(case: str, label: str) -> int:
+        return bench.main(["--rows", str(rows), "recover", "--antenna", "dn023", "--case", case,
+                           "--label", label, "--sim-dir", str(kept / "dn023_L6_9_eps3")])
+
+    assert recover("L6=9", "baseline") == 2                   # it would read as a judged row
+    assert recover("L6=11", "eps3") == 2
+    assert recover("L6=99", "eps3") == 2
+    assert not rows.read_text()
+    assert recover("L6=9", "eps3") == 0
+    row = json.loads(rows.read_text())
+    assert (row["label"], row["settings"]) == ("eps3", {"eps_r": 3.0})
+    _record(kept / "dn023_L6_9_eps3", passive=False)
+    assert recover("L6=9", "eps3") == 1
+    assert len(rows.read_text().splitlines()) == 1
+
+
+def test_every_recorded_cable_can_be_drawn_again() -> None:
+    rows = [json.loads(line) for line in (bench.HOME / "predicted.jsonl").read_text().splitlines()]
+    with_cable = {r["antenna"] for r in rows if "cable" in r["label"]}
+    assert with_cable == {"dn023", "cc2430db", "cc2430db_feed_point"}
+    for name in with_cable:
+        assert bench.cable(DOC["antennas"][name], {"at": [20.0, 30.0]}, 200.0)[0]["name"] == "cable"

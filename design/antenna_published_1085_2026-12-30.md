@@ -37,9 +37,9 @@ quarter wave, or what a small change of a length does there. Two antennas of one
 ## The rule, written before the first solve
 
 The figures read from the documents and the rule are in `antenna_published_1085/measured.json`.
-They were committed before anything was solved. One figure changed since: the CC2430DB's lower -10 dB edge
-was read again as 2259.6 MHz, not 2266.8, after EMerge had solved the board and before the gate had. The
-measured width went from 372 to 378 MHz, and the verdict is the same with either.
+They were committed before anything was solved. Two judged figures changed since: the CC2430DB's
+-10 dB edges were read again as 2259.6 and 2638.0 MHz, not 2266.8 and 2639.0, after EMerge had solved the
+board and before the gate had. The measured width went from 372 to 378 MHz, and the verdict is the same with either.
 
 * **What is judged.** The openEMS gate, at its default cell, on the board that `construct_antenna`
   writes from the drawing. Nothing is tuned. The laminate is FR-4 with a dielectric constant of 4.5
@@ -55,10 +55,9 @@ EMerge, which `construct_antenna` tunes with, is reported beside it and not judg
 ## A second question, written after the first solve and before the second
 
 The first solve (DN023, L6 = 11 mm, EMerge) put the dip at 851.9 MHz against 849.0 measured, and
-its match far off: 11.6 + j14.5 ohm and -3.8 dB, where TI measured -27 dB. DN023 does not say how
-its curves were taken. It refers to AN058, which solders a coaxial cable to the board, warns that a small
-ground drives the outside of that cable, and puts ferrites on it. A plain cable on the ground of 45 x 31 mm, at
-a wavelength of 350 mm, is therefore assumed here and not known. If the cable is the cause, then a metal
+its match far off: 11.6 + j14.5 ohm and -3.8 dB, where TI measured -27 dB. TI measured through a
+coaxial cable soldered to a ground of 45 x 31 mm at a wavelength of 350 mm, and its AN058 warns
+that a ground this small drives the outside of the cable. If the cable is the cause, then a metal
 shield joined to the ground at the feed and led away from the antenna
 
 * raises the resistance at the dip several times, and the dip passes -10 dB for some lengths;
@@ -68,16 +67,20 @@ shield joined to the ground at the feed and led away from the antenna
 The cable's length and route are not published, so agreement here explains the gap and does not
 prove its cause. It cannot turn the judged result, which stays the bare board's.
 
+*Corrected after all solves; the text above is as first written.* DN023 does not say how its curves were
+taken. It refers to AN058, which solders a cable to the board and puts ferrites on it where the ground is
+small. So a plain cable on that ground is an assumption. The 0.8 is the length of the CC2430DB's board; its
+ground is 0.72 of a wavelength.
+
 ## A third question, written before its solves
 
-Four readers who had not drawn the boards checked them. They found the dips read right to 0.5 MHz,
-the copper right to 0.1 mm, one edge of a curve 7 MHz off (see the rule), and three things wrong:
+Four readers who had not drawn the boards checked them. They found the plots read right to 0.5 MHz,
+the copper right to 0.1 mm, and three things wrong:
 
 * **The CC2430DB's port was in the wrong place.** Figure 14 of SWRA161B is a photograph of TI's cable
   on this very board, soldered to the 0.46 mm trace at the ground's edge. The judged drawing has
   its port 3 mm behind, down a line that is not 50 ohm. `cc2430db_feed_point.json` is the corrected
-  drawing. It also has TI's pad and the end of its trace behind the port, and the opening of the top
-  ground and the vias as in the gerbers. It was made after the first result was seen, so it does not replace the judged one.
+  drawing. It was made after the first result was seen, so it does not replace the judged one.
 * **The first cable was no fair test.** A bare metal rod with an open end resonates by its length;
   a cable to an analyser is long and loses what runs along it. Its three lengths moved the dip by
   -2.2 to +5.6 % and the resistance to 16 to 30 ohm, so two of the three expectations above failed.
@@ -90,6 +93,11 @@ What is expected now:
   port does not explain the gap.
 * DN023, L6 = 9 mm, with 250 mm of cable under a lossy sleeve: over 45 ohm and 45 to 65 MHz wide
   at -10 dB if the cable is the cause; under 25 ohm it is not. Two sleeves, since the loss is a guess.
+
+*Added after the solves; the text above is as first written.* The 0.5 MHz holds for the dips. One edge of the
+CC2430DB's curve was 7 MHz off (see the rule). Its corrected drawing changes more than the port's place: it
+has TI's pad and the end of its trace behind the port, and the opening of the top ground and the vias as in
+the gerbers.
 
 ## What EMerge says (reported, not judged)
 
@@ -118,7 +126,7 @@ loss.
 
 DN023 at L6 = 9 mm, 250 mm of cable with a lossy sleeve from 30 mm on:
 
-| | dip | resistance | S11 | width at -10 dB | radiated |
+| | dip | resistance | S11 | width at -10 dB | radiated, at 866.5 MHz |
 |---|---|---|---|---|---|
 | board alone | 862.8 MHz | 12 ohm | -3.9 dB | none | 81 % |
 | sleeve of loss tangent 1 | 886.2 MHz | 34 ohm | -13.9 dB | 32 MHz | 28 % |
@@ -128,8 +136,9 @@ DN023 at L6 = 9 mm, 250 mm of cable with a lossy sleeve from 30 mm on:
 
 The answer is between the two bars, so **the cable is neither confirmed nor ruled out as the cause**.
 It does raise the resistance nearly three times and takes the dip past -10 dB. The added resistance is
-power lost in the sleeve, which stands for what a long cable carries away: over 70 % of what goes in, with
-no more radiated than before. It does not mend the
+power lost in the sleeve, which stands for what a long cable carries away. At 866.5 MHz over 70 % of what
+goes in is lost, about two thirds of the input in the sleeve and the rest in the laminate, with no more
+radiated than before. It does not mend the
 trend: from L6 = 9 to 1 mm the dip moves 27 MHz with the cable, 32 without and 50 measured. The
 route and the loss could be varied until the figures fit. TI publishes neither, so that would show
 nothing, and it was not done.
@@ -199,7 +208,8 @@ whose run the gate finished, that gives the gate's own figures to the last digit
 
 The quick openEMS engine of `antenna_estimate` was started on DN023 and not run to a result. It had 1.79 million
 cells and a time step of 4.59e-14 s, the gate 3.38 million and 8.01e-14 s: about the same work for the same
-ring-down.
+ring-down. Its own stop is -30 dB, so it would have ended sooner, and no better rung down than the row that
+was refused.
 
 The boards declare a solder
 mask on their top face only, since `construct_antenna` writes none for the bottom.

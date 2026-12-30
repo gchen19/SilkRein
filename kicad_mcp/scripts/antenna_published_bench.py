@@ -12,6 +12,7 @@ publishes and the rule they are judged by. ``solve`` writes a drawing with
 
 One solve at a time on a machine. The rule judges the gate's rows labelled ``baseline``: anything
 that departs from it (another laminate, no mask, a cable, a shorter ring-down) needs its own label.
+DN023 at 11 and 1 mm were stopped at -32 dB before that was asked for; the page says why they stand.
 """
 from __future__ import annotations
 
@@ -203,6 +204,11 @@ def settings(args: argparse.Namespace) -> dict:
     return {k: getattr(args, k) for k, v in usual.items() if getattr(args, k) != v}
 
 
+def note(work: str | Path) -> Path:
+    """What a kept record is of. Beside its directory, which the gate empties."""
+    return Path(f"{work}.run.json")
+
+
 def refusal(args: argparse.Namespace, entry: dict, cases: list[str]) -> str | None:
     """Why not to start: a solve of two hours that could not be kept, or not be told apart."""
     if unknown := [c for c in cases if c not in entry["cases"]]:
@@ -224,8 +230,15 @@ def solve(args: argparse.Namespace) -> int:
     if why := refusal(args, entry, cases):
         print(why, file=sys.stderr)
         return 2
+    args.rows.parent.mkdir(parents=True, exist_ok=True)
+    args.rows.open("a").close()                     # it is written only after the solve
     failed = 0
     for name in cases:
+        if args.keep is not None and args.engine == JUDGED:
+            args.keep.mkdir(parents=True, exist_ok=True)
+            note(sim_dir(args, name, "")).write_text(json.dumps({
+                "antenna": args.antenna, "case": name, "label": args.label,
+                "settings": settings(args)}) + "\n")
         with tempfile.TemporaryDirectory(prefix="published_") as tmp:
             board, started = Path(tmp) / f"{args.antenna}.kicad_pcb", time.monotonic()
             made = construct_antenna(
@@ -260,12 +273,20 @@ def recover(args: argparse.Namespace) -> int:
         print(f"{args.antenna} has no case {args.case!r}, but {list(entry['cases'])}",
               file=sys.stderr)
         return 2
+    ran, told = {}, note(args.sim_dir)
+    if told.exists():
+        ran = json.loads(told.read_text())
+        if off := [k for k in ("antenna", "case", "label") if ran[k] != getattr(args, k)]:
+            print(f"{told} says this record is of {ran}: {off} differ", file=sys.stderr)
+            return 2
+    else:
+        print(f"no {told.name}: what the run was is taken from the command line", file=sys.stderr)
     got = by_record(args.sim_dir, entry)
     if not got["ok"]:
         print(got["error"], file=sys.stderr)
         return 1
     row = {"antenna": args.antenna, "case": args.case, "engine": JUDGED, "label": args.label,
-           **summary(got)}
+           **({"settings": ran["settings"]} if ran.get("settings") else {}), **summary(got)}
     with args.rows.open("a") as out:
         out.write(json.dumps(row) + "\n")
     print(json.dumps({k: v for k, v in row.items() if k != "mhz_re_im_ohm"}))
@@ -314,9 +335,11 @@ def report(args: argparse.Namespace) -> int:
             c = compare(m, r, doc["rule"])
             wide = ("not both edges of -10 dB" if c["width_mhz"] is None else
                     f"{c['width_mhz']} MHz wide ({c['width_pct']:+d} %)")
+            left = (r.get("health") or {}).get("final_energy_db")
+            rung = "" if left is None else f", rung down to {left:.0f} dB"
             print(f"  {r['engine']:13} {r['label']:16} {r['case']:9} dip {r['dip_mhz']:7.1f} MHz "
                   f"(measured {m['dip_mhz']:.1f}, {c['dip_pct']:+.1f} %: {c['dip']}), "
-                  f"{r['dip_db']:.1f} dB, {wide}{', JUDGED' if judged(r, entry) else ''}")
+                  f"{r['dip_db']:.1f} dB, {wide}{rung}{', JUDGED' if judged(r, entry) else ''}")
         for r in rows:
             if r["antenna"] == name and "error" in r:
                 print(f"  {r['engine']:13} {r['label']:16} {r['case']:9} REFUSED: {r['error']}")
@@ -355,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
     k.add_argument("--antenna", required=True, choices=sorted(read_measured()["antennas"]))
     k.add_argument("--case", required=True)
     k.add_argument("--sim-dir", required=True, type=Path)
-    k.add_argument("--label", default=BASELINE, help="the label the stopped run had")
+    k.add_argument("--label", required=True, help="the label the stopped run had")
     sub.add_parser("report")
     args = ap.parse_args(argv)
     return {"solve": solve, "recover": recover, "report": report}[args.command](args)

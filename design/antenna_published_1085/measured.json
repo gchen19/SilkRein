@@ -134,6 +134,11 @@
     "how the cable was fixed",
     "solder mask thickness"
    ],
+   "cable": {
+    "side": "bottom",
+    "leaves": "-y",
+    "seen_in": null
+   },
    "cases": {
     "as built": {
      "values": {},
