@@ -1,6 +1,6 @@
 # Findings and their issues
 
-Every check said STILL THERE and every control said fixed on 5d52647f and on 12026f0f. A trial repair in a private copy of the
+Every check said STILL THERE and every control said fixed on 5d52647f, 12026f0f and 79e233e6. A trial repair in a private copy of the
 code turned every check green; the trials are described in the issues and are not finished changes. Seconds are for one check
 with four others beside it.
 

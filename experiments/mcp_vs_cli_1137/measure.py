@@ -6,6 +6,7 @@ import collections
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -49,7 +50,15 @@ def measure(d, out=None, net_from=None):
         e = json.loads((out / "drc.json").read_text())
         return {"drc": tally(e["violations"]), "drc_errors": sum(x["severity"] == "error" for x in e["violations"]),
                 "drc_error_items": [[x["type"], [i["description"][:90] for i in x["items"]]] for x in e["violations"] if x["severity"] == "error"][:25],
-                "unconnected": len(e.get("unconnected_items", [])), "parity": tally(e.get("schematic_parity", []))}
+                "unconnected": len(e.get("unconnected_items", [])), "parity": tally(e.get("schematic_parity", [])) if sch.exists() else None}  # None: no schematic to compare with
+    def silk():
+        """KiCad's silkscreen checks, all switched on: SilkRein's projects switch one off, so a project's own settings are no common scale."""
+        t = out / "silk"; t.mkdir(exist_ok=True); b = t / pcb.name; shutil.copy(pcb, b)
+        p = json.loads(pro[0].read_text())
+        p.setdefault("board", {}).setdefault("design_settings", {}).setdefault("rule_severities", {}).update(dict.fromkeys(("silk_over_copper", "silk_overlap", "silk_edge_clearance"), "warning"))
+        b.with_suffix(".kicad_pro").write_text(json.dumps(p))
+        make(t / "drc.json", ["kicad-cli", "pcb", "drc", "--format", "json", "--severity-all", "-o", t / "drc.json", b])
+        return {"silk": dict(collections.Counter(v["type"] for v in json.loads((t / "drc.json").read_text())["violations"] if v["type"].startswith("silk")))}
     def geo():
         if sch.exists():
             make(net, ["kicad-cli", "sch", "export", "netlist", "--format", "kicadxml", "-o", net, sch])
@@ -77,7 +86,7 @@ def measure(d, out=None, net_from=None):
         _rc, o, e = run([sys.executable, "-c", code, d])
         return {"silkrein_score": json.loads(o.split("@@")[1]) if "@@" in o else {"error": e[-300:]}}
     with ThreadPoolExecutor(4) as ex:
-        for f in [ex.submit(g) for g in ((erc, drc, geo, text, sch_png, judge_png, pcb_png, score) if sch.exists() else (drc, geo, pcb_png))]:
+        for f in [ex.submit(g) for g in ((erc, drc, silk, geo, text, sch_png, judge_png, pcb_png, score) if sch.exists() else (drc, silk, geo, pcb_png))]:
             try:
                 res |= f.result()
             except Exception as x:  # noqa: BLE001  # a column that failed is named, never dropped

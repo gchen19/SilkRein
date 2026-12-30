@@ -3,7 +3,8 @@
 usage: replay.py OUT specs/*.json --board-only --jobs 4 [--floorplan]   then   compare.py OUT [OLDER_OUT]
 Reference: data/measurements.json, arm "cli" (a board an agent placed by writing KiCad's files itself).
 Columns: wire = half-perimeter length of all nets but ground, in mm; ratio = wire / reference; far = small parts more
-than 10 mm from what they serve; cap = worst decoupling distance in mm (- = none could be measured); silk = silkscreen warnings of KiCad's DRC."""
+than 10 mm from what they serve; cap = worst decoupling distance in mm (- = none could be measured); silk = silkscreen warnings of
+KiCad's DRC with all its silkscreen checks on, whatever the project says."""
 import json
 import statistics
 import sys
@@ -15,7 +16,7 @@ REF = {r["brief"]: r for r in json.loads((HERE / "data/measurements.json").read_
 def line(r):
     g = r["geom"]
     return {"wire": g["hpwl_mm"], "far": len(g["satellite_over_10mm"]), "cap": g["decap_max_mm"], "bare": sum(d["mm"] is None for d in g["decap"]),
-            "silk": sum(v for k, v in r["drc"].items() if "silk" in k), "errors": r["drc_errors"], "off": len(g["pads_off_board"])}
+            "silk": sum(r["silk"].values()), "errors": r["drc_errors"], "off": len(g["pads_off_board"])}
 
 def load(d):
     """The boards of a run. A board that was refused or never built is not one of them, nor is one whose geometry or DRC failed."""
@@ -24,7 +25,7 @@ def load(d):
         p, r = Path(d) / b / "m/measure.json", Path(d) / b / "row.json"
         if p.exists() and (not r.exists() or json.loads(r.read_text()).get("ok") is not False):
             m = json.loads(p.read_text())
-            if "hpwl_mm" in m.get("geom", {}) and "drc_errors" in m:
+            if "hpwl_mm" in m.get("geom", {}) and "drc_errors" in m and "silk" in m:
                 rows[b] = line(m)
     if not rows:
         sys.exit(f"no measured board under {d}")

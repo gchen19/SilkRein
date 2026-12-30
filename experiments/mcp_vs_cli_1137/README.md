@@ -35,7 +35,10 @@ Every finished project in both arms has 0 ERC errors and 0 DRC errors, so those 
 | wire length against hand-written, median (worst) | 1 | 2.05 (2.98) | 1.08 (1.65) |
 | small parts over 10 mm from what they serve | 11 | 63 | 13 |
 | boards with a decoupler over 3 mm from its pin | 1 | 7 | 2 |
-| silkscreen warnings | 2 | 76 | 115 |
+| silkscreen warnings, all of KiCad's silkscreen checks on (3) | 2 | 162 | 233 |
+
+3. SilkRein's projects switch off the check for text on pads (#1154). Under each project's own settings the counts are 2,
+   76 and 115. The boards the MCP agents finished have 98 with all checks on, 50 under their own settings.
 
 Short wires are not the whole of it: the floorplan nearly matches the length and lost all eight pairs. On b2 its wires
 are 35 % shorter, and it puts the sensors next to the regulator the brief wants them away from.
@@ -64,7 +67,7 @@ No model runs. From this folder, with the environment of `CONTRIBUTING.md`. Off 
     python backtest.py edge-terminal-faces-inward     one finding
     python backtest.py --control                      the same judgements on inputs without the fault: all must say "fixed"
 
-Each `findings/<name>/check.py` judges what a user sees, says `STILL THERE` on 5d52647f, and has a control that says
+Each `findings/<name>/check.py` judges what a user sees, says `STILL THERE` on 5d52647f and on 79e233e6, and has a control that says
 `fixed`. `findings/INDEX.md` lists the issue of each, and whether a trial repair turned the check green.
 
 The boards as a whole, about a minute:
