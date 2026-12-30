@@ -1,0 +1,716 @@
+[
+ {
+  "finding": "board-holes-parity-noise",
+  "seconds": 8.8,
+  "title": "board.mounting_holes and fiducials are written without KiCad's 'not in schematic' flag, so each is a parity warning",
+  "fixed": true,
+  "measured": {
+   "extra_footprint": [
+    "X9"
+   ],
+   "extra_footprints of the sync": [
+    "X9"
+   ],
+   "holes on the board": 0,
+   "fiducials on the board": 0
+  },
+  "want": "KiCad and the sync report only X9; 4 holes and the fiducials are on the board (today MH1 to MH4 and FID1 to FID3 are reported too, 2026-12-29)"
+ },
+ {
+  "finding": "board-references-on-pads-and-outlines",
+  "seconds": 3.7,
+  "title": "Board references stay where the library drew them: on the neighbour's pads and outlines, although there is room",
+  "fixed": true,
+  "measured": {
+   "by_hand": {
+    "on_a_pad": 0,
+    "on_other_silk_or_edge": 0,
+    "not_printed": [],
+    "beside_another_part": [],
+    "off_board_or_tiny": []
+   }
+  },
+  "want": "every reference printed at 0.8 mm or more, on the board, beside its own part, clear of pads, outlines and other references. 2026-12-29: 4 rows on pads and 3 on outlines, with the placer off and on"
+ },
+ {
+  "finding": "compose-declared-pair-refused",
+  "seconds": 9.2,
+  "title": "compose_sheets: a declared differential pair through an ESD array is refused as a contradiction",
+  "fixed": true,
+  "measured": {
+   "one_leg": {
+    "check_sheets_ok": true,
+    "compose_ok": true,
+    "errors": []
+   }
+  },
+  "want": "both tools ok with the pair declared on one leg and on both"
+ },
+ {
+  "finding": "compose-double-capacitor-notes",
+  "seconds": 5.6,
+  "title": "compose_sheets: a capacitor with decouples gets two notes, and one can name another pin than declared",
+  "fixed": true,
+  "measured": {
+   "told_twice": [],
+   "other_pin": [],
+   "declared_pins_told": [
+    "U1.5"
+   ],
+   "notes": [
+    "C2 is for U1.5"
+   ]
+  },
+  "want": "each capacitor told once at most, at the declared pin, and at least one note there"
+ },
+ {
+  "finding": "compose-driver-outputs-as-supplies",
+  "seconds": 5.8,
+  "title": "compose_sheets: the outputs of a motor driver are drawn as supply symbols and listed as supplies",
+  "fixed": true,
+  "measured": {
+   "drv8871": {
+    "supply_symbols": 5,
+    "of_motor_outputs": 0,
+    "motor_outputs_in_power_map": 0,
+    "vmot_is_a_supply": true
+   }
+  },
+  "want": "no supply symbol on MOTA_1, MOTA_2, MOTB_1, MOTB_2, and none of them in the power map; VMOT, the real supply, keeps its symbol"
+ },
+ {
+  "finding": "compose-names-outside-block",
+  "seconds": 27.0,
+  "title": "compose_sheets, build_project: a block or sheet is refused when a key in it names a part or net of another one",
+  "fixed": true,
+  "measured": {
+   "build_project": {
+    "ok": true,
+    "why": null
+   },
+   "decouples": {
+    "check_sheets_ok": true,
+    "compose_ok": true,
+    "not_drawn": [],
+    "why": null
+   },
+   "diff_pair_with": {
+    "check_sheets_ok": true,
+    "compose_ok": true,
+    "not_drawn": [],
+    "why": null
+   }
+  },
+  "want": "every part drawn in both circuits, compose_sheets ok, build_project ok"
+ },
+ {
+  "finding": "compose-power-map-wrong-source",
+  "seconds": 5.3,
+  "title": "compose_sheets: the power map names a load connector as the source of a supply behind a diode or a fuse",
+  "fixed": true,
+  "measured": {
+   "wrong": [],
+   "map": {
+    "direct": [
+     "+5V from J1: main",
+     "+3V3 from U1: main"
+    ]
+   }
+  },
+  "want": "+5V from the series part, from VBUS or without a source, not from the load J3; VBUS from J1 or without a source; +3V3 still from U1"
+ },
+ {
+  "finding": "composed-board-needs-sync",
+  "seconds": 10.8,
+  "title": "the board built beside composed sheets does not take their net names, so the documented hand-over is four calls",
+  "fixed": true,
+  "measured": {
+   "net_conflict after two calls": 0,
+   "parity items": 0,
+   "net class patterns without a net": [],
+   "pages in the project file": 1
+  },
+  "want": "0 parity items after compose_sheets + build_project (today 10 net_conflict, one per pad of the 5 signal nets, 2026-12-29)"
+ },
+ {
+  "finding": "composed-pages-called-lethal",
+  "seconds": 22.5,
+  "title": "verify calls the pages compose_sheets draws LETHAL and HARD for plain crossings and for wires that end on sheet pins",
+  "fixed": true,
+  "measured": {
+   "kicad_erc": [],
+   "crossings_drawn": 2,
+   "called_lethal": 0,
+   "wire_ends_called_loose": 0,
+   "loose_with_one_stray_wire": 2
+  },
+  "want": "no crossing called lethal and no wire end called unconnected, as KiCad's ERC has none; both ends of the stray wire still are"
+ },
+ {
+  "finding": "connectors-piled-on-full-edge",
+  "seconds": 7.4,
+  "title": "placer: connectors with no edge given all go to the left edge, on top of each other when it is full",
+  "fixed": true,
+  "measured": {
+   "role_edge_connector_only": {
+    "legal": true,
+    "stands_at": {
+     "J1": [
+      "left",
+      0.78
+     ],
+     "J2": [
+      "left",
+      0.78
+     ],
+     "J3": [
+      "left",
+      0.78
+     ]
+    },
+    "names_the_full_edge": false,
+    "advice": null
+   },
+   "all_told_left": {
+    "legal": true,
+    "stands_at": {
+     "J1": [
+      "left",
+      0.78
+     ],
+     "J2": [
+      "left",
+      0.78
+     ],
+     "J3": [
+      "left",
+      0.78
+     ]
+    },
+    "names_the_full_edge": false,
+    "advice": null
+   }
+  },
+  "want": "edge not given: a legal board with each at an edge; all told left: a legal board with all at the left, or an answer that names the full edge and a connector"
+ },
+ {
+  "finding": "default-large-sheet-not-composed",
+  "seconds": 15.3,
+  "title": "build_project: a flat design of more than 30 parts is drawn by the search engine, with many parts that no wire joins",
+  "fixed": true,
+  "measured": {
+   "b5_can": "2 of 32 parts have no wire to another part",
+   "b6_motor": "3 of 31 parts have no wire to another part",
+   "which": {
+    "b5_can": [
+     "J2",
+     "J3"
+    ],
+    "b6_motor": [
+     "J2",
+     "J3",
+     "J4"
+    ]
+   }
+  },
+  "want": "at most 7 parts of each design without a wire to another part"
+ },
+ {
+  "finding": "default-placer-long-connections",
+  "seconds": 25.5,
+  "title": "placer: the default placer's connections are about twice as long as a hand-placed board's",
+  "fixed": true,
+  "measured": {
+   "median_ratio": 1.08,
+   "b2_sensor": {
+    "hpwl_mm": 82.0,
+    "ratio": 0.65,
+    "drc_errors": 0
+   },
+   "b3_photodiode": {
+    "hpwl_mm": 177.6,
+    "ratio": 1.28,
+    "drc_errors": 0
+   },
+   "b4_lipo": {
+    "hpwl_mm": 144.0,
+    "ratio": 1.08,
+    "drc_errors": 0
+   }
+  },
+  "want": "median length <= 1.4 x the hand-placed board, no DRC error"
+ },
+ {
+  "finding": "default-sheet-opens-a-net",
+  "seconds": 14.2,
+  "title": "build_project draws a sheet with an open net from a spec without poses, then refuses it",
+  "fixed": true,
+  "measured": {
+   "ok": true,
+   "code": null,
+   "nets": [],
+   "parts": 20
+  },
+  "want": "ok, and kicad-cli's netlist of the sheet has every net of the spec in one piece"
+ },
+ {
+  "finding": "dual-opamp-decouples",
+  "seconds": 9.7,
+  "title": "build_project: `decouples` on a dual op-amp refuses the build, in both ways of listing the part, and check_spec says ok",
+  "fixed": true,
+  "measured": {
+   "listed_once": {
+    "check_spec_ok": true,
+    "build_ok": true,
+    "capacitor_is_by": {
+     "C1": "U2",
+     "C2": "U1"
+    }
+   }
+  },
+  "want": "the build succeeds, each capacitor is by the chip it names ({'C1': 'U2', 'C2': 'U1'}), and check_spec says ok"
+ },
+ {
+  "finding": "dual-opamp-output-open",
+  "seconds": 8.2,
+  "title": "build_project: the output of a dual op-amp's follower is open when another sheet uses it, and the build is refused",
+  "fixed": true,
+  "measured": {
+   "ok": true,
+   "open_nets": {},
+   "shorted_nets": []
+  },
+  "want": "KiCad's netlist of the schematic has every net of the spec in one piece, and no two of them joined"
+ },
+ {
+  "finding": "edge-connector-behind-its-pcb-edge-line",
+  "seconds": 3.3,
+  "title": "placement: an edge connector is held behind the PCB-edge line its own footprint draws",
+  "fixed": true,
+  "measured": {
+   "line_inside_board_mm": {
+    "by hand": {
+     "USB_C_Receptacle_GCT_USB": 0.0,
+     "USB_A_Molex_48037-2200_H": 0.0,
+     "HDMI_A_Amphenol_10029449": 0.0
+    }
+   },
+   "legal": {
+    "by hand": true
+   }
+  },
+  "want": "the drawn PCB-edge line within 0.3 mm of the board edge, and the build calls the placement legal"
+ },
+ {
+  "finding": "edge-terminal-faces-inward",
+  "seconds": 6.4,
+  "title": "placement: a screw terminal on the left or top edge is turned with its wire openings into the board",
+  "fixed": true,
+  "measured": {
+   "wrong": 0,
+   "of": 24,
+   "which": []
+  },
+  "want": "every opening points off its edge: rotation 270 left, 90 right, 180 top, 0 bottom; a pin header lies along its edge"
+ },
+ {
+  "finding": "floorplan-search-stops-early",
+  "seconds": 9.9,
+  "title": "floorplan placer: on a 48-part board one search from one start ends far from the best its own cost knows",
+  "fixed": true,
+  "measured": [
+   {
+    "hpwl_mm": 773.0,
+    "ratio": 0.98,
+    "drc_errors": 0
+   }
+  ],
+  "want": "length <= 1.25 x the hand-placed board for every variant tried, no DRC error"
+ },
+ {
+  "finding": "mirror-symbol-spoils-drawing",
+  "seconds": 6.1,
+  "title": "mirror_symbol draws a wire along the part's own box and through a supply arrow, and prints its value over the next part",
+  "fixed": true,
+  "measured": {
+   "C1": {
+    "ok": true,
+    "written": true,
+    "new_defects": {},
+    "wires_on": [],
+    "warnings": [],
+    "good": true
+   }
+  },
+  "want": "no new lethal or hard finding and no wire on a symbol after the edit, or the tool refuses the edit"
+ },
+ {
+  "finding": "module-antenna-not-at-board-edge",
+  "seconds": 5.4,
+  "title": "placement: a radio module 'on the edge' has its antenna 6 to 16 mm inside the board, reported as met",
+  "fixed": true,
+  "measured": {
+   "antenna_end_inside_board_mm": {
+    "ESP-12E, placement block": 0.7,
+    "ESP-12E, default placer": 0.7
+   },
+   "met": {
+    "ESP-12E, edge: U1 right": true
+   },
+   "legal": {
+    "ESP-12E, placement block": true,
+    "ESP-12E, default placer": true
+   }
+  },
+  "want": "the antenna end of the body at most 1 mm inside the edge and 6 mm past it, placement legal"
+ },
+ {
+  "finding": "module-courtyard-read-as-rectangle",
+  "seconds": 14.2,
+  "title": "placement: a radio module's T-shaped courtyard is read as one rectangle, so nothing may stand beside the module",
+  "fixed": true,
+  "measured": {
+   "fixed_poses_accepted": true,
+   "refusal": null,
+   "kicad_drc_errors": 0,
+   "capacitor_on_module_refused": true,
+   "capacitor_to_pin_mm": {
+    "placement block": 2.3,
+    "default placer": 4.6
+   },
+   "placed_on_each_other": []
+  },
+  "want": "poses KiCad finds clean are accepted, a capacitor on the module is refused, and the capacitor is at most 5 mm from its supply pin"
+ },
+ {
+  "finding": "padless-footprint-refused",
+  "seconds": 9.0,
+  "title": "a stock footprint without numbered pads (mounting hole) is refused as a part, so holes cannot be in schematic and board together",
+  "fixed": true,
+  "measured": {
+   "on the sheet": true,
+   "on the board": true,
+   "3.2 mm hole": true,
+   "parity": [],
+   "a net on a missing pad is refused": true
+  },
+  "want": "H1 is on the sheet and on the board with its 3.2 mm hole (today the build is refused: 'parsed but has no numbered pads', 2026-12-29)"
+ },
+ {
+  "finding": "paper-budget-splits-small-sheet",
+  "seconds": 17.1,
+  "title": "auto_split: 17 parts that fit one A4 page are cut into 4 pages, or warned to overflow, once they carry subsystem names",
+  "fixed": true,
+  "measured": {
+   "parts_per_page": {
+    "no_sheet": [
+     17
+    ],
+    "one_sheet": [
+     17
+    ],
+    "one_sheet_board_only": [
+     17
+    ]
+   },
+   "schematic_files": {
+    "no_sheet": 1,
+    "one_sheet": 1,
+    "one_sheet_board_only": null
+   },
+   "overflow_warnings": {
+    "no_sheet": [],
+    "one_sheet": [],
+    "one_sheet_board_only": []
+   }
+  },
+  "want": "one page and no overflow warning: the rule layout draws these 17 parts on one A4 page"
+ },
+ {
+  "finding": "pin-labels-off-board-and-under-body",
+  "seconds": 4.2,
+  "title": "Pin labels run off the board, and lie on the part's own outline or under its body, although there is room beside it",
+  "fixed": true,
+  "measured": {
+   "labels": 8,
+   "off_the_board": 0,
+   "drc_rows_on_outline_or_pad": 0,
+   "under_a_body": 0,
+   "beside_another_pin_or_tiny": 0,
+   "missing": []
+  },
+  "want": "each of the 8 contacts labelled beside its pin, on the board, clear of outlines, pads and bodies. 2026-12-29: 10 labels, 4 off the board, 2 under the terminal's body, 5 DRC rows"
+ },
+ {
+  "finding": "rebuild-own-steps-read-as-edits",
+  "seconds": 14.8,
+  "title": "build_project takes compose_sheets and sync_board_to_schematic for edits by hand and leaves a .bak pair at every rebuild",
+  "fixed": true,
+  "measured": {
+   "backups after SilkRein's own steps": [],
+   "edit warnings": 0,
+   "real edits kept and named": true
+  },
+  "want": "0 backups and 0 warnings after own steps, and real edits of both files still kept and named (today: 2 backups, 2 warnings, 2026-12-29)"
+ },
+ {
+  "finding": "recipe-puts-parts-off-board",
+  "seconds": 5.6,
+  "title": "placer: use_library_recipes puts a buck's inductor and output capacitors off the board",
+  "fixed": true,
+  "measured": {
+   "parts_with_pads_off_board": [],
+   "drc_errors": [],
+   "ok": true,
+   "inductor_to_regulator_mm": 20.8,
+   "says_recipe_dropped": false,
+   "recipe_used": null
+  },
+  "want": "every pad on the board, no DRC error, and the inductor within 12.0 mm of the regulator or a word that the recipe was dropped"
+ },
+ {
+  "finding": "refine-region-turns-power-symbols",
+  "seconds": 3.5,
+  "title": "refine_region turns ground symbols sideways and lays rail names on their side, and reports it as an improvement",
+  "fixed": true,
+  "measured": {
+   "score_before": [
+    0,
+    2,
+    0,
+    0
+   ],
+   "ground_angle": [
+    0.0
+   ],
+   "rail_angle": [
+    0.0
+   ],
+   "rail_name_angle": [
+    0.0
+   ],
+   "rail_name_mm_along_arrow": [
+    3.81
+   ],
+   "cost": [
+    29.729,
+    0.0
+   ],
+   "moves": [
+    "label STRAY 0->90"
+   ]
+  },
+  "want": "the ground symbol still points down (angle 0), the rail's name is drawn level beyond the tip of its arrow, and the label STRAY, which lies on a part, is turned"
+ },
+ {
+  "finding": "refusal-reason-lost",
+  "seconds": 3.4,
+  "title": "build_project: a refused build of a multi-sheet design answers with an AttributeError instead of the reason",
+  "fixed": true,
+  "measured": {
+   "ok": false,
+   "error_type": null,
+   "said": "{'code': 'pose_unroutable', 'meaning': 'the pinned poses leave a net that cannot be wired or labelled without an open or a short', 'message': 'the emitted sheet"
+  },
+  "want": "the build succeeds with the right netlist, or its answer names R2"
+ },
+ {
+  "finding": "render-pcb-values-over-silkscreen",
+  "seconds": 16.1,
+  "title": "render_pcb draws the F.Fab values over the silkscreen, with no way to leave them out",
+  "fixed": true,
+  "measured": {
+   "share_of_the_reference_visible": {
+    "plain": 1.0
+   }
+  },
+  "want": "at least 0.98 of the silkscreen text visible, in the plain picture or in one the tool offers. 2026-12-29: 0.72, and no argument for layers"
+ },
+ {
+  "finding": "repeated-channels-not-alike",
+  "seconds": 7.0,
+  "title": "floorplan placer: equal channels are each laid out in their own way",
+  "fixed": true,
+  "measured": {
+   "spread_mm": [
+    0.0,
+    3.3
+   ],
+   "relay_to_terminal_dx_dy_turn": {
+    "K1": [
+     26.6,
+     6.7,
+     90.0
+    ],
+    "K2": [
+     26.6,
+     5.6,
+     90.0
+    ],
+    "K3": [
+     26.6,
+     4.5,
+     90.0
+    ],
+    "K4": [
+     26.6,
+     3.4,
+     90.0
+    ]
+   },
+   "drc_errors": 0
+  },
+  "want": "the four terminals stand the same way to their relays, within 8.0 mm, one rotation"
+ },
+ {
+  "finding": "round-courtyard-not-judged",
+  "seconds": 13.8,
+  "title": "build: a legal board is reported as not legal when a fixed part with a round courtyard has a close neighbour",
+  "fixed": true,
+  "measured": {
+   "0.1 mm apart": {
+    "build_says_legal": true,
+    "check_placement_says_legal": true,
+    "warned": []
+   },
+   "0.1 mm off the corner": {
+    "build_says_legal": true,
+    "check_placement_says_legal": true,
+    "warned": []
+   },
+   "0.5 mm overlap": {
+    "build_says_legal": false,
+    "check_placement_says_legal": false,
+    "warned": [
+     "PLACEMENT IS NOT LEGAL \u2014 1 pair(s) of LOCKED parts collide ("
+    ]
+   }
+  },
+  "want": "0.1 mm apart, also in the corner: legal in both, no warning; 0.5 mm overlap: legal in neither"
+ },
+ {
+  "finding": "rule-layout-request-dropped",
+  "seconds": 7.3,
+  "title": "build_project: sheet_layout='rule' is silently dropped when the spec has a clusters or a draw block",
+  "fixed": true,
+  "measured": {
+   "plain": {
+    "asked": "rule",
+    "drawn_by": "rule",
+    "warnings_about_it": 0
+   }
+  },
+  "want": "the rule layout draws the sheet and says what became of the block, or a warning says that it did not draw it"
+ },
+ {
+  "finding": "score-supply-name-under-label",
+  "seconds": 5.7,
+  "title": "score_schematic reports nothing when a net label is printed over the name of a supply symbol",
+  "fixed": true,
+  "measured": {
+   "label_over_text": {
+    "lethal_hard_soft": [
+     0,
+     1,
+     0
+    ],
+    "kinds": [
+     "label_over_annotation"
+    ]
+   },
+   "same_label_12_mm_away": {
+    "lethal_hard_soft": [
+     0,
+     0,
+     0
+    ],
+    "kinds": []
+   },
+   "same_label_beside_the_name": {
+    "lethal_hard_soft": [
+     0,
+     0,
+     0
+    ],
+    "kinds": []
+   }
+  },
+  "want": "at least one lethal, hard or soft finding for the overprinted label, none for the same label beside the name or in clear paper"
+ },
+ {
+  "finding": "silk-on-pads-check-switched-off",
+  "seconds": 8.8,
+  "title": "verify says nothing about a reference printed on a pad: the build switches KiCad's check for it off",
+  "fixed": true,
+  "measured": {
+   "kicad_with_the_check_on": 1,
+   "verify_says": [
+    "Reference field of R2"
+   ],
+   "verify_violations": 1,
+   "says_so_of_a_clear_one": []
+  },
+  "want": "verify names the reference that lies on a pad, and not the same one in the clear. 2026-12-29: 0 violations; the check is only listed by its key in ignored_checks"
+ },
+ {
+  "finding": "spec-format-unreachable",
+  "seconds": 2.1,
+  "title": "server: a client cannot learn how to write a spec: the placement block and many keys are explained in repo files only",
+  "fixed": true,
+  "measured": {
+   "placement": "0 missing in the best text (resource guide)",
+   "spec keys": "0 missing in the best text (resource keys)",
+   "part keys": "0 missing in the best text (resource keys)",
+   "net keys": "0 missing in the best text (resource keys)",
+   "in_no_text_at_all": []
+  },
+  "want": "for each list of keys one text of the server that names all of them"
+ },
+ {
+  "finding": "sync-net-classes-lost",
+  "seconds": 19.5,
+  "title": "sync_board_to_schematic renames a board net and leaves its net class and pair rules behind",
+  "fixed": true,
+  "measured": {
+   "nets named by a pair rule and not on the board": [],
+   "the same after the next build": [],
+   "its own rules taken for the user's": false,
+   "pads that lost their class": {
+    "documented flow": [],
+    "rename_net": []
+   },
+   "class after the build": {
+    "J1.2": "DiffPair_USB",
+    "J1.3": "DiffPair_USB",
+    "J1.4": "Current_0.80mm"
+   }
+  },
+  "want": "every pad is in the net class it had before the sync and every pair rule names a net of the board, also after the next build (today: 3 of 3 signal pads fall to Default, 4 names are dead, 2026-12-29)"
+ },
+ {
+  "finding": "testpoint-bom-flag",
+  "seconds": 8.9,
+  "title": "build_project: every symbol is written as a part to buy, also a solder jumper and a bare test pad that KiCad marks as not",
+  "fixed": true,
+  "measured": {
+   "flags_differ": [],
+   "in_schematic_bom": [
+    "R1",
+    "TP1",
+    "TP2"
+   ]
+  },
+  "want": "KiCad's own comparison finds the same flags on symbol and footprint, and no solder jumper is on the bill of materials"
+ },
+ {
+  "finding": "wire-names-struck-through",
+  "seconds": 0.8,
+  "title": "wire_net_names writes each net name onto its wire, so the wire strikes the name through",
+  "fixed": true,
+  "measured": {
+   "struck_through": [],
+   "names_not_on_the_sheet": []
+  },
+  "want": "every net keeps its name and no name has its own wire running through it"
+ }
+]
