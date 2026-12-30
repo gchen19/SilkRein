@@ -101,7 +101,7 @@ class _Pad:
     net_id: int | None
     paste_margin_mm: float | None
     paste_margin_ratio: float | None
-    zone_connect: str | None            # resolved pad-level override, if any
+    zone_connect: str | None            # the pad's own, or its footprint's
     # SR-3531: the pad's drill ``(offset dx dy)``, in the pad's own frame. The
     # copper — and the paste aperture cut over it — sits that far from
     # ``world_at``, which stays the pad's position (its hole).
@@ -129,7 +129,11 @@ class _Pad:
 
     @property
     def copper_layers(self) -> tuple[str, ...]:
-        return tuple(name for name in self.layers if name.endswith(".Cu"))
+        """The copper layer names; ``*.Cu`` stays. ``F&B.Cu`` is the two outer
+        layers, or all of them on a pad with a hole, as KiCad fills it (#1141)."""
+        both = ("*.Cu",) if "thru_hole" in self.pad_type else ("F.Cu", "B.Cu")
+        return tuple(ly for name in self.layers if name.endswith(".Cu")
+                     for ly in (both if name == "F&B.Cu" else (name,)))
 
     @property
     def paste_layers(self) -> tuple[str, ...]:
@@ -265,12 +269,10 @@ def _connect_mode(zone: list) -> str:
     thermal relief — the emitter's ``thermal=True`` branch — ``(connect_pads
     yes …)`` for a solid tie, ``(connect_pads no …)`` for none, and
     ``(connect_pads thru_hole_only …)`` for relief on plated holes only: every
-    other pad is tied solid (#1139).
+    other pad is tied solid (#1139). A zone with no block at all is KiCad's
+    default, thermal relief (#1141).
     """
-    cp = sexpr.first(zone, "connect_pads")
-    if cp is None:
-        return "solid"          # no block at all ⇒ KiCad's solid default
-    for tok in cp[1:]:
+    for tok in (sexpr.first(zone, "connect_pads") or [])[1:]:
         if isinstance(tok, list):
             continue
         s = sexpr._sym(tok) or str(tok)
@@ -283,7 +285,7 @@ def _connect_mode(zone: list) -> str:
     return "thermal"
 
 
-def _parse_pad(pad: list, ref: str, fx: float, fy: float, frot: float,
+def _parse_pad(pad: list, fp: list, ref: str, fx: float, fy: float, frot: float,
                name_to_id: dict[str, int]) -> _Pad | None:
     if len(pad) < 3:
         return None
@@ -298,7 +300,9 @@ def _parse_pad(pad: list, ref: str, fx: float, fy: float, frot: float,
     size_spec = sexpr.first(pad, "size")
     size = ((_num(size_spec[1]), _num(size_spec[2]))
             if size_spec is not None and len(size_spec) >= 3 else (0.0, 0.0))
-    zc_raw = sexpr.value_of(pad, "zone_connect")
+    # the pad's own, else its footprint's (#1141), as ``pdn_parse._pad_connection``
+    zc_raw = next((n for node in (pad, fp)
+                   if (n := sexpr.value_of(node, "zone_connect")) is not None), None)
     copper = pad_node_copper((fx, fy, frot), pad) if is_custom_pad(pad) else None
     if copper is not None:
         box = copper_box(copper)
@@ -375,7 +379,7 @@ def _parse_board(pcb_path: Path | str) -> _Board:
             attrs=attrs, net_tie=sexpr.first(fp, "net_tie_pad_groups") is not None)
         for pad in fp:
             if isinstance(pad, list) and sexpr.tag_of(pad) == "pad":
-                parsed = _parse_pad(pad, ref, fx, fy, frot, name_to_id)
+                parsed = _parse_pad(pad, fp, ref, fx, fy, frot, name_to_id)
                 if parsed is not None:
                     entry.pads.append(parsed)
         footprints.append(entry)
@@ -530,11 +534,12 @@ _PAD_TIE_RANK = {"none": 0, "thermal": 1, "solid": 2}
 def _zone_tie(pad: _Pad, board: _Board) -> tuple[str | None, _Zone | None]:
     """Strongest same-net pour tie for ``pad``: ``("solid"|"thermal", zone)``.
 
-    A pad-level ``(zone_connect N)`` override wins over the zone's own mode —
-    that is KiCad's own precedence, and it is how a single pad opts out of a
-    solid plane tie without changing the pour. ``thru_hole_only``, from either,
-    is thermal on a plated hole and solid on any other pad, whatever layers it
-    lists (#1139, measured on KiCad 10 fills).
+    A ``(zone_connect N)`` on the pad, else on its footprint, wins over the
+    zone's own mode — that is KiCad's own precedence, and it is how a single
+    pad opts out of a solid plane tie without changing the pour.
+    ``thru_hole_only``, from any of them, is thermal on a plated hole and solid
+    on any other pad, whatever layers it lists (#1139, measured on KiCad 10
+    fills).
     """
     best_mode: str | None = None
     best_zone: _Zone | None = None
