@@ -519,6 +519,7 @@ def test_a_refused_sheet_lets_the_names_be_tried_to_the_end(monkeypatch):
 
 def test_no_further_search_starts_when_the_time_is_up(monkeypatch):
     monkeypatch.setattr(tangles, "again", lambda *_a: pytest.fail("it searched on"))
+    monkeypatch.setattr(layout, "TANGLE", 1000)  # without a search it is one, and else declined
     result = draw(CIRCUITS["nine"](), max_evals=1500, max_seconds=0)
     assert result.drawing is not None, result.report.declined
     assert result.report.cut_short == DEADLINE
