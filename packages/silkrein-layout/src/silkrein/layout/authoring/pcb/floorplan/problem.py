@@ -11,7 +11,7 @@ from ..footprint_geom import _rotate2
 from ..mating_side import contacts_of, side_of, turn_along, turn_outward
 from ..placement_board import PlacedBoard, read_placed_board
 from . import shapes
-from .drawn import Drawn, as_drawn
+from .drawn import Drawn, as_drawn, is_bare
 
 _GROUND = re.compile(
     r"(?i)(?:^|[/_])(?:[a-z]{0,4}gnd[a-z]*\d?|ground|vssa?|0v|earth|chassis|shield)(?:$|[^a-z])"
@@ -293,17 +293,13 @@ def takes(bp, pads, gap: float = GAP_MM) -> dict:
     if bp.copper_behind_local is not None:
         tails.append(bp.copper_behind_local)
     behind = bp.courtyard_by_side.get("F" if bp.side == "B" else "B") or []
-    art = [bp.drawn_copper_local] if bp.drawn_copper_local is not None else []
+    art = [r for r in (bp.drawn_copper_local, bp.copper_behind_local) if r is not None]
     # a hole without a ring is no copper: the board may end nearer to it
-    bare = [
-        _land(q, 0.0)
-        for q, was in zip(pads, bp.pads, strict=True)
-        if was.kind != "np_thru_hole" or max(was.local_size) > was.drill_mm
-    ]
+    copper = [_land(q, 0.0) for q, was in zip(pads, bp.pads, strict=True) if not is_bare(was)]
     return {
         "solids": _solids(bp, pads, room),
         "bounds": _solids(bp, pads, [gap] * len(pads)) if max(room, default=0.0) > gap else None,
-        "copper": bare + art,
+        "copper": copper + art,
         "tails": [
             *shapes.blocks(tails),
             *(shapes.cover([list(map(tuple, p)) for p in behind]) if behind else []),

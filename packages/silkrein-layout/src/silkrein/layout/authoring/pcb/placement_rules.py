@@ -122,8 +122,13 @@ def _overlaps(parts, nets, positions, rotations, clearance, shapes=None):
                 continue
             pairs.append((a, b))
             area[(a, b)] = geom.aabb_overlap_area(rects[a], rects[b])
-    hits = {frozenset(h["refs"]): h
-            for h in placement_collisions(parts, nets, pairs, clearance)}
+    found = placement_collisions(parts, nets, pairs, clearance)
+    if shapes is not None:      # #162: what the build judges, and nothing else
+        found = shapes.collisions(shapes.met, found)
+        found = [h for h in found if all(rects[r] is not None for r in h["refs"])]
+        pairs = [tuple(h["refs"]) for h in found]
+        area = {p: geom.aabb_overlap_area(*(rects[r] for r in p)) for p in pairs}
+    hits = {frozenset(h["refs"]): h for h in found}
     collisions, spacing = [], []
     for a, b in pairs:
         hit = hits.get(frozenset((a, b)))
@@ -134,7 +139,7 @@ def _overlaps(parts, nets, positions, rotations, clearance, shapes=None):
                 if hit.get(k) is not None:
                     row[k] = hit[k]
             collisions.append(row)
-        elif area[(a, b)] > OVERLAP_EPS_MM2 and (shapes is None or not shapes.apart(a, b)):
+        elif area[(a, b)] > OVERLAP_EPS_MM2:
             spacing.append(row)
     return collisions, spacing
 

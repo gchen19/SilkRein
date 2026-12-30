@@ -5,27 +5,55 @@ that box a placement of real shapes would be refused where KiCad accepts it.
 
 from __future__ import annotations
 
+from functools import cached_property
+from itertools import combinations
+
 from ...net_settings import _board_net_settings
 from .. import clearance_rules
+from ..board_walls import hole_name
 from ..footprint_geom import aabb_overlap_area
-from .drawn import DUST_MM, Shape, clash, gap
+from ..keepout_field import HOLE
+from .drawn import (
+    CLEARANCE,
+    COPPER,
+    COURTS,
+    DRILL_MM,
+    DUST_MM,
+    HOLE_MM,
+    HOLES,
+    LANDS,
+    Shape,
+    clash,
+    gap,
+)
 from .shapes import Rect, around, turned
 from .spec_part import part_of
 
 #: What touches is not in it: a position has 0.0001 mm, an outline 0.001.
 TOUCH_MM = 1e-3
+#: As :func:`~..outline_fit.placement_collisions` names them.
+KINDS = {
+    COURTS: "courtyards_overlap",
+    HOLES: "courtyards_overlap",
+    COPPER: "pads_short",
+    CLEARANCE: "pads_clearance",
+    LANDS: "pads_overlap",
+}
 
 
-def by_shape(circuit) -> Placed | None:
+def by_shape(circuit, rules=None) -> Placed | None:
     """For a circuit whose spec has a ``placement`` block, or that was placed by one; ``None`` for
-    any other."""
-    return Placed(circuit) if circuit.by_shape or circuit.placement is not None else None
+    any other. ``rules``: the :class:`~..clearance_rules.ClearanceRules` the board is held to."""
+    if not circuit.by_shape and circuit.placement is None:
+        return None
+    return Placed(circuit, rules=rules)
 
 
 class Placed:
-    """``stuck``: the pairs the placer could not part, ``(ref, ref, ...)``."""
+    """``stuck``: the pairs the placer could not part, ``(ref, ref, ...)``; ``rules``: the
+    clearances, those the build writes when not given."""
 
-    def __init__(self, circuit, positions=None, rotations=None, stuck=()):
+    def __init__(self, circuit, positions=None, rotations=None, stuck=(), rules=None):
         self.part, self.at = {}, {}
         net_of = {(ref, str(pad)): n.name for n in circuit.nets for ref, pad in n.nodes}
         for spec in circuit.parts:
@@ -35,52 +63,106 @@ class Placed:
             self.at[spec.ref] = (x, y, (rotations or {}).get(spec.ref, turn))
         self.stuck = {frozenset(pair[:2]) for pair in stuck}
         self.nets = {r: {q.num: q.net for q in p.pads} for r, p in self.part.items()}
-        self.rules = clearance_rules.from_net_settings(_board_net_settings(circuit), source="build")
+        self.rules = rules or clearance_rules.from_net_settings(
+            _board_net_settings(circuit), source="build"
+        )
         self.widest = max(self.rules.min_clearance, *self.rules.classes.values())
-        self._here: dict[str, list[Shape]] = {}
+        holes = getattr(circuit.board, "mounting_holes", None) or ()
+        self.holes = {hole_name(i, hole): hole for i, hole in enumerate(holes)}
+        self._whole: dict[str, list[Shape]] = {}
 
-    def here(self, ref: str) -> list[Shape]:
-        """What the part has on its side of the board."""
-        if ref not in self._here:
-            self._here[ref] = self.part[ref].drawn.here(self.at[ref])
-        return self._here[ref]
+    def whole(self, ref: str) -> list[Shape]:
+        """What the part has on either side of the board."""
+        if ref not in self._whole:
+            self._whole[ref] = self.part[ref].drawn.whole(self.at[ref])
+        return self._whole[ref]
 
     def box(self, ref: str) -> Rect:
-        box = around([p for s in self.here(ref) for p in (s.box[:2], s.box[2:])])
-        return tuple(round(v, 4) for v in box)
+        return tuple(round(v, 4) for v in self.part[ref].drawn.box_at(self.at[ref]))
 
     def depth_in(self, ref: str, obstacle) -> float:
         """How deep the part is in an :class:`~..keepout_field.Obstacle`; 0.0 when clear."""
+        if obstacle.kind == HOLE and obstacle.name in self.holes:
+            return self._on_hole(ref, self.holes[obstacle.name])
+        both = len(obstacle.sides) > 1
+        mine = self.whole(ref) if both else self.part[ref].drawn.here(self.at[ref])
         deep = max(
             -gap(s, Shape(piece.poly or _corners(piece.box), obstacle.margin))
-            for s in self.here(ref)
+            for s in mine
             for piece in obstacle.pieces
         )
+        return deep if deep > TOUCH_MM else 0.0
+
+    def _on_hole(self, ref: str, hole) -> float:
+        """A mounting hole goes through the board, and copper keeps away from it."""
+        there = [tuple(hole.at_mm)]
+        whole = Shape(there, hole.blocked_diameter_mm / 2)
+        deep = max(-gap(s, whole) for s in self.whole(ref))
+        deep = deep if deep > DRILL_MM else 0.0
+        drill, ring = (Shape(there, d / 2) for d in (hole.diameter_mm, hole.copper_diameter_mm))
+        for land in self.part[ref].drawn.lands:
+            shape = land.shape.at(*self.at[ref])
+            if not land.bare:
+                deep = max(deep, HOLE_MM - gap(shape, drill))
+            if ring.radius > drill.radius:
+                net = self.nets[ref].get(land.num) or None
+                asked = land.own or self.rules.between(net, None)
+                deep = max(deep, asked - gap(shape, ring))
         return deep if deep > TOUCH_MM else 0.0
 
     def on_board(self, ref: str, inside, edges) -> bool:
         """Whether all of the part is on the board: ``inside(x, y)`` says it of a point, ``edges``
         are the polygons of the outline and the cutouts."""
-        shapes = self.here(ref)
+        return self._on_board(self.whole(ref), inside, edges)
+
+    def art_over(self, ref: str, inside, edges) -> list[str]:
+        """The copper of the part that is no pad and not all on the board."""
+        art = [n.shape for n in self.part[ref].drawn.lands if not n.num and not n.bare]
+        art = [s.at(*self.at[ref]) for s in art]
+        return [] if self._on_board(art, inside, edges) else ["drawn copper"]
+
+    @staticmethod
+    def _on_board(shapes, inside, edges) -> bool:
         if not all(inside(*p) for s in shapes for p in s.points):
             return False
         lines = [Shape([a, b]) for p in edges for a, b in zip(p, [*p[1:], p[0]], strict=True)]
         return all(gap(s, line) >= -TOUCH_MM for s in shapes for line in lines)
 
     def apart(self, a: str, b: str) -> bool:
-        """Whether KiCad has nothing to say of the two, by the clearances of this board."""
+        """Whether KiCad has nothing to say of the two, by the clearances of this board, and they
+        do not stand on the same lands."""
+        return self._clash(a, b)[0] <= DUST_MM
+
+    def _clash(self, a: str, b: str) -> tuple[float, str]:
+        if self.part[a].side != self.part[b].side:
+            return 0.0, ""
         ours, theirs = self.nets[a], self.nets[b]
 
         def need(m, n):
             one, other = ours.get(m) or None, theirs.get(n) or None
-            # copper of one net may touch for KiCad; :func:`~..outline_fit.placement_collisions`
-            # says what it is when two parts share their lands
-            return 0.0 if one and one == other else self.rules.between(one, other)
+            return None if one and one == other else self.rules.between(one, other)
 
-        deep, _ = clash(
-            self.part[a].drawn, self.at[a], self.part[b].drawn, self.at[b], need, self.widest
+        rules = self.widest, self.rules.min_clearance
+        return clash(
+            self.part[a].drawn, self.at[a], self.part[b].drawn, self.at[b], need, *rules, lands=True
         )
-        return deep <= DUST_MM
+
+    @cached_property
+    def met(self) -> list[tuple[str, str]]:
+        """All pairs that are not :meth:`apart`."""
+        return [pair for pair in combinations(sorted(self.part), 2) if not self.apart(*pair)]
+
+    def collisions(self, pairs, known=()) -> list[dict]:
+        """Those of ``pairs`` that are not apart, as the rows ``known`` of
+        :func:`~..outline_fit.placement_collisions` where it saw them too."""
+        rows = {frozenset(row["refs"]): row for row in known}
+        out = []
+        for a, b in pairs:
+            deep, what = self._clash(a, b)
+            if deep > DUST_MM:
+                mine = {"refs": [a, b], "kind": KINDS[what], "pads": [], "depth_mm": round(deep, 3)}
+                out.append(rows.get(frozenset((a, b)), mine))
+        return out
 
     def overlap(self, a: str, b: str, least: float = 0.0) -> float:
         """The area two parts share by the room the placer gives them, ``least`` at least, for a

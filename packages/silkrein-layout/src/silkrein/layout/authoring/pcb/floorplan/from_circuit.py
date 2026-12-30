@@ -50,6 +50,8 @@ def problem_from_circuit(circuit) -> Problem:
         circle_outline(m.at_mm, max(m.diameter_mm + 0.5, m.blocked_diameter_mm))
         for m in board.mounting_holes
     ]
+    # a hole is there on the back too, where a part has its leads
+    holes = [circle_outline(m.at_mm, m.blocked_diameter_mm) for m in board.mounting_holes]
     rules = board.design_rules
     pitch = (getattr(rules, "min_track_width_mm", None) or 0.2) + (
         getattr(rules, "min_clearance_mm", None) or 0.2
@@ -62,6 +64,7 @@ def problem_from_circuit(circuit) -> Problem:
         frozenset(n.name for n in circuit.nets if is_ground(n.name)),
         board.layers,
         track_pitch=max(0.25, pitch),
+        art={"B": holes},
     )
 
 

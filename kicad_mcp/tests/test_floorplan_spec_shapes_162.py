@@ -16,7 +16,11 @@ from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_ci
 from silkrein.layout.authoring.pcb.floorplan.spec_part import part_of
 from silkrein.layout.authoring.pcb.floorplan.verdict import Placed, by_shape
 from silkrein.layout.authoring.pcb.placement_board import read_placed_board
-from silkrein.layout.authoring.pcb.placement_plan import check_placement_plan, plan_placement
+from silkrein.layout.authoring.pcb.placement_plan import (
+    apply_placement_plan,
+    check_placement_plan,
+    plan_placement,
+)
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
 LAND = '(pad "{}" smd {} (at {} {}) (size {} {}) (layers "F.Cu" "F.Mask" "F.Paste"))'
@@ -29,6 +33,11 @@ SCREW = (
     " (clearance 3))"
 )
 LINE = '(fp_line (start -1 {0}) (end 1 {0}) (stroke (width 1) (type solid)) (layer "F.Cu"))'
+FILLED = (
+    '(fp_rect (start 2 -1) (end 4 1) (stroke (width 1) (type solid)) (fill solid) (layer "F.Cu"))'
+)
+SLOT = '(pad "1" np_thru_hole oval (at 0 0) (size 3 1) (drill oval 3 1) (layers "*.Cu" "*.Mask"))'
+PEG_ASKEW = '(pad "1" np_thru_hole circle (at 0 0 30) (size 2 2) (drill 2) (layers "*.Cu" "*.Mask"))'
 PEG = '(pad "" np_thru_hole circle (at {} {}) (size 2 2) (drill 2) (layers "*.Cu" "*.Mask"))'
 RECT = '(fp_rect (start {} {}) (end {} {}) (stroke (width 0.05) (type solid)) (layer "F.CrtYd"))'
 ROUND = '(fp_circle (center 0 0) (end {} 0) (stroke (width 0.05) (type solid)) (layer "F.CrtYd"))'
@@ -55,6 +64,14 @@ FOOTPRINTS = {
     "Clip": [
         *(LAND.format(1, "rect", 0, 0, 1, 1), RECT.format(-2, -1, 2, 1)),
         RECT.format(-2, -3, 2, 3).replace("F.CrtYd", "B.CrtYd"),
+    ],
+    "Rail": [LAND.format(1, "rect", 0, 0, 1, 1), FILLED, RECT.format(-1, -1, 1, 1)],
+    "Slot": [SLOT],
+    "Turned": [PEG_ASKEW],
+    "Wedge": ['(pad 1 smd trapezoid (at 0 0) (size 2 1) (rect_delta 0 0.8) (layers "F.Cu"))'],
+    "Behind": [
+        *(LAND.format(1, "rect", 0, 0, 1, 1), RECT.format(-1, -1, 1, 1)),
+        '(pad "2" smd rect (at 4 0) (size 1 1) (layers "B.Cu" "B.Mask"))',
     ],
     "Lead": [LEAD.format(1, 0), RECT.format(-1, -1, 1, 1)],
     "Chip": [
@@ -100,7 +117,7 @@ def between_parts(board) -> list[str]:
         check=True,
         capture_output=True,
     )
-    kinds = {"courtyards_overlap", "shorting_items", "hole_clearance", "clearance"}
+    kinds = {"courtyards_overlap", "copper_edge_clearance", "shorting_items", "hole_clearance", "clearance"}
     kinds |= {"pth_inside_courtyard", "npth_inside_courtyard"}
     return [v["type"] for v in json.loads(out.read_text())["violations"] if v["type"] in kinds]
 
@@ -172,6 +189,21 @@ def test_fixed_round_parts_whose_boxes_overlap_are_taken_and_legal(tmp_path):
         ({"C1": "Asks", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (13.6, 10), None),
         # copper drawn as a line, by its width
         ({"C1": "Art", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (10, 13.9), "copper"),
+        # a filled shape is wider by the line round it
+        ({"C1": "Rail", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (15.4, 10), "copper"),
+        ({"C1": "Rail", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (15.8, 10), None),
+        # a slot is an edge of the board, a hole is one at any turn of its pad
+        ({"C1": "Slot", "C2": "Square"}, {"A": "C2.1"}, (10, 11.9), "its clearance"),
+        ({"C1": "Slot", "C2": "Square"}, {"A": "C2.1"}, (10, 12.1), None),
+        ({"C1": "Turned", "C2": "Square"}, {"A": "C2.1"}, (10, 12.1), "its clearance"),
+        ({"C1": "Turned", "C2": "Square"}, {"A": "C2.1"}, (10, 12.3), None),
+        # what a pad asks for is asked of copper, not of a hole; two holes ask for nothing
+        ({"C1": "Turned", "C2": "Asks"}, {"A": "C2.1"}, (10, 12.3), None),
+        ({"C1": "Turned", "C2": "Turned"}, {}, (10, 12.1), None),
+        # one net asks for nothing
+        ({"C1": "Asks", "C2": "Square"}, {"A": "C1.1 C2.1"}, (12.5, 10), None),
+        # the wide end of a trapezoid
+        ({"C1": "Wedge", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (11.7, 10.3), "copper"),
         # a land that lies askew is smaller than its box; copper on the back meets none in front
         ({"C1": "Askew", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (12, 12), None),
         ({"C1": "Askew", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, (12, 10), "copper"),
@@ -293,6 +325,74 @@ def test_the_tool_and_the_plan_judge_as_the_build_does(tmp_path):
     for one_of in (plan, again):
         assert one_of["rules"]["spacing"]["count"] == 0
         assert one_of["rules"]["courtyard_over_edge"]["count"] == 0
+
+
+def test_a_mounting_hole_goes_through_the_board(tmp_path):
+    """Copper on the back, copper beside the hole, and copper beside the ring of a plated one."""
+    ring = {"plated": True, "pad_diameter_mm": 5}
+    for name, at, hole, ok in (
+        ("Behind", (6, 10), {}, False),
+        ("Square", (12.6, 10), {}, False),
+        ("Square", (12.8, 10), {}, True),
+        ("Square", (13.6, 10), ring, False),
+        ("Square", (13.75, 10), ring, True),
+    ):
+        holes = [{"at_mm": [10, 10], "diameter_mm": 3, **hole}]
+        raw = spec({"C1": name}, {"A": "C1.1"}, {"C1": at}, board={"mounting_holes": holes})
+        got = build(raw, tmp_path)["placement"]
+        assert got["legal"] is ok, (name, at)
+        assert bool(between_parts(tmp_path / "b.kicad_pcb")) is not ok, (name, at)
+
+
+def test_drawn_copper_over_the_edge_is_not_legal(tmp_path):
+    raw = spec({"C1": "Rail"}, {"A": "C1.1"}, {"C1": (6, 5)}, (10, 10))
+    got = build(raw, tmp_path)
+    assert got["placement"]["legal"] is False
+    assert got["placement"]["locked_off_board_parts"][0]["pads_over_edge"] == ["drawn copper"]
+    raw["placement"]["fixed"]["C1"]["at_mm"] = [4.9, 5]
+    assert build(raw, tmp_path)["placement"]["legal"] is True
+
+
+def test_the_rules_of_the_project_beside_the_board_hold(tmp_path):
+    raw = spec(
+        {"C1": "Square", "C2": "Square"},
+        {"A": "C1.1", "B": "C2.1"},
+        {"C1": (10, 10), "C2": (12.35, 10)},
+    )
+    assert build(raw, tmp_path)["placement"]["legal"] is True
+    pro = tmp_path / "b.kicad_pro"
+    told = json.loads(pro.read_text())
+    told["net_settings"]["classes"][0]["clearance"] = 0.5
+    pro.write_text(json.dumps(told))
+    got = build(raw, tmp_path)["placement"]
+    assert got["legal"] is False and between_parts(tmp_path / "b.kicad_pcb") == ["clearance"]
+
+
+def test_parts_on_both_sides_of_one_point_stay_where_they_are_fixed(tmp_path):
+    from kicad_mcp.server import place_board as tool
+
+    raw = spec(
+        {"C1": "Under", "C2": "Square"},
+        {"A": "C1.1", "B": "C2.1"},
+        {"C1": (10, 10), "C2": (10, 10)},
+    )
+    assert tool(raw, str(tmp_path / "t.kicad_pcb"))["legality"]["legal"] is True
+    parts = read_placed_board(tmp_path / "t.kicad_pcb").parts
+    assert {tuple(p.at) for p in getattr(parts, "values", lambda: parts)()} == {(10, 10)}
+
+
+def test_a_board_built_from_a_plan_is_judged_as_the_plan_was(tmp_path):
+    raw = spec({"C1": "Can", "C2": "Can"}, {"A": "C1.1 C2.1"}, {}, (22, 11.2))
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)
+    assert plan["ok"] is True
+    again = check_placement_plan(raw, plan, tmp_path / "b.kicad_pcb")
+    assert not [w for w in again["build_warnings"] if "outline" in w]
+    posed, _ = apply_placement_plan(raw, plan)
+    assert "placement" in raw and "placement" not in posed
+    got = build_pcb(posed, tmp_path / "b.kicad_pcb", place_board=False)
+    assert got["outline_fit"]["ok"] is True
+    del raw["placement"]
+    assert "_by_shape" not in apply_placement_plan(raw, plan)[0]
 
 
 def test_a_catalog_part_is_the_box_it_is_written_with():

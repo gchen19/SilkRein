@@ -502,8 +502,9 @@ class Annealer:
             ]
             # leaving the board costs the same however far, so it must not be on offer
             tries = [p for p in tries if x0 <= p[0] <= x1 and y0 <= p[1] <= y1] + s.gaps(i)
+        before = s.cost_of([i])
         for p in tries:
-            delta, token = s.try_move({i: p}, best)
+            delta, token = s.try_move({i: p}, best, before)
             if token:
                 s.undo(token)
             if delta < best:

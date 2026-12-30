@@ -1219,7 +1219,7 @@ def _pcb_place(
                   else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
         from .floorplan.verdict import by_shape
         from .placer_keepouts import emit_keepout_verdict
-        _shapes = by_shape(circuit)
+        _shapes = by_shape(circuit, _rules)
         _legal, _legal_warn = placement_legality(
             _placement.score, outline_requested=_outline is not None,
             parts=circuit.parts, nets=_nets, outline=_outline,

@@ -521,9 +521,24 @@ class State:
     def _local(self, ids) -> float:
         return self._bodies(ids) + self._lanes(ids) + self._links_cost(ids) + self._rules_cost(ids)
 
-    def try_move(self, poses: dict[int, tuple[float, float, float]], limit: float = math.inf):
+    def cost_of(self, ids) -> float:
+        """The share of the cost that moving the parts ``ids`` can change."""
+        nets = sorted({k for i in ids for k in self.of_part[i]})
+        cost = self._local(ids) + sum(self.net_w[k] * self.net_len[k] for k in nets)
+        if nets:
+            rows = np.concatenate([np.arange(self.slot0[k], self.slot0[k + 1]) for k in nets])
+            cost += self.w["crossing"] * _half(self.cross[rows], rows)
+        return cost
+
+    def try_move(
+        self,
+        poses: dict[int, tuple[float, float, float]],
+        limit: float = math.inf,
+        before: float | None = None,
+    ):
         """Apply ``{part: (x, y, rot)}``; returns ``(change in cost, undo)``. A move that is
-        already worse than ``limit`` part-way through is undone: ``(inf, None)``."""
+        already worse than ``limit`` part-way through is undone: ``(inf, None)``. ``before``: the
+        parts' :meth:`cost_of`, when many moves from one place are tried."""
         ids = sorted(poses)
         nets = sorted({k for i in ids for k in self.of_part[i]})
         rows = (
@@ -533,12 +548,9 @@ class State:
         )
         old_poses = [(i, self.at[i].copy(), self.rot[i]) for i in ids]
         old_lens = [self.net_len[k] for k in nets]
-        before = self._local(ids) + sum(
-            self.net_w[k] * v for k, v in zip(nets, old_lens, strict=True)
-        )
-        if nets:
-            old_rows = self.cross[rows]
-            before += self.w["crossing"] * _half(old_rows, rows)
+        if before is None:
+            before = self.cost_of(ids)
+        old_rows = self.cross[rows] if nets else None
         for i in ids:
             x, y, rot = poses[i]
             # a part that is held is where it was put, not at the nearest 0.01 mm

@@ -175,7 +175,7 @@ class BoardPart:
     drawn_copper_local: Rect | None = None
     # The same on the other side of the board.
     copper_behind_local: Rect | None = None
-    # The shapes of either: ``(layer, polygon)``.
+    # The shapes of either: ``(layer, polygon or line, half width round it)``.
     copper_art_local: list = field(default_factory=list)
 
     @property
@@ -546,11 +546,12 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
         elif tag in _DRAWN and any(ly.endswith((".Fab", ".SilkS")) for ly in _layer_names(node)):
             body.extend(_graphic_points(node))
         elif tag in _DRAWN and any(ly.endswith(".Cu") for ly in _layer_names(node)):
-            part.copper_art_local += [(ly, p) for ly in _layer_names(node) if ly.endswith(".Cu")
-                                      for p in _art_shapes(node, tag)]
+            part.copper_art_local += [(ly, *p) for ly in _layer_names(node) if ly.endswith(".Cu")
+                                      for p in _art_strokes(node)]
     part.body_local = _bbox(body) if body else None
     behind = f"{'F' if part.side == 'B' else 'B'}.Cu"
-    back, copper = ([at for ly, p in part.copper_art_local if (ly == behind) is there for at in p]
+    back, copper = ([(x + d, y + d) for ly, p, half in part.copper_art_local
+                     if (ly == behind) is there for x, y in p for d in (-half, half)]
                     for there in (True, False))
     part.drawn_copper_local = _bbox(copper) if copper else None
     part.copper_behind_local = _bbox(back) if back else None
@@ -749,6 +750,16 @@ def _read_copper_art(root) -> list[tuple[str, list[tuple[float, float]]]]:
             continue
         out += [(ly, p) for ly in _layer_names(node) if ly.endswith(".Cu") for p in shapes]
     return out
+
+
+def _art_strokes(node) -> list[tuple[list[tuple[float, float]], float]]:
+    """The copper of a drawn shape: polygons and lines, each with the half width round it."""
+    stroke = _number(sexpr.first(node, "stroke") or [], "width")
+    half = max(stroke or _number(node, "width") or 0.0, 0.0) / 2
+    paths = drawn_paths([node])
+    if str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none"):
+        return [(path, half) for path in paths]
+    return [([a, b], max(half, 0.05)) for path in paths for a, b in pairwise(path)]
 
 
 def _art_shapes(node, tag: str) -> list[list[tuple[float, float]]]:

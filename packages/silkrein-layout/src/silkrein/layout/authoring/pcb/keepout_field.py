@@ -287,7 +287,7 @@ class KeepoutField:
                         part, at=positions[ref],
                         rot_deg=rotations.get(ref, part.rotation_deg))
                 depth = depth_in(rect, ob) if shapes is None else shapes.depth_in(ref, ob)
-                if depth > 0.0 and (ob.kind != HOLE or _on_hole(
+                if depth > 0.0 and (ob.kind != HOLE or shapes is not None or _on_hole(
                         part, positions[ref], rotations.get(ref, part.rotation_deg), ob.box)):
                     rows.append({"ref": ref, "keepout": ob.name,
                                  "keepout_of": ob.owner or None, "side": side,

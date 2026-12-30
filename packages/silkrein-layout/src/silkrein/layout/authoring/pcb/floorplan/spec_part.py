@@ -12,6 +12,7 @@ from functools import lru_cache
 from .. import footprint_geom as geom
 from ..decap_infer import _pin_info
 from ..keepout_field import library_areas
+from ..pad_clash import pad_shapes_world
 from ..placement_board import read_footprint
 from .brief import corners
 from .drawn import as_box
@@ -54,7 +55,8 @@ def part_of(spec, net_of=None) -> Part:
         box = _box_round(*map(corners, took["bounds"] or took["solids"]))
     else:
         box = geom.courtyard_offset_rect(spec, rot_deg=0.0)
-        took = {"drawn": as_box(box, pads)}
+        cores = pad_shapes_world(spec, (0.0, 0.0), 0.0)
+        took = {"drawn": as_box(box, pads, cores, entry.get("pad_meta") or {})}
     rot = spec.pcb_rotation_deg if spec.pcb_rotation_deg is not None else spec.rotation_deg
     return Part(
         spec.ref,

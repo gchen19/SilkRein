@@ -435,7 +435,7 @@ def place_board(
         outline_verdict_for_placement,
     )
     _rules = _clr.for_board(res["path"], placed)
-    _shapes = by_shape(placed)       # #162: placed by its real shapes
+    _shapes = by_shape(placed, _rules)       # #162: placed by its real shapes
     _poly = placed.board.outline_polygon if placed.board is not None else None
     _holes = [c.polygon for c in placed.board.cutouts] if placed.board is not None else []
     out["legality"] = outline_verdict_for_placement(

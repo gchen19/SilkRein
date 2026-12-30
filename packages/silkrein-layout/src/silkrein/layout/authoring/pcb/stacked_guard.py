@@ -99,7 +99,8 @@ def resolve_stacked_default(
     is appended to ``warnings_out``, and ``info`` describes the decision for
     ``result["placement"]["auto_placed"]``.
     """
-    if place_board:
+    # #162: a part that was placed by the spec's block may share its point with another one
+    if place_board or (place_board is None and circuit.by_shape):
         return place_board, extra_constraints, None
     if circuit.placement is not None:      # #162: the block asks for the placement itself
         if place_board is None:
