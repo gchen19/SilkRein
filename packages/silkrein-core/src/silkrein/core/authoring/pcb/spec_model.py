@@ -556,7 +556,8 @@ class Annotation:
 
     ``at_mm`` is the explicit anchor on the page. Without one the note stands beside the parts
     that ``about`` lists (#1006), or under the drawing when it lists none: a note on the whole
-    circuit. ``rotation_deg`` is honored for vertical labels.
+    circuit. In a design of several sheets a note goes to the sheets with parts it is ``about``,
+    and one on the whole circuit to the first. ``rotation_deg`` is honored for vertical labels.
     ``size_mm`` is the text_box rectangle dimension; ignored for plain
     ``text`` style.
     """

@@ -8,6 +8,7 @@ import itertools
 import re
 
 import pytest
+from silkrein.authoring.authoring.project_builder import build_project
 from silkrein.authoring.authoring.sheet_layout import spec_reason
 from silkrein.core.authoring.pcb.spec_model import Annotation
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
@@ -21,9 +22,11 @@ from silkrein.schematic.authoring.rule_layout.legend import signals
 from silkrein.schematic.authoring.rule_layout.notes import notes
 from silkrein.schematic.authoring.rule_layout.rails import rails
 from silkrein.schematic.authoring.rule_layout.reading import Reading
+from silkrein.schematic.authoring.sch.hierarchy import _subset_spec_dict_for_sheet
 from silkrein.schematic.authoring.sch_gd.unplaced_notes import _box, _hits, places
 
 from tests._circuits_366 import written
+from tests.test_authoring_hierarchical import TWO_STAGE_DIVIDER
 from tests.test_rule_layout_motifs_1006 import _ladder, _leds
 
 pytestmark = pytest.mark.skipif("Device:R" not in stock_index(),
@@ -257,6 +260,27 @@ def test_framed_remarks_keep_off_the_drawing_and_the_notes():
            *((*map(min, a, b), *map(max, a, b)) for _n, a, b in d.wires)]
     assert len(boxes) == 4 and not [1 for a, b in itertools.combinations(boxes, 2) if _hits(a, b)]
     assert not [1 for a in boxes for b in ink if _hits(a, b)]
+
+
+def test_each_sheet_of_several_gets_the_notes_on_its_own_parts():
+    """`about` is refused for a part that is not in the spec, and every page is parsed as one."""
+    spec = _noted(annotations=[{"text": "One", "about": ["D1", "R1"]}, {"text": "Both"},
+                               {"text": "Two", "about": ["R1"]}, {"text": "Here", "at_mm": [9, 9]}])
+    at = {p["ref"]: "chip" if p["ref"] == "D1" else "rest" for p in spec["parts"]}
+    pages = {s: parse_spec(_subset_spec_dict_for_sheet(spec, s, at), strict=False).annotations
+             for s in ("chip", "rest")}
+    first = at[spec["parts"][0]["ref"]]
+    told = {s: [(a.text, a.about) for a in notes_] for s, notes_ in pages.items()}
+    both = {s: [("Both", [])] if s == first else [] for s in pages}
+    assert told == {"chip": [("One", ["D1"]), *both["chip"], ("Here", [])],
+                    "rest": [("One", ["R1"]), *both["rest"], ("Two", ["R1"]), ("Here", [])]}
+
+
+def test_a_design_of_two_sheets_builds_with_a_note_about_a_part(tmp_path):
+    spec = {**TWO_STAGE_DIVIDER, "annotations": [{"text": "Divides", "about": ["R1"]}]}
+    built = build_project(spec, tmp_path, project_name="two")
+    sheets = {f.stem: f.read_text().count('"Divides"') for f in tmp_path.glob("*.kicad_sch")}
+    assert built["ok"] and sheets == {"two": 0, "stage_a": 1, "stage_b": 0}
 
 
 def test_a_short_search_that_fails_costs_no_sheet(monkeypatch):

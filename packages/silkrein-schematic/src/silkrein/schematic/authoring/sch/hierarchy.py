@@ -230,7 +230,26 @@ def _subset_spec_dict_for_sheet(
            "parts": parts, "nets": nets}
     if "clusters" in spec:       # #365: this sheet's clusters, narrowed to its parts
         sub["clusters"] = clusters_on_sheet(spec["clusters"], local_refs)
+    if spec.get("annotations"):
+        first = next((part_sheet.get(str(p.get("ref"))) for p in spec.get("parts", [])), None)
+        sub["annotations"] = _notes_on_sheet(
+            spec["annotations"], local_refs, first=sheet_name == first)
     return narrow_sheets_block(sub, spec, sheet_name, part_sheet)       # #364
+
+
+def _notes_on_sheet(raw, local_refs: set[str], *, first: bool) -> list:
+    """The ``annotations`` of one page (#1006). A note ``about`` parts goes where they are, and
+    names the ones on that page. A note on the whole circuit, with neither parts nor a position,
+    stands once, on the ``first`` page. A note with only a position is on every page, as before."""
+    out = []
+    for note in raw if isinstance(raw, list) else ():
+        about = note.get("about") if isinstance(note, dict) else None
+        if about and isinstance(about, list):
+            here = [r for r in about if r in local_refs]
+            out += [{**note, "about": here}] if here else []
+        elif first or not isinstance(note, dict) or note.get("at_mm") is not None:
+            out.append(note)          # a malformed one is left for the parse to refuse
+    return out
 
 
 def _partition_draw_by_sheet(

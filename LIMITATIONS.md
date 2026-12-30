@@ -2677,6 +2677,8 @@ We adopted the direct-emit path. Much cleaner surface.
   engine puts it under those parts, further down until it is off what is drawn, and
   so does the rule layout with a framed note or one with a size or turn of its own;
   only for a plain note does the rule layout look for the nearest free place.
+  In a design of several sheets a note goes to the sheets with parts it is `about`, one on
+  the whole circuit to the first, and one with only an `at_mm` to every sheet.
 - **A net's visible `purpose` reads back only from the search engine's old text form
   (#1006).** The rule layout lists the nets with `show_purpose` in a table "Signals".
   `extract_spec` reads their `purpose` from the hidden property as before, but not
