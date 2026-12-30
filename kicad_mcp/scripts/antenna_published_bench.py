@@ -141,7 +141,9 @@ def by_openems(board: Path, entry: dict, work: str, **options: object) -> dict:
 
 def by_record(sim_dir: Path, entry: dict) -> dict:
     """A gate run that was stopped, read from the port signals it had written: the same sums
-    openEMS makes of them. Its log says how far the energy had fallen."""
+    openEMS makes of them. Its log says how far the energy had fallen. Like the gate it refuses
+    a record that reflects more than it was sent: one cut off while it still swings does."""
+    from silkrein.em.openems.run_health import ONE_PORT_PASSIVITY_MAX_DB
     f0 = sum(entry["band_hz"]) / 2
     f = np.linspace(0.55 * f0, 1.45 * f0, 701)
 
@@ -151,9 +153,12 @@ def by_record(sim_dir: Path, entry: dict) -> dict:
 
     z = spectrum("port_ut_1") / spectrum("port_it_1")
     z = z if np.median(z.real) > 0 else -z          # the current probe may point the other way
+    s11 = (z - 50) / (z + 50)
+    if (top := 20 * np.log10(np.abs(s11).max())) > ONE_PORT_PASSIVITY_MAX_DB:
+        return {"ok": False, "error": f"|S11| reaches {top:+.2f} dB on a passive port"}
     last = re.findall(r"Timestep:\s+(\d+).*\((-\s*[\d.]+)dB\)",
                       (sim_dir / "openems_engine.log").read_text())[-1]
-    return {"ok": True, "freq_hz": f, "s11": (z - 50) / (z + 50), "solver": "openEMS",
+    return {"ok": True, "freq_hz": f, "s11": s11, "solver": "openEMS",
             "health": {"stopped_at_step": int(last[0]),
                        "final_energy_db": float(last[1].replace(" ", ""))}}
 
@@ -221,6 +226,9 @@ def solve(args: argparse.Namespace) -> int:
 
 def recover(args: argparse.Namespace) -> int:
     got = by_record(args.sim_dir, read_measured()["antennas"][args.antenna])
+    if not got["ok"]:
+        print(got["error"], file=sys.stderr)
+        return 1
     row = {"antenna": args.antenna, "case": args.case, "engine": "openems", "label": BASELINE,
            **summary(got)}
     with args.rows.open("a") as out:

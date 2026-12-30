@@ -113,6 +113,10 @@ def test_a_stopped_run_is_read_from_its_port_record(tmp_path: Path) -> None:
     z = 50 * (1 + got["s11"][k]) / (1 - got["s11"][k])
     assert z == pytest.approx(25 + 27.2j, abs=0.2)
     assert got["health"] == {"stopped_at_step": 2484, "final_energy_db": -42.7}
+    # 25 ohm that turn negative over 1.1 GHz give power back, and the gate would refuse them
+    u = 25 * i + 25 / (2 * np.pi * 1.1e9) ** 2 * np.gradient(np.gradient(i, t), t)
+    np.savetxt(tmp_path / "port_ut_1", np.column_stack([t, u]), header="t v", comments="% ")
+    assert "passive port" in bench.by_record(tmp_path, entry)["error"]
 
 
 @pytest.mark.parametrize("keep", [False, True])

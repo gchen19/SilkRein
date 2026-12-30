@@ -115,6 +115,21 @@ step 209,898 of 227,720 and -42.7 dB. The row is read from the port signals that
 | S11 at the dip | -7.5 dB | -5.3 dB | -4.9 dB | -4.8 dB | -4.6 dB |
 
 The frequency is settled early and the dip only gets shallower, so what the rule judges here does not
-depend on the end of the ring-down. The other cases stop at -32 dB, on the gate's own mesh. This is a
-change to how the rule was to be applied, made for time. The depths are the less exact for it, by
-about half a decibel on DN023, and depth is not judged.
+depend on the end of the ring-down. The other cases were then stopped at -32 dB, on the gate's own
+mesh. This was a change to how the rule was to be applied, made for time.
+
+**It was a bad saving, and two cases are to be run again.** Written before those runs:
+
+* DN023, L6 = 3 mm: the gate refused the row, because |S11| reached +0.17 dB on a passive port. The
+  record had been cut off while it still swung. Its dip had stood at 884.8 MHz since step 130,000 of
+  156,492, but a refused row judges nothing.
+* CC2430DB as first drawn: accepted, at 2286.8 MHz. Its dip was still falling, by 1 MHz in the last
+  1,800 steps, and at -5.7 % it stands close to the 6 % where "close" ends.
+
+Both run again to the gate's own end, -50 dB or its cap of steps. Those rows are the judged ones, on
+whichever side of a bar they fall. DN023 at 1 and 11 mm are kept: the gate accepted them, and their
+dips moved by 0.2 MHz or less over the last 25,000 steps.
+
+A run stopped by the job's time limit is read by `antenna_published_bench.py recover`. On the 1 mm case,
+which ran to its end, that gives the gate's own figures to the last digit. The boards declare a solder
+mask on their top face only, since `construct_antenna` writes none for the bottom.
