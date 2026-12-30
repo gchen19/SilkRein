@@ -192,7 +192,7 @@ MHz, 4.3 MHz lower.
 
 So the two DN023 rows that were kept may be 0.6 MHz or so low and half a decibel too deep. The drawing with
 its feed corrected was stopped at -32 dB too, a little earlier; the first drawing moved by another 7 MHz down
-from that step, and grew 8 MHz wider, so it may too. None of this turns a verdict. Do not shorten the gate's ring-down to save time on a board that rings.
+from that step, and grew 7 MHz wider, so it may too. None of this turns a verdict. Do not shorten the gate's ring-down to save time on a board that rings.
 
 A run stopped by the job's time limit is read by `antenna_published_bench.py recover`. On the 1 mm case,
 whose run the gate finished, that gives the gate's own figures to the last digit.
