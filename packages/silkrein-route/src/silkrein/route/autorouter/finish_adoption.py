@@ -45,11 +45,20 @@ violation that names no finish copper — a zone, a pad, a report without
 positions — falls through to the whole-net rollback above, as does a net that
 still offends after :data:`MAX_CLOSURE_ROUNDS` passes.
 
+**A starved pad is given a spoke, not a rollback** (#1138). ``starved_thermal``
+names a pad and the pour around it, both of the pour's own net, while what cut
+the spokes is some other net's track. Taking the named net's copper out made it
+worse: on solar_charger 3 added became 11, and a finish that had closed 100 of
+106 opens was refused. So when that is all a finish still adds, each such pad
+gets a short track into its pour first (:mod:`..pad_spokes`, the caller's
+``spokes``), and while it adds other errors too, only those say what goes back.
+
 Pure functions over DRC reports and board text; nothing here routes.
 """
 from __future__ import annotations
 
 import re
+import shutil
 from collections.abc import Callable
 from itertools import pairwise
 from pathlib import Path
@@ -66,6 +75,9 @@ MAX_CLOSURE_ROUNDS = 2
 #: Slack (mm) when asking whether a DRC item's position, or a track end, lies
 #: on a piece of copper: KiCad reports positions rounded to 0.1 um.
 _ON_COPPER_TOL_MM = 0.002
+
+#: The error that a rollback of the nets it names cannot cure (module docstring).
+_STARVED = "starved_thermal"
 
 _COPPER_HEADS = ("segment", "arc", "via")
 
@@ -606,9 +618,32 @@ def rollback_closures(fin_text: str, closures: list[dict[str, Any]]) -> str:
     return _append_blocks(_drop_spans(fin_text, spans), restore)
 
 
+def _blamed(verdict: dict) -> set[str]:
+    """The added error types whose named copper goes back: a starved pad has no say while
+    there are others."""
+    added = set(verdict["errors_added_by_type"])
+    return added - {_STARVED} or added
+
+
+def _spoked(cand: Path, verdict: dict, spokes: Callable[[Path], dict] | None,
+            summary: dict[str, Any], out: Path) -> Path | None:
+    """``cand`` with a spoke for each starved pad that can have one, in ``out``. ``None`` when
+    that is not what stands between the finish and its adoption, or it was tried, or no pad
+    got one. ``summary["pad_spokes"]`` says what was done."""
+    if (spokes is None or "pad_spokes" in summary
+            or set(verdict["errors_added_by_type"]) != {_STARVED}
+            or verdict["finished_unrouted"] >= verdict["fr_unrouted"]):
+        return None
+    shutil.copy(cand, out)
+    summary["pad_spokes"] = did = spokes(out)
+    return out if did.get("joined") else None
+
+
 def judge_finish(fr_board: Path, finished: Path, *, fr_report: dict,
                  grade: Callable[[Path], dict], workdir: Path,
-                 max_rounds: int = MAX_ROLLBACK_ROUNDS) -> tuple[Path | None, dict[str, Any]]:
+                 max_rounds: int = MAX_ROLLBACK_ROUNDS,
+                 spokes: Callable[[Path], dict] | None = None
+                 ) -> tuple[Path | None, dict[str, Any]]:
     """Grade ``finished`` against ``fr_board`` and, when it routes more but adds
     errors, roll the offending nets back and grade again (at most ``max_rounds``).
 
@@ -616,20 +651,31 @@ def judge_finish(fr_board: Path, finished: Path, *, fr_report: dict,
     Before any whole net goes back, the closures the added violations name are
     taken out on their own and the board graded (SR-1933, module docstring) —
     :data:`MAX_CLOSURE_ROUNDS` passes; a net that still offends is then rolled
-    back whole as before.
+    back whole as before. ``spokes(board)`` is the caller's
+    :func:`..pad_spokes.add_pad_spokes`, run once, as soon as starved pads are
+    all the finish adds; without it they are rolled back like any other error.
     Returns ``(board_to_adopt | None, summary)``; ``summary`` carries the raw
     finish (``finish_unrouted``, ``finish_drc_errors_added_by_type``), the
     candidate finally judged (``finished_unrouted``, ``fr_drc_errors_by_type``,
     ``finished_drc_errors_by_type``, ``errors_added_by_type``),
     ``rolled_back_closures`` (``{net, tracks, vias, restored, errors, at}`` per
     closure taken out), ``rolled_back_nets`` (nets put back WHOLE), and
-    ``rejected_reason`` when nothing is adopted."""
-    cand = finished
-    report = grade(cand)
-    verdict = adoption_verdict(fr_report, report)
-    summary: dict[str, Any] = {
-        "finish_unrouted": verdict["finished_unrouted"],
-        "finish_drc_errors_added_by_type": verdict["errors_added_by_type"]}
+    ``rejected_reason`` when nothing is adopted. ``pad_spokes`` is there when that
+    step ran."""
+    summary: dict[str, Any] = {}
+
+    def graded(board: Path) -> tuple[Path, dict, dict]:
+        """The board, its report and the verdict: of the same board with spokes if that is
+        what it takes."""
+        report = grade(board)
+        verdict = adoption_verdict(fr_report, report)
+        summary.setdefault("finish_unrouted", verdict["finished_unrouted"])
+        summary.setdefault("finish_drc_errors_added_by_type", verdict["errors_added_by_type"])
+        out = workdir / f"{finished.stem}.spokes.kicad_pcb"
+        joined = _spoked(board, verdict, spokes, summary, out)
+        return (board, report, verdict) if joined is None else graded(joined)
+
+    cand, report, verdict = graded(finished)
     fr_text = fr_board.read_text()
     rolled: list[str] = []
     closures: list[dict[str, Any]] = []
@@ -637,29 +683,26 @@ def judge_finish(fr_board: Path, finished: Path, *, fr_report: dict,
         if verdict["adopt"] or not verdict["errors_added_by_type"]:
             break
         cand_text = cand.read_text()
-        named = offending_closures(fr_text, cand_text, report, fr_report,
-                                   set(verdict["errors_added_by_type"]))
+        named = offending_closures(fr_text, cand_text, report, fr_report, _blamed(verdict))
         if not named:
             break
         cand = workdir / f"{finished.stem}.cl{rnd + 1}.kicad_pcb"
         cand.write_text(rollback_closures(cand_text, named))
         closures += named
-        report = grade(cand)
-        verdict = adoption_verdict(fr_report, report)
+        cand, report, verdict = graded(cand)
     for rnd in range(max_rounds):
         if verdict["adopt"] or not verdict["errors_added_by_type"]:
             break
         cand_text = cand.read_text()
         touched = set(changed_nets(fr_text, cand_text))
-        nets = [n for n in violation_nets(report, set(verdict["errors_added_by_type"]))
+        nets = [n for n in violation_nets(report, _blamed(verdict))
                 if n in touched and n not in rolled]
         if not nets:
             break
         cand = workdir / f"{finished.stem}.rb{rnd + 1}.kicad_pcb"
         cand.write_text(rollback_nets(fr_text, cand_text, nets))
         rolled += nets
-        report = grade(cand)
-        verdict = adoption_verdict(fr_report, report)
+        cand, report, verdict = graded(cand)
     summary.update({
         "finished_unrouted": verdict["finished_unrouted"],
         "fr_drc_errors_by_type": verdict["fr_drc_errors_by_type"],
@@ -683,7 +726,8 @@ def judge_finish(fr_board: Path, finished: Path, *, fr_report: dict,
 def judge_finish_off_planes(fr_board: Path, finished: Path, *, fr_report: dict,
                             grade: Callable[[Path], dict], workdir: Path,
                             plane_info: dict | None,
-                            max_rounds: int = MAX_ROLLBACK_ROUNDS
+                            max_rounds: int = MAX_ROLLBACK_ROUNDS,
+                            spokes: Callable[[Path], dict] | None = None
                             ) -> tuple[Path | None, dict[str, Any]]:
     """:func:`judge_finish`, held to the SR-1824 plane-layer rule (SR-2478).
 
@@ -710,14 +754,14 @@ def judge_finish_off_planes(fr_board: Path, finished: Path, *, fr_report: dict,
     layers = list((plane_info or {}).get("layers") or [])
     if not layers:
         return judge_finish(fr_board, finished, fr_report=fr_report, grade=grade,
-                            workdir=workdir, max_rounds=max_rounds)
+                            workdir=workdir, max_rounds=max_rounds, spokes=spokes)
     off = signal_tracks_added_by_net(plane_info, fr_board, finished)
     cand = finished
     if off:
         cand = workdir / f"{finished.stem}.offplanes.kicad_pcb"
         cand.write_text(rollback_nets(fr_board.read_text(), finished.read_text(), off))
     adopt, summary = judge_finish(fr_board, cand, fr_report=fr_report, grade=grade,
-                                  workdir=workdir, max_rounds=max_rounds)
+                                  workdir=workdir, max_rounds=max_rounds, spokes=spokes)
     summary["plane_layer_guard"] = {"layers": layers, "nets": off,
                                     "rolled_back_nets": sorted(off)}
     if adopt is not None and (left := signal_tracks_added_by_net(plane_info, fr_board, adopt)):

@@ -573,9 +573,10 @@ def _adopt_finish(pcb: Path, routed: Path, finished: Path, fin, *, fr_report: di
     if not (per_net[2] or {}).get("allow_plane_layer_routing"):
         from .plane_layers import detect_plane_layers
         plane_info = detect_plane_layers(pcb)
-    adopt, adoption = _fa.judge_finish_off_planes(routed, finished, fr_report=fr_report,
-                                                  grade=grade, workdir=workdir,
-                                                  plane_info=plane_info)
+    from ..pad_spokes import add_pad_spokes
+    adopt, adoption = _fa.judge_finish_off_planes(
+        routed, finished, fr_report=fr_report, grade=grade, workdir=workdir,
+        plane_info=plane_info, spokes=lambda b: add_pad_spokes(b, rules_from=pcb, cli=cli))
     adoption = {"adopted": adopt is not None,
                 "fr_unrouted": _fa.unconnected(fr_report), **adoption}
     base = {"ok": True, "finish_attempted": plan["finish"],
