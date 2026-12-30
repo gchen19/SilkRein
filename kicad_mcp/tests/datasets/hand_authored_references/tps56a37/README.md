@@ -31,13 +31,15 @@ example** — the first HotRod part and the first plain high-current buck. See
 - `datasheet.pdf` — TI SLVSHC9 (pinout p3; layout p20). Co-located.
 - `spec.json` — datasheet-faithful 4-layer buck circuit. Note: the IC has **no
   VOUT pin** (output is post-inductor); AGND merged into GND for buildability.
-- `footprints/VQFN-HR-10_TPS56A37.kicad_mod` — **cleaned from LCSC C22392669**
-  (matched "TI TPS56A37RPAR"). Pads 1-4 carry per-pad 90° rotation;
-  `footprint_to_catalog_entry` applies it correctly (no real overlap — the
-  `generate_part` validator's overlap warning is a **rotation-blind false
-  positive**, worth fixing separately). Caveat: pad 8 (VIN custom polygon)
-  degrades to a tiny catalog size — fidelity TODO.
-- `symbols/TPS56A37RPAR.kicad_sym` — LCSC/EasyEDA symbol (pins 1-10).
+- `footprints/VQFN-HR-10_TPS56A37.kicad_mod` — this repository's own land, written by
+  `tests/_tps56a37_assets.py` from TI SLVSHC9 drawing 4224047/A (PDF pages 26-28): lands,
+  0.07 mm mask margin, two paste windows on pads 6 and 9. Not compared with a fabricated
+  board. It replaced a land converted from LCSC C22392669, which `good_placement.*`
+  still embed (turned 90° from TI's board layout page).
+- `symbols/TPS56A37RPAR.kicad_sym` — this repository's own symbol, written by
+  `tests/_tps56a37_assets.py`: pin numbers, names and types from TI SLVSHC9
+  (January 2024) Table 4-1 "Pin Functions", page 3; body and pin positions from our
+  layout code. It replaced an LCSC/EasyEDA symbol, which `good_placement.*` still embed.
 - `good_placement.*` — the scaffold project (generated).
 - Recipe: `kicad_mcp/authoring/recipes/library/tps56a37.json` (DRAFT, provenance-tagged).
 

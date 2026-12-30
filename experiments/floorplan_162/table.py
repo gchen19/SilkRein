@@ -10,6 +10,8 @@ ROWS = Path(__file__).parent / "data" / "rows.jsonl"
 
 
 def cell(r: dict) -> str:
+    if r.get("crash"):
+        return "refused"
     if r.get("illegal"):
         return "ILL"
     if not r["vias"] and r["routed"]["signal_open"] > 20:
@@ -29,9 +31,9 @@ if __name__ == "__main__":
     print("|---|---|---|---|---|---|---|---|---|")
     rows = Path(sys.argv[1]) if len(sys.argv) > 1 else ROWS
     for r in map(json.loads, rows.read_text().splitlines()):
-        routed = not r.get("illegal")
+        routed = not (r.get("illegal") or r.get("crash"))
         ground, vias = (r["routed"]["ground_open"], r["vias"]) if routed else ("-", "-")
         print(
             f"| {r['set']} | {r['board']} | {r['arm']} | {cell(r)} | {ground} | {vias} | "
-            f"{num(r['decap_pin_mm'])} | {num(r['decap_loop_mm'])} | {r['crossings']} |"
+            f"{num(r.get('decap_pin_mm'))} | {num(r.get('decap_loop_mm'))} | {r.get('crossings', '-')} |"
         )

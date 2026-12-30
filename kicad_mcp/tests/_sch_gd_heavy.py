@@ -49,11 +49,10 @@ artefact above — its registry sweep is 5 s).
 
 SR-2622 adds a third shard, ``heavy-large-tier``: the three ``_tier: large``
 fixtures' default ``build_project`` (``tests/test_large_tier_default_build.py``),
-~2 h each. Only ``solar_charger_full`` has a measured wall. The ``_pd`` and
-``_mcu_display`` rows are the one exception to "chosen by measured wall": each is
-a whole-board build of 47-68 parts, a ``slow`` row that is not in this ledger runs
-NIGHTLY, and an unmeasured 2 h row in nightly is the SR-940 failure again. They
-carry ``UNMEASURED`` instead of a wall until the first measured run replaces it.
+up to ~2 h each. The ``_mcu_display`` row is the one exception to "chosen by measured
+wall": it is a whole-board build of 47 parts, a ``slow`` row that is not in this ledger
+runs NIGHTLY, and an unmeasured 2 h row in nightly is the SR-940 failure again. It
+carries ``UNMEASURED`` instead of a wall until the first measured run replaces it.
 
 To promote or demote a row: edit ``HEAVY`` from a measured run, never to make a
 lane fit. ``weekly-heavy.yml`` reads the shard names from here.
@@ -132,11 +131,11 @@ HEAVY: dict[str, tuple[str, str]] = {
     # build_project per fixture; the ERC ceilings live in the test file.
     "tests/test_large_tier_default_build.py::test_default_build_is_not_refused[solar_charger_full]":
         (_C, "6907 s (SR-2745 branch, 11-15); 7543 s busy box, ~14000 s busier (SR-2621)"),
-    # The next two are NOT measured walls. Neither fixture has been built on the
-    # current default; they are listed so they run weekly rather than drift into
-    # nightly's slow tier. Replace these strings from the first measured run.
     "tests/test_large_tier_default_build.py::test_default_build_is_not_refused[solar_charger_pd]":
-        (_C, UNMEASURED),
+        (_C, "756-883 s (#1116, 12-29)"),
+    # NOT a measured wall: the fixture has not been built on the current default.
+    # It is listed so it runs weekly rather than drifts into nightly's slow tier.
+    # Replace the string from the first measured run.
     "tests/test_large_tier_default_build.py::test_default_build_is_not_refused[solar_mcu_display]":
         (_C, UNMEASURED),
     # --- SR-3576 / SR-3463: the sch_gd pipeline-pass ceiling on two paid-panel chains.

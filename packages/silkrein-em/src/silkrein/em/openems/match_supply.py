@@ -30,17 +30,20 @@ from silkrein.parts.footprints.supply import find_parts_all, resolve_supply
 from . import match_part_data as mpd
 from . import match_tuner as mt
 
-__all__ = ["SUPPLIERS", "Pools", "bill", "buyable", "offers", "order_cost", "own_part",
-           "tolerance_text", "uses"]
+__all__ = ["SUPPLIERS", "Pools", "bill", "body_size", "buyable", "code_of", "offers", "order_cost",
+           "over_ordered", "own_part", "pools_of", "tolerance_text", "uses"]
 
 SUPPLIERS = ("jlcpcb", "digikey", "mouser")
 _DISTRIBUTORS = ("digikey", "mouser")
+#: What an order may cost over the pieces it needs before the part is named.
+_LEFT_OVER_USD = 1.0
 _OWN_KEYS = ("mpn", "value", "s2p", "slot", "q", "q_hz", "srf_hz", "tolerance")
 
 
 class Pools(NamedTuple):
     """The stocked parts, one per value: ``closest`` the tightest tolerance (wire-wound
-    before multilayer), ``cheapest`` the lowest price."""
+    before multilayer and before a part known by its listed figures only), ``cheapest``
+    the lowest price, its minimum order paid for."""
     closest: list
     cheapest: list
     about: dict
@@ -63,6 +66,7 @@ def _supply_row(known: Mapping, listing: Mapping) -> dict:
     return {**{k: listing.get(k) for k in ("lcsc", "assembly_stock", "assembly_moq",
                                            "price_tiers", "library_type", "preferred",
                                            "product_url", "datasheet_url", "package")},
+            "supplier": "jlcpcb",
             "manufacturer": listing.get("manufacturer") or known.get("manufacturer"),
             "family": known.get("family")}
 
@@ -94,7 +98,22 @@ def buyable(f_tops_hz: list, rig: mt.Rig, *, boards: int, slots: int,
     if not parts:
         msg = "; ".join(problems) or f"no part of the known series has {need} in stock"
         raise ConnectionError(msg)
+    return pools_of(parts, f_tops_hz, rig, boards,
+                    {"supplier": "JLCPCB", "series": read, "problems": problems,
+                     "needed_of_each": need})
+
+
+def pools_of(parts: list, f_tops_hz: list, rig: mt.Rig, boards: int, about: dict) -> Pools:
+    """The best of ``parts`` for each value, those too near their self-resonance left out
+    and counted. ``ConnectionError`` when that leaves none: a network without parts is
+    then no choice of anybody's (#1097)."""
     usable = mt.clear_of_resonance(parts, f_tops_hz, rig)
+    if not usable:
+        msg = f"all {len(parts)} parts in stock are too near their self-resonance for this band"
+        raise ConnectionError(msg)
+    if len(usable) < len(parts):
+        about = {**about, "left_out": {**about.get("left_out", {}),
+                                       "too near its self-resonance": len(parts) - len(usable)}}
 
     def one_a_value(rank: Callable) -> list:
         best: dict = {}
@@ -103,12 +122,14 @@ def buyable(f_tops_hz: list, rig: mt.Rig, *, boards: int, slots: int,
         return sorted(best.values(), key=lambda p: (p.kind, p.value_si))
 
     def price(p: mt.Part) -> float:
-        return price_at(p.data.row, boards)
+        pieces = max(boards, p.data.row["assembly_moq"] or 0)
+        return pieces * price_at(p.data.row, pieces) / boards
 
-    closest = one_a_value(lambda p: (p.data.row["family"] == "multilayer", _spread(p), price(p)))
-    cheapest = one_a_value(lambda p: (price(p), _spread(p)))
-    return Pools(closest, cheapest, {"supplier": "JLCPCB", "series": read, "problems": problems,
-                                     "needed_of_each": need})
+    def less_known(p: mt.Part) -> bool:
+        return p.data.row["family"] == "multilayer" or p.data.basis != "typical"
+
+    return Pools(one_a_value(lambda p: (less_known(p), _spread(p), price(p))),
+                 one_a_value(lambda p: (price(p), _spread(p))), about)
 
 
 # ---------------------------------------------------------------------------
@@ -181,6 +202,12 @@ def _at_digikey(mpn: str) -> tuple[dict | None, str | None, str | None]:
             str(table.get("Package / Case") or "") or None, None)
 
 
+def body_size(package: str) -> str | None:
+    """The imperial size of a package text: ``01005`` of ``01005 (0402 Metric)``."""
+    m = re.search(r"(?<!\d)\d{4,5}(?!\d)", package)
+    return m[0] if m else None
+
+
 class _Listed(NamedTuple):
     """What suppliers say about a part number."""
     known: dict             # the part number itself, decoded
@@ -208,7 +235,7 @@ def _look_up(mpn: str | None, suppliers: list, catalogue: JlcSeries | None) -> _
         found, package, why = _at_digikey(mpn)
         figures = found or figures
         notes += [f"{mpn}: {why}"] if why else []
-    if package and "0402" not in package:
+    if package and body_size(package) != "0402":
         notes.append(f"{mpn} is {package}: the pads are modelled for 0402")
     return _Listed(known, listing, figures, notes)
 
@@ -290,13 +317,18 @@ def _modelled(kind: str, value: float, listed: _Listed, given: Mapping) -> mpd.P
 # what it costs
 # ---------------------------------------------------------------------------
 
+def code_of(row: Mapping) -> str:
+    """The supplier's own number of a part."""
+    return row.get("lcsc") or row["source_pn"]
+
+
 def uses(parts: list) -> dict[str, tuple[dict, int]]:
-    """``{LCSC code: (its supplier row, how many on a board)}`` of the parts that have one."""
+    """``{supplier's number: (its row, how many on a board)}`` of the parts that have one."""
     out: dict = {}
     for p in parts:
         row = p.data.row if p.counts and p.data else None
         if row:
-            out[row["lcsc"]] = (row, out.get(row["lcsc"], (row, 0))[1] + 1)
+            out[code_of(row)] = (row, out.get(code_of(row), (row, 0))[1] + 1)
     return out
 
 
@@ -305,24 +337,28 @@ def _priced(parts: list) -> bool:
 
 
 def _loading(rows: list) -> float:
-    """The fee of every part not known to be free of it: an unknown type counts."""
+    """JLCPCB's fee of every part not known to be free of it: an unknown type counts."""
     return EXTENDED_FEEDER_FEE_USD * sum(
-        row["library_type"] != "basic" and not row["preferred"] for row in rows)
+        row.get("supplier") != "digikey" and row["library_type"] != "basic" and not row["preferred"]
+        for row in rows)
 
 
 def bill(parts: list, boards: int) -> dict:
-    """Part cost per board at the price tier ``boards`` boards reach, and JLCPCB's
-    loading fee of an order; ``None`` where a part has no JLCPCB price."""
+    """Part cost per board at the price tier ``boards`` boards reach, JLCPCB's loading
+    fee of an order (none on parts bought elsewhere), and :func:`order_cost`, which has
+    both and the minimum orders in it; ``None`` where a part has no price."""
     if not _priced(parts):
-        return {"parts_usd_per_board": None, "loading_fee_usd_per_order": None}
+        return {"parts_usd_per_board": None, "loading_fee_usd_per_order": None,
+                "order_usd_per_board": None}
     used = uses(parts).values()
     return {"parts_usd_per_board": round(sum(n * price_at(row, boards * n) for row, n in used), 4),
-            "loading_fee_usd_per_order": _loading([row for row, _n in used])}
+            "loading_fee_usd_per_order": _loading([row for row, _n in used]),
+            "order_usd_per_board": round(order_cost(parts, boards), 4)}
 
 
 def order_cost(parts: list, boards: int) -> float | None:
     """What the parts of an order of ``boards`` cost, a board: the loading fee and
-    JLCPCB's minimum quantity of each part in it. The figure to compare networks by."""
+    the supplier's minimum quantity of each part in it. The figure to compare networks by."""
     if not _priced(parts):
         return None
     used = uses(parts).values()
@@ -331,6 +367,19 @@ def order_cost(parts: list, boards: int) -> float | None:
         pieces = max(boards * n, row["assembly_moq"] or 0)
         total += pieces * price_at(row, pieces)
     return total / boards
+
+
+def over_ordered(parts: list, boards: int) -> list[str]:
+    """The parts whose minimum order leaves over ``_LEFT_OVER_USD`` of them unused."""
+    names = {code_of(p.data.row): p.data.mpn for p in parts if p.counts and p.data and p.data.row}
+    out = []
+    for code, (row, n) in uses(parts).items():
+        need, least = boards * n, row["assembly_moq"] or 0
+        price = price_at(row, max(need, least))
+        if price and (least - need) * price > _LEFT_OVER_USD:
+            out.append(f"{names[code]}: the smallest order is {least} (${least * price:.2f}), "
+                       f"{need} needed")
+    return out
 
 
 def offers(mpns: list[str], suppliers: list) -> tuple[dict, dict, list[str]]:

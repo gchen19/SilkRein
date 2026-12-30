@@ -215,6 +215,7 @@ from silkrein.server.tools.package_lands import (
     calculate_land_pattern,
     generate_footprint,
     search_kicad_library,
+    validate_footprint,
 )
 from silkrein.server.tools.part_selection import (
     check_part_selections,
@@ -296,6 +297,10 @@ from silkrein.server.tools.routing import (
     router_backends,
     stitch_planes,
     strip_tracks_and_vias,
+)
+from silkrein.server.tools.routing_guide import (
+    route_guide,
+    route_in_corridor,
 )
 from silkrein.server.tools.runtime import (
     inspect_checkpoint,

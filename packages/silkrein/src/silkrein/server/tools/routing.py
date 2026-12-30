@@ -487,7 +487,8 @@ def route_planes(
     Leave these out: ``rip_blocker_nets`` is refused with a ``reason`` (KRT
     takes no names of nets to rip); ``max_rip_nets``, ``reroute_ripped_nets``,
     ``power_nets`` and ``power_net_widths`` change nothing, as the pour rips
-    nothing and lays no tracks.
+    nothing and lays no tracks (``options_not_used`` names each one you set,
+    unless the call is refused before the pour starts).
 
     The input board is never modified: output lands at ``out_pcb`` (default
     sibling ``<stem>.planes.kicad_pcb``) with both rule sidecars, and
@@ -672,7 +673,7 @@ def delete_tracks(
     - ``layers``: e.g. ``["F.Cu"]``; a via matches if any span layer is listed.
 
     ``include_vias=False`` limits deletion to segments/arcs. The input board
-    is never modified; output lands at ``pcb_out`` (default sibling
+    is never modified; output lands at ``out_pcb`` (default sibling
     ``<stem>.repaired.kicad_pcb``). ``verify=True`` returns an honest
     ``drc_delta`` (design-rule sidecars staged, pours refilled). The result
     lists ``removed_uuids`` + ``removed_by_net`` so the repair is auditable.
@@ -781,7 +782,7 @@ def autoroute(
     * ``board_edge_clearance_mm``: omitted, the board is routed, edge errors are nudged away, and
       only if some remain is it routed again with the edge walled off by the board's own rule (about
       twice the time). ``<n>``: one route walled at ``n`` mm. ``0``: never walled. ``edge_keepout``
-      reports it; an outline that is not a rectangle gets neither.
+      reports it.
 
     **After the route.**
     * ``cooperative`` (on; Freerouting arm only, skipped if KRT is not built): KRT routes what

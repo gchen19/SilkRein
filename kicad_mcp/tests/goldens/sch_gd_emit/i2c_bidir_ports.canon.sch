@@ -1178,13 +1178,18 @@
 		(uuid "<UUID>")
 	)
 	(wire
+		(pts (xy 120.6500 115.5700) (xy 123.1900 115.5700))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 123.1900 102.8700) (xy 123.1900 105.4100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 161.2900 100.3300 0)
+		(at 161.2900 97.7900 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1193,11 +1198,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_+3V3"
-			(at 164.2900 100.3300 0)
+			(at 164.2900 97.7900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "+3V3"
-			(at 161.2900 96.7740 0)
+			(at 161.2900 94.2340 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1390,9 +1395,14 @@
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
+	(wire
+		(pts (xy 148.5900 100.3300) (xy 153.6700 100.3300))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 158.7500 107.9500 0)
+		(at 120.6500 115.5700 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1401,11 +1411,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 161.7500 107.9500 0)
+			(at 123.6500 115.5700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 158.7500 104.3940 0)
+			(at 117.0940 115.5700 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1447,11 +1457,6 @@
 		)
 	)
 	(wire
-		(pts (xy 148.5900 100.3300) (xy 153.6700 100.3300))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
 		(pts (xy 149.8600 110.4900) (xy 153.6700 110.4900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -1468,6 +1473,11 @@
 	)
 	(wire
 		(pts (xy 158.7500 107.9500) (xy 163.8300 107.9500))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 161.2900 97.7900) (xy 161.2900 100.3300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)

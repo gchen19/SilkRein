@@ -489,7 +489,7 @@ def _build_placed(spec, placement, out_dir, name):
          "pcb_rotation_deg": placement.rotations.get(p["ref"], 0.0)}
         for p in spec["parts"]]
     res = build_project(placed, out_dir / name, project_name=name,
-                        strict_footprints=False)
+                        strict_footprints=False, schematic=False)
     return Path(res["files"]["pcb"])
 
 

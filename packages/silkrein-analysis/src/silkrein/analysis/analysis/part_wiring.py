@@ -8,10 +8,20 @@ resistor anywhere in that loop the LED is a finding. With one, the current is
 driver chip, a connector and a bipolar transistor may limit the current themselves, so an LED on
 one of these is ``not_assessed``, never a finding.
 
+A second LED in series takes an LED's voltage as well. Another diode there takes 0.2 V (a
+Schottky at a fraction of a milliamp) to 1.0 V (a small silicon diode at 10 mA and more). That
+is an LED or a diode the same way round as the LED, by the A and K pins of both. One in reverse
+blocks the LED, or breaks down at a voltage that is not read (a Zener, a TVS, an LED at a few
+volts), so the LED is ``not_assessed``, whatever the part number (#1100, #1113).
+Only where a resistor alone keeps the LED dark is it a finding still:
+a diode takes from the current and adds nothing. Without those pin names,
+or with a two-way TVS, the text and the part number say what may break down: such a part may
+take any part of the supply, so an LED behind it is never found to get too much.
+
 **Diodes.** A diode across a relay coil, a solenoid or a motor blocks while the load is on: its
 cathode is on the supply side. The other way round it shorts the switch when that turns on. A
 diode from a rail to ground with its anode on the rail is a short as well. Anode and cathode are
-read from the pin names; a diode without them is ``not_assessed``.
+read from the pin names; a diode without them in one of these two places is ``not_assessed``.
 
 The 30 mA and 0.05 mA are limits for an indicator LED, not from any one datasheet. A power or
 infrared LED is not held to the upper one.
@@ -49,6 +59,10 @@ _COLOURS = (
     (r"blue|white|\bUV\b|pink|violet|purple", (2.6, 3.6)), (r"green", (1.8, 3.3)),
 )
 _UNKNOWN_COLOUR = (1.6, 3.2)
+#: What a diode that is no LED takes in series with one, and one that may break down first.
+_DIODE_V, _ZENER_V = (0.2, 1.0), (0.2, float("inf"))
+_ZENER = re.compile(r"zener|TVS|\bBZ[A-Z]|\b1N(?:47|52|53|59)\d\d|\bMM[SB35]?Z|\bSM[ABCF]J"
+                    r"|\bZMM|\bTZM|\bPDZ|\bP[46]KE|\b1\.5KE|\bPESD", re.IGNORECASE)
 _POWER_LED = re.compile(r"infra-?red|\bIR\b|power|high.?current|\d ?W\b|\b[1-9]\d{2,} ?mA",
                         re.IGNORECASE)
 _OWN_LIMIT = re.compile(r"resistor|\b\d+(?:\.\d+)? ?V\b", re.IGNORECASE)
@@ -60,6 +74,9 @@ _PUSH_PULL = {"output", "bidirectional", "tri_state"}
 _COIL = re.compile(r"relay|coil(?!craft)|solenoid|valve|motor(?!ola)|electromagnet", re.IGNORECASE)
 _CONTACT = re.compile(r"\d\d|NO\d*|NC\d*|COM\d*", re.IGNORECASE)
 _TWO_WAY = re.compile(r"bi-?directional|^D_TVS(?![A-Za-z])", re.IGNORECASE)
+#: The part number of a two-way TVS ends in CA, whatever symbol it is drawn with.
+#: ``CA`` straight after the voltage; an ordering suffix may follow (``SMAJ5.0CA_R1``, ``CAHE3``).
+_TWO_WAY_TVS = re.compile(r"\b(?:SM|P[46]KE|1\.5KE)[A-Z\d.]*\dCA", re.IGNORECASE)
 _BELOW_GROUND = re.compile(r"VEE|NEG|MINUS|VBB|VGL|VNN|(?:^|/)-|V-$", re.IGNORECASE)
 
 
@@ -72,7 +89,9 @@ class _End:
     ohms: float = 0.0
     resistors: tuple[str, ...] = ()
     unread: tuple[str, ...] = ()    # resistors whose value cannot be read
-    drops: int = 0                  # further LEDs or diodes in series
+    leds: int = 0                   # further LEDs in series
+    diodes: tuple[tuple[float, float], ...] = ()    # what each other diode in series takes
+    reverse: tuple[str, ...] = ()   # those of them that are the other way round than the LED
 
 
 @dataclass
@@ -145,6 +164,11 @@ class _Circuit:
         cathode = by.get("K", by.get("C", by.get("CATHODE")))
         return None if anode is None or cathode is None else (anode, cathode)
 
+    def anode_on(self, ref: str, net: str) -> bool | None:
+        """Whether the anode of the diode ``ref`` is its pin on ``net``; None when nothing says."""
+        ends = self.anode_cathode(ref)
+        return None if ends is None or ends[0] == ends[1] else ends[0] == net
+
 
 def _is_led(comp: dict) -> bool:
     if _passive_kind(comp) or _is_connector(comp):
@@ -175,18 +199,20 @@ def _ohms(value: str | None) -> float | None:
 def _follow(c: _Circuit, start: str, led: str) -> _End:
     """From ``start`` through what is in series with ``led`` to what drives it."""
     net, seen = start, {led}
-    ohms, resistors, unread, drops = 0.0, [], [], 0
+    ohms, resistors, unread, leds, diodes, reverse = 0.0, [], [], 0, [], []
     for _hop in range(_MAX_HOPS):
         end = _terminal(c, net, seen)
         if isinstance(end, _End):
             return _End(end.kind, end.where, end.volts, ohms + end.ohms,
-                        (*resistors, *end.resistors), (*unread, *end.unread), drops)
+                        (*resistors, *end.resistors), (*unread, *end.unread), leds, tuple(diodes),
+                        tuple(reverse))
         ref, step = end[0], c.far(*end)
         comp = c.comp(ref)
         seen.add(ref)
         if step is None:
             return _End("unknown", f"where {ref} leads is not in its pin names", None, ohms,
-                        (*resistors, ref), (*unread, ref), drops)
+                        (*resistors, ref), (*unread, ref), leds, tuple(diodes),
+                        tuple(reverse))
         if _is_resistor(comp):
             resistors.append(f"{ref} ({comp.get('value') or 'no value'})")
             read = _ohms(comp.get("value"))
@@ -194,11 +220,37 @@ def _follow(c: _Circuit, start: str, led: str) -> _End:
                 unread.append(ref)
             else:
                 ohms += read
-        elif _passive_kind(comp) is None:
-            drops += 1
+        elif _is_led(comp) or _is_diode(comp):
+            forward = _is_forward(c, ref, net, led, start)
+            if forward is False:        # an LED too: it takes no forward voltage (#1113)
+                reverse.append(ref)
+                diodes.append(_ZENER_V)
+            elif _is_led(comp):
+                leds += 1
+            else:
+                diodes.append(_DIODE_V if forward or not _may_break_down(comp) else _ZENER_V)
         net = step
     return _End("unknown", f"more than {_MAX_HOPS} parts are in series", None, ohms,
-                tuple(resistors), tuple(unread), drops)
+                tuple(resistors), tuple(unread), leds, tuple(diodes), tuple(reverse))
+
+
+def _is_two_way(comp: dict) -> bool:
+    said = f"{_symbol(comp)} {comp.get('description') or ''}"
+    return bool(_TWO_WAY.search(said) or _TWO_WAY_TVS.search(str(comp.get("value") or "")))
+
+
+def _may_break_down(comp: dict) -> bool:
+    """A Zener or a TVS by its text or part number, for a diode whose direction is not known."""
+    return _is_two_way(comp) or bool(_ZENER.search(_text(comp)))
+
+
+def _is_forward(c: _Circuit, ref: str, net: str, led: str, start: str) -> bool | None:
+    """Whether the diode or LED ``ref``, met at ``net`` on the way from the LED's net
+    ``start``, is the same way round in the loop as the LED; None when the pins do not say."""
+    if _is_two_way(c.comp(ref)):
+        return None
+    met_at_anode, from_anode = c.anode_on(ref, net), c.anode_on(led, start)
+    return None if met_at_anode is None or from_anode is None else met_at_anode != from_anode
 
 
 def _terminal(c: _Circuit, net: str, seen: set[str]) -> _End | tuple[str, str]:
@@ -207,7 +259,13 @@ def _terminal(c: _Circuit, net: str, seen: set[str]) -> _End | tuple[str, str]:
     if kind in ("power", "ground"):
         volts = 0.0 if kind == "ground" else c.graph.net_tags[net].voltage_nominal_v
         return _End("rail" if kind == "power" else "ground", net, volts)
-    others = [(r, p) for r, p in c.on(net, but=seen) if not _parallel(c, r, p, seen)]
+    on = c.on(net, but=seen)
+    others = [(r, p) for r, p in on if not _parallel(c, r, p, seen)]
+    if not others and len(on) == 1 and c.anode_cathode(on[0][0]) and not (
+            {n["ref"] for n in c.graph.nodes_on(net)} - seen - {on[0][0]}):
+        # The two LEDs are all there is on the net, so they are in series, back to back
+        # (#1113). A test point or any other part may feed it: then it stays unknown.
+        others = on
     if len(others) != 1:
         what = ", ".join(r for r, _p in others)
         return _End("unknown", f"{what} are all on {net}" if others else f"nothing drives {net}")
@@ -288,7 +346,7 @@ def _check_led(c: _Circuit, ref: str, report: _Report) -> None:
         report.ask(ref, f"its value {comp.get('value')!r} suggests a resistor inside the LED")
     elif ends[0].kind == ends[1].kind == "ground" or ends[0].where == ends[1].where:
         report.ask(ref, f"both ends lead to {ends[0].where}: nothing lights it")
-    elif loop.drops > 1:
+    elif not loop.alone:
         report.ask(ref, "it is in series with other diodes and no resistor: compare the sum of "
                    "the forward voltages with the supply")
     elif loop.resistors and loop.across is not None and loop.across <= loop.high:
@@ -318,20 +376,30 @@ class _Loop:
         return sorted({r for e in self.ends for r in e.unread})
 
     @property
+    def reverse(self) -> list[str]:
+        return sorted({r for e in self.ends for r in e.reverse})
+
+    @property
     def ohms(self) -> float:
         return sum(e.ohms for e in self.ends)
 
     @property
-    def drops(self) -> int:
-        return 1 + sum(e.drops for e in self.ends)
+    def alone(self) -> bool:
+        """No other LED and no diode is in series with this one."""
+        return not any(e.leds or e.diodes for e in self.ends)
+
+    def _takes(self, side: int) -> float:
+        """The voltage of all the LEDs and diodes in series: the least (0) or the most (1)."""
+        return (1 + sum(e.leds for e in self.ends)) * self.forward[side] + sum(
+            volts[side] for e in self.ends for volts in e.diodes)
 
     @property
     def low(self) -> float:
-        return self.drops * self.forward[0]
+        return self._takes(0)
 
     @property
     def high(self) -> float:
-        return self.drops * self.forward[1]
+        return self._takes(1)
 
     @property
     def across(self) -> float | None:
@@ -366,6 +434,9 @@ def _check_current(c: _Circuit, loop: _Loop, report: _Report) -> None:
                    "check that it can light")
     elif most < LED_MIN_A:
         _too_little(loop, across, report)
+    elif loop.reverse:
+        report.ask(ref, f"{', '.join(loop.reverse)} in reverse in series with it blocks it, or "
+                   "breaks down at a voltage that is not read: check which is meant")
     elif most > LED_MAX_A and not _POWER_LED.search(_text(c.comp(ref))):
         said = (f"{max(least, 0.0) * 1e3:.3g} to {most * 1e3:.3g} mA through "
                 f"{', '.join(loop.resistors)} from {across:g} V")
@@ -444,12 +515,19 @@ def _check_diode(c: _Circuit, ref: str, report: _Report) -> None:
         return
     loads = _loads_across(c, ref)
     ends = c.anode_cathode(ref)
-    kinds = None if ends is None else tuple(map(c.graph.net_kind, ends))
     if loads:
         report.load_diodes += 1
         _check_flyback(c, ref, loads[0], ends, nets, report)
-    elif kinds == ("power", "ground") and not any(map(_BELOW_GROUND.search, ends)):
-        report.load_diodes += 1
+        return
+    kinds = [c.graph.net_kind(net) for net in nets]
+    if sorted(map(str, kinds)) != ["ground", "power"] or any(map(_BELOW_GROUND.search, nets)):
+        return
+    report.load_diodes += 1
+    rail, ground = nets if kinds[0] == "power" else nets[::-1]
+    if ends is None:
+        report.ask(ref, f"it is from {rail} to {ground}, and its pins are not named A and K: check "
+                   f"that the cathode is on {rail}")
+    elif ends[0] == rail:
         report.find("diode_shorts_rail", "error", ref, set(nets),
                     f"{ref} conducts from {ends[0]} to {ends[1]}: its anode is on the rail and "
                     "its cathode on ground", "Turn the diode round.")

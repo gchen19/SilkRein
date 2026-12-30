@@ -60,7 +60,7 @@ sha256 of `repo/path`; the first 24 of 173 boards. None was left out.
 
   A spec has unique names and boxes that cover the pads, and `build_project` judges the result again.
 - On h02, h14 and h17 it said itself that the placement was not legal.
-- **It hardly ever lines parts up**, and no term of its cost asks for it. The last row is KiCadRoutingTools' own survey
+- **It hardly ever lined parts up**, and no term of its cost asked for it (see the next section). The last row is KiCadRoutingTools' own survey
   (`tests/stress/placement_survey.py`: two-pad parts sharing an x or y with another within 4 mm; median of boards).
 - The router stopped on four boards from the author's placement: three at its time limit, and h13 because a net
   is called `-SOLAR`, which its command line takes for an option. On one of the four (h16) the router ran out of
@@ -72,6 +72,87 @@ Boards: `boards_unseen.json`; rows: `data/unseen_rows.jsonl` (`python table.py d
 The rows are from commit `69737458`. A review afterwards corrected the placer (connectors on round outlines, keepouts off the
 0.25 mm map, copper beside cutouts, which pin a large capacitor serves and more), so the code here places these boards otherwise.
 No correction was made because of one of these boards. #1035 has a repeat of the floorplan arm with the corrected code.
+
+## Legality and alignment (2026-12-29)
+
+The section above says legality is what the placer loses by, and that it lines nothing up. Both were worked on, with those
+24 boards as the development set, and tried on three more sets of 24 from the same list and order. Each set was written down
+with the code frozen before a board of it was placed, looked at once, and joined the development set after that.
+"Before" is `022c81dc`.
+
+| legal placements, first look | code frozen at | before | now |
+|---|---|---|---|
+| second set (boards 25 to 48), of 22 | `44bbd82d` | 11 | **15** |
+| third set (49 to 72), of 24 | `46fa89d5` | 18 | **22** |
+| **fourth set (73 to 96), of 23** | `56070d53` | 14 | **22** |
+
+**The fourth row is the one to go by.** The others found faults that were then corrected. A review after it corrected
+places at an edge and in the gaps on boards that lie on no 0.01 mm grid; run again with those, 21 of the 23 boards come out the
+same, h84 and h86 differ, and it is 22 legal again. The boards of the first three sets, which it was corrected on, were run
+again at `56070d53`: 65 of 70 legal by the rule of each row (22 of 24, 20 of 22, 23 of 24). All it gets wrong it names itself,
+except h28 below.
+
+| placement only | author | before | now |
+|---|---|---|---|
+| fourth set: calls a placement legal that KiCad rejects | - | 6 | **0** |
+| fourth set: two-pad parts in line with a neighbour, median of 22 boards | 39% | 0% | **59%** |
+| fourth set: median pin-to-capacitor distance (17 boards) | 3.8 mm | **2.1 mm** | 2.6 mm |
+| third set: calls a placement legal that KiCad rejects | - | 4 | 2 |
+| third set: in line, 23 boards | 44% | 0% | **54%** |
+| third set: pin-to-capacitor (16 boards) | 4.3 mm | **1.9 mm** | 2.3 mm |
+
+- **It costs something.** The capacitors sit 0.1 mm farther from their pins than before (median of boards; farther by more than
+  0.1 mm on 17 boards of 33, nearer by as much on 5), and placing takes about twice as long: 22 s a board, four minutes on the
+  two most crowded. On small circuits given as specs, lining up added about a third to the crossings (140 to 189 over 23 runs).
+- **The one failure of the fourth set**, h75, it reported itself.
+
+Only the second set was routed, with the code of its row:
+
+| second set | author | default placer, bare netlist | before | now |
+|---|---|---|---|---|
+| no signal net open, of 22 | 14 | 0 | 4 | **5** |
+| the same, and no DRC error beyond the author's unrouted board | 11 | 0 | 2 | **3** |
+| median pin-to-capacitor distance | 2.8 mm | 21.1 mm | 2.2 mm | **2.2 mm** |
+| wire length (ratsnest) against the author, median | 1 | 1.71 | 1.07 | **1.01** |
+| two-pad parts in line, median of 20 or 21 boards | 33% | 49% | 0% | **76%** |
+
+- **Routing did not get better by much, and the author is far ahead: 14 boards against 5.** The misses are not all illegal
+  placements, as they were on the first set: of the 14 boards the author routes, four are legal here and still leave nets
+  open (h34 15, h46 8, h26 1, h44 1).
+- **Two boards that were legal before were not at that first look** (h31, h47), and one of the third set (h61): the gains above
+  are net. All three are legal with the code as it is; h53 of the third set was legal then and is not now.
+
+What was wrong at the first looks:
+
+- Second set, six illegal boards, five of which it called legal: copper too near the edge, because the courtyard was taken to
+  keep more room round the copper than it does (h25, h32, h47); a mounting hole that asks for 1.6 mm of its own (h31); a
+  real overlap it admitted (h33); one part whose own pads touch its own drawn copper, which no placement changes (h28).
+  h27 is refused by both versions: the courtyards on the front need 2743 mm2 and the board has 2723.
+- Third set, two (h61, h68), both called legal: slots whose lines on `Edge.Cuts` close no outline, which the reader dropped.
+- Corrected since: all but h27 and h28. h33 now comes out legal, while the placer itself says three parts overlap.
+
+What changed for a **spec with a `placement` block**: copper is measured to the edge itself; a part that fits nowhere has
+others make room; a board that does not come out legal gets one fresh start; small parts are lined up last, never at the cost
+of a rule. The default placer is untouched.
+
+What changed for a **saved board only**, which is what these sets are: a part is the shape of its courtyard and pads, and its
+leads count on the other side. **A spec's part is still one box**, on the front. So the legal placements above are not a
+measure of specs: a crowded one has less room to its parts than these boards had.
+
+How to read the numbers:
+
+- Left out: h36 (nothing on it is free to move; the rule for the second set says so) and h37 and h72 (no outline the reader
+  finds). The rule for the fourth set did not leave out boards with next to nothing to move: h79 has no free part and h88 two.
+  Without them it is 13 before and 20 now, of 21.
+- In the third and fourth set, errors inside one part are counted apart (`inside_one_part`: h66 before, h86 in both).
+- A module that draws no courtyard and has the author's parts under it takes only the room of its pads (`raise_modules`;
+  `raised` in the rows). Only "now" is told so: h35, h57, h79.
+- The router had 900 s a board with three jobs on the machine. It stopped on h36 from every placement, and on h40 and h42 from
+  the floorplan's.
+- In line: the same x or y as another two-pad part within 4 mm on the same side. This is the experiment's own count, not the
+  survey of the section above.
+
+Rows: `data/unseen2_rows.jsonl`, `data/unseen3_placed.jsonl`, `data/unseen4_placed.jsonl` (`floorplan_main` is "before").
 
 ## What a user has to say
 

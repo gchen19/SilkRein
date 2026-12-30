@@ -471,7 +471,7 @@ most of them docstring) [V]
      - before-DRC on the input (`rules_from=pcb`);
      - `refill_and_drc` on the routed copy (refill only if it has a pour);
      - `simple_drc_delta`;
-     - `drc_verdict` (`:1463`), which yields `drc_errors_by_type`,
+     - `drc_verdict` (`drc_tally.py`), which yields `drc_errors_by_type`,
        `drc_errors_added_by_type`, `unconnected_after` and `drc_clean`;
      - `not_clean_reasons`.
   6. `isolation_gate` (SR-751), then `_try_short_repair` (rip up and re-route nets the
@@ -620,9 +620,10 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
 6. **Private cross-module and cross-package APIs** [V].
    - layout and authoring import `engines._count_copper`, `_verify._has_copper_pour` and
      `_simple_drc_delta`.
-   - `_has_copper_pour` lives in `orchestrator.py` and is re-imported from 4 modules.
+   - `_has_copper_pour` lives in `drc_tally.py`, is re-exported by `orchestrator.py`
+     and is imported from there by 4 modules.
    - `engines.py` imports private names from `orchestrator`.
-7. **`orchestrator.py` is 1,495 lines, 5 under the 1,500-line module ratchet** [V].
+7. **`orchestrator.py` is 1,444 lines, 56 under the 1,500-line module ratchet** [V].
    - `_AutoroutePass.__init__` takes 26 parameters, and each stage
      unpacks `self.x` into locals and writes them back. That is the shape of a
      mechanically split monolith. The next feature will hit the +20 lines/PR cap.
@@ -2484,8 +2485,7 @@ ship as separate wheels:
 10. **A wall of modules just under the 1,500-line cap [V].**
     - At or over the cap: `em/openems/server.py` (1,579, the one offender),
       `ifa_tune.py`, `chip_antenna.py` and `recipes/grader.py` (1,499 each).
-    - Just under: `distributed_elements.py` (1,498), `autorouter/orchestrator.py`
-      (1,495), `simulation.py` and `sch_gd/glue_stages_labels.py` (1,493 each),
+    - Just under: `distributed_elements.py` (1,498), `simulation.py` and `sch_gd/glue_stages_labels.py` (1,493 each),
       `footprints/generators.py` (1,490), `panelize.py` (1,480),
       `project_builder_stages.py` (1,472), `placer_cascade.py` (1,462).
     - Functions near 400 lines: `glue._run_once` (376),

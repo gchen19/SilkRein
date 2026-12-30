@@ -680,7 +680,7 @@ class _BuildOptions:
     # The MCP tool passes True. A rebuild keeps the last good bundle until the end.
     board_first: bool = False
     # #366: which engine draws a single sheet (:mod:`.sheet_layout`). "auto": the rule layout
-    # for up to 15 parts when nothing the user fixed would be lost, else the search engine.
+    # for up to 18 parts when nothing the user fixed would be lost, else the search engine.
     # "rule": the rule layout on a sheet of any size and over legacy ``at_mm`` seeds.
     # "search": always the search engine, as does ``engine="sch_gd"`` under "auto". A
     # rule-drawn sheet that misses one check is dropped for the search engine's;

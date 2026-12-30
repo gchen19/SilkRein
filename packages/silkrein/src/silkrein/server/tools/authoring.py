@@ -24,7 +24,7 @@ from silkrein.server.mcp_app import (
     schematic_inspect,
     schematic_refine,
 )
-from silkrein.server.result_detail import finish_build
+from silkrein.server.result_detail import finish_build, summarize_score
 from silkrein.server.tool_descriptions import as_sent
 
 
@@ -233,7 +233,7 @@ def export_board_layers_pdf(
 
 @mcp.tool()
 def score_schematic(
-    sch_path: str, spec: Optional[dict] = None, lens: str = "production",
+    sch_path: str, spec: Optional[dict] = None, lens: str = "production", max_rows: int = 0,
 ) -> dict:
     """Score an emitted ``.kicad_sch`` for legibility: what is hard to read, where, and how bad.
 
@@ -253,8 +253,13 @@ def score_schematic(
 
     A change is better only if its ``lex`` is lexicographically smaller **within one lens**.
     ``spec`` (the circuit) also scores how close decouplers and oscillators sit. An unknown ``lens``
-    returns ``{ok: False, error}``."""
-    return schematic_inspect.score_schematic_report(sch_path, spec=spec, lens=lens)
+    returns ``{ok: False, error}``.
+
+    ``max_rows > 0`` keeps that many violations per tier: ``truncated`` gives
+    each cut list's full count, ``rows_left_out`` what is missing (0, the default: everything).
+    ``summary`` and ``lex`` count them all."""
+    return summarize_score(
+        schematic_inspect.score_schematic_report(sch_path, spec=spec, lens=lens), max_rows)
 
 
 # Decisions behind it: SR-1439
@@ -555,7 +560,7 @@ def build_project(
     * With an outline, ``outline_fit``: pads off it or placed parts colliding make ``ok`` False.
 
     **Schematic.**
-    * ``sheet_layout``: ``"auto"`` draws a sheet of up to 15 parts by drafting rules if the spec has
+    * ``sheet_layout``: ``"auto"`` draws a sheet of up to 18 parts by drafting rules if the spec has
       no ``sch_`` pose, else by search; ``"rule"`` / ``"search"`` force it.
     * ``engine``: ``"auto"`` = ``"sch_gd"``; ``"legacy"`` raises.
     * ``schematic=False``: board only (.kicad_pro, .kicad_pcb, .kicad_dru), spec's net names; parts

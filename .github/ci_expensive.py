@@ -78,11 +78,6 @@ DEFER_FLOOR_S = 900.0
 # comment is the ORDER, which is stable, and the arithmetic that follows from
 # it.
 EXPENSIVE: dict[str, float] = {
-    "tests/test_gate_escape.py": 5283,   # 88.1 min
-    "tests/test_output_cap_anchor.py": 2881,   # 48.0 min
-    "tests/test_side_hint_reliability_gate.py": 2822,   # 47.0 min
-    "tests/test_input_cap_cluster.py": 2744,   # 45.7 min
-    "tests/test_config_pullups.py": 2718,   # 45.3 min
     "tests/test_cross_consumer_lethal.py": 2595,   # 43.2 min
     "tests/test_switcher_keepout.py": 2571,   # 42.9 min
     "tests/test_sch_gd_scaffold.py": 1723,   # 28.7 min

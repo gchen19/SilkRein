@@ -26,6 +26,7 @@ from kicad_mcp.authoring.sch_gd.verification.flag_attach import (
     detached_power_flags,
     detached_power_flags_in_pool,
 )
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 _PAIR = {"label_outward_justify": True, "power_glyph_avoid_pierce": True}

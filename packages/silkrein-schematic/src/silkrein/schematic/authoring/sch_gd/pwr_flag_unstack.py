@@ -10,6 +10,10 @@ mark reads as a smudge (13 such stacks in 13 of the 101 goldens at the time of
 writing, ``boot_strap_pullup``'s +3V3 and ``four_sided_chip``'s upward GND
 among them).
 
+Since #915 this is the LAST resort: :mod:`.flag_own_place` first looks for a place of the
+flag's own on its net, with the clearance tests below, and asks this module only when there
+is none.
+
 The scorer keeps a same-anchor flag COSMETIC on purpose (SR-2155 / PR SR-2160), so
 this is fixed where it is made: the flag stays on the SAME anchor (same node,
 same net, so ERC's ``power_pin_not_driven`` is untouched) but is turned to a
@@ -362,6 +366,51 @@ _STUB_DIRS = (((0.0, -1.0), 0), ((1.0, 0.0), 270), ((-1.0, 0.0), 90), ((0.0, 1.0
 _STUB_LENGTHS = (2.54, 5.08)
 
 
+def _flag_clearance(ps, sc: dict, taken):
+    """``clear(p, r, strict, extra)``: the keep-out box of a flag at ``p`` turned ``r`` when it
+    lands on nothing of the scene, else ``None``. ``strict`` holds its keep-out box, and not
+    just its drawn ink, off bodies and texts; ``extra`` are wires the flag brings along."""
+    from ..sch.boundary_score import (
+        _GLYPH_PIERCE_MIN_MM,
+        _glyph_pierce_run_pen,
+        _overlap_area,
+    )
+    from ..sch.label_geometry import bboxes_for_power_symbol_rotations
+    from ..sch.power_symbols import _segment_crosses_bbox
+
+    segs = sc["foreign"] + sc["same"] + sc["pins"]
+    hard = sc["boxes"] + sc["anchor_boxes"] + list(taken)
+    soft = sc["bodies"] + sc["texts"]
+
+    def clear(p, r, strict, extra=()):
+        box = bboxes_for_power_symbol_rotations(ps.net, p, lib_id=PWR_FLAG)[r]
+        for a, b in (*segs, *extra):
+            if _on_segment(p, a, b):
+                run, pen = _glyph_pierce_run_pen((a, b), box, p)
+                if run > _GLYPH_PIERCE_MIN_MM and pen > _GLYPH_PIERCE_MIN_MM:
+                    return None
+            elif _segment_crosses_bbox(a, b, box):
+                return None
+        if any(_overlap_area(box, bb) > 0.0 for bb in hard):
+            return None
+        rects = [box] if strict else _ink_rects(p, r)
+        if any(_overlap_area(rect, bb) > 0.0 for rect in rects for bb in soft):
+            return None
+        return box
+
+    return clear
+
+
+def _stub_clears(stub, sc: dict, taken) -> bool:
+    """A new ``stub`` meets no wire or pin but at its start, and crosses no box."""
+    from ..sch.power_symbols import _segment_crosses_bbox
+
+    if any(_stub_meets(stub, seg, stub[0]) for seg in sc["foreign"] + sc["same"] + sc["pins"]):
+        return False
+    return not any(_segment_crosses_bbox(*stub, bb) for bb in (
+        *sc["boxes"], *sc["anchor_boxes"], *taken, *sc["bodies"], *sc["texts"]))
+
+
 def _relocation(ps, sc: dict, sym, points, taken) -> tuple | None:
     """``(point, rotation, keep-out box, stub)`` for a flag moved off a
     fully-blocked anchor onto its own net, or ``None`` when nothing clears.
@@ -378,18 +427,7 @@ def _relocation(ps, sc: dict, sym, points, taken) -> tuple | None:
     mm) off the anchor, a point of the net or another of the net's glyphs,
     the flag growing on along it.
     ``stub`` is ``[]`` for a plain relocation, else ``[start, flag point]``."""
-    from ..sch.boundary_score import (
-        _GLYPH_PIERCE_MIN_MM,
-        _glyph_pierce_run_pen,
-        _overlap_area,
-    )
-    from ..sch.label_geometry import bboxes_for_power_symbol_rotations
-    from ..sch.power_symbols import _segment_crosses_bbox
-
     sx, sy = sym
-    segs = sc["foreign"] + sc["same"] + sc["pins"]
-    hard = sc["boxes"] + sc["anchor_boxes"] + list(taken)
-    soft = sc["bodies"] + sc["texts"]
     anchors = set()
     for q in [ps, *sc.get("others", ())]:
         for at in (getattr(q, "sym_at", None) or getattr(q, "at", None),
@@ -407,21 +445,7 @@ def _relocation(ps, sc: dict, sym, points, taken) -> tuple | None:
     net_pts = sorted({_key(p): p for p in points}.values(), key=_near)
     cands = [p for p in net_pts if _key(p) not in anchors]
 
-    def clear(p, r, strict, extra=()):
-        box = bboxes_for_power_symbol_rotations(ps.net, p, lib_id=PWR_FLAG)[r]
-        for a, b in (*segs, *extra):
-            if _on_segment(p, a, b):
-                run, pen = _glyph_pierce_run_pen((a, b), box, p)
-                if run > _GLYPH_PIERCE_MIN_MM and pen > _GLYPH_PIERCE_MIN_MM:
-                    return None
-            elif _segment_crosses_bbox(a, b, box):
-                return None
-        if any(_overlap_area(box, bb) > 0.0 for bb in hard):
-            return None
-        rects = [box] if strict else _ink_rects(p, r)
-        if any(_overlap_area(rect, bb) > 0.0 for rect in rects for bb in soft):
-            return None
-        return box
+    clear = _flag_clearance(ps, sc, taken)
 
     for strict in (True, False):
         for p in cands:
@@ -446,11 +470,7 @@ def _relocation(ps, sc: dict, sym, points, taken) -> tuple | None:
                 for (dx, dy), r in _STUB_DIRS:
                     q = (round(p[0] + dx * length, 4), round(p[1] + dy * length, 4))
                     stub = (p, q)
-                    if _key(q) in anchors:
-                        continue
-                    if any(_stub_meets(stub, seg, p) for seg in segs):
-                        continue
-                    if any(_segment_crosses_bbox(p, q, bb) for bb in hard + soft):
+                    if _key(q) in anchors or not _stub_clears(stub, sc, taken):
                         continue
                     box = clear(q, r, strict, extra=(stub,))
                     if box is not None:

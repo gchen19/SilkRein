@@ -25,7 +25,7 @@ SCHEMA = 1
 _FACTS = ("ok", "stage", "reason", "error", "timed_out", "partial", "budget_spent", "budget_s",
           "route_secs", "krt_progress", "sub_rule_rescued", "unconnected_after",
           "drc_errors_by_type", "drc_errors_added_by_type", "drc_unrun", "refill_failed", "vias",
-          "track_mm")
+          "track_mm", "hole_clearance_not_told")
 #: Arguments of the route a re-route must repeat.
 REPLAY = ("timeout_s", "allow_plane_layer_routing", "route_nets", "cooperative",
           "placement_preflight", "fanout", "fanout_options", "confirm_pour",
@@ -47,7 +47,7 @@ def fingerprint(board: Path | str) -> dict:
     rewrites the rest, and fills in its defaults, when somebody saves it."""
     board = Path(board)
     try:
-        pro = json.loads(board.with_suffix(".kicad_pro").read_text())
+        pro = json.loads(board.with_suffix(".kicad_pro").read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         pro = {}
     dru = board.with_suffix(".kicad_dru")
@@ -64,7 +64,7 @@ def _facts(result: dict) -> dict:
     edge = result.get("edge_keepout") or {}
     if edge:
         out["edge_keepout"] = {k: edge.get(k) for k in
-                               ("applied", "reason", "clearance_mm", "path")}
+                               ("applied", "reason", "clearance_mm", "path", "unwalled_loops")}
     planes = result.get("plane_layers") or {}
     if planes:
         out["plane_layers"] = {k: planes.get(k) for k in

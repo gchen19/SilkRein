@@ -13,13 +13,19 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from .brief import EDGES, MET_MM, Brief, corners_at
-from .cost import RASTER, Forbidden, State
+from .cost import Forbidden, State
+from .edges import RASTER, Edge
 from .intents import SMALL_PINS, is_crystal
 from .problem import edge_turns
+from .tidy import line_up
 
 T_START, T_END = 30.0, 0.15
 #: Extra passes, each with overlap dearer, for a board still not legal after its repair.
 PUSHES = 3
+#: Fresh starts for a board that did not come out legal: a crowded one may the second time.
+TRIES = 2
+#: Places looked at for a part that others have to make room for.
+ROOM_TRIES = 300
 #: Steps along the edge of an outline that is no rectangle.
 TRACK_MM = 0.5
 #: Less than one cell of the map off the board is on it.
@@ -74,6 +80,7 @@ class Annealer:
         self.turns = {i: edge_turns(problem.parts[i]) for i in self.edge}
         #: Where an edge part fits along an outline that is no rectangle, :meth:`_track`
         self.outline = None if _is_rectangle(problem) else _outline_only(problem)
+        self.rim = Edge(replace(problem, cutouts=[])) if self.outline else None
         self.tracks: dict[tuple[int, str], list[tuple[float, float]]] = {}
         if self.outline:
             for i in sorted(self.edge):
@@ -141,7 +148,9 @@ class Annealer:
             return {i: (along, line, turn) if edge in ("top", "bottom") else (line, along, turn)}
         _, box, *_ = self.s._turn(i, turn)
         c = max(self.problem.edge_clearance, 0.25)
-        lo, hi = (x0 + c - box[0], y0 + c - box[1]), (x1 - c - box[2], y1 - c - box[3])
+        # a move is rounded to 0.01 mm: here to the side of the board
+        lo = _up(x0 + c - box[0]), _up(y0 + c - box[1])
+        hi = _down(x1 - c - box[2]), _down(y1 - c - box[3])
         if edge in ("top", "bottom"):
             return {i: (_lerp(lo[0], hi[0], t), lo[1] if edge == "top" else hi[1], turn)}
         return {i: (lo[0] if edge == "left" else hi[0], _lerp(lo[1], hi[1], t), turn)}
@@ -153,17 +162,19 @@ class Annealer:
         if got is not None:
             return got
         x0, y0, x1, y1 = self.problem.rect
-        _, box, *_ = self.s._turn(i, self.turns[i][edge])
+        _, box, *_, copper = self.s._turn(i, self.turns[i][edge])
         flat, first = edge in ("top", "bottom"), edge in ("left", "top")
         lo, hi = (x0 - box[0], y0 - box[1]), (x1 - box[2], y1 - box[3])
         k = 0 if flat else 1
         out = []
-        for along in np.arange(lo[k], hi[k] + 1e-6, TRACK_MM).tolist():
+        for along in np.arange(lo[k], hi[k] + 1e-6, TRACK_MM).round(2).tolist():
             for deep in np.arange(0, hi[1 - k] - lo[1 - k] + 1e-6, RASTER).tolist():
-                line = lo[1 - k] + deep if first else hi[1 - k] - deep
+                # as it will be when the part is moved there
+                line = _up(lo[1 - k] + deep) if first else _down(hi[1 - k] - deep)
                 x, y = (along, line) if flat else (line, along)
-                if self.outline.area(box + np.array([x, y, x, y])) <= ON_BOARD_MM2:
-                    out.append((round(along, 2), round(line, 2)))
+                at = np.array([x, y, x, y])
+                if self.outline.area(box + at) <= ON_BOARD_MM2 and not self.rim.off(copper + at):
+                    out.append((along, line))
                     break
         self.tracks[i, edge] = out
         return out
@@ -350,7 +361,7 @@ class Annealer:
             self._anneal(moves // 2, T_START / 5)
             self._repair()
         for push in range(PUSHES):
-            if not (self.s.overlaps() or self.s.off_board()):
+            if self._legal() or self._make_room(moves // 4):
                 return
             # a full board: overlap costs more, and each pass starts hotter, so that more gives way
             self.s.w["overlap"] *= 3
@@ -377,6 +388,78 @@ class Annealer:
             delta, token = s.try_move(self._propose(frac, step), limit)
             if token and delta > limit:
                 s.undo(token)
+
+    def _legal(self) -> bool:
+        return not (self.s.overlaps() or self.s.off_board())
+
+    def _make_room(self, moves: int) -> bool:
+        """Put each part that has no legal place where it fits between the parts at least as big,
+        and then the smaller ones it lands on, the biggest first, in the same way. A search of
+        single moves cannot: whatever a big part moves onto first costs more than it gains.
+        Leaves everything as it was, and returns ``False``, when that does not make it legal or
+        breaks a rule that was kept."""
+        s = self.s
+        start, broken = s.poses(), self._broken()
+        order = sorted(self.inner, key=lambda i: (-s.parts[i].area, i))
+        for n, i in enumerate(order):
+            smaller = set(order[n + 1 :])
+            if self._fits(i, smaller):
+                continue
+            tries = s.gaps(i, 10**6, but=smaller) or self._give_way(i, order[:n], smaller)
+            if not tries:
+                break
+            s.try_move({i: self._by_cost(i, _some(tries))[0]})
+        if self._legal() and self._broken() <= broken:
+            made = s.poses()
+            self._anneal(moves, T_START / 10)
+            self._repair()
+            if not (self._legal() and self._broken() <= broken):
+                s.try_move(made)
+            return True
+        s.try_move(start)
+        return False
+
+    def _broken(self) -> set[int]:
+        return {k for k, rule in enumerate(self.s.rules) if rule[2]() > MET_MM}
+
+    def _by_cost(self, i, tries) -> list[tuple[float, float, float]]:
+        out = []
+        for p in tries:
+            delta, token = self.s.try_move({i: p})
+            self.s.undo(token)
+            out.append((delta, p))
+        return [p for _, p in sorted(out)]
+
+    def _give_way(self, i, bigger, smaller) -> list[tuple[float, float, float]]:
+        """Move one of the ``bigger`` parts to the cheapest place that leaves one for part ``i``;
+        returns the places it leaves."""
+        s = self.s
+        for j in reversed(bigger):
+            places = s.gaps(i, 10**6, but={j, *smaller})
+            if not places:
+                continue
+            there = (*s.at[j].tolist(), s.rot[j])
+            for p in self._by_cost(j, _some(s.gaps(j, 10**6, but={i, *smaller}))):
+                s.try_move({j: p})
+                if left := self._clear_of(j, i, places):
+                    return left
+            s.try_move({j: there})
+        return []
+
+    def _clear_of(self, j, i, places) -> list[tuple[float, float, float]]:
+        out = []
+        for rot in (0.0, 90.0, 180.0, 270.0):
+            at = [p for p in places if p[2] == rot]
+            if at:
+                xs, ys = np.array(at)[:, :2].T
+                free = self.s.apart(i, rot, xs, ys, j)
+                out += [p for p, ok in zip(at, free.tolist(), strict=True) if ok]
+        return out
+
+    def _fits(self, i, but) -> bool:
+        s = self.s
+        met = np.flatnonzero(s.meet[i] & (s._depths(i) > 1e-6)).tolist()
+        return s._off(i) <= ON_BOARD_MM2 and all(j in but for j in met)
 
     def _repair(self):
         """Move every part that still overlaps or sticks out to the cheapest legal place nearby."""
@@ -422,6 +505,21 @@ class Annealer:
             s.try_move({i: pose})
 
 
+def _some(tries) -> list:
+    """The nearest third of ``ROOM_TRIES``, and the rest from everywhere else."""
+    near = ROOM_TRIES // 3
+    rest = tries[near:]
+    return tries[:near] + rest[:: len(rest) // (ROOM_TRIES - near) + 1]
+
+
+def _up(mm: float) -> float:
+    return math.ceil(round(mm * 100, 4)) / 100
+
+
+def _down(mm: float) -> float:
+    return math.floor(round(mm * 100, 4)) / 100
+
+
 def _is_rectangle(problem) -> bool:
     x0, y0, x1, y1 = problem.rect
     pts = problem.outline
@@ -456,18 +554,28 @@ def solve(
     names parts that stay where the problem has them, taken as they are."""
     brief = brief if isinstance(brief, Brief) else Brief.from_dict(brief)
     brief.check(problem, hold)
-    run = Annealer(
-        problem,
-        brief,
-        declared=declared,
-        weights=weights,
-        variant=variant,
-        edge_parts=edge_parts,
-        hold=hold,
-    )
-    moves = moves or 1200 * max(len(run.free), 10)
-    run.run(moves, warm=warm)
+    best = None
+    for again in range(1 if warm else TRIES):
+        run = Annealer(
+            problem,
+            brief,
+            declared=declared,
+            weights=weights,
+            variant=variant + again * 1000,
+            edge_parts=edge_parts,
+            hold=hold,
+        )
+        moves = moves or 1200 * max(len(run.free), 10)
+        run.run(moves, warm=warm)
+        faults = len(run.s.overlaps()) + len(run.s.off_board())
+        faults += sum(not row["met"] for row in run.rows(hold))
+        if best is None or faults < best[0]:
+            best = faults, run
+        if not faults or not run.free:
+            break
+    run = best[1]
     s = run.s
+    lined_up = line_up(s, set(run.inner))
     overlaps, off = s.overlaps(), s.off_board()
     rules = run.rows(hold)
     limits = [
@@ -483,6 +591,7 @@ def solve(
     report = {
         "moves": moves,
         "variant": variant,
+        "lined_up": lined_up,
         "overlaps": overlaps,
         "off_board": off,
         "constraints": rules,

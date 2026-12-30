@@ -2683,9 +2683,14 @@
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
+	(wire
+		(pts (xy 102.8700 67.3100) (xy 171.4500 67.3100))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 168.9100 80.0100 0)
+		(at 158.7500 85.0900 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -2694,11 +2699,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 171.9100 80.0100 0)
+			(at 161.7500 85.0900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 168.9100 76.4540 0)
+			(at 155.1940 85.0900 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -2710,12 +2715,6 @@
 				)
 			)
 		)
-	)
-	(junction
-		(at 168.9100 80.0100)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -2746,12 +2745,12 @@
 		)
 	)
 	(wire
-		(pts (xy 102.8700 67.3100) (xy 171.4500 67.3100))
+		(pts (xy 111.7600 64.7700) (xy 115.5700 64.7700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 111.7600 64.7700) (xy 115.5700 64.7700))
+		(pts (xy 115.5700 64.7700) (xy 171.4500 64.7700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2784,7 +2783,7 @@
 		)
 	)
 	(wire
-		(pts (xy 115.5700 64.7700) (xy 171.4500 64.7700))
+		(pts (xy 127.0000 62.2300) (xy 130.8100 62.2300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2845,7 +2844,7 @@
 		)
 	)
 	(wire
-		(pts (xy 127.0000 62.2300) (xy 130.8100 62.2300))
+		(pts (xy 130.8100 62.2300) (xy 171.4500 62.2300))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2906,7 +2905,7 @@
 		)
 	)
 	(wire
-		(pts (xy 130.8100 62.2300) (xy 171.4500 62.2300))
+		(pts (xy 135.8900 120.6500) (xy 171.4500 120.6500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2939,12 +2938,12 @@
 		)
 	)
 	(wire
-		(pts (xy 135.8900 120.6500) (xy 171.4500 120.6500))
+		(pts (xy 135.8900 128.2700) (xy 135.8900 130.8100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 135.8900 128.2700) (xy 135.8900 130.8100))
+		(pts (xy 138.4300 54.6100) (xy 138.4300 59.6900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2977,7 +2976,7 @@
 		)
 	)
 	(wire
-		(pts (xy 138.4300 54.6100) (xy 138.4300 59.6900))
+		(pts (xy 138.4300 54.6100) (xy 153.6700 54.6100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3010,12 +3009,12 @@
 		)
 	)
 	(wire
-		(pts (xy 138.4300 54.6100) (xy 153.6700 54.6100))
+		(pts (xy 140.9700 133.3500) (xy 140.9700 135.8900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 140.9700 133.3500) (xy 140.9700 135.8900))
+		(pts (xy 140.9700 143.5100) (xy 140.9700 146.0500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3048,7 +3047,7 @@
 		)
 	)
 	(wire
-		(pts (xy 140.9700 143.5100) (xy 140.9700 146.0500))
+		(pts (xy 140.9700 143.5100) (xy 171.4500 143.5100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3081,12 +3080,12 @@
 		)
 	)
 	(wire
-		(pts (xy 140.9700 143.5100) (xy 171.4500 143.5100))
+		(pts (xy 143.5100 115.5700) (xy 146.0500 115.5700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 143.5100 115.5700) (xy 146.0500 115.5700))
+		(pts (xy 146.0500 57.1500) (xy 146.0500 59.6900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3119,7 +3118,7 @@
 		)
 	)
 	(wire
-		(pts (xy 146.0500 57.1500) (xy 146.0500 59.6900))
+		(pts (xy 146.0500 59.6900) (xy 171.4500 59.6900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3152,7 +3151,7 @@
 		)
 	)
 	(wire
-		(pts (xy 146.0500 59.6900) (xy 171.4500 59.6900))
+		(pts (xy 146.0500 102.8700) (xy 146.0500 105.4100))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3185,7 +3184,7 @@
 		)
 	)
 	(wire
-		(pts (xy 146.0500 102.8700) (xy 146.0500 105.4100))
+		(pts (xy 146.0500 113.0300) (xy 146.0500 115.5700))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3218,12 +3217,12 @@
 		)
 	)
 	(wire
-		(pts (xy 146.0500 113.0300) (xy 146.0500 115.5700))
+		(pts (xy 146.0500 123.1900) (xy 171.4500 123.1900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 146.0500 123.1900) (xy 171.4500 123.1900))
+		(pts (xy 146.0500 130.8100) (xy 146.0500 133.3500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3284,7 +3283,7 @@
 		)
 	)
 	(wire
-		(pts (xy 146.0500 130.8100) (xy 146.0500 133.3500))
+		(pts (xy 146.0500 133.3500) (xy 151.1300 133.3500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -3315,11 +3314,6 @@
 				)
 			)
 		)
-	)
-	(wire
-		(pts (xy 146.0500 133.3500) (xy 151.1300 133.3500))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
 	)
 	(wire
 		(pts (xy 151.1300 52.0700) (xy 151.1300 54.6100))
@@ -3373,6 +3367,11 @@
 	)
 	(wire
 		(pts (xy 156.2100 153.6700) (xy 163.8300 153.6700))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
+		(pts (xy 158.7500 85.0900) (xy 161.2900 85.0900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)

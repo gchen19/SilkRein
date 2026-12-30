@@ -12,7 +12,8 @@ such *walls*, needs round it.
 
 ``p`` is the cascade's ``_CascadePass``. Every function is a no-op on a board
 without walls, whose placement does not change; but :func:`line_up_connectors` also
-runs where a connector was put on a part the user locked (#1079).
+runs where a connector was put on a part the user locked (#1079), and :func:`unstack`
+where another part was left on one (#1107).
 """
 from __future__ import annotations
 
@@ -57,6 +58,11 @@ def _slider(p, positions=None) -> _Slider:
                    p.rotations, p.expl, p.regions)
 
 
+def _fields(p) -> tuple[KeepoutField, ...]:
+    """What a part is moved clear of: with the usual room to it, else without."""
+    return (_OPEN,) if p.keepouts is None else (_roomy(p), p.keepouts)
+
+
 # --- connectors on an edge -------------------------------------------------------
 
 
@@ -85,6 +91,9 @@ def line_up_connectors(p) -> None:
         if not _seat_on_another_edge(p, s, ref, but=homeless[i:]):
             inboard.append(ref)
             _seat_inboard(p, s, ref)
+    # after all of them, so that none loses its near place to one from further off
+    for ref in inboard:
+        s.slide(ref, _step(p), _fields(p), strict=True, stay=True, whole=True)
     p.positions.update({r: s.positions[r] for run in runs.values() for r in run
                         if r in s.positions})
     if inboard:
@@ -218,7 +227,7 @@ def _seat_on_another_edge(p, s, ref: str, but) -> bool:
 
 
 def _seat_inboard(p, s, ref: str) -> None:
-    """Move ``ref`` to the nearest free place on the board."""
+    """Move ``ref`` to the nearest free place, when there is one near."""
     here, step = s.positions[ref], _step(p)
     rect = s.rect(ref)
     if s.outline is not None:                    # start from a place on the board
@@ -226,7 +235,7 @@ def _seat_inboard(p, s, ref: str) -> None:
                      - max(0.0, rect[i + 2] - s.outline[i + 2]) for i, at in enumerate(here))
     start = tuple(round(v / step) * step for v in here)
     s.positions[ref] = start
-    s.slide(ref, step, (s.field, p.keepouts or _OPEN), strict=True, stay=True)
+    s.slide(ref, step, _fields(p), strict=True, stay=True)
     s.field = _roomy(p) or _OPEN
 
 
@@ -294,16 +303,29 @@ def bring_caps_back(p, seat, held) -> None:
             p.positions[ref] = here
 
 
-def unstack(p, held) -> None:
-    """Round a wall the legalizer can run out of sweeps with parts still on top of
-    each other, on a board with plenty of room elsewhere: the smaller of such a
-    pair goes to the nearest free place."""
+def stuck_on_a_lock(p, held) -> bool:
+    """Did the legalizer leave a part on one the user locked (#1107)? It pushes a
+    part off a large one a side at a time, and what stands there pushes it back.
+
+    Not asked of a placement that is made again when parts overlap
+    (``_keep_or_fall_back``): the second one often has no such part."""
+    if not p.locked_refs or (p.cfg.global_place and p.expl is not None):
+        return False
     s = _slider(p)
-    fields = (_roomy(p), p.keepouts)
+    return any(geom.aabb_overlap_area(s.rect(r), s.rect(o)) > OVERLAP_EPS_MM2
+               for o in p.locked_refs if o in s.refs
+               for r in s.refs if r not in held and not s.apart(r, o))
+
+
+def unstack(p, held) -> None:
+    """Round a wall or a locked part the legalizer can run out of sweeps with parts
+    still on top of each other, on a board with plenty of room elsewhere: the smaller
+    of such a pair goes to the nearest free place."""
+    s, fields = _slider(p), _fields(p)
     boxes = {r: s.rect(r) for r in s.refs}
     size = {r: ((b[2] - b[0]) * (b[3] - b[1]), r) for r, b in boxes.items()}
     for ref in sorted((r for r in s.refs if r not in held), key=size.get):
         if any(geom.aabb_overlap_area(boxes[ref], boxes[o]) > OVERLAP_EPS_MM2
                for o in s.refs if o != ref and not s.apart(ref, o)):
-            s.slide(ref, _step(p), fields, strict=True)
+            s.slide(ref, _step(p), fields, strict=True, whole=True)
             boxes[ref] = s.rect(ref)

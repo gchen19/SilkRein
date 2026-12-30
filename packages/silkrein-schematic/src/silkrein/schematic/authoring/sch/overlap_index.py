@@ -5,8 +5,10 @@ and the pin-text scans) each bucket the whole pool into a grid to find the same
 thing: the pairs whose bboxes overlap. A refine descent asks for it thousands of
 times on frames that differ by one cap and its neighbours. :class:`OverlapIndex`
 answers it once per frame and carries the answer over: pairs between obstacles
-whose uuid, kind and bbox did not change are kept, pairs of a changed obstacle are
-found again from the grid.
+whose kind and bbox did not change are kept, pairs of a changed obstacle are
+found again from the grid. Obstacles are matched between frames by kind and bbox
+(:func:`_carried`), not by uuid: a wire's uuid counts the wires before it, so one
+stub segment more renames every later wire without moving any (#910).
 
 **Exact, not approximate.** The result is, for ANY history, the list
 :func:`overlap_pairs` builds from scratch: every ``(i, j, area, has)`` with
@@ -20,6 +22,7 @@ State belongs to one caller (one descent, through ``ScoreCache.overlaps``).
 from __future__ import annotations
 
 import os
+from bisect import bisect_left
 from itertools import combinations
 
 from .bbox_touch import overlap_area
@@ -69,7 +72,9 @@ class OverlapIndex:
     def __init__(self) -> None:
         self._obs: list = []
         self._pairs: list[Pair] = []
-        self._grid: dict = {}            # cell -> {uuid}
+        self._ids: list[int] = []        # one per obstacle, kept while it is carried over
+        self._next = 0
+        self._grid: dict = {}            # cell -> {id}
         self.full = 0
         self.updates = 0
         self._shadow_every = int(os.environ.get("KICAD_MCP_OVERLAP_SHADOW", "0") or 0)
@@ -91,68 +96,55 @@ class OverlapIndex:
         self.full += 1
         self._obs = list(obs)
         self._pairs = overlap_pairs(obs)
+        self._ids = [self._new_id() for _ in obs]
         grid: dict = {}
-        for o in obs:
+        for u, o in zip(self._ids, obs, strict=True):
             for c in _cells(o.bbox):
-                grid.setdefault(c, set()).add(o.uuid)
+                grid.setdefault(c, set()).add(u)
         self._grid = grid
 
+    def _new_id(self) -> int:
+        self._next += 1
+        return self._next
+
     def _update(self, obs: list) -> bool:
-        """Carry the last frame over to ``obs``; False when a full scan is cheaper
-        or the two frames order their common obstacles differently."""
+        """Carry the last frame over to ``obs``; False when a full scan is cheaper."""
         prev = self._obs
         if not prev:
             return False
-        if len(prev) == len(obs) and all(
-                p is o or p.uuid == o.uuid for p, o in zip(prev, obs, strict=True)):
-            moved = [i for i, (p, o) in enumerate(zip(prev, obs, strict=True))
-                     if p is not o and (p.bbox != o.bbox or p.kind is not o.kind)]
-            if len(moved) * 3 > len(obs):
-                return False
-            dropped, added, remap, pos = set(moved), moved, None, None
-        else:
-            pos = {o.uuid: i for i, o in enumerate(obs)}
-            remap, dropped, last = [-1] * len(prev), set(), -1
-            for i, p in enumerate(prev):
-                k = pos.get(p.uuid, -1)
-                if k < 0:
-                    dropped.add(i)
-                    continue
-                if k < last:
-                    return False
-                last = k
-                o = obs[k]
-                if p is not o and (p.bbox != o.bbox or p.kind is not o.kind):
-                    dropped.add(i)
-                else:
-                    remap[i] = k
-            kept = {k for k in remap if k >= 0}
-            added = [k for k in range(len(obs)) if k not in kept]
-            if (len(dropped) + len(added)) * 3 > len(obs):
-                return False
+        remap = _carried(prev, obs)
+        kept = {k for k in remap if k >= 0}
+        added = [k for k in range(len(obs)) if k not in kept]
+        dropped = [i for i, k in enumerate(remap) if k < 0]
+        if max(len(dropped), len(added)) * 3 > len(obs):
+            return False
         self.updates += 1
         self._obs = list(obs)
         if not dropped and not added:
             return True
-        grid = self._grid
-        for i in dropped:
-            p = prev[i]
-            for c in _cells(p.bbox):
-                grid[c].discard(p.uuid)
-        if remap is None:
-            pairs = [t for t in self._pairs if t[0] not in dropped and t[1] not in dropped]
-            pos = {o.uuid: i for i, o in enumerate(obs)} if added else {}
-        else:
-            pairs = [(remap[i], remap[j], area, has) for i, j, area, has in self._pairs
-                     if i not in dropped and j not in dropped]
-        pairs.extend(self._pairs_of(obs, added, pos))
-        pairs.sort(key=_order)
+        grid, ids = self._grid, [0] * len(obs)
+        for i, k in enumerate(remap):
+            if k >= 0:
+                ids[k] = self._ids[i]
+            else:
+                for c in _cells(prev[i].bbox):
+                    grid[c].discard(self._ids[i])
+        for k in added:
+            ids[k] = self._new_id()
+        self._ids = ids
+        # ``remap`` ascends over the kept ones, so i < j still holds.
+        pairs = [(remap[i], remap[j], area, has) for i, j, area, has in self._pairs
+                 if remap[i] >= 0 and remap[j] >= 0]
+        if added:
+            pairs.extend(self._pairs_of(obs, added))
+            pairs.sort(key=_order)
         self._pairs = pairs
         return True
 
-    def _pairs_of(self, obs: list, added: list[int], pos: dict) -> list[Pair]:
+    def _pairs_of(self, obs: list, added: list[int]) -> list[Pair]:
         """Register the obstacles at ``added`` in the grid and return their pairs."""
         grid, out = self._grid, []
+        pos = {u: i for i, u in enumerate(self._ids)}
         for k in added:
             o = obs[k]
             near: set = set()
@@ -167,9 +159,51 @@ class OverlapIndex:
                 if area > 0.0:
                     out.append((i, j, area, _is_classified(a, b)))
             for c in cells:
-                grid.setdefault(c, set()).add(o.uuid)
+                grid.setdefault(c, set()).add(self._ids[k])
         return out
 
 
 def _order(pair: Pair) -> tuple[int, int]:
     return pair[0], pair[1]
+
+
+def _same(p, o) -> bool:
+    return p is o or (p.bbox == o.bbox and p.kind is o.kind)
+
+
+def _carried(prev: list, obs: list) -> list[int]:
+    """Per obstacle of ``prev``, the index in ``obs`` of the one that stands for it (same
+    kind, same bbox), or -1. The indices ascend. Which of two equal obstacles stands for
+    which does not matter: a pair is a function of kinds and bboxes."""
+    out = [-1] * len(prev)
+    lo, top = 0, min(len(prev), len(obs))
+    while lo < top and _same(prev[lo], obs[lo]):
+        out[lo] = lo
+        lo += 1
+    end, shift = len(prev), len(obs) - len(prev)
+    while end > lo and end + shift > lo and _same(prev[end - 1], obs[end - 1 + shift]):
+        end -= 1
+        out[end] = end + shift
+    # Between the first and the last change: equal ones paired off in order, and of those
+    # pairs the longest ascending run, so one obstacle that swapped places costs itself.
+    at: dict = {}
+    for k in range(end + shift - 1, lo - 1, -1):
+        at.setdefault((obs[k].kind, obs[k].bbox), []).append(k)
+    tails: list[int] = []                # the smallest k ending an ascending run, by length
+    run_end: list[int] = []              # and the i it came from
+    before = {}
+    for i in range(lo, end):
+        ks = at.get((prev[i].kind, prev[i].bbox))
+        if not ks:
+            continue
+        k = out[i] = ks.pop()
+        n = bisect_left(tails, k)
+        before[i] = run_end[n - 1] if n else -1
+        tails[n:n + 1], run_end[n:n + 1] = [k], [i]
+    in_run, i = set(), run_end[-1] if run_end else -1
+    while i >= 0:
+        in_run.add(i)
+        i = before[i]
+    for i in before.keys() - in_run:
+        out[i] = -1
+    return out

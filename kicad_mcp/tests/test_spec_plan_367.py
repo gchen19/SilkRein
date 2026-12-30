@@ -25,6 +25,7 @@ import pytest
 from silkrein.authoring.authoring.spec_check import check_spec
 from silkrein.authoring.authoring.spec_plan import plan_spec
 
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 HERE = Path(__file__).parent
@@ -276,6 +277,15 @@ def test_a_motif_is_declared_where_the_forecast_says_matched():
     res = plan_spec(_load(REFS / "rc_lowpass" / "spec.json"))
     assert res["spec"]["clusters"] == [{"name": "afe", "parts": ["R1", "C1", "U1"],
                                         "motif": "rc_lowpass", "anchor": "U1"}]
+
+
+def test_a_motif_the_build_cannot_steer_is_not_declared():
+    """#403: led_indicator is forecast on every part of the cluster, but the build refuses
+    its declaration (``motif_not_applicable``), so a planned spec did not build."""
+    res = plan_spec(_load(REFS / "led_single_sink" / "spec.json"))
+    assert not any("motif" in c for c in res["spec"]["clusters"])
+    assert any("cannot steer led_indicator" in r["reason"]
+               for r in res["report"]["clusters"]["skipped"])
 
 
 def test_an_authored_cluster_is_kept_and_the_other_subsystems_added():

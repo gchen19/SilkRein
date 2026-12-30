@@ -122,7 +122,7 @@ def test_default_off_never_strips(tmp_path):
         warnings.simplefilter("always")
         res = build_project(spec, tmp_path / "b", project_name="tps546c23",
                             place_board=True, layout_recipes=[rec],
-                            refine_seed=0)
+                            refine_seed=0, schematic=False)
     assert not [x for x in w
                 if "do not reproduce the footprint pinout" in str(x.message)]
     sc = score_datasheet_intent(Path(res["files"]["pcb"]), bound, circuit,
@@ -141,7 +141,7 @@ def test_flag_on_gate_fires_and_companions_reach_their_pins(tmp_path):
     with pytest.warns(UserWarning, match="do not reproduce the footprint pinout"):
         res = build_project(spec, tmp_path / "b", project_name="tps546c23",
                             place_board=True, layout_recipes=[rec],
-                            refine_seed=0, strip_unreliable_side_hints=True)
+                            refine_seed=0, strip_unreliable_side_hints=True, schematic=False)
     sc = score_datasheet_intent(Path(res["files"]["pcb"]), bound, circuit,
                                 part="tps546c23")
     assert (sc.placement_score or 0.0) > 0.75, (

@@ -18,6 +18,8 @@ Three layers, mirroring ``test_route_diff_pairs.py``:
 from __future__ import annotations
 
 import json
+import re
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -174,6 +176,85 @@ def test_route_planes_rip_limits_alone_do_nothing(tmp_path, monkeypatch):
     assert res.ok
     (cmd,) = calls
     assert not {"--rip-blocker-nets", "--max-rip-nets", "--reroute-ripped-nets"} & set(cmd)
+
+
+#: What a caller may set for a pour that changes nothing on the pinned KRT (#1095).
+_IDLE = {"max_rip_nets": 5, "reroute_ripped_nets": True,
+         "power_nets": ["GND"], "power_net_widths": [0.8]}
+
+
+def _pour(tmp_path, backend, **kw) -> dict:
+    return pl.route_planes(_src(tmp_path), nets=["GND"], plane_layers=["B.Cu"],
+                           backend=backend, cli=_FakeCli(), verify=False, **kw)
+
+
+@pytest.mark.parametrize("given", [
+    _IDLE, {"max_rip_nets": 0}, {"reroute_ripped_nets": True},
+    {k: _IDLE[k] for k in ("power_nets", "power_net_widths")}])
+def test_the_result_names_each_option_that_had_no_effect(tmp_path, monkeypatch, given):
+    """#1095: a caller that asked for 0.8 mm power connections was told only ``ok``."""
+    _patch_run(monkeypatch, [])
+    out = _pour(tmp_path, _backend(tmp_path), **given)
+    assert out["ok"]
+    assert out["options_not_used"] == list(given)
+    said = " ".join(out["warnings"])
+    assert "had no effect" in said
+    assert {k for k in _IDLE if re.search(rf"\b{k}\b", said)} == set(given)
+
+
+def test_an_option_that_was_not_set_is_not_named(tmp_path, monkeypatch):
+    _patch_run(monkeypatch, [])
+    b = _backend(tmp_path)
+    for kw in ({}, {"power_nets": [], "power_net_widths": [], "clearance_mm": 0.2,
+                    "add_gnd_vias": True, "add_teardrops": True}):
+        out = _pour(tmp_path, b, **kw)
+        assert out["ok"] and "options_not_used" not in out and "warnings" not in out
+
+
+def test_an_option_is_named_when_the_pour_fails_too(tmp_path, monkeypatch):
+    _patch_run(monkeypatch, [], stdout="ERROR: something\n", returncode=1)
+    out = _pour(tmp_path, _backend(tmp_path), **_IDLE)
+    assert not out["ok"] and out["options_not_used"] == list(_IDLE)
+
+
+def _time_out(monkeypatch):
+    def run(cmd, **kw):         # bytes even with text=True, as the real one has them
+        raise subprocess.TimeoutExpired(cmd, kw["timeout"], output=b"pouring GND\n", stderr=b"")
+    monkeypatch.setattr(r.subprocess, "run", run)
+
+
+def test_an_option_is_named_when_the_pour_times_out(tmp_path, monkeypatch):
+    """#1113: the list was made after KRT returned, so a timeout named nothing."""
+    _time_out(monkeypatch)
+    b = _backend(tmp_path)
+    out = _pour(tmp_path, b, timeout_s=7.0, **_IDLE)
+    assert not out["ok"] and "timed out after 7.0s" in out["reason"]
+    assert "pouring GND" in out["backend_result"]["log"]
+    assert out["options_not_used"] == list(_IDLE)
+    assert "max_rip_nets" in out["warnings"][0] and "power_nets" in out["warnings"][1]
+    plain = _pour(tmp_path, b, timeout_s=7.0)
+    assert not plain["ok"] and "options_not_used" not in plain and "warnings" not in plain
+
+
+def test_a_call_refused_before_krt_runs_gives_only_its_reason(tmp_path, monkeypatch):
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    out = _pour(tmp_path, _backend(tmp_path), rip_blocker_nets=["SIG*"], **_IDLE)
+    assert not out["ok"] and "cannot be served" in out["reason"] and calls == []
+    assert "options_not_used" not in out and "warnings" not in out
+
+
+def test_an_older_krt_that_routes_with_power_nets_is_not_said_to_ignore_them(
+        tmp_path, monkeypatch):
+    """Up to 0.19 ``route_planes.py`` handed them to the router that reconnects the nets
+    its own plane vias cut, so there they can count. The rip limits never reach KRT."""
+    b = _backend(tmp_path)
+    script = b.dir / "route_planes.py"
+    script.write_text(script.read_text() + "# batch_route(power_nets=power_nets,)\n")
+    _patch_run(monkeypatch, [])
+    out = _pour(tmp_path, b, **_IDLE)
+    assert out["options_not_used"] == ["max_rip_nets", "reroute_ripped_nets"]
+    assert "power_net" not in " ".join(out["warnings"])
 
 
 def test_route_planes_netclass_autoread(tmp_path, monkeypatch):
@@ -710,6 +791,29 @@ def test_route_planes_live_takes_every_option_we_send(tmp_path):
         gnd_via_distance_mm=1.5, add_teardrops=True, verify=False, timeout_s=300.0)
     assert out["ok"], out.get("reason")
     assert "(zone" in Path(out["pcb_out"]).read_text()
+
+
+def _copper_items(pcb: str) -> list[str]:
+    """The board's copper, without the ids KRT draws anew on every run."""
+    text = re.sub(r'\((?:uuid|tstamp) "?[^")]*"?\)', "", Path(pcb).read_text())
+    return [text[m.start():].split("\n\t(", 1)[0]
+            for m in re.finditer(r"^\s*\((?:zone|segment|via|arc)\b", text, re.MULTILINE)]
+
+
+@pytest.mark.krt
+def test_route_planes_live_the_options_it_names_change_no_copper(tmp_path):
+    """#1095. The second half goes red on a KRT whose pour uses one of them again."""
+    require_krt()
+    pcb = _two_resistor_board(tmp_path)
+    kw = {"nets": ["GND"], "plane_layers": ["B.Cu"], "verify": False, "timeout_s": 300.0}
+    plain = pl.route_planes(pcb, out_pcb=tmp_path / "plain.kicad_pcb", **kw)
+    given = pl.route_planes(pcb, out_pcb=tmp_path / "given.kicad_pcb", **kw, **_IDLE)
+    assert plain["ok"] and given["ok"], (plain.get("reason"), given.get("reason"))
+    assert "options_not_used" not in plain and "warnings" not in plain
+    assert given["options_not_used"] == list(_IDLE)
+    assert "had no effect" in " ".join(given["warnings"])
+    copper = _copper_items(plain["pcb_out"])
+    assert copper and _copper_items(given["pcb_out"]) == copper
 
 
 @pytest.mark.krt

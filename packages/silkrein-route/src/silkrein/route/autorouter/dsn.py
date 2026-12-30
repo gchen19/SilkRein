@@ -269,7 +269,7 @@ def hole_to_hole_floor_um(pcb: Path | str) -> float | None:
     if not pro.exists():
         return None
     try:
-        doc = json.loads(pro.read_text())
+        doc = json.loads(pro.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return None
     rules = (((doc.get("board") or {}).get("design_settings") or {})

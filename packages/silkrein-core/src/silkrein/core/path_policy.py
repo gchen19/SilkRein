@@ -153,6 +153,8 @@ RULES: dict[str, tuple[Rule, ...]] = {
     # a sweep: "<file>.s1p" / a board, or {"path": <file>, "port": n} (#612)
     "antenna": (Rule(PATH, (), _SWEEP_TOOLS), Rule(PATH, ("path",), _SWEEP_TOOLS)),
     "own_parts": _r(PATH, "*", "s2p"),      # compare_antenna_match: a maker's part file (#990)
+    # construct_antenna: a drawing as a JSON file; a dict passes through (#1085)
+    "drawing": _r(PATH),
     "models": (Rule(PATH, ("*", "lib_path")),       # vendor .lib read
                Rule(URL, ("*", "url"))),            # fetched with urllib
     # library name OR a JSON path

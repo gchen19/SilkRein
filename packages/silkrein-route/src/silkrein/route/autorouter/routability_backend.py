@@ -946,6 +946,20 @@ class KiCadRoutingToolsBackend:
                 "takes no names of nets to rip. Call again without rip_blocker_nets; "
                 "repair_planes then connects the pads the pour leaves open.")
 
+    def _pour_options_not_used(self, options: dict) -> list[str]:
+        """The options somebody set that change nothing in this checkout's pour (#1095).
+
+        The rip limits only qualify ``rip_blocker_nets`` and never reach KRT. The power
+        widths do, and up to 0.19 ``route_planes.py`` handed them on to the router that
+        reconnects the nets its own vias cut; since 0.20 it routes no tracks. The words of
+        that hand-over tell the two apart: the flag itself is in both, and
+        ``_script_speaks`` also finds a flag in the sibling scripts."""
+        idle = {"max_rip_nets": options.get("max_rip_nets") is not None,
+                "reroute_ripped_nets": bool(options.get("reroute_ripped_nets"))}
+        if not self._script_speaks("route_planes.py", "power_nets=power_nets,"):
+            idle |= {k: bool(options.get(k)) for k in ("power_nets", "power_net_widths")}
+        return [name for name, was_set in idle.items() if was_set]
+
     def route_planes(
         self,
         pcb_in: Path,
@@ -1020,6 +1034,9 @@ class KiCadRoutingToolsBackend:
                    f"({len(power_widths)}) must pair one-to-one")
         if why is not None:
             return AutorouterResult(ok=False, backend=self.name, reason=why)
+        # before the run, so that a timeout names them too (#1113)
+        unused = self._pour_options_not_used(options)
+        not_used = {"options_not_used": unused} if unused else {}
         pcb_out.parent.mkdir(parents=True, exist_ok=True)
         # Same contract as route_pcb: work on a copy at pcb_out in place
         # (--overwrite); pcb_in is never touched.
@@ -1076,7 +1093,7 @@ class KiCadRoutingToolsBackend:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
             return AutorouterResult(
                 ok=False, backend=self.name, pcb_out=pcb_out,
-                reason=f"KRT plane route timed out after {timeout_s}s",
+                reason=f"KRT plane route timed out after {timeout_s}s", stats=not_used,
                 log=_decode(e.stdout)[-1000:])
         # SR-1108: whatever KRT wrote to the output's .kicad_pro, the
         # caller gets its own rules back. True ⇒ this checkout ran the
@@ -1100,6 +1117,7 @@ class KiCadRoutingToolsBackend:
             "probe_geometry": {"clearance": clearance,
                                "track_width": track_width},
         }
+        stats |= not_used
         # SR-1108 — the rules-integrity block. ``design_rules_preserved`` False
         # means the caller ASKED for KRT's writeback (relax_drc_settings);
         # ``design_rules_rewritten`` True means this checkout did it anyway and

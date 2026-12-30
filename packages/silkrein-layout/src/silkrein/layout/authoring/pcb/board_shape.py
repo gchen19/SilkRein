@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
+from itertools import pairwise
 
 from silkrein.core import sexpr
 from silkrein.core.authoring.outline_shape import (
+    CHORD_ERROR_MM,
     OutlineEdge,
     Pt,
     arc_points,
@@ -23,14 +25,30 @@ from silkrein.core.authoring.outline_shape import (
     point_in_polygon,
     straight_edges,
 )
+from silkrein.core.copper_geometry import _pts as _poly_points
+from silkrein.core.copper_raster import bezier_points
 
 from .board_walls import off_board
-from .courtyard_outline import _area2, _chain, _clean, _closed_shape, _near, _open_path, _xy
+from .courtyard_outline import (
+    _area2,
+    _chain,
+    _clean,
+    _closed_shape,
+    _near,
+    _open_path,
+    _poly_pts,
+    _xy,
+)
 
 Rect = tuple[float, float, float, float]
 
 #: A point exactly on the inset line may compute a rounding short of it.
 _SLOP_MM = 1e-6
+
+#: How far a straight line may be from the Bezier it stands for: as far as KiCad's own DRC
+#: lets its lines be, and less on a small curve, by this share of its size. But for a tight
+#: turn that is within what ``floorplan/edges.py`` allows for: 2 % of the line (``BENT``).
+_CURVE_ERROR_MM, _CURVE_ERROR_SHARE = 0.005, 5e-4
 
 
 def on_laminate(pt: Pt, polygon, cutouts, room_mm: float = 0.0) -> bool:
@@ -110,6 +128,61 @@ def closed_outline(nodes: list) -> tuple[list[Pt], list[list[Pt]]] | None:
     return (loops[0][0], [polygon for polygon, _nodes in loops[1:]]) if loops else None
 
 
+def loose_edges(root) -> list[list[Pt]]:
+    """The lines on ``Edge.Cuts`` of a board whose graphics there do not close into one outline
+    with holes in it, so that :func:`read_shape` has nothing to say; else none."""
+    drawn = [n for n in root if isinstance(n, list) and (sexpr.tag_of(n) or "").startswith("gr_")
+             and "Edge.Cuts" in _edge_layers(n)]
+    return [] if _read_loops(drawn) else drawn_paths(drawn)
+
+
+def _edge_layers(node) -> list[str]:
+    return [str(v).strip('"') for tag in ("layer", "layers")
+            for v in (sexpr.first(node, tag) or [])[1:]]
+
+
+def drawn_paths(nodes: list) -> list[list[Pt]]:
+    """What each graphic draws, as a run of points; a closed shape ends where it began."""
+    out = []
+    for node in nodes:
+        shape, path = _traced(node)
+        if shape:
+            out.append([*shape, shape[0]])
+        elif path:
+            out.append(list(path))
+    return out
+
+
+def _traced(node) -> tuple[list[Pt] | None, list[Pt] | None]:
+    """``(shape, None)`` of a graphic that closes on itself, ``(None, path)`` of one with two
+    ends, and two ``None`` for what is neither."""
+    if sexpr.tag_of(node) == "gr_curve":
+        path = curve_points(node)
+        # one that never leaves its start is a dot, which closes nothing
+        if path and _near(path[0], path[-1]) and not all(_near(path[0], p) for p in path):
+            return path[:-1], None
+        return None, path
+    if sexpr.tag_of(node) == "gr_poly":           # its arcs as finely as any other (#1120)
+        return _poly_points(node, CHORD_ERROR_MM), None
+    shape = _whole_circle(node) if sexpr.tag_of(node) == "gr_circle" else _closed_shape(node)
+    if shape is not None:
+        return shape, None
+    path = _open_path(node)
+    if path is not None and (mid := _xy(node, "mid")) is not None:
+        path = arc_points(path[0], mid, path[-1])
+    return None, path
+
+
+def curve_points(node) -> list[Pt] | None:
+    """A ``gr_curve`` as short straight lines, both ends included (#1117); ``None`` without
+    its four points."""
+    pts = _poly_pts(node)
+    if len(pts) != 4:
+        return None
+    size = sum(math.dist(a, b) for a, b in pairwise(pts))
+    return bezier_points(*pts, min(_CURVE_ERROR_MM, _CURVE_ERROR_SHARE * size))
+
+
 def cutout_nodes(nodes: list) -> list:
     """Those of a board's ``Edge.Cuts`` graphics that draw its cutouts."""
     return [n for _polygon, drawn in _read_loops(nodes)[1:] for n in drawn]
@@ -124,15 +197,12 @@ def _read_loops(nodes: list) -> list[tuple[list[Pt], list]]:
         tag = sexpr.tag_of(node) or ""
         if "text" in tag or "dimension" in tag:
             continue
-        shape = _whole_circle(node) if tag == "gr_circle" else _closed_shape(node)
+        shape, path = _traced(node)
         if shape is not None:
             loops.append((shape, [node]))
             continue
-        path = _open_path(node)
         if path is None:
             return []
-        if (mid := _xy(node, "mid")) is not None:
-            path = arc_points(path[0], mid, path[-1])
         met = [r for r in runs if any(_near(a, b) for p in r[0] for a in (p[0], p[-1])
                                       for b in (path[0], path[-1]))]
         runs = [r for r in runs if r not in met]

@@ -279,6 +279,10 @@ EXEMPT = {
         "solved by EMerge, a frequency-domain FEM engine: there is no FDTD run to grade",
     "test_dual_band_antenna_924.py::test_the_start_shape_solved_for_real":
         "solved by EMerge too",
+    "test_construct_antenna_1085.py::test_the_ifa_starter_solved_for_real":
+        "solved by EMerge too",
+    "test_compare_ceramic_antennas_1086.py::test_one_vendor_board_solved_for_real":
+        "solved by EMerge too",
     "test_openems_diagnose.py::test_solar_shipped_model_passes_gate":
         "setup-only (PEC dump of the operator, no timestepping): no run, no "
         "energy trace, no spectrum",

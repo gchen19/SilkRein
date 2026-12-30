@@ -222,7 +222,9 @@ def test_from_the_folder_alone_most_checks_run(solar):
            if r["status"] in ("pass", "findings", "partly_assessed")}
     assert ran >= {"erc", "drc", "bring_up", "legibility", "test_access", "orientation_marks",
                    "reference_plane_crossings", "placement", "decoupling", "pinmux"}
-    assert len(json.dumps(got)) < 12_000                    # a table, not a report
+    # a table, not a report; #701, #876: two more bring_up checks are named, 12,028 on CI's
+    # longer paths
+    assert len(json.dumps(got)) < 12_300
 
 
 def test_unlocks_bind_to_the_real_tools(solar):

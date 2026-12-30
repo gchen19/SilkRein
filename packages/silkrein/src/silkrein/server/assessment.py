@@ -50,6 +50,8 @@ class Counted:
 
 
 _ROUTED = Counted("routed boards", ("drc_clean!",), ("drc_clean=null",))
+_CORRIDOR = Counted("routed boards", _ROUTED.judged,
+                    (*_ROUTED.not_judged, "corridor_check.status=not_checked"))
 _AMPACITY = Counted("nets", ("nets[].all_within_budget!",),
                     ("nets[].all_within_budget=null", "not_checked"))
 _SPICE_LIMITS = ("limits=null",)
@@ -71,17 +73,21 @@ COUNTED: dict[str, Counted] = {
                              ("not_assessed", "partly_assessed", "failed", "waived")),
     # the schematic
     "enhanced_erc_report": Counted(
-        "pins, power dependencies, bus lines, crystals, address pairs, LEDs and diodes",
+        "pins, power dependencies, bus lines, crystals, address pairs, LEDs, diodes, op-amps "
+        "and supplies",
         ("enable_tree.control_pins", "cycles.dependencies", "support_pins.support_pins",
          "i2c_pullups.lines", "open_supply_pins.supply_pins",
          # a row that was left undecided was not judged
          "usb_c_cc.pins", "-usb_c_cc.not_assessed", "crystal_load.crystals",
          "-crystal_load.not_assessed", "i2c_addresses.pairs", "-i2c_addresses.not_assessed",
-         "bus_lines.compared", "part_wiring.checked", "-part_wiring.not_assessed"),
+         "bus_lines.compared", "part_wiring.checked", "-part_wiring.not_assessed",
+         "opamp_inputs.amplifiers", "-opamp_inputs.not_assessed",
+         "decoupling_presence.supplies", "-decoupling_presence.not_assessed"),
         ("enable_tree.undecided", "enable_tree.waits_for_driver",
          "i2c_pullups.status=not_assessed|partly_assessed", "open_supply_pins.undecided",
          "usb_c_cc.not_assessed", "crystal_load.not_assessed", "i2c_addresses.not_assessed",
-         "bus_lines.not_assessed", "part_wiring.not_assessed")),
+         "bus_lines.not_assessed", "part_wiring.not_assessed",
+         "opamp_inputs.not_assessed", "decoupling_presence.not_assessed")),
     "analyze_enable_tree": Counted("control pins", ("control_pins",),
                                    ("undecided", "waits_for_driver")),
     "analyze_power_tree": Counted(
@@ -104,7 +110,7 @@ COUNTED: dict[str, Counted] = {
     "check_pin_voltage_tolerance_tool": Counted(
         "driver and receiver pairs", ("compared",),
         ("not_compared", "not_assessed", "undecided_outputs")),
-    "check_pinmux": Counted("pins", ("summary.pins_checked",),
+    "check_pinmux": Counted("pins", ("summary.pins_checked", "-mcus[].undetermined"),
                             # a pin whose net names no signal was read, not judged
                             ("summary.not_named", "mcus[].undetermined", "unchecked")),
     "check_connector_protection": Counted("external connectors", ("external_count",),
@@ -196,6 +202,8 @@ COUNTED: dict[str, Counted] = {
     "autoroute": _ROUTED,
     "cooperative_route": _ROUTED,
     "route_diff_pairs": _ROUTED,
+    "route_guide": _CORRIDOR,
+    "route_in_corridor": _CORRIDOR,
     "route_length_matched": _ROUTED,
     "route_planes": _ROUTED,
     "route_through_waypoints": _ROUTED,
@@ -211,6 +219,7 @@ COUNTED: dict[str, Counted] = {
         "requirements", ("summary.verified", "summary.failed"),
         ("summary.stale", "summary.inconclusive", "summary.unverified")),
     "triage_parts": Counted("candidates", ("counts.candidates",)),
+    "validate_footprint": Counted("pads", ("pad_count",)),
 }
 
 #: Not in ``JUDGES_NOTHING`` of the command line, and no check either.

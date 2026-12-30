@@ -114,6 +114,16 @@ def test_a_path_names_keys_that_exist():
     ("check_pinmux",
      {"ok": True, "verdict": "clean", "mcus": [], "unchecked": [],
       "summary": {"pins_checked": 2, "not_named": 1, "undetermined": 0}}, ("clean", 2, 1)),
+    # ``pins_checked`` counts an undetermined pin, which nobody judged (#1065)
+    ("check_pinmux",
+     {"ok": True, "verdict": "incomplete", "unchecked": [], "mcus": [{"undetermined": [{}] * 3}],
+      "summary": {"pins_checked": 3, "ok": 0, "not_named": 0, "undetermined": 3}},
+     ("not_assessed", 0, 3)),
+    ("check_pinmux",
+     {"ok": True, "verdict": "incomplete", "unchecked": [],
+      "mcus": [{"undetermined": [{}]}, {"undetermined": [{}] * 2}],
+      "summary": {"pins_checked": 5, "ok": 2, "not_named": 1, "undetermined": 3}},
+     ("incomplete", 2, 4)),
 ])
 def test_the_block(tool, result, expected):
     got = assessment.assess(tool, result)

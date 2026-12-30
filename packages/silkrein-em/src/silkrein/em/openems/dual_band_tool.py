@@ -190,6 +190,18 @@ def _tune(board: Board, bands: list[Band], max_solves: int) -> dict:
     return {"shape": t["best"]["shape"], **t}
 
 
+def why_not(board_mm: list, depth: float, bands: list[Band], substrate: str | dict) -> str | None:
+    """What :func:`synthesize_dual_band_antenna` would refuse this board for."""
+    spans = [[b.lo_hz, b.hi_hz] for b in bands]
+    if bad := _check("a.kicad_pcb", board_mm, depth, *spans, tuple(b.bar_db for b in bands), 0):
+        return bad
+    try:
+        _tune(_board(board_mm, depth, substrate)[0], bands, 0)
+    except (ValueError, TypeError) as exc:
+        return str(exc)
+    return None
+
+
 def _view(row: dict) -> dict:
     return {"changed": row["why"], **row["shape"].as_dict(),
             "worst_db": [b["worst_db"] for b in row["bands"]],
