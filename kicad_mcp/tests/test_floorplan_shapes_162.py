@@ -775,3 +775,23 @@ def test_a_curve_in_copper_is_kept_clear(tmp_path, points, at, layer, off, fill)
     body = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
     p = saved(tmp_path, footprint("C1", at, body, layer), art)
     assert bool(State(p, Brief()).off_board()) == off
+
+
+@pytest.mark.parametrize(
+    ("tag", "body", "on", "inside", "fills"),
+    [
+        ("gr_line", "(start 20 5) (end 20 25)", (21, 15), (25, 15), False),
+        ("gr_arc", "(start 15 3) (mid 27 15) (end 15 27)", (27, 15), (20, 15), False),
+        ("gr_rect", "(start 10 5) (end 30 25)", (30, 15), (20, 15), True),
+        ("gr_circle", "(center 20 15) (end 30 15)", (30, 15), (20, 15), True),
+        ("gr_poly", "(pts (xy 10 5) (xy 30 5) (xy 30 25) (xy 10 25))", (30, 15), (20, 15), True),
+    ],
+)
+def test_only_what_kicad_fills_is_an_area_in_copper(tmp_path, tag, body, on, inside, fills):
+    """Of a line and an arc it plots the stroke, whatever their fill says (#1143)."""
+    part = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
+    for fill in ("", "(fill no)", "(fill yes)"):
+        art = drawn(tag, body, "F.Cu")[:-1] + fill + ")"
+        for at, off in ((on, True), (inside, fills and fill == "(fill yes)")):
+            p = saved(tmp_path, footprint("C1", at, part), art)
+            assert bool(State(p, Brief()).off_board()) == off, (at, fill)

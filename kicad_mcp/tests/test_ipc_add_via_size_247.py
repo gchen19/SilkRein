@@ -13,9 +13,6 @@ from __future__ import annotations
 import uuid
 
 import pytest
-
-pytest.importorskip("kipy")
-
 from kipy.board_types import BoardLayer, Net, Via
 from kipy.errors import ApiError
 from kipy.geometry import Vector2

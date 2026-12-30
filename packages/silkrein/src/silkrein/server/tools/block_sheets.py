@@ -63,7 +63,8 @@ def compose_sheets(
     * ``spec_as_drawn`` — the spec with the sheets and blocks that were drawn, and names for nets
       that had none. ``names_on_pages``: names written otherwise, without the path of a sheet or
       ``/``.
-    * ``warnings`` — as in ``check_sheets``; ``backed_up`` names copies of files changed by hand.
+    * ``warnings`` — as in ``check_sheets``; ``backed_up`` names the copies of files
+      it replaced: changed by hand, or the new nets are wrong or were not compared.
 
     The board: ``build_project(<spec_as_drawn>, out_dir, project_name, schematic=False)``, then
     ``compose_sheets`` again (seconds; it adds the sheets to the project file), then

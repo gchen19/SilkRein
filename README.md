@@ -622,7 +622,7 @@ editable). The plain-pip route below also works, and it is what CI uses:
 cd kicad_mcp
 python -m venv .venv && source .venv/bin/activate
 pip install -e .                          # core
-pip install -e ".[ipc,dev]"               # + live-board IPC + pytest/xdist/ruff/mypy
+pip install -e ".[dev]"                   # + live-board IPC + pytest/xdist/ruff/mypy
 pip install -e ".[extract,lcsc]"          # + datasheet extraction + LCSC parts
 ```
 
@@ -651,7 +651,7 @@ Optional extras:
 |---|---|---|
 | `ipc` | `kicad-python` (kipy) | live-board mutation + query tools |
 | `plot` (packages only) | `matplotlib`, `Pillow` | plots, gerber PNGs, cropped renders |
-| `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy`, and the packages of `gerber`, `extract` and `lcsc` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
+| `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy`, and the packages of `gerber`, `extract`, `lcsc` and `ipc` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
 | `gerber` | `gerbonara` | gerber/Excellon inspection (`inspect_gerbers`) |
 | `extract` | `anthropic`, `pypdf` | datasheet → footprint/symbol/circuit |
 | `lcsc` | `easyeda2kicad` | LCSC/EasyEDA part catalog (~500k parts) |

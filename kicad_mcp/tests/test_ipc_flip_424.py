@@ -17,9 +17,6 @@ import copy
 from pathlib import Path
 
 import pytest
-
-pytest.importorskip("kipy")
-
 from kipy.board_types import (
     BoardLayer,
     BoardSegment,
