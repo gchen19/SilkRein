@@ -198,7 +198,7 @@ def route_hybrid(
     ``first_result``: stage A already ran — ``best`` hands over its own arm of
     the same router on the same board (a graded result whose ``pcb_out``
     exists), so the pipeline costs only stage B there (``budget.first_reused``)."""
-    from .engines import FR_FINISH_TIMEOUT_S, grade_routed, route_with_engine
+    from .engines import FR_FINISH_TIMEOUT_S, _copy_sidecars, grade_routed, route_with_engine
     first, second = HYBRIDS[engine]
     pcb = Path(pcb).resolve()
     out_pcb = Path(out_pcb)
@@ -218,6 +218,7 @@ def route_hybrid(
         a_out = work / f"{pcb.stem}.{first}.kicad_pcb"
         if reusable(first_result):
             shutil.copy(first_result["pcb_out"], a_out)
+            _copy_sidecars(pcb, a_out)       # #1130: stage B routes to the board's rules
             a, budget["first_reused"] = dict(first_result), True
         else:
             a = route_with_engine(pcb, first, out_pcb=a_out, fr_route=fr_route,
@@ -256,7 +257,7 @@ def route_hybrid(
             base["warnings"] = [f"{second} not run: {second_s:.0f}s left of timeout_s"]
             return _first_is_final(a, a_out, pcb, out_pcb, base, cli, True, work,
                                    allow_plane_layer_routing, stage="second_out_of_time")
-        shut = shut_areas(a_out, rules_from=pcb)   # a reused stage A has no rules beside it
+        shut = shut_areas(a_out, rules_from=pcb)
         b = _run_second(second, a_out, out_pcb, work, residual=residual, fr_route=fr_route,
                         krt_backend=krt_backend, krt_options=krt_options,
                         timeout_s=second_s, cli=cli,
