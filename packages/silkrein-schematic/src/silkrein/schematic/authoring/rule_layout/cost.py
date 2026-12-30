@@ -56,6 +56,7 @@ COST = {
     "stack": 14.0,
     "twist": 24.0,
     "serve": 14.0,
+    "next door": 6.0,  # a capacitor nearer to another chip than to its own (O4)
     "edge": 14.0,
     "level": 40.0,  # a power connector over or under a part it feeds or is fed by, not beside it
     "backwards": 64.0,  # a power connector that faces away from what it feeds or is fed by (O14)
@@ -275,7 +276,7 @@ def _shape(sv, s):
     for i, k in enumerate(s.key):
         if k[0] in m.nodes and s.els[i].draw and not s.els[i].row:
             first.setdefault(k[0], s.y[i])
-    out += sum(w * _off_level(m, s, a, b, first) for a, b, w in sv.serve
+    out += sum(_beside_its_own(m, s, a, b, w, first) for a, b, w in sv.serve
                if a in m.byname and a in first and b in first)  # fmt: skip
     for pair in m.twins:
         for a, b in itertools.combinations([n for n in pair if n in first and n in s.at], 2):
@@ -640,15 +641,26 @@ def _supply_side(m, chip, net, opt):
     return ways.pop() if len(ways) == 1 else 0
 
 
-def _off_level(m, s, cap, chip, first):
-    """How far a capacitor that takes its supply by symbol stands above or below the supply pins of
-    its chip, beyond what a short rail makes good: it is level with these, not with the pins of
-    another chip over or under it. ``first``: the height of each part."""
-    net, opt = m.nodes[cap].nets[0], s.opt[chip]
-    tip = first[cap] - s.els[s.key.index((cap, 0))].up + RAIL_H
-    pins = m.dev_pins(chip, opt.get("mir"), opt.get("plan"))[0]
-    away = [abs(tip - first[chip] - at[1]) for _p, n, _t, at, _o in pins if n == net]
-    return max(0, min(away, default=0) - LEVEL)
+def _beside_its_own(m, s, cap, chip, worth, first):
+    """What it costs that a capacitor that takes its supply by symbol stands above or below the
+    supply pins of its chip, beyond what a short rail makes good, and that it is nearer to those of
+    another chip, one over or under it. ``first``: the height of each part."""
+    net = m.nodes[cap].nets[0]
+    x, y = s.x[s.at[cap]], first[cap] - s.els[s.key.index((cap, 0))].up + RAIL_H
+
+    def away(u):
+        """``(across, up or down)`` to the nearest pin of the chip on that supply."""
+        opt = s.opt[u]
+        pins = m.dev_pins(u, opt.get("mir"), opt.get("plan"))[0]
+        return min(((abs(x - s.x[s.at[u]] - at[0]), abs(y - first[u] - at[1]))
+                    for _p, n, _t, at, _o in pins if n == net), key=sum, default=None)  # fmt: skip
+
+    own = away(chip)
+    if own is None:
+        return 0
+    others = (away(u) for u in m.lane_dev[net] if u != chip and u in first and u not in m.conn)
+    nearer = any(sum(o) < sum(own) for o in others if o)
+    return worth * max(0, own[1] - LEVEL) + COST["next door"] * nearer
 
 
 def _to_pins(m, s, cap, chip):
