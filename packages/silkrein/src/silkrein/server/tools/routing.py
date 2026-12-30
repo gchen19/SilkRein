@@ -974,7 +974,9 @@ def route_with_intent(
         verify=verify, cooperative=cooperative, route_nets=route_nets,
         allow_plane_layer_routing=allow_plane_layer_routing,
         placement_preflight=placement_preflight)
-    return stamp_clean_verdict(_stamp_absent_route_nets(result, pcb_path, route_nets))
+    if "route_nets_absent" not in result:      # the autoroute tool it routes through says it
+        result = _stamp_absent_route_nets(result, pcb_path, route_nets)
+    return stamp_clean_verdict(result)
 
 
 # Decisions behind it: SR-2551
