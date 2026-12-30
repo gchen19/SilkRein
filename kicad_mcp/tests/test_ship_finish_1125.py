@@ -8,6 +8,7 @@ HARDs. It read both before the lane search and with the #438 glyph pass off. On
 from __future__ import annotations
 
 import contextlib
+from types import SimpleNamespace
 
 import pytest
 from silkrein.schematic.authoring.sch_gd import (
@@ -342,13 +343,10 @@ def test_a_bug_in_the_second_look_is_raised(sheets, monkeypatch, where, bug):
 @pytest.mark.usefixtures("sheets")
 def test_the_note_reaches_the_build_result():
     """``lever_selection["stopped_early"]``, which the build result carries."""
-    class Result:
-        lever_selection: dict = {}
-
     @search_stops.reported
     def select():
         ship_finish.second_look(SPEC, PICK, [], lambda c: False)
-        return Result()
+        return SimpleNamespace(lever_selection={})
 
     assert [r["reason"] for r in select().lever_selection["stopped_early"]] == [
         "finished_sheet_not_measured"]

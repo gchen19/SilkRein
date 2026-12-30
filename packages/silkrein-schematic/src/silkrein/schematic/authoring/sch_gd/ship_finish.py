@@ -103,7 +103,8 @@ def second_look(spec, pick: dict, vetoed, fires) -> dict:
     its combo after the ladder)``, in the guard's order) that finishes cleaner and passes the
     guard (``fires(combo)`` is False), else ``pick``. A tie stays vetoed: it is no evidence
     that the first reading was wrong, and it would move a sheet for nothing. So does a
-    sheet that cannot be finished, which leaves a :mod:`search_stops` note. The question is kept for :func:`without_lanes`."""
+    sheet that cannot be finished, which leaves a :mod:`search_stops` note. The question is
+    kept for :func:`without_lanes`."""
     from .selection import _spec_key
     taken = _look(spec, pick, vetoed, fires)
     if _spec_key(spec) is not None:
