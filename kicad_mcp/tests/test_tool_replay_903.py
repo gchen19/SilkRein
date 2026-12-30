@@ -134,6 +134,7 @@ def test_a_command_that_is_gone_or_not_recorded_is_a_problem():
     tools, got = {"call": tr.digest(RESULT)}, {"call": tr.Answer("0 DONE", RESULT)}
     assert tr.command_problems({"call": "0 DONE"}, tools, {}) == ["call: not called any more"]
     assert tr.command_problems({}, tools, got) == ["call: not recorded yet"]
+    assert tr.command_problems({}, {}, got) == ["call: not recorded yet"]
 
 
 @pytest.mark.parametrize(("stdout", "stderr", "code", "said"), [

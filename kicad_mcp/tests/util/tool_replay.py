@@ -393,14 +393,15 @@ def command_replay(board: str, tmp: Path) -> dict[str, Answer]:
 def command_problems(want: dict[str, str], tools: dict[str, dict],
                      got: dict[str, Answer]) -> list[str]:
     """``want``: the recorded codes and words. ``tools``: what the MCP tools are recorded to
-    answer, which is what the command hands on; a refusal has no full result to compare."""
+    answer, which is what the command hands on, compared by :func:`problems`, so figures and
+    prose are not held here either; a refusal has no full result to compare."""
     out = [f"{c}: not called any more" for c in want.keys() - got.keys()]
     for call, (said, result) in got.items():
         if call not in want:
             out.append(f"{call}: not recorded yet")
         elif said != want[call]:
             out.append(f"{call}: the command ended {want[call]!r}, now {said!r}")
-        if tools[call]["outcome"] == "ok":
+        if tools.get(call, {}).get("outcome") == "ok":
             # The replay above keeps a list of words as one text.
             words = isinstance(result, list) and result and all(
                 isinstance(v, str) for v in result)

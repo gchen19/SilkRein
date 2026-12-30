@@ -91,7 +91,8 @@ Three more checks cover what a schema does not say:
   `.venv/bin/python -m tests.util.tool_replay` from `kicad_mcp/` and read the diff. A moved
   verdict belongs under **Behaviour changes** (rule 5).
 * **The `silkrein` command:** the same test types those calls as commands (#1188). An exit code
-  or a first word that changed fails, and so does a full result that is not the MCP tool's.
+  or a first word that changed fails, and so does a full result without a field, type or verdict
+  recorded for the MCP tool. Figures and prose are not compared, as under **Results**.
   The same run records it, in `goldens/tool_replay/silkrein_command.json`.
 * **Installs:** `.github/install_matrix.py` installs the wheels on every supported Python, and
   once with the oldest dependency versions the packages declare. `install-matrix.yml` runs it
