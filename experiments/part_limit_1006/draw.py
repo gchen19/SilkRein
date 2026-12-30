@@ -4,8 +4,8 @@
     python draw.py CIRCUITS OUT --arm search --jobs 3 > search.jsonl
     python draw.py --summary rule.jsonl search.jsonl
 
-``rule`` is ``sheet_layout="rule"``: what ``auto`` would do with a higher limit. ``search`` is what
-``auto`` does today above 15 parts. Each circuit runs in a process of its own. The sheet goes to
+``rule`` is ``sheet_layout="rule"`` and ``search`` is ``sheet_layout="search"``. When the run was
+registered ``auto`` took the search engine above 15 parts; since #1006 it does so above 25. Each circuit runs in a process of its own. The sheet goes to
 ``OUT/<arm>/<id>.kicad_sch``, the directory that ``render_sheets.py`` of the judging harness reads.
 A circuit the rule layout declines gets no ``rule`` sheet: a user would get the search engine's.
 Run it on an otherwise idle machine: both engines work against the clock.

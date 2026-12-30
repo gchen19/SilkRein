@@ -22,6 +22,7 @@ from silkrein.core.authoring.project_writer import build_pro
 from silkrein.core.sexpr import escape
 
 from ..rule_layout.grid import drawn_width
+from ..rule_layout.legend import signals
 from ..rule_layout.outside import Outside
 from ..sch.hierarchy import _subset_spec_dict_for_sheet
 from ..sch.power_symbols import power_symbol_for
@@ -237,9 +238,11 @@ class _Work:
 
 def _said_of(net: dict, slot: int, around: Outside) -> tuple:
     """All that steers the drawing of a net but its name and its pins, for the key of the block: a
-    correction of any of it has to give a new drawing."""
-    said = {k: v for k, v in net.items() if k not in ("name", "nodes") and v is not None}
+    correction of any of it has to give a new drawing. A name in the table of the signals counts
+    too: a copy of the block gets other labels, but no other text."""
     name = net["name"]
+    hidden = {"name", "nodes"} - ({"name"} if signals({"nets": [net]}) else set())
+    said = {k: v for k, v in net.items() if k not in hidden and v is not None}
     return slot, name in around.away, name in around.rails, repr(sorted(said.items()))
 
 

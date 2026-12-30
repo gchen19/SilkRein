@@ -36,6 +36,8 @@ from silkrein.schematic.authoring.part_identity.rails import (
     is_positive_supply,
 )
 
+from tests._circuits_366 import written
+
 DATASETS = Path(__file__).parent / "datasets"
 CORPUS = sorted({*DATASETS.rglob("spec.json"), *DATASETS.rglob("*.spec.json")})
 needs_stock = pytest.mark.skipif("Regulator_Linear:MCP1700x-330xxTT" not in stock_index(),
@@ -439,3 +441,13 @@ def test_no_false_alarm_over_the_dataset_specs():
 MILD = 58
 OFFERED = {("chip_as_connector", True): 10, ("chip_as_connector", False): 40,
            ("symbol_wrong_kind", True): 9, ("unpolarised_symbol", True): 6}
+
+
+def test_a_chip_is_no_connector_because_of_its_reference():
+    """`USB1` is a socket, unless its value is a chip of KiCad's and it stands on a chip's pads."""
+    strip = "Connector_Generic:Conn_01x08"
+    chip = ("USB1 | CH9102F | " + strip + " | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "ic")
+    plug = ("USB1 | USB_C | " + strip + " | Connector_USB:USB_C_Plug_X", "connector")
+    for row, kind in (chip, plug):
+        spec = written(row + "\nR1 | 1k", "GND: USB1.1 R1.2\nTXD: USB1.2 R1.1")
+        assert identify_parts(spec).parts["USB1"].kind == kind

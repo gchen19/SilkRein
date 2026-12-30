@@ -231,7 +231,9 @@ def _subset_spec_dict_for_sheet(
     if "clusters" in spec:       # #365: this sheet's clusters, narrowed to its parts
         sub["clusters"] = clusters_on_sheet(spec["clusters"], local_refs)
     if spec.get("annotations"):
-        first = next((part_sheet.get(str(p.get("ref"))) for p in spec.get("parts", [])), None)
+        at = block_page_order(spec, part_sheet) or {}
+        pages = dict.fromkeys(part_sheet.get(str(p.get("ref"))) for p in spec.get("parts", []))
+        first = min(pages, key=lambda page: at.get(page, len(at)), default=None)
         sub["annotations"] = _notes_on_sheet(
             spec["annotations"], local_refs, first=sheet_name == first)
     return narrow_sheets_block(sub, spec, sheet_name, part_sheet)       # #364

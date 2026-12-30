@@ -7,8 +7,10 @@ import re
 import textwrap
 from collections import defaultdict
 
+from ..sch.text_layout import wrapped
 from .grid import G, drawn_width, snap
 from .known_caps import known_part, makers, users
+from .legend import WIDTH
 from .rails import groups
 from .regions import _hull
 from .scene import Scene
@@ -198,9 +200,10 @@ def _wrap(text, width):
 
 def _wraps(text):
     """The text on one line, and broken into two to four lines at narrower widths."""
+    wide = max(map(len, text.split("\n"))) > WIDTH  # what an author wrote may be of any length
+    out = ["\n".join(wrapped(text, WIDTH)) if wide else text]
     if "\n" in text:
-        return [text]
-    out = [text]
+        return out
     for w in (34, 26, 20, 16):
         t = _wrap(text, w)
         if t not in out and t.count("\n") < 4:

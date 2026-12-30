@@ -2676,11 +2676,14 @@ We adopted the direct-emit path. Much cleaner surface.
   `about: ["R1", "Q1"]` lists, or under the drawing when it lists none. The search
   engine puts it under those parts, further down until it is off what is drawn, and
   so does the rule layout with a framed note or one with a size or turn of its own;
-  only for a plain note does the rule layout look for the nearest free place.
-  In a design of several sheets a note goes to the sheets with parts it is `about`, one on
-  the whole circuit to the first, and one with only an `at_mm` to every sheet.
+  only for a plain note does the rule layout look for the nearest free place. Where the
+  page ends first, both take the nearest free place on it; the page is not made larger.
+  When `build_project` draws several sheets, a note goes to the sheets with parts it is
+  `about`, one on the whole circuit to the first, and one with only an `at_mm` to every
+  sheet. `compose_sheets` draws no annotations; its warning `notes_not_drawn` names them.
 - **A net's visible `purpose` reads back only from the search engine's old text form
-  (#1006).** The rule layout lists the nets with `show_purpose` in a table "Signals".
+  (#1006).** The rule layout lists the nets with `show_purpose` in a table "Signals", one
+  for each block on a sheet of `compose_sheets`.
   `extract_spec` reads their `purpose` from the hidden property as before, but not
   `show_purpose`, and it returns the texts of the table as `annotations`. sch_gd still
   draws no visible purpose.

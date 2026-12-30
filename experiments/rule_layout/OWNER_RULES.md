@@ -250,7 +250,7 @@ Our reading, not the owner's words:
 
 ### The third look (2026-12-29, #1006)
 
-The nine sheets that had changed: 8 accept, 1 small edits. With it came "Raise limit to 25": the rule layout is now the
+Nine sheets, eight of them changed: 8 accept, 1 small edits. With it came "Raise limit to 25": the rule layout is now the
 default for a sheet of up to 25 parts (`MAX_PARTS`).
 
 | the owner's words | the rule |

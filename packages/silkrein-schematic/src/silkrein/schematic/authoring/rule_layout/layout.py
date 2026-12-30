@@ -305,7 +305,7 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     beside, under = remarks_of(d, m.reading.given)
     left = {
         "notes_left": notes(d, m.source, m.reading, beside),
-        "regions_left": regions(d, m.source),
+        "regions_left": regions(d, m.source, beside),
     }
     if split_long_rails(d, m, Scene, lambda d: marks_down(d, m)):
         tidy(d)

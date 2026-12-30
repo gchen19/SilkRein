@@ -6,6 +6,7 @@ from __future__ import annotations
 import functools
 import itertools
 import re
+from dataclasses import replace
 
 import pytest
 from silkrein.authoring.authoring.project_builder import build_project
@@ -22,8 +23,15 @@ from silkrein.schematic.authoring.rule_layout.legend import signals
 from silkrein.schematic.authoring.rule_layout.notes import notes
 from silkrein.schematic.authoring.rule_layout.rails import rails
 from silkrein.schematic.authoring.rule_layout.reading import Reading
+from silkrein.schematic.authoring.sch import rule_bridge
 from silkrein.schematic.authoring.sch.hierarchy import _subset_spec_dict_for_sheet
-from silkrein.schematic.authoring.sch_gd.unplaced_notes import _box, _hits, places
+from silkrein.schematic.authoring.sch_gd.unplaced_notes import (
+    _box,
+    _hits,
+    in_lines,
+    off_page,
+    places,
+)
 
 from tests._circuits_366 import written
 from tests.test_authoring_hierarchical import TWO_STAGE_DIVIDER
@@ -225,8 +233,11 @@ def test_an_annotation_needs_a_text_and_no_place():
 _BODIES = [("R1", (10, 10, 20, 15)), ("R2", (40, 30, 50, 35))]
 
 
+_A4 = (297.0, 210.0)
+
+
 def _where(notes, bodies=_BODIES, placed=None):
-    at = places(notes, bodies, [b for _r, b in bodies], placed or {})
+    at = places(notes, bodies, [b for _r, b in bodies], placed or {}, _A4)
     return [_box(n, at.get(i) or placed[i]) for i, n in enumerate(notes)]
 
 
@@ -281,6 +292,57 @@ def test_a_design_of_two_sheets_builds_with_a_note_about_a_part(tmp_path):
     built = build_project(spec, tmp_path, project_name="two")
     sheets = {f.stem: f.read_text().count('"Divides"') for f in tmp_path.glob("*.kicad_sch")}
     assert built["ok"] and sheets == {"two": 0, "stage_a": 1, "stage_b": 0}
+
+
+def test_a_note_on_the_whole_circuit_goes_to_the_first_page_of_the_sheets_block():
+    at = {"R1": "stage_a", "R2": "stage_a", "R3": "stage_b", "C1": "stage_b"}
+    spec = {**TWO_STAGE_DIVIDER, "annotations": [{"text": "All"}],
+            "sheets": [{"name": "stage_b"}, {"name": "stage_a"}]}
+    told = {s: len(_subset_spec_dict_for_sheet(spec, s, at)["annotations"])
+            for s in ("stage_a", "stage_b")}
+    assert told == {"stage_a": 0, "stage_b": 1}
+
+
+def test_notes_stay_on_the_page_and_off_the_title_block():
+    low = [("U1", (170, 120, 290, 165))]
+    many = [in_lines(Annotation(f"{k} " + "word " * 60, about=["U1"]), _A4) for k in range(6)]
+    many += [Annotation(f"Mind {k}", style="warning", about=["U1"]) for k in range(6)]
+    boxes = _where(many, low)
+    assert not [1 for a, b in itertools.combinations([*boxes, low[0][1]], 2) if _hits(a, b)]
+    assert not [b for b in boxes if min(b) < 0 or b[2] > _A4[0] or b[3] > _A4[1]]
+    assert not [b for b in boxes if _hits(b, (187, 170, *_A4))]
+    long = Annotation("word " * 60)  # as it was: one line, its middle still on the page
+    assert off_page(long, (250, 100), _A4) and not off_page(in_lines(long, _A4), (200, 100), _A4)
+
+
+def test_a_long_note_beside_a_part_is_broken_into_lines():
+    said = {"text": "The lamp " + "is red and " * 30, "about": ["D1"]}
+    d = draw(_noted(annotations=[said])).drawing
+    (note,) = [t for t, _at in d.notes if t.startswith("The lamp")]
+    assert max(map(len, note.split("\n"))) <= 80
+
+
+@pytest.mark.parametrize("text", ["3.3 V only", "(optional)", "- star ground", "\u00b5A range"])
+def test_a_note_may_begin_with_anything_on_a_sheet_with_blocks(text):
+    spec = _noted(annotations=[{"text": text, "about": ["R1", "J1"]}])
+    for p in spec["parts"]:
+        p["subsystem"] = "lamp" if p["ref"] == "D1" else "in"
+    drawn = draw(spec)
+    assert drawn.drawing, drawn.report.declined
+    (box,) = [b for t, b in drawn.drawing.regions if t == "IN"]
+    (at,) = [drawn.drawing.note_box(t, at) for t, at in drawn.drawing.notes
+             if " ".join(t.split()) == text]
+    assert box[0] <= at[0] and at[2] <= box[2] and box[1] <= at[1] and at[3] <= box[3]
+
+
+def test_the_purpose_of_a_signal_is_found_by_the_name_the_sheet_gives_it(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(rule_bridge, "net_intent_properties",
+                        lambda nets, _refs: seen.extend(n["name"] for n in nets) or {})
+    drawn = draw(_noted())
+    named = replace(drawn, report=replace(drawn.report, renamed={"FIRE": "J1_1"}))
+    rule_bridge._written(named, _noted(), tmp_path / "s.kicad_sch", "u", "p", None)
+    assert "J1_1" in seen and "FIRE" not in seen
 
 
 def test_a_short_search_that_fails_costs_no_sheet(monkeypatch):

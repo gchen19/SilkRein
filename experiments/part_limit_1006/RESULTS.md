@@ -174,7 +174,7 @@ larger page, and the notes and purposes of the spec drawn on the sheet. "Before"
 | 38 of 16 to 40 parts | 36 | 36 | 19 | 164 | 156 | big001 (28 to 31), big009 and big036 (3 to 6), big020 (0 to 2), five with one more |
 
 Every netlist is right and no sheet has a new ERC error. big006 and big037 are declined as before. The seven sheets
-accepted at first are unchanged. The owner has not rated the nine that changed yet.
+accepted at first are unchanged. The owner has not rated the eight that changed yet.
 
 A long rail is no longer split where a wire would run through the new name: a text with something on it counts as three
 crossings there too. That changed 3 of the 150 sheets. Wires through a name and through a supply symbol went from 3 each
@@ -186,8 +186,8 @@ right beside a name (16MHz at HSE_OUT on lock069).
 
 ## The third look
 
-The owner looked at the nine sheets that the rules of the second look had changed: 8 accept, 1 small edits. With the
-eleven that had not changed since they were accepted:
+The owner looked at nine sheets: the eight that the rules of the second look had changed, and lock058, the same sheet as
+in the second look. 8 accept, 1 small edits. With the eleven that had not changed since they were accepted:
 
 | | accept | small edits | redraw |
 |---|---|---|---|

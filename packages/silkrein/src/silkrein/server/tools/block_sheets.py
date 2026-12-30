@@ -24,7 +24,7 @@ def check_sheets(spec_path: str) -> dict:
 
     * ``errors`` — must be corrected: a part on no sheet or in no block, a title used twice.
     * ``warnings`` — ``big_block``, ``no_title``, ``unnamed_net``, ``split_block`` (chips that only
-      named signals join get a block each), and
+      named signals join get a block each), ``notes_not_drawn`` (it draws no ``annotations``), and
       ``open_net``: a signal that ends at one pin is often a part or pin the spec forgot.
     * ``sheets[].blocks[]`` — ``parts``, ``joined_pins``, ``nets_out`` (nets that go on elsewhere).
     * ``moves`` — parts the tool will draw in another block than asked, each with its reason: a

@@ -12,14 +12,14 @@ makes up such a text. It draws those of the spec:
 from __future__ import annotations
 
 import re
-import textwrap
 
+from ..sch.text_layout import wrapped
 from .grid import G, drawn_width
 from .split_nets import real
 
 TITLE = "Signals"
 _SIZE = 1.27  # of the letters of a note
-_WIDTH = 80  # characters of a line
+WIDTH = 80  # characters of a line
 _GAP = 6 * G
 _BY_PIN = re.compile(r"Net-\((.+?)-(.+)\)$")  # the name KiCad gives a net without one
 _LINE = 2.1  # millimetres from line to line, as in `Drawing.note_box`
@@ -70,10 +70,10 @@ def legend(d, spec, texts):
     x, _y, _x1, y = d.extent()
     y += 4 * G
     for text in texts:
-        lines = _wrapped(text)
+        lines = wrapped(text, WIDTH)
         d.note("\n".join(lines), (x, y + len(lines) * _LINE / 2))
         y += len(lines) * _LINE + 2 * G
-    rows = [(name, _wrapped(what)) for name, what in signals(spec)]
+    rows = [(name, wrapped(what, WIDTH)) for name, what in signals(spec)]
     if not rows:
         return
     d.note(TITLE, (x, y + _LINE / 2))
@@ -83,7 +83,3 @@ def legend(d, spec, texts):
     column = x + max(map(drawn_width, names)) + _GAP
     for at, lines in ((x, names), (column, [t for _name, what in rows for t in what])):
         d.note("\n".join(lines), (at, y + len(lines) * _LINE / 2))
-
-
-def _wrapped(text):
-    return [t for part in text.split("\n") for t in textwrap.wrap(part, _WIDTH) or [" "]]

@@ -117,6 +117,13 @@ def test_a_signal_that_ends_at_one_pin_is_reported(tmp_path):
     assert "LAMP2" in told["about"]
 
 
+def test_notes_that_are_not_drawn_are_named(tmp_path):
+    spec = two_sheets() | {"annotations": [{"text": "Two lamps.\nOne at a time."}]}
+    got = check_sheets(saved(tmp_path, spec))
+    told = next(w for w in got["warnings"] if w["code"] == "notes_not_drawn")
+    assert got["ok"] and told["about"] == ["Two lamps."]
+
+
 def test_sheets_without_blocks_are_divided_by_the_rule_and_it_says_so(tmp_path):
     got = check_sheets(saved(tmp_path, two_sheets(clusters=False)))
     assert got["ok"] and _codes(got["warnings"]) == {"no_title"}
@@ -303,6 +310,16 @@ def test_a_correction_of_a_net_inside_one_block_gives_a_new_drawing(key, value):
     after = _signs(spec)
     assert {t for t in before if before[t] != after[t]} == {"Controller"}
     assert before["Lamp 1"] == before["Lamp 2"], "equal blocks still share one drawing"
+
+
+def test_blocks_that_list_their_signals_by_name_share_no_drawing():
+    """A copy of a block gets other labels, but its table "Signals" keeps the names."""
+    spec = two_sheets()
+    for net in spec["nets"]:
+        if net["name"] in ("LAMP1", "LAMP2"):
+            net |= {"purpose": "High lights the lamp.", "show_purpose": True}
+    signs = _signs(spec)
+    assert signs["Lamp 1"] != signs["Lamp 2"]
 
 
 @pytest.mark.parametrize("wired", [99, -1])
