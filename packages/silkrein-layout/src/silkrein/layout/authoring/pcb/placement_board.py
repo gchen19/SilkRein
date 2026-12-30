@@ -622,12 +622,13 @@ def _read_outline(root) -> tuple[Rect | None, list | None]:
 
 
 def _read_edges(root) -> tuple[Rect | None, list | None, list]:
-    """``(box, polygon, cutouts)``: :func:`_read_outline`, and for an outline drawn as
-    more than one graphic, or as one curve, the shape they close into (#705, #1117)."""
+    """``(box, polygon, cutouts)``: :func:`_read_outline`, and for an outline that is not one
+    ``gr_poly`` of straight sides the shape its graphics close into (#705), one circle or
+    curve too (#1120)."""
     box, polygon = _read_outline(root)
     drawn = [n for n in root if isinstance(n, list) and (sexpr.tag_of(n) or "").startswith("gr_")
              and "Edge.Cuts" in _layer_names(n)]
-    if len(drawn) < 2 and not any(sexpr.tag_of(n) == "gr_curve" for n in drawn):
+    if polygon is not None and not any(map(_poly_arc_points, drawn)):
         return box, polygon, []
     return (box, *read_shape(drawn))
 
