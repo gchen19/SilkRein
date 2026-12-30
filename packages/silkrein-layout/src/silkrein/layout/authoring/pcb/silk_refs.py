@@ -337,6 +337,23 @@ def arrange_references(
     return _rewrite(text, board.parts, moved, off), report
 
 
+def raise_references(lines: list[str], board) -> None:
+    """Make every reference on the silkscreen at least as high as the fab prints, in the emitted
+    blocks of ``board`` and in place, where the build is to arrange them."""
+    if getattr(board, "silk_references", LIBRARY) == LIBRARY:
+        return
+    least = min_text_height_mm(get_fab_profile(board.fab_profile))
+    for i, emitted in enumerate(lines):
+        block = emitted
+        for start, end in reversed(list(_references(block))):
+            lay, size = (r.search(block, start, end) for r in (_LAYER, _SIZE))
+            high, wide = map(float, size[0][6:-1].split()) if size else (least, least)
+            if lay and "Silk" in lay[0] and 0 < high < least:
+                new = f"(size {_num(least)} {_num(least * wide / high)})"
+                block = block[: size.start()] + new + block[size.end() :]
+        lines[i] = block
+
+
 def references_for(board, text: str, warnings: list) -> tuple[str, dict]:
     """What a build does with the references: ``(board file, what to add to its result)``. Appends
     to ``warnings`` which references the silkscreen does not show for want of a place."""
@@ -401,4 +418,10 @@ def references_again(path: Path, board, result: dict) -> None:
         result["warnings"] = warnings
 
 
-__all__ = ["arrange_references", "references_again", "references_for", "text_box"]
+__all__ = [
+    "arrange_references",
+    "raise_references",
+    "references_again",
+    "references_for",
+    "text_box",
+]

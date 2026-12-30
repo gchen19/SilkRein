@@ -13,7 +13,7 @@ from silkrein.authoring.authoring import project_builder_stages as stages
 from silkrein.authoring.authoring.project_builder import build_project
 from silkrein.authoring.authoring.project_builder_recipes import _RecipePlan
 from silkrein.core.authoring.board_spec_parse import parse_board_spec
-from silkrein.layout.authoring.pcb import silk_refs
+from silkrein.layout.authoring.pcb import board_emit, silk_refs
 from silkrein.layout.authoring.pcb.silk_refs import arrange_references, text_box
 from silkrein.layout.authoring.pcb_writer import build_pcb
 
@@ -588,6 +588,34 @@ def test_a_built_board_has_no_row_with_a_reference(tmp_path):
         assert bool(rows(tmp_path / mode / "b.kicad_pcb")) is faults
         assert ("silk_references" in result) is not faults
     assert result["silk_references"]["left_off"] == []
+
+
+@pytest.mark.parametrize("mode", ["library", "arrange", "none"])
+def test_a_build_prints_a_reference_that_is_tiny_in_the_library(mode, tmp_path, monkeypatch):
+    """Second review of #1202: the hold for the fab's stroke hides text under 0.6 mm, and ran
+    before the references were arranged: such a part was on neither the board nor the report."""
+    emit = board_emit._pcb_footprint_lines
+
+    def tiny(*, lines, **kw):
+        got = emit(lines=lines, **kw)
+        for i, block in enumerate(lines):
+            at = block.find('(property "Reference" "R1"')
+            if at >= 0:
+                small = re.sub(r"\(size [^()]*\)", "(size 0.5 0.5)", block[at:], count=1)
+                lines[i] = block[:at] + small
+        return got
+
+    monkeypatch.setattr(board_emit, "_pcb_footprint_lines", tiny)
+    out = tmp_path / "t.kicad_pcb"
+    result = build_pcb(_spec(silk_references=mode), out, place_board=False)
+    hidden = [w for w in result.get("warnings", ()) if "'R1' of R1" in w]
+    if mode == "library":
+        assert hidden
+        return
+    report = result["silk_references"]
+    assert not hidden and report["references"] == 3
+    assert report["left_off"] == ([] if mode == "arrange" else ["R1", "R2", "R3"])
+    assert ("R1" in placed(out.read_text())) is (mode == "arrange")
 
 
 def test_a_build_names_what_it_left_off(tmp_path):
