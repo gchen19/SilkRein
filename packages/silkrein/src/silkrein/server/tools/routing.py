@@ -383,6 +383,7 @@ def route_length_matched(
     meander_amplitude_mm: float = 1.0,
     time_matching: bool = False,
     time_match_tolerance_ps: float = 1.0,
+    pin_delay_ps: Optional[dict] = None,
     impedance_ohms: Optional[float] = None,
     power_nets: Optional[list[str]] = None,
     power_net_widths: Optional[list[float]] = None,
@@ -410,6 +411,10 @@ def route_length_matched(
     * ``length_match_groups``: ``[["DQ0","DQ1","DQ2"]]``, matched to ``length_match_tolerance_mm``;
       ``[["auto"]]`` groups DDR4 byte lanes but cannot be verified, so name them for a verdict.
       ``time_matching``: matches delay to ``time_match_tolerance_ps`` instead.
+      ``pin_delay_ps`` (net → package/pin delay in ps, driver and receiver summed)
+      is staged as KiCad's ``(die_delay ps)`` on that net's pads for KRT's time
+      matching and added to ``match_report``'s delay basis before skew (Ignored
+      unless ``time_matching=True``; unknown or non-finite values are warned).
     * ``meander_amplitude_mm``: meander height; a large one can overshoot a small gap.
       ``amplitude_fallback`` (on) retries smaller; ``meander_amplitude_used`` says what ran.
     * ``impedance_ohms``: single-ended Z0; the width the build solved for it, else KRT's per layer
@@ -426,6 +431,7 @@ def route_length_matched(
         meander_amplitude_mm=meander_amplitude_mm,
         time_matching=time_matching,
         time_match_tolerance_ps=time_match_tolerance_ps,
+        pin_delay_ps=pin_delay_ps,
         impedance_ohms=impedance_ohms, power_nets=power_nets,
         power_net_widths=power_net_widths,
         neckdown_length_mm=neckdown_length_mm,

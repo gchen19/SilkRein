@@ -31,6 +31,7 @@ from silkrein.core.cli import KiCadCli
 
 from . import krt_impedance
 from ._verify import drc_before_after, ship_routed
+from .pin_delay import stage_pin_delay, validate_pin_delay
 from .routability import KiCadRoutingToolsBackend
 
 # KRT trombone geometry (length_matching.py): chamfer 0.1 mm, riser =
@@ -103,6 +104,7 @@ def route_length_matched(
     meander_amplitude_mm: float = 1.0,
     time_matching: bool = False,
     time_match_tolerance_ps: float = 1.0,
+    pin_delay_ps: Optional[dict] = None,
     impedance_ohms: Optional[float] = None,
     power_nets: Optional[list[str]] = None,
     power_net_widths: Optional[list[float]] = None,
@@ -193,14 +195,27 @@ def route_length_matched(
         board_nets = list(_parse_pcb(pcb)["net_names"].values())
         verify_groups = _expand_groups(explicit, board_nets, pattern_warnings)
 
+    clean_pin, pin_warnings = validate_pin_delay(pin_delay_ps)
+    if clean_pin and not time_matching:
+        pin_warnings.append("pin_delay_ps applies to time_matching=True; "
+                            "length-only matching ignores package delay")
+        clean_pin = {}
+
     with tempfile.TemporaryDirectory(prefix="kicad_mcp_lenmatch_") as td:
         workdir = Path(td)
+        stage_in = pcb
+        if clean_pin:
+            staged = workdir / f"{pcb.stem}.pindelay.kicad_pcb"
+            changed, staged_warnings = stage_pin_delay(pcb, clean_pin, staged)
+            pin_warnings.extend(staged_warnings)
+            if changed:
+                stage_in = staged
 
         def _attempt(amplitude: float, tag: str):
             """Route + independently measure at one meander amplitude."""
             routed_i = workdir / f"{pcb.stem}.matched.{tag}.kicad_pcb"
             br_i = backend.route_pcb(
-                pcb, routed_i, nets=nets,
+                stage_in, routed_i, nets=nets,
                 options={**options, "meander_amplitude": amplitude},
                 timeout_s=timeout_s)
             report_i = None
@@ -210,7 +225,8 @@ def route_length_matched(
                     tolerance_mm=(None if time_matching
                                   else length_match_tolerance_mm),
                     tolerance_ps=(time_match_tolerance_ps if time_matching
-                                  else None))
+                                  else None),
+                    pin_delay_ps=clean_pin or None)
                 if pattern_warnings:
                     report_i.setdefault("warnings", []).extend(pattern_warnings)
             return br_i, routed_i, report_i
@@ -223,6 +239,8 @@ def route_length_matched(
             "pcb_in": str(pcb),
             "meander_amplitude_used": meander_amplitude_mm,
             "amplitude_fallback_used": False,
+            "pin_delay_ps": clean_pin,
+            "pin_delay_warnings": pin_warnings,
         }
         if not br.ok:
             result["reason"] = br.reason
