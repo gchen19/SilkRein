@@ -106,6 +106,8 @@ def _mirror(run, name, ref, axis, gap):
     if before or _wires_on_symbols(path.read_text(), gap):
         raise RuntimeError(f"the sheet is not clean before the edit: {before}")
     got = run.tool("mirror_symbol", {"sch_path": str(path), "ref": ref, "axis": axis})
+    if got.get("error_type") == "internal":  # a crash leaves the sheet as it was; that is no refusal
+        raise RuntimeError(f"mirror_symbol crashed: {got.get('error')}")
     new = _defects(run, path) - before
     on = _wires_on_symbols(path.read_text(), gap)
     refused = got.get("ok") is False and not got.get("written")
@@ -124,4 +126,6 @@ def check(run):
 
 def control(run):
     # the same capacitor with 25 mm of clear paper on its left
-    return _judge({"C1": _mirror(run, "c1", "C1", "y", 38.1)})
+    got = _judge({"C1": _mirror(run, "c1", "C1", "y", 38.1)})
+    got["fixed"] = got["fixed"] and got["measured"]["C1"]["written"]  # nothing is in the way, so it must be done
+    return got

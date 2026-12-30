@@ -20,6 +20,15 @@ def run(cmd, t=240):
     r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, timeout=t, check=False, cwd=HERE)
     return r.returncode, r.stdout, r.stderr
 
+def make(target, cmd):
+    """Run cmd, which must write target (a file, or a pattern for several). What an earlier run left is removed first."""
+    for old in target.parent.glob(target.name):
+        old.unlink()
+    rc, _o, e = run(cmd); made = sorted(target.parent.glob(target.name))
+    if rc or not made:
+        raise RuntimeError(f"{target.name} was not written, exit {rc}: {e[-200:]}")
+    return made
+
 def tally(rows):
     return dict(collections.Counter(f"{v['severity']}:{v['type']}" for v in rows))
 
@@ -31,18 +40,18 @@ def measure(d, out=None, net_from=None):
         return {**res, "error": "no .kicad_pro"}
     sch, pcb, net = pro[0].with_suffix(".kicad_sch"), pro[0].with_suffix(".kicad_pcb"), out / "net.xml"
     def erc():
-        run(["kicad-cli", "sch", "erc", "--format", "json", "--severity-all", "-o", out / "erc.json", sch])
+        make(out / "erc.json", ["kicad-cli", "sch", "erc", "--format", "json", "--severity-all", "-o", out / "erc.json", sch])
         e = json.loads((out / "erc.json").read_text()); v = [x for s in e["sheets"] for x in s["violations"]]
         return {"erc": tally(v), "erc_errors": sum(x["severity"] == "error" for x in v), "sheets": len(e["sheets"])}
     def drc():
-        run(["kicad-cli", "pcb", "drc", "--format", "json", "--severity-all", "--schematic-parity", "-o", out / "drc.json", pcb])
+        make(out / "drc.json", ["kicad-cli", "pcb", "drc", "--format", "json", "--severity-all", "--schematic-parity", "-o", out / "drc.json", pcb])
         e = json.loads((out / "drc.json").read_text())
         return {"drc": tally(e["violations"]), "drc_errors": sum(x["severity"] == "error" for x in e["violations"]),
                 "drc_error_items": [[x["type"], [i["description"][:90] for i in x["items"]]] for x in e["violations"] if x["severity"] == "error"][:25],
                 "unconnected": len(e.get("unconnected_items", [])), "parity": tally(e.get("schematic_parity", []))}
     def geo():
         if sch.exists():
-            run(["kicad-cli", "sch", "export", "netlist", "--format", "kicadxml", "-o", net, sch])
+            make(net, ["kicad-cli", "sch", "export", "netlist", "--format", "kicadxml", "-o", net, sch])
         elif net_from:
             net.write_bytes(Path(net_from).read_bytes())
         rc, o, e = run([KPY, HERE / "geom.py", pcb, net])
@@ -52,14 +61,14 @@ def measure(d, out=None, net_from=None):
         return {"sch": {k: len(re.findall(rf"\({k}[\s)]", t)) for k in ("wire", "label", "global_label", "hierarchical_label", "junction", "text")}
                 | {"power_symbols": t.count('(lib_id "power:')}}
     def sch_png():
-        run(["kicad-cli", "sch", "export", "pdf", "-o", out / "sch.pdf", sch])
-        run(["pdftoppm", "-r", "130", "-png", out / "sch.pdf", out / "sch"]); return {"sch_png": sorted(p.name for p in out.glob("sch*.png"))}
+        make(out / "sch.pdf", ["kicad-cli", "sch", "export", "pdf", "-o", out / "sch.pdf", sch])
+        return {"sch_png": [p.name for p in make(out / "sch*.png", ["pdftoppm", "-r", "130", "-png", out / "sch.pdf", out / "sch"])]}
     def judge_png():  # the drawing alone, for a blind reader: no frame, no title block
-        run(["kicad-cli", "sch", "export", "pdf", "--exclude-drawing-sheet", "-o", out / "draw.pdf", sch])
-        run(["pdftoppm", "-r", "170", "-png", out / "draw.pdf", out / "draw"]); return {}
+        make(out / "draw.pdf", ["kicad-cli", "sch", "export", "pdf", "--exclude-drawing-sheet", "-o", out / "draw.pdf", sch])
+        make(out / "draw*.png", ["pdftoppm", "-r", "170", "-png", out / "draw.pdf", out / "draw"]); return {}
     def pcb_png():
-        run(["kicad-cli", "pcb", "export", "pdf", "--mode-single", "-l", "F.Cu,F.Mask,F.Silkscreen,F.Courtyard,Edge.Cuts", "-o", out / "pcb.pdf", pcb])
-        run(["pdftoppm", "-r", "400", "-png", "-singlefile", out / "pcb.pdf", out / "pcb"]); return {"pcb_png": (out / "pcb.png").exists()}
+        make(out / "pcb.pdf", ["kicad-cli", "pcb", "export", "pdf", "--mode-single", "-l", "F.Cu,F.Mask,F.Silkscreen,F.Courtyard,Edge.Cuts", "-o", out / "pcb.pdf", pcb])
+        make(out / "pcb.png", ["pdftoppm", "-r", "400", "-png", "-singlefile", out / "pcb.pdf", out / "pcb"]); return {"pcb_png": (out / "pcb.png").exists()}
     def score():
         code = ("import json,sys\nfrom pathlib import Path\nfrom kicad_mcp import schematic_inspect as S\nr={}\n"
                 "for f in sorted(Path(sys.argv[1]).glob('*.kicad_sch')):\n  x=S.score_schematic_report(str(f),lens='eyeball')\n"

@@ -6,7 +6,8 @@ KiCad's Python. Opus built b1, b3, b5 and b7; Sonnet built b2, b4, b6 and b8. No
 
 ## Result
 
-**The hand-written drawing was preferred in 39 of 40 blind pairs. One pair was a tie. SilkRein won none.**
+**The hand-written drawing was preferred in 39 of 40 blind pairs.** The other pair, the finished schematic of b6, went to
+SilkRein in the first vote. It was judged again because the pictures were not alike (note 2), and is counted as a tie.
 ("Hand-written" means written by the agent without SilkRein, not drawn by a person.)
 
 | SilkRein's drawing | compared on | hand-written wins | tie | SilkRein wins |
@@ -15,12 +16,14 @@ KiCad's Python. Opus built b1, b3, b5 and b7; Sonnet built b2, b4, b6 and b8. No
 | board, floorplan placer (`"placement": {}`) | same circuit | 8 | 0 | 0 |
 | board, as the MCP agent finished it | same brief | 8 | 0 | 0 |
 | schematic, default `build_project` | same circuit | 8 (1) | 0 | 0 |
-| schematic, as the MCP agent finished it | same brief | 7 | 1 (2) | 0 |
+| schematic, as the MCP agent finished it | same brief | 7 | 1 (2) | 0 (first vote: 1) |
 
 1. For b3 the default build was refused: it cut one of its own nets. The judges saw the refused sheet.
 2. b6. The hand-written project set no wire width, so its wires were drawn as hairlines, and both judges first preferred
    SilkRein's sheet. Judged again with normal wires on both sides, three of four votes went to the hand-written sheet
-   and one to SilkRein's. Opus changed its mind with the order, so the pair counts as a tie.
+   and one to SilkRein's. Opus changed its mind with the order, so the pair counts as a tie. No other pair was judged
+   again. `tally.py` counts the first votes (`data/ballots.json`: 7, 0, 1 for that row); the second votes are in
+   `data/ballots_fair6.json`, and no script joins the two.
 
 The automatic boards lost by "overwhelming" in 31 of 32 votes, the boards the MCP agents finished in none of 16 ("clear"
 13, "slight" 3): the agents repaired much of it by posing parts themselves.

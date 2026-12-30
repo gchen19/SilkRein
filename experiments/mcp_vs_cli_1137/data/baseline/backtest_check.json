@@ -1,7 +1,7 @@
 [
  {
   "finding": "board-holes-parity-noise",
-  "seconds": 9.0,
+  "seconds": 9.3,
   "title": "board.mounting_holes and fiducials are written without KiCad's 'not in schematic' flag, so each is a parity warning",
   "fixed": false,
   "measured": {
@@ -32,7 +32,7 @@
  },
  {
   "finding": "board-references-on-pads-and-outlines",
-  "seconds": 10.6,
+  "seconds": 10.9,
   "title": "Board references stay where the library drew them: on the neighbour's pads and outlines, although there is room",
   "fixed": false,
   "measured": {
@@ -61,7 +61,7 @@
  },
  {
   "finding": "compose-declared-pair-refused",
-  "seconds": 10.8,
+  "seconds": 11.1,
   "title": "compose_sheets: a declared differential pair through an ESD array is refused as a contradiction",
   "fixed": false,
   "measured": {
@@ -85,7 +85,7 @@
  },
  {
   "finding": "compose-double-capacitor-notes",
-  "seconds": 5.8,
+  "seconds": 6.1,
   "title": "compose_sheets: a capacitor with decouples gets two notes, and one can name another pin than declared",
   "fixed": false,
   "measured": {
@@ -108,7 +108,7 @@
  },
  {
   "finding": "compose-driver-outputs-as-supplies",
-  "seconds": 18.4,
+  "seconds": 18.8,
   "title": "compose_sheets: the outputs of a motor driver are drawn as supply symbols and listed as supplies",
   "fixed": false,
   "measured": {
@@ -129,7 +129,7 @@
  },
  {
   "finding": "compose-names-outside-block",
-  "seconds": 18.3,
+  "seconds": 18.2,
   "title": "compose_sheets, build_project: a block or sheet is refused when a key in it names a part or net of another one",
   "fixed": false,
   "measured": {
@@ -165,7 +165,7 @@
  },
  {
   "finding": "compose-power-map-wrong-source",
-  "seconds": 12.1,
+  "seconds": 12.2,
   "title": "compose_sheets: the power map names a load connector as the source of a supply behind a diode or a fuse",
   "fixed": false,
   "measured": {
@@ -204,7 +204,7 @@
  },
  {
   "finding": "composed-pages-called-lethal",
-  "seconds": 15.4,
+  "seconds": 15.5,
   "title": "verify calls the pages compose_sheets draws LETHAL and HARD for plain crossings and for wires that end on sheet pins",
   "fixed": false,
   "measured": {
@@ -265,7 +265,7 @@
  },
  {
   "finding": "default-large-sheet-not-composed",
-  "seconds": 45.4,
+  "seconds": 45.5,
   "title": "build_project: a flat design of more than 30 parts is drawn by the search engine, with many parts that no wire joins",
   "fixed": false,
   "measured": {
@@ -357,7 +357,7 @@
  },
  {
   "finding": "dual-opamp-decouples",
-  "seconds": 6.6,
+  "seconds": 6.5,
   "title": "build_project: `decouples` on a dual op-amp refuses the build, in both ways of listing the part, and check_spec says ok",
   "fixed": false,
   "measured": {
@@ -376,7 +376,7 @@
  },
  {
   "finding": "dual-opamp-output-open",
-  "seconds": 9.8,
+  "seconds": 9.9,
   "title": "build_project: the output of a dual op-amp's follower is open when another sheet uses it, and the build is refused",
   "fixed": false,
   "measured": {
@@ -408,7 +408,7 @@
  },
  {
   "finding": "edge-connector-behind-its-pcb-edge-line",
-  "seconds": 6.0,
+  "seconds": 6.1,
   "title": "placement: an edge connector is held behind the PCB-edge line its own footprint draws",
   "fixed": false,
   "measured": {
@@ -433,7 +433,7 @@
  },
  {
   "finding": "edge-terminal-faces-inward",
-  "seconds": 7.2,
+  "seconds": 7.1,
   "title": "placement: a screw terminal on the left or top edge is turned with its wire openings into the board",
   "fixed": false,
   "measured": {
@@ -462,7 +462,7 @@
  },
  {
   "finding": "floorplan-search-stops-early",
-  "seconds": 26.4,
+  "seconds": 26.3,
   "title": "floorplan placer: on a 48-part board one search from one start ends far from the best its own cost knows",
   "fixed": false,
   "measured": [
@@ -485,7 +485,7 @@
  },
  {
   "finding": "mirror-symbol-spoils-drawing",
-  "seconds": 11.1,
+  "seconds": 11.4,
   "title": "mirror_symbol draws a wire along the part's own box and through a supply arrow, and prints its value over the next part",
   "fixed": false,
   "measured": {
@@ -519,7 +519,7 @@
  },
  {
   "finding": "module-antenna-not-at-board-edge",
-  "seconds": 10.2,
+  "seconds": 10.3,
   "title": "placement: a radio module 'on the edge' has its antenna 6 to 16 mm inside the board, reported as met",
   "fixed": false,
   "measured": {
@@ -562,7 +562,7 @@
  },
  {
   "finding": "padless-footprint-refused",
-  "seconds": 1.8,
+  "seconds": 1.5,
   "title": "a stock footprint without numbered pads (mounting hole) is refused as a part, so holes cannot be in schematic and board together",
   "fixed": false,
   "measured": {
@@ -573,7 +573,7 @@
  },
  {
   "finding": "paper-budget-splits-small-sheet",
-  "seconds": 27.8,
+  "seconds": 27.9,
   "title": "auto_split: 17 parts that fit one A4 page are cut into 4 pages, or warned to overflow, once they carry subsystem names",
   "fixed": false,
   "measured": {
@@ -625,7 +625,7 @@
  },
  {
   "finding": "rebuild-own-steps-read-as-edits",
-  "seconds": 26.2,
+  "seconds": 26.0,
   "title": "build_project takes compose_sheets and sync_board_to_schematic for edits by hand and leaves a .bak pair at every rebuild",
   "fixed": false,
   "measured": {
@@ -762,7 +762,7 @@
  },
  {
   "finding": "round-courtyard-not-judged",
-  "seconds": 12.9,
+  "seconds": 13.0,
   "title": "build: a legal board is reported as not legal when a fixed part with a round courtyard has a close neighbour",
   "fixed": false,
   "measured": {
@@ -792,7 +792,7 @@
  },
  {
   "finding": "rule-layout-request-dropped",
-  "seconds": 14.1,
+  "seconds": 14.2,
   "title": "build_project: sheet_layout='rule' is silently dropped when the spec has a clusters or a draw block",
   "fixed": false,
   "measured": {
@@ -844,7 +844,7 @@
  },
  {
   "finding": "silk-on-pads-check-switched-off",
-  "seconds": 8.8,
+  "seconds": 8.9,
   "title": "verify says nothing about a reference printed on a pad: the build switches KiCad's check for it off",
   "fixed": false,
   "measured": {
@@ -880,7 +880,7 @@
  },
  {
   "finding": "sync-net-classes-lost",
-  "seconds": 20.9,
+  "seconds": 20.6,
   "title": "sync_board_to_schematic renames a board net and leaves its net class and pair rules behind",
   "fixed": false,
   "measured": {
@@ -934,7 +934,7 @@
  },
  {
   "finding": "wire-names-struck-through",
-  "seconds": 15.0,
+  "seconds": 15.1,
   "title": "wire_net_names writes each net name onto its wire, so the wire strikes the name through",
   "fixed": false,
   "measured": {

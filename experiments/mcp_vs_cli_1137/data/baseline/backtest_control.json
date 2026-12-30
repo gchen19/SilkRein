@@ -80,7 +80,7 @@
  },
  {
   "finding": "compose-names-outside-block",
-  "seconds": 27.1,
+  "seconds": 28.1,
   "title": "compose_sheets, build_project: a block or sheet is refused when a key in it names a part or net of another one",
   "fixed": true,
   "measured": {
@@ -121,7 +121,7 @@
  },
  {
   "finding": "composed-board-needs-sync",
-  "seconds": 10.7,
+  "seconds": 10.6,
   "title": "the board built beside composed sheets does not take their net names, so the documented hand-over is four calls",
   "fixed": true,
   "measured": {
@@ -134,7 +134,7 @@
  },
  {
   "finding": "composed-pages-called-lethal",
-  "seconds": 22.2,
+  "seconds": 22.1,
   "title": "verify calls the pages compose_sheets draws LETHAL and HARD for plain crossings and for wires that end on sheet pins",
   "fixed": true,
   "measured": {
@@ -148,7 +148,7 @@
  },
  {
   "finding": "connectors-piled-on-full-edge",
-  "seconds": 7.3,
+  "seconds": 7.2,
   "title": "placer: connectors with no edge given all go to the left edge, on top of each other when it is full",
   "fixed": true,
   "measured": {
@@ -195,7 +195,7 @@
  },
  {
   "finding": "default-large-sheet-not-composed",
-  "seconds": 15.3,
+  "seconds": 15.0,
   "title": "build_project: a flat design of more than 30 parts is drawn by the search engine, with many parts that no wire joins",
   "fixed": true,
   "measured": {
@@ -217,7 +217,7 @@
  },
  {
   "finding": "default-placer-long-connections",
-  "seconds": 25.2,
+  "seconds": 24.8,
   "title": "placer: the default placer's connections are about twice as long as a hand-placed board's",
   "fixed": true,
   "measured": {
@@ -248,7 +248,7 @@
  },
  {
   "finding": "default-sheet-opens-a-net",
-  "seconds": 14.0,
+  "seconds": 13.8,
   "title": "build_project draws a sheet with an open net from a spec without poses, then refuses it",
   "fixed": true,
   "measured": {
@@ -278,7 +278,7 @@
  },
  {
   "finding": "dual-opamp-output-open",
-  "seconds": 8.0,
+  "seconds": 8.3,
   "title": "build_project: the output of a dual op-amp's follower is open when another sheet uses it, and the build is refused",
   "fixed": true,
   "measured": {
@@ -321,7 +321,7 @@
  },
  {
   "finding": "floorplan-search-stops-early",
-  "seconds": 9.9,
+  "seconds": 9.8,
   "title": "floorplan placer: on a 48-part board one search from one start ends far from the best its own cost knows",
   "fixed": true,
   "measured": [
@@ -354,7 +354,7 @@
  },
  {
   "finding": "module-antenna-not-at-board-edge",
-  "seconds": 5.3,
+  "seconds": 5.7,
   "title": "placement: a radio module 'on the edge' has its antenna 6 to 16 mm inside the board, reported as met",
   "fixed": true,
   "measured": {
@@ -374,7 +374,7 @@
  },
  {
   "finding": "module-courtyard-read-as-rectangle",
-  "seconds": 14.3,
+  "seconds": 14.0,
   "title": "placement: a radio module's T-shaped courtyard is read as one rectangle, so nothing may stand beside the module",
   "fixed": true,
   "measured": {
@@ -392,7 +392,7 @@
  },
  {
   "finding": "padless-footprint-refused",
-  "seconds": 9.0,
+  "seconds": 9.3,
   "title": "a stock footprint without numbered pads (mounting hole) is refused as a part, so holes cannot be in schematic and board together",
   "fixed": true,
   "measured": {
@@ -406,7 +406,7 @@
  },
  {
   "finding": "paper-budget-splits-small-sheet",
-  "seconds": 17.3,
+  "seconds": 17.2,
   "title": "auto_split: 17 parts that fit one A4 page are cut into 4 pages, or warned to overflow, once they carry subsystem names",
   "fixed": true,
   "measured": {
@@ -436,7 +436,7 @@
  },
  {
   "finding": "pin-labels-off-board-and-under-body",
-  "seconds": 4.3,
+  "seconds": 4.4,
   "title": "Pin labels run off the board, and lie on the part's own outline or under its body, although there is room beside it",
   "fixed": true,
   "measured": {
@@ -463,7 +463,7 @@
  },
  {
   "finding": "recipe-puts-parts-off-board",
-  "seconds": 5.4,
+  "seconds": 5.3,
   "title": "placer: use_library_recipes puts a buck's inductor and output capacitors off the board",
   "fixed": true,
   "measured": {
@@ -512,7 +512,7 @@
  },
  {
   "finding": "refusal-reason-lost",
-  "seconds": 3.2,
+  "seconds": 3.7,
   "title": "build_project: a refused build of a multi-sheet design answers with an AttributeError instead of the reason",
   "fixed": true,
   "measured": {
@@ -536,7 +536,7 @@
  },
  {
   "finding": "repeated-channels-not-alike",
-  "seconds": 6.9,
+  "seconds": 6.7,
   "title": "floorplan placer: equal channels are each laid out in their own way",
   "fixed": true,
   "measured": {
@@ -574,7 +574,7 @@
  },
  {
   "finding": "round-courtyard-not-judged",
-  "seconds": 14.3,
+  "seconds": 13.9,
   "title": "build: a legal board is reported as not legal when a fixed part with a round courtyard has a close neighbour",
   "fixed": true,
   "measured": {
@@ -614,7 +614,7 @@
  },
  {
   "finding": "score-supply-name-under-label",
-  "seconds": 5.8,
+  "seconds": 5.4,
   "title": "score_schematic reports nothing when a net label is printed over the name of a supply symbol",
   "fixed": true,
   "measured": {
@@ -649,7 +649,7 @@
  },
  {
   "finding": "silk-on-pads-check-switched-off",
-  "seconds": 8.7,
+  "seconds": 9.0,
   "title": "verify says nothing about a reference printed on a pad: the build switches KiCad's check for it off",
   "fixed": true,
   "measured": {
@@ -664,7 +664,7 @@
  },
  {
   "finding": "spec-format-unreachable",
-  "seconds": 2.0,
+  "seconds": 2.4,
   "title": "server: a client cannot learn how to write a spec: the placement block and many keys are explained in repo files only",
   "fixed": true,
   "measured": {
@@ -678,7 +678,7 @@
  },
  {
   "finding": "sync-net-classes-lost",
-  "seconds": 19.6,
+  "seconds": 19.7,
   "title": "sync_board_to_schematic renames a board net and leaves its net class and pair rules behind",
   "fixed": true,
   "measured": {
@@ -714,7 +714,7 @@
  },
  {
   "finding": "wire-names-struck-through",
-  "seconds": 0.3,
+  "seconds": 0.2,
   "title": "wire_net_names writes each net name onto its wire, so the wire strikes the name through",
   "fixed": true,
   "measured": {
