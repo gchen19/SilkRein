@@ -26,10 +26,10 @@ Nineteen boards, one seed, both placers with the same specs. `t6` is refused by 
 
 | | before | after | direct board |
 |---|---|---|---|
-| written rules missed (of 364) | 115 | 40 | 21 |
-| by how much, in all | 1493 mm | 169 mm | 55 mm |
-| connections without ground | 6597 mm | 5561 mm | 6276 mm |
-| crossings of those connections | 362 | 206 | 258 |
+| written rules missed (of 364) | 115 | 39 | 21 |
+| by how much, in all | 1493 mm | 168 mm | 55 mm |
+| connections without ground | 6597 mm | 5497 mm | 6276 mm |
+| crossings of those connections | 362 | 196 | 258 |
 | boards that are legal | 17 | 19 | |
 | time for a board built alone, five boards | 4–14 s | 12–62 s | |
 
@@ -50,6 +50,8 @@ In #1137 the default placer lost by "overwhelming" on most boards. **The gap is 
 The votes come from several rounds. After the first, rules were added or corrected, and the shapes of #1196 (courtyards,
 pads and holes as drawn) took the place of a simpler version made here. Each time every board that came out differently
 was built, measured and judged again; `round` in `votes.json` says when. The others are the same boards as before.
+**Not judged again:** `b8` and `h3` changed once more after the last round, when the placer learned to keep parts off the
+pins a relay or an isolator has for the other side. The figures above are of the new boards, the votes of the old ones.
 
 **One seed is one draw.** The eight boards that #1196 changed, on four seeds each: 100 crossings on average with the
 simpler shapes (89 to 105 by seed) and 110 with those of #1196 (100 to 116); rules missed 14.8 and 15.0, length 2920 and

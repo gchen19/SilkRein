@@ -3,6 +3,7 @@ belongs at a connector, what keeps apart, and which parts are the same channel s
 
 from __future__ import annotations
 
+import random
 from dataclasses import replace
 
 import pytest
@@ -528,6 +529,63 @@ def test_a_plan_somebody_has_edited_is_asked_about_its_barrier_again(tmp_path):
     assert "R1 and R2" in warned()[0] or "R2 and R1" in warned()[0]
 
 
+def two_relays():
+    """Two relays as many are: the common contact lies between the pins of the coil."""
+    pads = [("1", 0, 0), ("2", 2, 6), ("5", 2, -6), ("3", 14.2, 6), ("4", 14.2, -6)]
+    parts = []
+    for n in "12":
+        nets = {"1": f"COM{n}", "2": f"DRIVE{n}", "3": f"NO{n}", "4": f"NC{n}", "5": "5V"}
+        k = chip(f"K{n}", *nets.values(), symbol="Relay:SANYOU_SRD_Form_C")
+        k = replace(
+            k, pads=[Pad(p, nets[p], x, y, 2.5, 2.5, True) for p, x, y in pads], box=(-2, -8, 17, 8)
+        )
+        parts += [
+            k,
+            chip(f"J{n}", f"COM{n}", f"NO{n}", f"NC{n}", footprint="Terminal"),
+            two(f"R{n}", "5V", f"LED{n}", "1k"),
+            two(f"D{n}", f"LED{n}", f"DRIVE{n}", "red"),
+        ]
+    parts.append(chip("U1", "5V:power_in", "GND:power_in", "DRIVE1", "DRIVE2"))
+    return Problem(parts, [(0, 0), (80, 0), (80, 70), (0, 70)], [], [], frozenset({"GND"}), 2)
+
+
+def test_a_part_keeps_off_the_pins_a_relay_has_for_the_other_side():
+    """Third review of #1201: the gap between the parts was 11.76 mm, and a 5 V resistor stood
+    1 mm from the switched contact of a relay."""
+    s = State(two_relays(), Brief())
+    far = {"K1": (20, 20, 0), "K2": (20, 50, 0), "J1": (60, 20, 0), "J2": (60, 50, 0)}
+    far |= {"U1": (6, 35, 0), "R2": (6, 45, 0), "D1": (6, 25, 0), "D2": (6, 55, 0)}
+    s.try_move({s.index[r]: p for r, p in (far | {"R1": (15.5, 20, 0)}).items()})
+    found = isolation(s)
+    assert found["between"] == ["R1", "K1.1"] and not found["met"]
+    assert 3 < found["wanted_mm"] < 4  # as far as the relay's own pins are from each other
+    s.try_move({s.index["R1"]: (6, 15, 0)})
+    assert isolation(s)["met"]
+    got = solve(two_relays(), moves=4000, starts=2)
+    assert got.legal and got.report["isolation"]["met"]
+
+
+def test_the_pins_of_two_bridging_parts_keep_apart_too():
+    s = State(two_relays(), Brief())
+    away = {r: (70, 5 + 8 * k, 0) for k, r in enumerate(("U1", "R1", "R2", "D1", "D2"))}
+    s.try_move({s.index[r]: p for r, p in away.items()})
+    s.try_move({s.index[r]: (5, y, 0) for r, y in (("J1", 55), ("J2", 65))})
+    s.try_move({s.index["K1"]: (20, 20, 0), s.index["K2"]: (37, 20, 0)})
+    found = isolation(s)
+    assert {n.partition(".")[0] for n in found["between"]} == {"K1", "K2"} and not found["met"]
+
+
+def test_the_cost_of_moves_at_a_barrier_adds_up():
+    """The search only ever counts what a move changes."""
+    s, rng = State(two_relays(), Brief()), random.Random(5)
+    for n in range(300):
+        ids = rng.sample(range(s.n), 1 + n % 3)
+        before = s.total()
+        poses = {i: (rng.uniform(5, 75), rng.uniform(5, 65), rng.choice((0, 90, 180))) for i in ids}
+        change, _ = s.try_move(poses)
+        assert s.total() - before == pytest.approx(change, abs=1e-6)
+
+
 def test_a_switch_goes_to_an_edge_unless_the_brief_has_a_place_for_it():
     parts = [chip("U1", "A", "B", "GND", "3V3"), chip("SW1", "A", "GND", at=(25, 20))]
 
@@ -589,11 +647,10 @@ def test_equal_channels_are_found_and_laid_out_alike():
     [row] = got.report["channels"]
     assert got.legal and row["alike"]
     # the same offset from relay to diode in each, whichever way the row runs
-    off = {
-        tuple(round(got.positions[f"D{k}"][i] - got.positions[f"K{k}"][i], 1) for i in (0, 1))
-        for k in range(3)
-    }
-    assert len(off) == 1
+    off = [
+        [got.positions[f"D{k}"][i] - got.positions[f"K{k}"][i] for i in (0, 1)] for k in range(3)
+    ]
+    assert off[1] == pytest.approx(off[0], abs=0.02) == off[2]
 
 
 def test_parts_that_are_only_the_same_kind_are_no_channel():

@@ -371,6 +371,7 @@ class State:
             )
             for r, e in bridge_pads(self.nl, sides).items()
         ]
+        self.across_pads = _BridgePads(self) if self.bridges else None
 
     def _ends(self, name):
         ref, _, num = name.partition(".")
@@ -558,7 +559,10 @@ class State:
                 short = self.keep[i] - _gaps(self.rects, self.rects[i])
                 short[ids[:n]] = 0.0
                 total += self.w["noise"] * float(short[short > 0].sum())
-        return total + (self.w["barrier"] * self._turned_round(ids) if self.bridges else 0.0)
+        if self.bridges:
+            total += self.w["barrier"] * self._turned_round(ids)
+            total += self.w["noise"] * self.across_pads.short(self, ids)
+        return total
 
     def _turned_round(self, ids) -> float:
         """How much nearer the parts of one side of a barrier are to the pads a bridging part has
@@ -796,24 +800,95 @@ def _middles(pads, ends) -> dict:
     return {t: pads[rows].mean(0) for t, rows in ends.items()}
 
 
+class _BridgePads:
+    """The pads by which the relays, couplers and isolators of a barrier meet its sides. A part of
+    the other side keeps off them, and so does another such part's pad: as far as the two sides of
+    the part itself are from each other, for it cannot be better than that, and no more than
+    :data:`ISOLATION_MM`."""
+
+    def __init__(self, s: State):
+        rows = [(i, t, r) for i, e in s.bridges for t, pads in e.items() for r in pads]
+        self.part, self.side, self.row = (np.array(c) for c in zip(*rows, strict=True))
+        pads = [s.parts[i].pads[r - s.pad0[i]] for i, _, r in rows]
+        self.names = [f"{s.parts[i].ref}.{q.num}" for (i, _, _), q in zip(rows, pads, strict=True)]
+        self.half = np.array([(q.w / 2, q.h / 2) for q in pads])
+        #: Where the pads of one bridge for one side begin: each such end is charged once.
+        ends = list(zip(self.part.tolist(), self.side.tolist(), strict=True))
+        self.first = [k for k, e in enumerate(ends) if not k or e != ends[k - 1]]
+        same, other = self.part[:, None] == self.part, self.side[:, None] != self.side
+        at = np.array([(q.x, q.y) for q in pads])  # in the footprint: nothing stands anywhere yet
+        lying = np.concatenate((at - self.half, at + self.half), 1)
+        own = np.where(same & other, _box_gaps(lying, lying), ISOLATION_MM).min(1)
+        for i, _ in s.bridges:
+            own[self.part == i] = own[self.part == i].min()
+        #: What each pad asks of the parts of the other sides, and of the pads of other bridges.
+        self.of_parts = np.where(
+            (s.side_of >= 0) & (s.side_of != self.side[:, None]), own[:, None], 0.0
+        )
+        self.of_pads = np.triu(np.where(~same & other, np.minimum(own[:, None], own), 0.0))
+
+    def boxes(self, s: State):
+        turn = np.radians([s.rot[i] for i in self.part])
+        c, d = np.abs(np.cos(turn)), np.abs(np.sin(turn))
+        w, h = self.half.T
+        half = np.stack((w * c + h * d, w * d + h * c), 1)
+        at = s.pads[self.row]
+        return np.concatenate((at - half, at + half), 1)
+
+    def short(self, s: State, ids) -> float:
+        """What the pairs with one of the parts ``ids`` in them lack, in mm: of each part and each
+        end of a bridge, and of each two ends, what the nearest pad lacks."""
+        boxes, mine = self.boxes(s), np.isin(self.part[self.first], ids)
+        if not mine.any():
+            return float(self._worst(self.of_parts[:, ids] - _box_gaps(boxes, s.rects[ids])).sum())
+        rows = mine[:, None] | np.isin(np.arange(s.n), ids)
+        lack = self._worst(self.of_parts - _box_gaps(boxes, s.rects))
+        both = self._worst(self._worst(self.of_pads - _box_gaps(boxes, boxes)).T)
+        return float(lack[rows].sum() + both[mine[:, None] | mine].sum())
+
+    def _worst(self, lack):
+        return np.maximum(0.0, np.maximum.reduceat(lack, self.first))
+
+    def pairs(self, s: State):
+        """``(mm there are, mm asked for, one, other)`` of every pair."""
+        boxes = self.boxes(s)
+        refs = [p.ref for p in s.parts]
+        for asked, there, names in (
+            (self.of_parts, _box_gaps(boxes, s.rects), refs),
+            (self.of_pads, _box_gaps(boxes, boxes), self.names),
+        ):
+            for a, b in np.argwhere(asked > 0):
+                yield float(there[a, b]), float(asked[a, b]), names[b], self.names[a]
+
+
+def _box_gaps(a, b):
+    """The distance from each box of ``a`` to each of ``b``, 0 where they touch."""
+    x = np.maximum(a[:, None, 0] - b[None, :, 2], b[None, :, 0] - a[:, None, 2])
+    y = np.maximum(a[:, None, 1] - b[None, :, 3], b[None, :, 1] - a[:, None, 3])
+    return np.hypot(np.maximum(x, 0.0), np.maximum(y, 0.0))
+
+
 def isolation(s: State) -> dict | None:
-    """Where the two sides of an isolation barrier come closest, courtyard to courtyard. It is a
+    """Where the two sides of an isolation barrier come closest, for what is asked for there: from
+    courtyard to courtyard, or to a pad (``K1.3``) of a part that bridges the barrier. It is a
     wish of the search and no rule, so a full or a fixed board can have less than it asks for."""
     pairs = [
-        (_between(s.rects[s.index[a]], s.rects[s.index[b]]), a, b)
+        (_between(s.rects[s.index[a]], s.rects[s.index[b]]), ISOLATION_MM, a, b)
         for a, one in s.sides.items()
         for b, other in s.sides.items()
         if one < other
     ]
     if not pairs:
         return None
-    mm, a, b = min(pairs)
+    if s.bridges:
+        pairs += s.across_pads.pairs(s)
+    mm, wanted, a, b = min(pairs, key=lambda p: (min(0.0, p[0] - p[1] + 0.1), *p))
     # the search stops a hair short of what it is asked for
     return {
         "between": [a, b],
         "mm": round(float(mm), 2),
-        "wanted_mm": ISOLATION_MM,
-        "met": bool(mm >= ISOLATION_MM - 0.1),
+        "wanted_mm": round(wanted, 2),
+        "met": bool(mm >= wanted - 0.1),
     }
 
 
