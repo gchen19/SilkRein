@@ -546,14 +546,15 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
         if alt_lex is None or guard_regresses(alt_lex, base_lex):
             continue
         if _worse_than_pick(spec, chosen, alt_combo):
-            vetoed.append((t, alt_combo))
+            vetoed.append((t[0], alt_combo))
             continue
         if not guard_fires(spec, t[0], metered=metered):
             return t
     from .selection import _spec_key
     base_combo = SHIPPED_LEX_CACHE.get(("rescued_base_combo", _spec_key(spec), bool(metered)))
     if base_combo is not None and _worse_than_pick(spec, chosen, base_combo):
-        return ship_finish.second_look(
-            spec, _key(spec, chosen[0]), [*vetoed, (base, base_combo)],
-            lambda t: t is not base and guard_fires(spec, t[0], metered=metered)) or chosen
+        combo = ship_finish.second_look(
+            spec, chosen[0], [*vetoed, (base[0], base_combo)],
+            lambda c: bool(c) and guard_fires(spec, c, metered=metered))
+        return next(t for t in (chosen, base, *cands, *steps) if t[0] == combo)
     return base

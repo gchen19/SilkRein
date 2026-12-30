@@ -14,11 +14,13 @@ question of every replacement instead was measured on ``tps61088``: it let an ea
 replacement through (3 HARD in the ink lens) where the first veto walks on to a sheet with 1,
 and it finished two sheets, minutes each, that did not ship.
 
+A build with a context (pinned poses, hex label nets, wire net names) opens no lanes, and the
+selection does not know of it: :func:`without_lanes` takes the look again for such a build.
+
 **Cost.** Nothing unless the refused pick is about to ship. Then the lane search of the
 sheet that is taken is the one ``after_rescue`` would run anyway: its answer is remembered and
-served there. What is added is the lane search of a sheet that is not taken. The replacement
-is read first, and one that finishes with no LETHAL and no HARD is taken, so the refused
-pick is finished only when it can matter.
+served there. What is added is the lane search of each sheet compared and not taken: the
+refused pick's when it loses, else those of the replacements that lost to it.
 """
 from __future__ import annotations
 
@@ -32,6 +34,9 @@ FINISHED_LEX_CACHE: dict = {}
 #: ``(spec key, INPUT combo items)`` -> ``(combo after the ladder, metered)`` of a refused
 #: pick, recorded by ``ship_guard.guard_fires`` when it fires.
 REFUSED: dict = {}
+#: ``(spec key, combo items)`` of the pick a second look answered -> what it was asked:
+#: ``(refused pick, vetoed, fires)``.
+LOOKS: dict = {}
 
 _CLEAN = (0, 0)
 
@@ -79,32 +84,55 @@ def _read(spec, combo: dict):
         return None
 
 
-def finishes_cleaner(spec, pick_key, combo: dict) -> bool:
-    """Does ``combo``'s finished sheet carry less ``(lethal, hard)`` than the refused pick's in
-    the ink lens or the production one, and no more in the other? False when either sheet
-    cannot be finished. A sheet with neither tier in either lens is taken without finishing
-    the pick, which has a HARD in the guard's own lens."""
-    if pick_key not in REFUSED:
-        return False
-    pick_combo, metered = REFUSED[pick_key]
-    mine = finished_lexes(spec, combo, metered=metered)
-    if mine is None:
-        return False
-    if all(tuple(lex[:2]) == _CLEAN for lex in mine):
-        return True
-    pick = finished_lexes(spec, pick_combo, metered=metered)
-    if pick is None:
-        return False
+def finishes_cleaner(mine, pick) -> bool:
+    """Does the finished sheet read ``mine`` carry less ``(lethal, hard)`` than ``pick`` in the
+    ink lens or the production one, and no more in the other? A tie is not cleaner, at zero
+    either: the lane search or the glyph pass can clear the refused pick too."""
     pairs = [(tuple(m[:2]), tuple(p[:2])) for m, p in zip(mine, pick, strict=True)]
     return all(m <= p for m, p in pairs) and any(m < p for m, p in pairs)
 
 
-def second_look(spec, pick_key, vetoed, fires):
-    """The first of ``vetoed`` (``(candidate, its combo after the ladder)``, in the guard's
-    order) that finishes cleaner than the refused pick and passes the guard (``fires`` is
-    False); ``None`` when there is none. A tie stays vetoed: it is no evidence that the
-    first reading was wrong, and it would move a sheet for nothing."""
-    for cand, combo in vetoed:
-        if not fires(cand) and finishes_cleaner(spec, pick_key, combo):
-            return cand
-    return None
+def second_look(spec, pick: dict, vetoed, fires) -> dict:
+    """The combo that ships instead of the refused ``pick``: the first of ``vetoed`` (``(combo,
+    its combo after the ladder)``, in the guard's order) that finishes cleaner and passes the
+    guard (``fires(combo)`` is False), else ``pick``. A tie stays vetoed: it is no evidence
+    that the first reading was wrong, and it would move a sheet for nothing. So does a
+    sheet that cannot be finished. The question is kept for :func:`without_lanes`."""
+    from .selection import _spec_key
+    taken = _look(spec, pick, vetoed, fires)
+    if _spec_key(spec) is not None:
+        LOOKS[_key(spec, taken)] = (dict(pick), list(vetoed), fires)
+    return taken
+
+
+def without_lanes(spec, combo: dict) -> dict:
+    """``combo``, the selection's pick, for a build that opens no lanes because it carries a
+    context (``open_lanes.after_rescue``: pinned poses, hex label nets, wire net names). The
+    selection is context-free and its answer is shared, so a second look it took compared
+    sheets with their lanes open; here that look is taken again without them."""
+    asked = LOOKS.get(_key(spec, combo))
+    return combo if asked is None else _look(spec, *asked, lanes=False)
+
+
+def _look(spec, pick: dict, vetoed, fires, lanes: bool = True) -> dict:
+    refused = REFUSED.get(_key(spec, pick))
+    if refused is None:
+        return pick
+    ladder, metered = refused
+    metered = metered or not lanes
+    # the refused pick first: one that finishes clean cannot be beaten, and nothing else is read
+    bar = finished_lexes(spec, ladder, metered=metered)
+    if bar is None or all(tuple(lex[:2]) == _CLEAN for lex in bar):
+        return pick
+    for combo, shipped in vetoed:
+        if fires(combo):
+            continue
+        mine = finished_lexes(spec, shipped, metered=metered)
+        if mine is not None and finishes_cleaner(mine, bar):
+            return combo
+    return pick
+
+
+def _key(spec, combo: dict):
+    from .selection import _spec_key
+    return (_spec_key(spec), tuple(sorted((combo or {}).items())))
