@@ -184,7 +184,10 @@ The 13 were set aside before anything was measured and placed once, with the cod
 - The saved boards of the fourth set above come out as before: 22 of 23 legal, the same cost on 22, and h77 0.9% lower.
 - None of these placements was routed.
 
-Two reviews and random pairs of footprints held against KiCad's checker corrected the comparison: 5576 poses at the limit of a
+The faults a third review found were corrected after that. All 35 boards were placed again: the same ratsnest, verdict and
+KiCad result on each, or the same refusal, so the table stands. For the held-out set that was its second run.
+
+Reviews and random pairs of footprints held against KiCad's checker corrected the comparison: 5576 poses at the limit of a
 clearance, 8 where KiCad reported something and this did not. What it still does not see: copper text; a circle of 5 mm
 radius by up to 0.02 mm; copper of a *fixed* part nearer than 0.5 mm to the edge, which stays `legal`, as it did before.
 
