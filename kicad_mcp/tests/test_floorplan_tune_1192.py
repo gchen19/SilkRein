@@ -19,6 +19,7 @@ from silkrein.layout.authoring.pcb.floorplan.cost import (
 from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
 from silkrein.layout.authoring.pcb.floorplan.intents import (
     Netlist,
+    _shunts,
     all_links,
     bridge_pads,
     farads,
@@ -71,6 +72,16 @@ def served(*parts):
 )
 def test_a_capacitance_is_read_with_its_voltage_beside_it(text):
     assert farads(two("C1", "A", "B", text)) == pytest.approx(10e-6)
+
+
+@pytest.mark.parametrize("value", ["0.01 1%", "0.1/1W", "0.05", "10m 1%", "0R01"])
+def test_a_shunt_is_known_by_its_value_however_it_is_written(value):
+    assert [p.ref for p in _shunts(Netlist(board(two("R1", "A", "GND", value))))] == ["R1"]
+
+
+@pytest.mark.parametrize("value", ["", "10 1%", "10k 1%", "DNP", "120/0.25W"])
+def test_no_other_resistor_is_a_shunt(value):
+    assert _shunts(Netlist(board(two("R1", "A", "GND", value)))) == []
 
 
 def test_a_bare_number_with_more_behind_it_is_no_value():

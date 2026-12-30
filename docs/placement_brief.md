@@ -53,8 +53,9 @@ fixed parts further apart than their `near` limit, a fixed part in a keepout.
 
 What the netlist asks for needs no key: each bypass capacitor sits at one supply pin (`decouples`
 names it, else it is chosen), a regulator's input capacitor at the regulator, a crystal at its pins, an inductor and diode at the switch pin, a
-divider at the feedback pin. The largest capacitor of a rail sits at the connector the power comes in by, and each
-half-bridge gets one of its own, with its two transistors side by side. A current-sense resistor sits at the
+divider at the feedback pin. The bulk capacitors of a rail go to its regulators and
+half-bridges first, one each, and the largest of those left over to the connector the power comes in by. The two transistors
+of a half-bridge stand side by side. A current-sense resistor sits at the
 chip that measures across it. A fuse, a clamp or an ESD array sits at the connector it protects, and a
 transceiver or driver near the connector it serves. Switching inductors and measured motor current keep off
 crystals, regulators keep off temperature and humidity sensors, and the two sides of an isolation

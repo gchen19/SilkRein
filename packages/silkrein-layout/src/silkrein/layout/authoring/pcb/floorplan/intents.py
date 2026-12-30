@@ -217,10 +217,11 @@ def farads(part) -> float | None:
 
 def _value(part) -> float | None:
     """What the value field says first: ``10u/25V``, ``100 nF 50V`` and ``100uF 35V X7R`` are
-    capacitances. A bare number with more behind it says nothing: ``100 50V`` is not 100 F."""
+    capacitances. A bare number with more behind it is ohms on a resistor (``0.01 1%``) and says
+    nothing on another part: ``100 50V`` is not 100 F."""
     words = re.split(r"[\s/,;]+", (part.value or "").strip())
     tries = [part.value, " ".join(words[:2])]
-    if any(c.isalpha() for c in words[0]):
+    if part.prefix == "R" or any(c.isalpha() for c in words[0]):
         tries.append(words[0])
     return next((v for v in map(parse_value, filter(None, tries)) if v is not None), None)
 
