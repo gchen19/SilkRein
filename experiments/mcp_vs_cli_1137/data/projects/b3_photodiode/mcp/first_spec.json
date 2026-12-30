@@ -1,0 +1,559 @@
+{
+ "parts": [
+  {
+   "ref": "D1",
+   "value": "BPW34",
+   "symbol": "Sensor_Optical:BPW34",
+   "footprint": "OptoDevice:Osram_DIL2_4.3x4.65mm_P5.08mm",
+   "subsystem": "tia",
+   "sheet": "main"
+  },
+  {
+   "ref": "U1",
+   "value": "OPA2333",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "subsystem": "tia",
+   "unit": 1,
+   "sheet": "main"
+  },
+  {
+   "ref": "U1",
+   "value": "OPA2333",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "subsystem": "tia",
+   "unit": 2,
+   "sheet": "main"
+  },
+  {
+   "ref": "U1",
+   "value": "OPA2333",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "subsystem": "tia",
+   "unit": 3,
+   "sheet": "main"
+  },
+  {
+   "ref": "R1",
+   "value": "1M",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "tia",
+   "sheet": "main"
+  },
+  {
+   "ref": "C1",
+   "value": "10pF C0G",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "tia",
+   "sheet": "main"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "tia",
+   "sheet": "main"
+  },
+  {
+   "ref": "R2",
+   "value": "49.9k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "tia",
+   "sheet": "main"
+  },
+  {
+   "ref": "R3",
+   "value": "49.9k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "tia",
+   "sheet": "main"
+  },
+  {
+   "ref": "C2",
+   "value": "4.7nF C0G",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "tia",
+   "sheet": "main"
+  },
+  {
+   "ref": "C3",
+   "value": "2.2nF C0G",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "tia",
+   "sheet": "main"
+  },
+  {
+   "ref": "U2",
+   "value": "OPA2333",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "subsystem": "output",
+   "unit": 1,
+   "sheet": "main"
+  },
+  {
+   "ref": "U2",
+   "value": "OPA2333",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "subsystem": "output",
+   "unit": 2,
+   "sheet": "main"
+  },
+  {
+   "ref": "U2",
+   "value": "OPA2333",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "subsystem": "output",
+   "unit": 3,
+   "sheet": "main"
+  },
+  {
+   "ref": "R4",
+   "value": "100k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "output",
+   "sheet": "main"
+  },
+  {
+   "ref": "R5",
+   "value": "100k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "output",
+   "sheet": "main"
+  },
+  {
+   "ref": "R6",
+   "value": "100",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "output",
+   "sheet": "main"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "output",
+   "sheet": "main"
+  },
+  {
+   "ref": "J2",
+   "value": "OUT/VREF/GND",
+   "symbol": "Connector_Generic:Conn_01x03",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+   "subsystem": "output",
+   "sheet": "main"
+  },
+  {
+   "ref": "J1",
+   "value": "5V IN",
+   "symbol": "Connector_Generic:Conn_01x02",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+   "subsystem": "supply",
+   "sheet": "main"
+  },
+  {
+   "ref": "C8",
+   "value": "10uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "subsystem": "supply",
+   "sheet": "main"
+  },
+  {
+   "ref": "U3",
+   "value": "REF3025",
+   "symbol": "Reference_Voltage:REF3025",
+   "footprint": "Package_TO_SOT_SMD:SOT-23",
+   "subsystem": "supply",
+   "sheet": "main"
+  },
+  {
+   "ref": "C6",
+   "value": "1uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "supply",
+   "decouples": "U3",
+   "sheet": "main"
+  },
+  {
+   "ref": "C7",
+   "value": "1uF",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "subsystem": "supply",
+   "sheet": "main"
+  },
+  {
+   "ref": "R7",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "subsystem": "supply",
+   "sheet": "main"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "U3",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "C5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "U3",
+     "3"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "R7",
+     "2"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "VREF",
+   "nodes": [
+    [
+     "U3",
+     "2"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "R7",
+     "1"
+    ],
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "U2",
+     "5"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SUM",
+   "nodes": [
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "TIA_OUT",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SK_MID",
+   "nodes": [
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SK_IN",
+   "nodes": [
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "U1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "FILT",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "U2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "GAIN_FB",
+   "nodes": [
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "U2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "BUF_OUT",
+   "nodes": [
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "R6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OUT",
+   "nodes": [
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SPARE",
+   "nodes": [
+    [
+     "U2",
+     "6"
+    ],
+    [
+     "U2",
+     "7"
+    ]
+   ]
+  }
+ ],
+ "clusters": [
+  {
+   "name": "supply",
+   "title": "5 V input and 2.5 V reference",
+   "parts": [
+    "J1",
+    "C8",
+    "U3",
+    "C6",
+    "C7",
+    "R7"
+   ]
+  },
+  {
+   "name": "tia",
+   "title": "Transimpedance amplifier and 1 kHz Sallen-Key low-pass",
+   "parts": [
+    "D1",
+    "U1",
+    "R1",
+    "C1",
+    "C4",
+    "R2",
+    "R3",
+    "C2",
+    "C3"
+   ]
+  },
+  {
+   "name": "output",
+   "title": "Gain-2 output buffer",
+   "parts": [
+    "U2",
+    "R4",
+    "R5",
+    "R6",
+    "C5",
+    "J2"
+   ]
+  }
+ ],
+ "sheets": [
+  {
+   "name": "main",
+   "title": "Photodiode front end"
+  }
+ ],
+ "board": {
+  "layers": 2,
+  "size_mm": [
+   45,
+   25
+  ],
+  "fab_profile": "jlcpcb_2layer"
+ },
+ "placement": {
+  "edges": {
+   "D1": "left",
+   "J2": "right",
+   "J1": "any"
+  }
+ }
+}

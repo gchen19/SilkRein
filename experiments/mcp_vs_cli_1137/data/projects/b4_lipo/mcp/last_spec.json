@@ -1,0 +1,703 @@
+{
+ "parts": [
+  {
+   "ref": "J1",
+   "value": "USB_C_Power",
+   "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+   "symbol": "Connector:USB_C_Receptacle_USB2.0_16P",
+   "subsystem": "USB input",
+   "no_connect": {
+    "A6": "power-only port, no USB data",
+    "A7": "power-only port, no USB data",
+    "B6": "power-only port, no USB data",
+    "B7": "power-only port, no USB data",
+    "A8": "power-only port, no USB data",
+    "B8": "power-only port, no USB data"
+   },
+   "sheet": "main"
+  },
+  {
+   "ref": "R1",
+   "value": "5.1k",
+   "footprint": "0603",
+   "symbol": "Device:R",
+   "subsystem": "USB input",
+   "sheet": "main"
+  },
+  {
+   "ref": "R2",
+   "value": "5.1k",
+   "footprint": "0603",
+   "symbol": "Device:R",
+   "subsystem": "USB input",
+   "sheet": "main"
+  },
+  {
+   "ref": "D1",
+   "value": "PESD5V0S1BA",
+   "footprint": "Diode_SMD:D_SOD-323",
+   "symbol": "Device:D_TVS",
+   "subsystem": "USB input",
+   "sheet": "main"
+  },
+  {
+   "ref": "U1",
+   "value": "MCP73831-2-OT",
+   "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+   "symbol": "Battery_Management:MCP73831-2-OT",
+   "subsystem": "Charger",
+   "sheet": "main"
+  },
+  {
+   "ref": "C1",
+   "value": "4.7u",
+   "footprint": "0805",
+   "symbol": "Device:C",
+   "subsystem": "Charger",
+   "decouples": "U1.4",
+   "sheet": "main"
+  },
+  {
+   "ref": "C2",
+   "value": "4.7u",
+   "footprint": "0805",
+   "symbol": "Device:C",
+   "subsystem": "Charger",
+   "decouples": "U1.3",
+   "sheet": "main"
+  },
+  {
+   "ref": "R3",
+   "value": "2k",
+   "footprint": "0603",
+   "symbol": "Device:R",
+   "subsystem": "Charger",
+   "sheet": "main"
+  },
+  {
+   "ref": "R4",
+   "value": "1k",
+   "footprint": "0603",
+   "symbol": "Device:R",
+   "subsystem": "Charger",
+   "sheet": "main"
+  },
+  {
+   "ref": "D2",
+   "value": "CHG orange",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "symbol": "Device:LED",
+   "subsystem": "Charger",
+   "sheet": "main"
+  },
+  {
+   "ref": "J2",
+   "value": "LiPo 1S",
+   "footprint": "Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal",
+   "symbol": "Connector_Generic:Conn_01x02",
+   "subsystem": "Battery",
+   "sheet": "main"
+  },
+  {
+   "ref": "C3",
+   "value": "22u",
+   "footprint": "0805",
+   "symbol": "Device:C",
+   "subsystem": "5V boost",
+   "decouples": "U2.5",
+   "sheet": "main"
+  },
+  {
+   "ref": "L1",
+   "value": "10uH 3A",
+   "footprint": "Inductor_SMD:L_Bourns_SRN6045TA",
+   "symbol": "Device:L",
+   "subsystem": "5V boost",
+   "sheet": "main"
+  },
+  {
+   "ref": "U2",
+   "value": "MT3608",
+   "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+   "symbol": "Regulator_Switching:MT3608",
+   "subsystem": "5V boost",
+   "no_connect": {
+    "6": "no internal connection"
+   },
+   "sheet": "main"
+  },
+  {
+   "ref": "D3",
+   "value": "SS34",
+   "footprint": "Diode_SMD:D_SMA",
+   "symbol": "Device:D_Schottky",
+   "subsystem": "5V boost",
+   "sheet": "main"
+  },
+  {
+   "ref": "C4",
+   "value": "22u",
+   "footprint": "0805",
+   "symbol": "Device:C",
+   "subsystem": "5V boost",
+   "sheet": "main"
+  },
+  {
+   "ref": "C5",
+   "value": "22u",
+   "footprint": "0805",
+   "symbol": "Device:C",
+   "subsystem": "5V boost",
+   "sheet": "main"
+  },
+  {
+   "ref": "R5",
+   "value": "73.2k 1%",
+   "footprint": "0603",
+   "symbol": "Device:R",
+   "subsystem": "5V boost",
+   "sheet": "main"
+  },
+  {
+   "ref": "R6",
+   "value": "10k 1%",
+   "footprint": "0603",
+   "symbol": "Device:R",
+   "subsystem": "5V boost",
+   "sheet": "main"
+  },
+  {
+   "ref": "SW1",
+   "value": "BOOST ON/OFF",
+   "footprint": "Button_Switch_SMD:SW_SPDT_PCM12",
+   "symbol": "Switch:SW_SPDT",
+   "subsystem": "5V boost",
+   "sheet": "main"
+  },
+  {
+   "ref": "J3",
+   "value": "5V OUT",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x02",
+   "subsystem": "5V output",
+   "sheet": "main"
+  },
+  {
+   "ref": "R7",
+   "value": "1.5k",
+   "footprint": "0603",
+   "symbol": "Device:R",
+   "subsystem": "5V output",
+   "sheet": "main"
+  },
+  {
+   "ref": "D4",
+   "value": "PWR red",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "symbol": "Device:LED",
+   "subsystem": "5V output",
+   "sheet": "main"
+  }
+ ],
+ "nets": [
+  {
+   "name": "VBUS",
+   "nodes": [
+    [
+     "J1",
+     "A4"
+    ],
+    [
+     "J1",
+     "A9"
+    ],
+    [
+     "J1",
+     "B4"
+    ],
+    [
+     "J1",
+     "B9"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "R4",
+     "1"
+    ]
+   ],
+   "current_a": 0.6
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "A1"
+    ],
+    [
+     "J1",
+     "A12"
+    ],
+    [
+     "J1",
+     "B1"
+    ],
+    [
+     "J1",
+     "B12"
+    ],
+    [
+     "J1",
+     "SH"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "SW1",
+     "3"
+    ],
+    [
+     "J3",
+     "2"
+    ],
+    [
+     "D4",
+     "1"
+    ]
+   ],
+   "current_a": 2.0
+  },
+  {
+   "name": "CC1",
+   "nodes": [
+    [
+     "J1",
+     "A5"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CC2",
+   "nodes": [
+    [
+     "J1",
+     "B5"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PROG",
+   "nodes": [
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "STAT",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "D2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CHG_LED",
+   "nodes": [
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "D2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "+BATT",
+   "nodes": [
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "U2",
+     "5"
+    ],
+    [
+     "SW1",
+     "1"
+    ]
+   ],
+   "current_a": 2.0
+  },
+  {
+   "name": "Net-(D3-A)",
+   "nodes": [
+    [
+     "L1",
+     "2"
+    ],
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "D3",
+     "2"
+    ]
+   ],
+   "current_a": 2.0
+  },
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "D3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "J3",
+     "1"
+    ],
+    [
+     "R7",
+     "1"
+    ]
+   ],
+   "current_a": 1.0
+  },
+  {
+   "name": "FB",
+   "nodes": [
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "R6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "EN",
+   "nodes": [
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "U2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "PWR_LED",
+   "nodes": [
+    [
+     "R7",
+     "2"
+    ],
+    [
+     "D4",
+     "2"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "layers": 2,
+  "size_mm": [
+   50,
+   30
+  ]
+ },
+ "placement": {
+  "edges": {
+   "J2": "bottom",
+   "J3": "right",
+   "SW1": "top"
+  },
+  "near": [
+   {
+    "a": "L1.2",
+    "b": "U2.1",
+    "max_mm": 2.5
+   },
+   {
+    "a": "D3.2",
+    "b": "U2.1",
+    "max_mm": 2.5
+   },
+   {
+    "a": "C4.1",
+    "b": "D3.1",
+    "max_mm": 2.5
+   },
+   {
+    "a": "C4.2",
+    "b": "U2.2",
+    "max_mm": 4.0
+   },
+   {
+    "a": "C5.1",
+    "b": "D3.1",
+    "max_mm": 5.0
+   },
+   {
+    "a": "C3.1",
+    "b": "U2.5",
+    "max_mm": 2.5
+   },
+   {
+    "a": "R5.2",
+    "b": "U2.3",
+    "max_mm": 3.0
+   },
+   {
+    "a": "R6.1",
+    "b": "U2.3",
+    "max_mm": 3.0
+   },
+   {
+    "a": "D1.1",
+    "b": "J1.A4",
+    "max_mm": 5.0
+   },
+   {
+    "a": "R3.1",
+    "b": "U1.5",
+    "max_mm": 2.5
+   },
+   {
+    "a": "C1.1",
+    "b": "U1.4",
+    "max_mm": 2.5
+   },
+   {
+    "a": "C2.1",
+    "b": "U1.3",
+    "max_mm": 2.5
+   },
+   {
+    "a": "R7.1",
+    "b": "J3.1",
+    "max_mm": 9
+   },
+   {
+    "a": "C5.1",
+    "b": "J3.1",
+    "max_mm": 9
+   },
+   {
+    "a": "D3.1",
+    "b": "J3.1",
+    "max_mm": 13
+   },
+   {
+    "a": "U1",
+    "b": "J1",
+    "max_mm": 14
+   }
+  ],
+  "group": [
+   {
+    "refs": [
+     "R7",
+     "D4"
+    ]
+   },
+   {
+    "refs": [
+     "R4",
+     "D2"
+    ]
+   }
+  ],
+  "variant": 2,
+  "fixed": {
+   "J1": {
+    "at_mm": [
+     3.68,
+     11.63
+    ],
+    "rotation_deg": 270
+   }
+  }
+ },
+ "sheets": [
+  {
+   "name": "main",
+   "title": "USB-C LiPo charger with 5 V boost"
+  }
+ ],
+ "clusters": [
+  {
+   "name": "usb",
+   "title": "USB-C input",
+   "parts": [
+    "J1",
+    "R1",
+    "R2",
+    "D1"
+   ]
+  },
+  {
+   "name": "chg",
+   "title": "Li-ion charger 500 mA",
+   "parts": [
+    "U1",
+    "C1",
+    "C2",
+    "R3",
+    "R4",
+    "D2"
+   ]
+  },
+  {
+   "name": "bat",
+   "title": "Battery",
+   "parts": [
+    "J2"
+   ]
+  },
+  {
+   "name": "boost",
+   "title": "5 V boost",
+   "parts": [
+    "C3",
+    "L1",
+    "U2",
+    "D3",
+    "C4",
+    "C5",
+    "R5",
+    "R6",
+    "SW1"
+   ]
+  },
+  {
+   "name": "out",
+   "title": "5 V output",
+   "parts": [
+    "J3",
+    "R7",
+    "D4"
+   ]
+  }
+ ]
+}

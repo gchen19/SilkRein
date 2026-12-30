@@ -1,0 +1,1673 @@
+[
+ {
+  "reader": "reader 1",
+  "board": "b7_esp32",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "B's texts are all clean and sit beside their parts, while A has piles of overprinted and clipped references around U2, U3, D2 and J1; B's cost is three parts with no reference (C3 and, by elimination, C5 and R5).",
+  "unreadable": [
+   {
+    "side": "A",
+    "label": "C2",
+    "why": "overprinted with U2 and Q2 between the capacitor and Q2"
+   },
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "overprinted with C2 and Q2 and partly on the capacitor's pads"
+   },
+   {
+    "side": "A",
+    "label": "U3",
+    "why": "lies on R8's resistor and pads and runs into the R8 text"
+   },
+   {
+    "side": "A",
+    "label": "D2",
+    "why": "printed exactly over R6"
+   },
+   {
+    "side": "A",
+    "label": "R6",
+    "why": "printed exactly over D2"
+   },
+   {
+    "side": "A",
+    "label": "C6",
+    "why": "half covered by the pad and body of C3"
+   },
+   {
+    "side": "A",
+    "label": "J1",
+    "why": "cut up by the left pads of U1"
+   },
+   {
+    "side": "A",
+    "label": "D3",
+    "why": "lies across R14's resistor and pads"
+   },
+   {
+    "side": "A",
+    "label": "SW2",
+    "why": "top half cut off by the board edge"
+   },
+   {
+    "side": "A",
+    "label": "SW1",
+    "why": "top half cut off by the board edge"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "C5",
+    "why": "printed on top of the next capacitor down (C8)"
+   },
+   {
+    "side": "A",
+    "label": "C4",
+    "why": "printed against the small capacitor below C4, which is C5"
+   },
+   {
+    "side": "A",
+    "label": "R5",
+    "why": "printed at the capacitor C1, not at the resistor above"
+   },
+   {
+    "side": "A",
+    "label": "C1",
+    "why": "printed beside the resistor R5, above its own capacitor"
+   },
+   {
+    "side": "A",
+    "label": "R8",
+    "why": "sits at the top edge of U3 and reads as the chip's name"
+   },
+   {
+    "side": "A",
+    "label": "J1",
+    "why": "stands beside U1, far from the USB connector body"
+   },
+   {
+    "side": "A",
+    "label": "Q2",
+    "why": "mixed into the U2/C2 pile beside the capacitor"
+   }
+  ],
+  "A": "before",
+  "B": "after"
+ },
+ {
+  "reader": "reader 1",
+  "board": "h1_dualbuck",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "In B every part has a whole, readable reference beside it, while A has F1, U1, U2, D11/R13 and D21/R23 overprinted and J1, C13, C23 and D1 cut off.",
+  "unreadable": [
+   {
+    "side": "A",
+    "label": "F1",
+    "why": "overprinted by the plus sign and outline of C1"
+   },
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "lies over the right pad of R21"
+   },
+   {
+    "side": "A",
+    "label": "U1",
+    "why": "lies over the right pad of R11"
+   },
+   {
+    "side": "A",
+    "label": "J1",
+    "why": "half cut off by the left board edge"
+   },
+   {
+    "side": "A",
+    "label": "D11",
+    "why": "overprinted with R13"
+   },
+   {
+    "side": "A",
+    "label": "R13",
+    "why": "overprinted with D11"
+   },
+   {
+    "side": "A",
+    "label": "D21",
+    "why": "overprinted with R23"
+   },
+   {
+    "side": "A",
+    "label": "R23",
+    "why": "overprinted with D21"
+   },
+   {
+    "side": "A",
+    "label": "C23",
+    "why": "top half hidden under the inductor L2"
+   },
+   {
+    "side": "A",
+    "label": "C13",
+    "why": "top half hidden under the inductor L1"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "R23",
+    "why": "sits right above the LED D21"
+   },
+   {
+    "side": "A",
+    "label": "R13",
+    "why": "sits right above the LED D11"
+   },
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "stands on resistor R21"
+   },
+   {
+    "side": "A",
+    "label": "U1",
+    "why": "stands on resistor R11"
+   }
+  ],
+  "A": "before",
+  "B": "after"
+ },
+ {
+  "reader": "reader 1",
+  "board": "b5_can",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "A's texts are all whole and nearly all beside their part, against B's cut-off J1 and SW1 and buried U3, C3, C4 and C12; A only lacks references for the SOIC-8 (U2) and one capacitor (C12).",
+  "unreadable": [
+   {
+    "side": "B",
+    "label": "C3",
+    "why": "mostly hidden under U2 and overprinted by the U2 text"
+   },
+   {
+    "side": "B",
+    "label": "U3",
+    "why": "broken up by the pad of R3 and the chip's left pins"
+   },
+   {
+    "side": "B",
+    "label": "C12",
+    "why": "lower half hidden by the crystal and its pads"
+   },
+   {
+    "side": "B",
+    "label": "C4",
+    "why": "lower half hidden by the crystal and its pad"
+   },
+   {
+    "side": "B",
+    "label": "J1",
+    "why": "half cut off by the left board edge"
+   },
+   {
+    "side": "B",
+    "label": "SW1",
+    "why": "top cut off by the board edge"
+   },
+   {
+    "side": "B",
+    "label": "U2",
+    "why": "overprinted with C3 and touching the capacitor pad and R2 text"
+   },
+   {
+    "side": "B",
+    "label": "C8",
+    "why": "partly lost on the left pad of C9"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "C9",
+    "why": "stacked directly under R5, off to the side of its capacitor"
+   },
+   {
+    "side": "B",
+    "label": "U3",
+    "why": "stands at resistor R3, not clearly at the chip"
+   },
+   {
+    "side": "B",
+    "label": "U2",
+    "why": "stands beside the capacitor C3 and above R2"
+   },
+   {
+    "side": "B",
+    "label": "Y1",
+    "why": "sits between the two capacitors above the crystal"
+   },
+   {
+    "side": "B",
+    "label": "C8",
+    "why": "runs onto C9's pad"
+   },
+   {
+    "side": "B",
+    "label": "C5",
+    "why": "printed inside the outline corner of D1"
+   }
+  ],
+  "A": "after",
+  "B": "before"
+ },
+ {
+  "reader": "reader 1",
+  "board": "b2_sensor",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "A names every part with a clean text beside it, while in B Q1, C2, C3, U1 and U3 are buried under parts or overprinted.",
+  "unreadable": [
+   {
+    "side": "B",
+    "label": "Q1",
+    "why": "mostly hidden under Q2's body and outline"
+   },
+   {
+    "side": "B",
+    "label": "C2",
+    "why": "hidden under U1, only the top shows"
+   },
+   {
+    "side": "B",
+    "label": "C3",
+    "why": "the digit is hidden under U2"
+   },
+   {
+    "side": "B",
+    "label": "U3",
+    "why": "the digit is hidden under U2 and the U collides with the U2 text"
+   },
+   {
+    "side": "B",
+    "label": "U1",
+    "why": "broken up by the pads and body of C2"
+   },
+   {
+    "side": "B",
+    "label": "C4",
+    "why": "printed over the bottom pads of U3"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "B",
+    "label": "U1",
+    "why": "lies on the capacitor C2"
+   },
+   {
+    "side": "B",
+    "label": "C4",
+    "why": "lies on the empty footprint U3"
+   },
+   {
+    "side": "B",
+    "label": "C3",
+    "why": "sits at the corner of U2"
+   },
+   {
+    "side": "B",
+    "label": "Q1",
+    "why": "what is left of it sits at the top of Q2"
+   },
+   {
+    "side": "B",
+    "label": "R2",
+    "why": "runs up against Q1's pads and pin mark"
+   },
+   {
+    "side": "B",
+    "label": "R3",
+    "why": "runs up against Q2's pads and pin mark"
+   },
+   {
+    "side": "B",
+    "label": "D1",
+    "why": "touches the lower pad of R1"
+   }
+  ],
+  "A": "after",
+  "B": "before"
+ },
+ {
+  "reader": "reader 1",
+  "board": "t4_canmotor",
+  "control": true,
+  "prefers": "tie",
+  "strength": "none",
+  "reason": "I see no difference between the two: all references are whole, readable and beside their parts in both.",
+  "unreadable": [],
+  "misleading": [],
+  "A": "after",
+  "B": "after"
+ },
+ {
+  "reader": "reader 1",
+  "board": "t4_canmotor",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "B has every reference whole and beside its part, while A loses C2, C3, C11, U2, U5, U6, RS1 and J1 under parts, pads or the board edge.",
+  "unreadable": [
+   {
+    "side": "A",
+    "label": "C2",
+    "why": "hidden under U1, only a trace at its left edge shows"
+   },
+   {
+    "side": "A",
+    "label": "C11",
+    "why": "hidden under U6 and overprinted with the U6 text"
+   },
+   {
+    "side": "A",
+    "label": "U6",
+    "why": "lies on the capacitor C11 and its pads"
+   },
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "lies on the capacitor C6 and its pads"
+   },
+   {
+    "side": "A",
+    "label": "C3",
+    "why": "lower half hidden under L1"
+   },
+   {
+    "side": "A",
+    "label": "U5",
+    "why": "half hidden under the terminal block J2"
+   },
+   {
+    "side": "A",
+    "label": "RS1",
+    "why": "the R is broken up by U6's pad and outline"
+   },
+   {
+    "side": "A",
+    "label": "J1",
+    "why": "half cut off by the left board edge"
+   },
+   {
+    "side": "A",
+    "label": "JP1",
+    "why": "overprinted with R1"
+   },
+   {
+    "side": "A",
+    "label": "C16",
+    "why": "printed across the bottom pins of U4"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "lies on capacitor C6"
+   },
+   {
+    "side": "A",
+    "label": "U6",
+    "why": "lies on capacitor C11"
+   },
+   {
+    "side": "A",
+    "label": "JP1",
+    "why": "sits directly on top of the resistor R1"
+   },
+   {
+    "side": "A",
+    "label": "R1",
+    "why": "touches the solder jumper and collides with JP1"
+   },
+   {
+    "side": "A",
+    "label": "C7",
+    "why": "lies on the capacitor below, C15"
+   },
+   {
+    "side": "A",
+    "label": "RS1",
+    "why": "stands on top of U6"
+   },
+   {
+    "side": "A",
+    "label": "J2",
+    "why": "stands at the pins of U5"
+   },
+   {
+    "side": "A",
+    "label": "F1",
+    "why": "printed inside the outline of D1"
+   },
+   {
+    "side": "A",
+    "label": "D2",
+    "why": "stands against the left pad of R1"
+   },
+   {
+    "side": "A",
+    "label": "U4",
+    "why": "sits at the lower edge of the header J3"
+   }
+  ],
+  "A": "before",
+  "B": "after"
+ },
+ {
+  "reader": "reader 1",
+  "board": "t1_poeless_hub",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "B's texts are all legible and mostly unmistakable, while A has all four USB sockets, U2, R1, R6, R7, C3, C11 and Y1 clipped or overprinted; B leaves only two small capacitors (C3 and C7) without a reference.",
+  "unreadable": [
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "lies on R1 and is overprinted with its text"
+   },
+   {
+    "side": "A",
+    "label": "R1",
+    "why": "mixed with U2 between C4 and the resistor"
+   },
+   {
+    "side": "A",
+    "label": "R6",
+    "why": "overprinted with R7"
+   },
+   {
+    "side": "A",
+    "label": "C7",
+    "why": "hidden under U1, no readable text left"
+   },
+   {
+    "side": "A",
+    "label": "C11",
+    "why": "hidden under the right end of U1"
+   },
+   {
+    "side": "A",
+    "label": "J5",
+    "why": "top hidden under C17, only the lower edge shows"
+   },
+   {
+    "side": "A",
+    "label": "J4",
+    "why": "top hidden under C16, only the lower edge shows"
+   },
+   {
+    "side": "A",
+    "label": "J3",
+    "why": "top hidden under C15, only the lower edge shows"
+   },
+   {
+    "side": "A",
+    "label": "J2",
+    "why": "top hidden under C14, only the lower edge shows"
+   },
+   {
+    "side": "A",
+    "label": "R3",
+    "why": "overprinted by C3 and the capacitor C2"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "U1",
+    "why": "lies at the small capacitor left of the chip"
+   },
+   {
+    "side": "A",
+    "label": "R4",
+    "why": "stacked under D2 and beside D1"
+   },
+   {
+    "side": "A",
+    "label": "C16",
+    "why": "runs into C13 beside the small capacitor"
+   },
+   {
+    "side": "A",
+    "label": "R3",
+    "why": "lies on capacitor C2"
+   },
+   {
+    "side": "A",
+    "label": "C9",
+    "why": "sits right above the next capacitor down"
+   },
+   {
+    "side": "A",
+    "label": "J1",
+    "why": "stands at the left pins of U2"
+   },
+   {
+    "side": "A",
+    "label": "C5",
+    "why": "touches the left pad of C6"
+   },
+   {
+    "side": "B",
+    "label": "J4",
+    "why": "sits at the corner of C16, just above the socket"
+   },
+   {
+    "side": "B",
+    "label": "J3",
+    "why": "sits at the corner of C15, just above the socket"
+   }
+  ],
+  "A": "before",
+  "B": "after"
+ },
+ {
+  "reader": "reader 1",
+  "board": "h5_threephase",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "A is clean and readable throughout with only one capacitor (C7) unnamed, while B hides Q2, Q4 and Q6 under the shunt resistors, cuts off J1 and prints many texts over pads.",
+  "unreadable": [
+   {
+    "side": "B",
+    "label": "Q6",
+    "why": "hidden under R9, only the top edge shows"
+   },
+   {
+    "side": "B",
+    "label": "Q4",
+    "why": "hidden under R6, only the top edge shows"
+   },
+   {
+    "side": "B",
+    "label": "Q2",
+    "why": "hidden under R3, only the top edge shows"
+   },
+   {
+    "side": "B",
+    "label": "J1",
+    "why": "mostly cut off by the top board edge"
+   },
+   {
+    "side": "B",
+    "label": "U4",
+    "why": "clipped by the pad of C12, reads as J4"
+   },
+   {
+    "side": "B",
+    "label": "C9",
+    "why": "printed over the right pins of Q5"
+   },
+   {
+    "side": "B",
+    "label": "C6",
+    "why": "printed over the right pins of Q3"
+   },
+   {
+    "side": "B",
+    "label": "C3",
+    "why": "printed over the right pins of Q1"
+   },
+   {
+    "side": "B",
+    "label": "R11",
+    "why": "collides with the C13 text and pad"
+   },
+   {
+    "side": "B",
+    "label": "C7",
+    "why": "printed over the edge of header J3"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "B",
+    "label": "U4",
+    "why": "reads as J4 and touches C12"
+   },
+   {
+    "side": "B",
+    "label": "R11",
+    "why": "stands against the capacitor C13"
+   },
+   {
+    "side": "B",
+    "label": "D3",
+    "why": "stands against the capacitor C7"
+   },
+   {
+    "side": "B",
+    "label": "D2",
+    "why": "stands against the capacitor C4"
+   },
+   {
+    "side": "B",
+    "label": "D1",
+    "why": "stands against the capacitor C1"
+   },
+   {
+    "side": "B",
+    "label": "U3",
+    "why": "runs into the outline of diode D3"
+   },
+   {
+    "side": "B",
+    "label": "U2",
+    "why": "runs into the outline of diode D2"
+   },
+   {
+    "side": "B",
+    "label": "U1",
+    "why": "runs into the outline of diode D1"
+   },
+   {
+    "side": "B",
+    "label": "R7",
+    "why": "touches the left pad of R8"
+   },
+   {
+    "side": "B",
+    "label": "Q5",
+    "why": "sits directly under the resistor R8"
+   }
+  ],
+  "A": "after",
+  "B": "before"
+ },
+ {
+  "reader": "reader 1",
+  "board": "h4_rp2040sd",
+  "control": false,
+  "prefers": "after",
+  "strength": "clear",
+  "reason": "Every text in A can be read and most point at the right part, but about eight small parts (C3, C5, C9, C12, C18, R10, R11, R14) have no reference; B names more of them, yet its texts around U1, U2 and U3 are overprinted or buried.",
+  "unreadable": [
+   {
+    "side": "B",
+    "label": "U1",
+    "why": "overprinted with C9 and C12 between the capacitors and the chip"
+   },
+   {
+    "side": "B",
+    "label": "C9",
+    "why": "overprinted with U1 and on the chip's left pins"
+   },
+   {
+    "side": "B",
+    "label": "C12",
+    "why": "overprinted with U1 and on the chip's left pins"
+   },
+   {
+    "side": "B",
+    "label": "C18",
+    "why": "hidden under U2, only slivers show at its right edge"
+   },
+   {
+    "side": "B",
+    "label": "C8",
+    "why": "mostly hidden under U2 and its pad"
+   },
+   {
+    "side": "B",
+    "label": "C16",
+    "why": "cut by the pads and body of U3 and by its text"
+   },
+   {
+    "side": "B",
+    "label": "R8",
+    "why": "overprinted with R10 and on the pads of the next resistor"
+   },
+   {
+    "side": "B",
+    "label": "R3",
+    "why": "lies on the capacitor C3"
+   },
+   {
+    "side": "B",
+    "label": "C4",
+    "why": "the C is lost under the right pins of U1"
+   },
+   {
+    "side": "B",
+    "label": "C3",
+    "why": "broken up by the outline and pins of U1"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "C19",
+    "why": "stands level with and beside the lower capacitor (C12), not the one it names"
+   },
+   {
+    "side": "A",
+    "label": "R13",
+    "why": "stands between two capacitors, well below its resistor"
+   },
+   {
+    "side": "A",
+    "label": "R3",
+    "why": "stands beside C15 and Y1, below its resistor"
+   },
+   {
+    "side": "B",
+    "label": "R8",
+    "why": "sits on the second resistor (R10), swapped with the R10 text"
+   },
+   {
+    "side": "B",
+    "label": "R10",
+    "why": "sits directly under the top resistor (R8)"
+   },
+   {
+    "side": "B",
+    "label": "R3",
+    "why": "lies on capacitor C3"
+   },
+   {
+    "side": "B",
+    "label": "C11",
+    "why": "lies on capacitor C10"
+   },
+   {
+    "side": "B",
+    "label": "U3",
+    "why": "sits between the capacitors C16 and C20"
+   },
+   {
+    "side": "B",
+    "label": "C13",
+    "why": "sits at the two capacitors below its own"
+   },
+   {
+    "side": "B",
+    "label": "J1",
+    "why": "stands at the left pins of D1"
+   }
+  ],
+  "A": "after",
+  "B": "before"
+ },
+ {
+  "reader": "reader 1",
+  "board": "b5_can",
+  "control": true,
+  "prefers": "tie",
+  "strength": "none",
+  "reason": "I see no difference between the two: both have the same cut-off J1 and SW1 and the same buried U3, C3, C4 and C12.",
+  "unreadable": [
+   {
+    "side": "A",
+    "label": "C3",
+    "why": "mostly hidden under U2 and overprinted by the U2 text"
+   },
+   {
+    "side": "A",
+    "label": "U3",
+    "why": "broken up by the pad of R3 and the chip's left pins"
+   },
+   {
+    "side": "A",
+    "label": "C12",
+    "why": "lower half hidden by the crystal and its pads"
+   },
+   {
+    "side": "A",
+    "label": "C4",
+    "why": "lower half hidden by the crystal and its pad"
+   },
+   {
+    "side": "A",
+    "label": "J1",
+    "why": "half cut off by the left board edge"
+   },
+   {
+    "side": "A",
+    "label": "SW1",
+    "why": "top cut off by the board edge"
+   },
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "overprinted with C3 and touching the capacitor pad and R2 text"
+   },
+   {
+    "side": "A",
+    "label": "C8",
+    "why": "partly lost on the left pad of C9"
+   },
+   {
+    "side": "B",
+    "label": "C3",
+    "why": "mostly hidden under U2 and overprinted by the U2 text"
+   },
+   {
+    "side": "B",
+    "label": "U3",
+    "why": "broken up by the pad of R3 and the chip's left pins"
+   },
+   {
+    "side": "B",
+    "label": "C12",
+    "why": "lower half hidden by the crystal and its pads"
+   },
+   {
+    "side": "B",
+    "label": "C4",
+    "why": "lower half hidden by the crystal and its pad"
+   },
+   {
+    "side": "B",
+    "label": "J1",
+    "why": "half cut off by the left board edge"
+   },
+   {
+    "side": "B",
+    "label": "SW1",
+    "why": "top cut off by the board edge"
+   },
+   {
+    "side": "B",
+    "label": "U2",
+    "why": "overprinted with C3 and touching the capacitor pad and R2 text"
+   },
+   {
+    "side": "B",
+    "label": "C8",
+    "why": "partly lost on the left pad of C9"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "U3",
+    "why": "stands at resistor R3, not clearly at the chip"
+   },
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "stands beside the capacitor C3 and above R2"
+   },
+   {
+    "side": "A",
+    "label": "Y1",
+    "why": "sits between the two capacitors above the crystal"
+   },
+   {
+    "side": "A",
+    "label": "C8",
+    "why": "runs onto C9's pad"
+   },
+   {
+    "side": "A",
+    "label": "C5",
+    "why": "printed inside the outline corner of D1"
+   },
+   {
+    "side": "B",
+    "label": "U3",
+    "why": "stands at resistor R3, not clearly at the chip"
+   },
+   {
+    "side": "B",
+    "label": "U2",
+    "why": "stands beside the capacitor C3 and above R2"
+   },
+   {
+    "side": "B",
+    "label": "Y1",
+    "why": "sits between the two capacitors above the crystal"
+   },
+   {
+    "side": "B",
+    "label": "C8",
+    "why": "runs onto C9's pad"
+   },
+   {
+    "side": "B",
+    "label": "C5",
+    "why": "printed inside the outline corner of D1"
+   }
+  ],
+  "A": "before",
+  "B": "before"
+ },
+ {
+  "reader": "reader 2",
+  "board": "b7_esp32",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "A is clean and readable although it omits C3, C5 and R5, while B has many overprinted, clipped or hidden references.",
+  "unreadable": [
+   {
+    "side": "B",
+    "label": "SW1",
+    "why": "cut off at the top board edge"
+   },
+   {
+    "side": "B",
+    "label": "SW2",
+    "why": "cut off at the top board edge"
+   },
+   {
+    "side": "B",
+    "label": "U2",
+    "why": "overprinted with Q2 and C2"
+   },
+   {
+    "side": "B",
+    "label": "Q2",
+    "why": "overprinted with U2 and C2"
+   },
+   {
+    "side": "B",
+    "label": "C6",
+    "why": "overprinted on the large capacitor and its pads"
+   },
+   {
+    "side": "B",
+    "label": "R6",
+    "why": "overprinted with D2 on the LED"
+   },
+   {
+    "side": "B",
+    "label": "R5",
+    "why": "collides with C1 and the capacitor pads"
+   },
+   {
+    "side": "B",
+    "label": "U3",
+    "why": "overprinted with R8 and the resistor"
+   },
+   {
+    "side": "B",
+    "label": "J1",
+    "why": "lies over the U1 pads"
+   },
+   {
+    "side": "B",
+    "label": "D3",
+    "why": "runs over R14 and the LED outline"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "B",
+    "label": "U4",
+    "why": "sits above the module beside the J3 header, far from the module body"
+   },
+   {
+    "side": "B",
+    "label": "C3",
+    "why": "sits on the module's top pads, below the large capacitor"
+   },
+   {
+    "side": "B",
+    "label": "U1",
+    "why": "sits near R1 above the part, competing with J1 printed beside U1"
+   },
+   {
+    "side": "B",
+    "label": "J1",
+    "why": "lies against U1 rather than the USB connector"
+   },
+   {
+    "side": "B",
+    "label": "J2",
+    "why": "floats by R3 above the connector"
+   }
+  ],
+  "A": "after",
+  "B": "before"
+ },
+ {
+  "reader": "reader 2",
+  "board": "h1_dualbuck",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "A has every reference clear and next to its part, while B has several overprinted or clipped ones.",
+  "unreadable": [
+   {
+    "side": "B",
+    "label": "R23",
+    "why": "overprinted with D21"
+   },
+   {
+    "side": "B",
+    "label": "D21",
+    "why": "overprinted with R23"
+   },
+   {
+    "side": "B",
+    "label": "R13",
+    "why": "overprinted with D11"
+   },
+   {
+    "side": "B",
+    "label": "D11",
+    "why": "overprinted with R13"
+   },
+   {
+    "side": "B",
+    "label": "J1",
+    "why": "cut off at the left board edge"
+   },
+   {
+    "side": "B",
+    "label": "C23",
+    "why": "runs into the inductor outline and LED area, partly cut"
+   },
+   {
+    "side": "B",
+    "label": "C13",
+    "why": "runs into the inductor outline, partly cut"
+   },
+   {
+    "side": "B",
+    "label": "D1",
+    "why": "runs into the mounting hole"
+   },
+   {
+    "side": "B",
+    "label": "C22",
+    "why": "overlaps the U2 pads"
+   },
+   {
+    "side": "B",
+    "label": "C12",
+    "why": "overlaps the U1 pads"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "B",
+    "label": "F1",
+    "why": "sits against C1's outline and reads as part of C1 or a plus mark"
+   }
+  ],
+  "A": "after",
+  "B": "before"
+ },
+ {
+  "reader": "reader 2",
+  "board": "b5_can",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "B is clean and readable even though it drops U2 and C12, while A has many overprinted and clipped references.",
+  "unreadable": [
+   {
+    "side": "A",
+    "label": "C4",
+    "why": "hidden under the crystal"
+   },
+   {
+    "side": "A",
+    "label": "C12",
+    "why": "hidden under the crystal"
+   },
+   {
+    "side": "A",
+    "label": "SW1",
+    "why": "cut off at the top board edge"
+   },
+   {
+    "side": "A",
+    "label": "J1",
+    "why": "cut off at the left board edge"
+   },
+   {
+    "side": "A",
+    "label": "U3",
+    "why": "overprinted on R3 and the MCU pins"
+   },
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "overlaps the SOIC outline and C3"
+   },
+   {
+    "side": "A",
+    "label": "C3",
+    "why": "runs over the SOIC outline beside U2"
+   },
+   {
+    "side": "A",
+    "label": "C5",
+    "why": "overlaps the D1 outline and pad"
+   },
+   {
+    "side": "A",
+    "label": "C8",
+    "why": "crowded into C9's capacitor"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "Y1",
+    "why": "sits between two capacitors above the crystal"
+   },
+   {
+    "side": "A",
+    "label": "C9",
+    "why": "sits by the MCU corner near R5, away from its capacitor"
+   }
+  ],
+  "A": "before",
+  "B": "after"
+ },
+ {
+  "reader": "reader 2",
+  "board": "b2_sensor",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "B has every reference clear and beside its part, while A has several hidden under parts or overprinted.",
+  "unreadable": [
+   {
+    "side": "A",
+    "label": "C2",
+    "why": "hidden under U1"
+   },
+   {
+    "side": "A",
+    "label": "Q1",
+    "why": "hidden behind Q2"
+   },
+   {
+    "side": "A",
+    "label": "C3",
+    "why": "partly hidden under U2"
+   },
+   {
+    "side": "A",
+    "label": "U1",
+    "why": "overprinted on the C2 capacitor"
+   },
+   {
+    "side": "A",
+    "label": "U3",
+    "why": "overlaps outlines and is partly hidden under U2"
+   },
+   {
+    "side": "A",
+    "label": "R4",
+    "why": "runs into the J1 header"
+   },
+   {
+    "side": "A",
+    "label": "R5",
+    "why": "runs into the J1 header"
+   },
+   {
+    "side": "A",
+    "label": "C4",
+    "why": "printed over the U3 pads"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "C4",
+    "why": "sits on U3 and reads as U3's name"
+   },
+   {
+    "side": "A",
+    "label": "U1",
+    "why": "sits on the C2 capacitor"
+   }
+  ],
+  "A": "before",
+  "B": "after"
+ },
+ {
+  "reader": "reader 2",
+  "board": "t4_canmotor",
+  "control": true,
+  "prefers": "tie",
+  "strength": "none",
+  "reason": "The two silkscreens look identical.",
+  "unreadable": [],
+  "misleading": [],
+  "A": "after",
+  "B": "after"
+ },
+ {
+  "reader": "reader 2",
+  "board": "t4_canmotor",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "A has every reference clear and next to its part, while B has many hidden, overprinted and clipped ones.",
+  "unreadable": [
+   {
+    "side": "B",
+    "label": "C2",
+    "why": "hidden under U1"
+   },
+   {
+    "side": "B",
+    "label": "C3",
+    "why": "hidden under L1"
+   },
+   {
+    "side": "B",
+    "label": "JP1",
+    "why": "overprinted with R1"
+   },
+   {
+    "side": "B",
+    "label": "R1",
+    "why": "overprinted with JP1"
+   },
+   {
+    "side": "B",
+    "label": "C11",
+    "why": "overprinted with U6 and its pins"
+   },
+   {
+    "side": "B",
+    "label": "U6",
+    "why": "overprinted with C11"
+   },
+   {
+    "side": "B",
+    "label": "RS1",
+    "why": "runs into U6's pins"
+   },
+   {
+    "side": "B",
+    "label": "J1",
+    "why": "cut off at the left board edge"
+   },
+   {
+    "side": "B",
+    "label": "U2",
+    "why": "overprinted on the C6 capacitor"
+   },
+   {
+    "side": "B",
+    "label": "U5",
+    "why": "clipped under the J2 connector"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "B",
+    "label": "U4",
+    "why": "sits against the J3 header above the MCU"
+   },
+   {
+    "side": "B",
+    "label": "J2",
+    "why": "lies on U5's pins and reads as U5's name"
+   },
+   {
+    "side": "B",
+    "label": "F1",
+    "why": "sits by the D1 diode outline above the fuse"
+   },
+   {
+    "side": "B",
+    "label": "D2",
+    "why": "sits between the D2 transistor and R1"
+   },
+   {
+    "side": "B",
+    "label": "C7",
+    "why": "sits between two capacitors, C7 and C15"
+   }
+  ],
+  "A": "after",
+  "B": "before"
+ },
+ {
+  "reader": "reader 2",
+  "board": "t1_poeless_hub",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "A is clean apart from missing C3 and C7, while B has many hidden and overprinted references.",
+  "unreadable": [
+   {
+    "side": "B",
+    "label": "J3",
+    "why": "hidden under capacitor C15"
+   },
+   {
+    "side": "B",
+    "label": "J4",
+    "why": "hidden under capacitor C16"
+   },
+   {
+    "side": "B",
+    "label": "J5",
+    "why": "hidden under capacitor C17"
+   },
+   {
+    "side": "B",
+    "label": "J2",
+    "why": "hidden under capacitor C14"
+   },
+   {
+    "side": "B",
+    "label": "R1",
+    "why": "overprinted with U2 text on the resistor"
+   },
+   {
+    "side": "B",
+    "label": "R7",
+    "why": "overprinted with R6"
+   },
+   {
+    "side": "B",
+    "label": "R3",
+    "why": "overprinted with C3 or C2 area text"
+   },
+   {
+    "side": "B",
+    "label": "C12",
+    "why": "printed under the crystal pads, partly hidden"
+   },
+   {
+    "side": "B",
+    "label": "R4",
+    "why": "overprinted on the D1 LED with D2"
+   },
+   {
+    "side": "B",
+    "label": "C11",
+    "why": "hidden under U1"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "B",
+    "label": "C16",
+    "why": "sits by C13 and the crystal, far above its electrolytic"
+   },
+   {
+    "side": "B",
+    "label": "J1",
+    "why": "lies on U2 rather than the USB-C connector"
+   },
+   {
+    "side": "B",
+    "label": "C15",
+    "why": "sits next to C6 and the C5 area as much as its electrolytic"
+   },
+   {
+    "side": "B",
+    "label": "U1",
+    "why": "sits left of the IC among the small capacitors"
+   }
+  ],
+  "A": "after",
+  "B": "before"
+ },
+ {
+  "reader": "reader 2",
+  "board": "h5_threephase",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "B is clean apart from a missing C7, while A has hidden Q2, Q4, Q6 and U4 references and many overprints.",
+  "unreadable": [
+   {
+    "side": "A",
+    "label": "Q2",
+    "why": "hidden under R3 and the MOSFET"
+   },
+   {
+    "side": "A",
+    "label": "Q4",
+    "why": "hidden under R6"
+   },
+   {
+    "side": "A",
+    "label": "Q6",
+    "why": "hidden under R9"
+   },
+   {
+    "side": "A",
+    "label": "J1",
+    "why": "cut off at the top board edge"
+   },
+   {
+    "side": "A",
+    "label": "C9",
+    "why": "overprinted on the Q5 pads"
+   },
+   {
+    "side": "A",
+    "label": "C6",
+    "why": "overprinted on the Q3 pads"
+   },
+   {
+    "side": "A",
+    "label": "C3",
+    "why": "overprinted on the Q1 pads"
+   },
+   {
+    "side": "A",
+    "label": "U3",
+    "why": "overlaps the D3 outline and C7 area"
+   },
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "overlaps the D2 outline"
+   },
+   {
+    "side": "A",
+    "label": "U1",
+    "why": "overlaps the D1 outline"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "U4",
+    "why": "reads J4 or is printed between C12 and the regulator, so it looks like a J4 connector"
+   }
+  ],
+  "A": "before",
+  "B": "after"
+ },
+ {
+  "reader": "reader 2",
+  "board": "h4_rp2040sd",
+  "control": false,
+  "prefers": "after",
+  "strength": "overwhelming",
+  "reason": "B is readable despite missing several references such as C3, C5, C9, C12, C18, R10, R11 and R14, while A is heavily overprinted.",
+  "unreadable": [
+   {
+    "side": "A",
+    "label": "R10",
+    "why": "overprinted with R8"
+   },
+   {
+    "side": "A",
+    "label": "R8",
+    "why": "overprinted with R10"
+   },
+   {
+    "side": "A",
+    "label": "C18",
+    "why": "hidden under U2"
+   },
+   {
+    "side": "A",
+    "label": "C16",
+    "why": "overprinted with U3 on its capacitor"
+   },
+   {
+    "side": "A",
+    "label": "U3",
+    "why": "overprinted with C16"
+   },
+   {
+    "side": "A",
+    "label": "C9",
+    "why": "tangled with C13 and the capacitors beside the MCU"
+   },
+   {
+    "side": "A",
+    "label": "U1",
+    "why": "overprinted among C12 and C9 at the MCU's left edge"
+   },
+   {
+    "side": "A",
+    "label": "C3",
+    "why": "overprinted with R3 on a capacitor"
+   },
+   {
+    "side": "A",
+    "label": "R3",
+    "why": "overprinted with C3"
+   },
+   {
+    "side": "A",
+    "label": "C5",
+    "why": "crowded into R13"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "J2",
+    "why": "sits by the R8 to R10 resistors, away from the card socket body"
+   },
+   {
+    "side": "A",
+    "label": "J1",
+    "why": "lies beside D1 and reads as D1's second name"
+   },
+   {
+    "side": "A",
+    "label": "J3",
+    "why": "the U3 text beside C16 resembles J3 and sits on the capacitor"
+   },
+   {
+    "side": "A",
+    "label": "C19",
+    "why": "sits left of the capacitor column, near R7"
+   },
+   {
+    "side": "B",
+    "label": "R13",
+    "why": "rotated text sits next to the capacitor below C4, apart from its resistor"
+   }
+  ],
+  "A": "before",
+  "B": "after"
+ },
+ {
+  "reader": "reader 2",
+  "board": "b5_can",
+  "control": true,
+  "prefers": "tie",
+  "strength": "none",
+  "reason": "The two silkscreens look identical, with the same overprints.",
+  "unreadable": [
+   {
+    "side": "A",
+    "label": "C4",
+    "why": "hidden under the crystal"
+   },
+   {
+    "side": "A",
+    "label": "C12",
+    "why": "hidden under the crystal"
+   },
+   {
+    "side": "A",
+    "label": "SW1",
+    "why": "cut off at the board edge"
+   },
+   {
+    "side": "A",
+    "label": "J1",
+    "why": "cut off at the board edge"
+   },
+   {
+    "side": "A",
+    "label": "U3",
+    "why": "overprinted on R3 and the MCU pins"
+   },
+   {
+    "side": "A",
+    "label": "U2",
+    "why": "overlaps the SOIC outline and C3"
+   },
+   {
+    "side": "B",
+    "label": "C4",
+    "why": "hidden under the crystal"
+   },
+   {
+    "side": "B",
+    "label": "C12",
+    "why": "hidden under the crystal"
+   },
+   {
+    "side": "B",
+    "label": "SW1",
+    "why": "cut off at the board edge"
+   },
+   {
+    "side": "B",
+    "label": "J1",
+    "why": "cut off at the board edge"
+   },
+   {
+    "side": "B",
+    "label": "U3",
+    "why": "overprinted on R3 and the MCU pins"
+   },
+   {
+    "side": "B",
+    "label": "U2",
+    "why": "overlaps the SOIC outline and C3"
+   }
+  ],
+  "misleading": [
+   {
+    "side": "A",
+    "label": "Y1",
+    "why": "sits between two capacitors above the crystal"
+   },
+   {
+    "side": "B",
+    "label": "Y1",
+    "why": "sits between two capacitors above the crystal"
+   }
+  ],
+  "A": "before",
+  "B": "before"
+ }
+]

@@ -1,0 +1,493 @@
+[
+ {
+  "brief": "b2_sensor",
+  "arm": "mcp",
+  "model": "sonnet",
+  "finished": true,
+  "project_dir": "runs/b2_sensor/mcp/project/",
+  "parts": 17,
+  "minutes_estimate": 35,
+  "erc_errors": 0,
+  "drc_errors": 0,
+  "looked_at_images": true,
+  "friction": [
+   {
+    "what": "The default rule-drawn sheet put the host header J1 in the middle of the page (v1) or on the far right (a variant with renamed subsystems), so signal flow was not left to right. J1's edge='left' and role='edge_connector' did not affect the sheet. Fixing it meant posing all 17 symbols by hand with sch_at_mm, over several rebuilds.",
+    "evidence": "build_project (v1): sheet_layout.drawn_by='rule'; rules_missed O2 '+3V3 has 2 symbols where one straight rail fits' and O8 'no room for: level_shifter', 'no room for: sht31'. r/sch1.png and r/eb.png",
+    "cost": "about 15 minutes and 6 extra builds"
+   },
+   {
+    "what": "sheet_layout='search' gave a much worse sheet than the rule layout: parts scattered, one bus wire crossing the whole page, J1 floating in the middle, and global labels lying across wires and pins.",
+    "evidence": "build_project with spec_v2 + {sheet_layout:'search'}, r/sch2.png",
+    "cost": "1 build"
+   },
+   {
+    "what": "Adding one spec['draw'] place entry for J1 silently switched from the 5 s rule layout to a lever search that ran over 10 minutes with no result.",
+    "evidence": "build_project with draw=[{place:J1, relative_to:Q1, side:left, gap_mm:30.48, mirror:'y'}]; build_status stage 'schematic_search', doing 'opening a lane for net LED_A: shift 16 of at most 32'; the client call passed the 600 s shell timeout and I killed it",
+    "cost": "10 minutes"
+   },
+   {
+    "what": "The spec has sch_at_mm and sch_rotation_deg but no sch_mirror. Mirroring J1 so its pins face right with pin 1 on top needs mirror_symbol after every build, and each rebuild discards label, glyph and wire edits.",
+    "evidence": "mirror_symbol {ref:'J1',axis:'y'} after each build; build warning 'this rebuild redrew edits made to the sheet since the last build'",
+    "cost": "re-applied after 5 builds"
+   },
+   {
+    "what": "A rebuild with preserve_edits kept parts mirrored by mirror_symbol, so re-running the mirror un-mirrored them and the build reported ERC errors.",
+    "evidence": "build5.json: 'KiCad reports 2 error(s) on the emitted schematic: pin_not_connected x1, power_pin_not_driven x1'; rebuild with preserve_edits:false was clean",
+    "cost": "1 extra build"
+   },
+   {
+    "what": "mirror_symbol on U2 returned ok:true but added an ERC multiple_net_names (GND and U2_1), dropped a wire in favour of a label, and ran a wire across the symbol body and its captions.",
+    "evidence": "mirror_symbol {ref:'U2',axis:'y'}: label_fallbacks pin 1 label 'U2_1', reason 'the route would leave the pin back across its own body'; erc_delta.errors_after=1",
+    "cost": "1 rebuild; U2 mirroring abandoned"
+   },
+   {
+    "what": "Mirroring does not re-place the Reference and Value captions: U3's value landed on top of its pin 5.",
+    "evidence": "mirror_symbol U3 axis y, render showed 'SHT31-DIS' across pin 5",
+    "cost": "gave up mirroring U3"
+   },
+   {
+    "what": "refine_region over the whole sheet turned a +3V3 glyph so its text still overlapped the SDA_3V3 label, and score_schematic (eyeball lens) reported 0 lethal and 0 hard with that visible overlap. Fixing it took move_symbol, a second refused move, then rotate_symbol.",
+    "evidence": "refine_region 0..420x0..297 moved #PWR +3V3 at (203.2,86.36) 0->180; move_symbol dy_mm -5.08 refused: 'no clean wire from its new pin back to (200.66, 86.36)'",
+    "cost": "about 3 minutes"
+   },
+   {
+    "what": "The default board placer (place_board=True, no placement block) put the BME280 at the top left beside the header, C3 13.3 mm from its pin and the SHT31 at the bottom. It needed a hand-written placement block with regions, near and apart.",
+    "evidence": "build1.json warnings 'decouplers_far: C3->U2.8 13.3 mm, C1->U1.1 4.0 mm'; r/pcb1.png",
+    "cost": "about 5 minutes"
+   },
+   {
+    "what": "The placement block is not described in build_project's schema or description; it is in docs/placement_brief.md, which only place_board's description names, by relative path.",
+    "evidence": "srmcp describe build_project versus describe place_board",
+    "cost": "about 1 minute to find the file in the source tree"
+   },
+   {
+    "what": "Every build printed an auto-split warning that sheet 'main' overflows and would split into 4 pages, although 17 parts fit A4 comfortably.",
+    "evidence": "'[auto-split] WARNING: auto-split skipped (author_explicit_single_sheet) but sheet 'main' overflows its paper budget' on each build_project",
+    "cost": "noise only"
+   },
+   {
+    "what": "No tool tidies board silkscreen text, so 13 silk_overlap warnings remain; place_captions applies to the schematic only.",
+    "evidence": "kicad-cli pcb drc: 13 x silk_overlap",
+    "cost": "left unfixed"
+   }
+  ],
+  "known_defects": [
+   "13 DRC silk_overlap warnings: reference texts on the board overlap one another or pads, mostly near C1/C2/U1 and the level shifters. Value texts on F.Fab also overlap in the render.",
+   "The board's lower right and bottom left areas are empty while the level shifter and regulator groups are tight. The LED and R5 sit near the bottom middle, not on an edge.",
+   "The level shifter MOSFETs connect to their pull-ups and to the sensors by net labels, not drawn wires, so the SDA/SCL signal path is not visible at a glance.",
+   "The schematic mixes global labels and plain labels, and shows a stray LED_A global label between R5 and D1.",
+   "The schematic group boxes are loose, J1 has no box, and the U1 EN pin has its own +5V symbol pointing sideways.",
+   "J1 mirroring and the CSB +3V3 glyph move and rotation were made after the last build with SilkRein edit tools; a rebuild from spec_v8.json alone would lose them.",
+   "On the sheet, C3 and C4 are drawn left of U2, away from its VDD pins, each C with its own +3V3 symbol.",
+   "The ground pour outline on B.Cu is unfilled and nothing is routed (as requested). No mounting holes (not requested). No thermal isolation slot around the sensors."
+  ],
+  "summary": "The project is built: an AP2112K-3.3 regulator with 1 uF in and out, a BME280 at 0x76 (SDO to GND, CSB to 3V3), an SHT31-DIS at 0x44 (ADDR to GND), two BSS138 level shifters with 4.7k pull-ups on both sides, a 1k power LED and a 4-pin header (5V, GND, SDA, SCL). The board is 30 x 25 mm with the header on the left, the regulator top left, the sensors on the right and every decoupler within 2.8 mm of its pin. A final kicad-cli run shows 0 ERC violations, 0 DRC errors, 13 silkscreen warnings, 43 unconnected items, 0 schematic parity issues and no tracks or vias. The final spec and build arguments are spec_v8.json and args_v8.json, and the first successful build is in project_v1/, all under runs/b2_sensor/mcp/."
+ },
+ {
+  "brief": "b2_sensor",
+  "arm": "cli",
+  "model": "sonnet",
+  "finished": true,
+  "project_dir": "runs/b2_sensor/cli/project/",
+  "parts": 16,
+  "minutes_estimate": 6,
+  "erc_errors": 0,
+  "drc_errors": 0,
+  "looked_at_images": true,
+  "friction": [
+   {
+    "what": "KiCad's Python prints a wxApp assert whenever pcbnew runs headless. The boards were still written.",
+    "evidence": "'./src/common/stdpbase.cpp(59): assert \"\"traits\"\" failed in Get(): create wxApp before calling this' from pads.py and gen_pcb.py",
+    "cost": "Negligible; noise that has to be judged as harmless"
+   },
+   {
+    "what": "Footprints placed with pcbnew do not take the symbol's Datasheet field, so schematic parity flagged it.",
+    "evidence": "kicad-cli pcb drc --schematic-parity: '[footprint_symbol_field_mismatch]: Field 'Datasheet' differs (PCB: '', Schematic: 'https://www.bosch-sensortec.com/...')' on U2",
+    "cost": "One extra edit and rerun"
+   },
+   {
+    "what": "A schematic written by hand gets no layout help: title-block overlap and caption/field placement show only in the render, and fields on rotated or mirrored symbols do not justify as written.",
+    "evidence": "First renders of sch.pdf: SHT31 block inside the title block, 'PWR green' drawn over D1, U2 and SHT31 value text over pins",
+    "cost": "Two render-and-fix rounds"
+   },
+   {
+    "what": "No export gives a board image cropped to the outline, so I rendered the PDF at 600 dpi and cropped it with PIL.",
+    "evidence": "kicad-cli pcb export pdf, then pdftoppm -r 600, then crop",
+    "cost": "About a minute"
+   },
+   {
+    "what": "Embedding stock symbols by hand needs a custom S-expression reader that resolves 'extends' and library-qualified names; my PCB script also imported a helper that was not in that module.",
+    "evidence": "symlib.py; 'ImportError: cannot import name 'U' from 'symlib'' and the chained checkpcb.sh was therefore never written",
+    "cost": "About a minute for the import error"
+   }
+  ],
+  "known_defects": [
+   "ERC has 1 warning (pin_to_pin): BME280 SDO (bidirectional), strapped to GND for address 0x76, meets the PWR_FLAG on GND. Intentional, but not excluded.",
+   "No ground pours, so the board has 43 unconnected items and no GND plane is prepared yet.",
+   "No mounting holes (the brief did not ask for any).",
+   "No ESD or reverse-polarity protection on the 4-pin host header.",
+   "No thermal slot or copper keep-out around the sensors; heat isolation relies on distance from the regulator (about 15 mm or more). The BME280 datasheet's placement and vent advice was not checked against the datasheet.",
+   "SHT31 nRESET and ALERT are left unconnected and pin R is tied to GND; this and the BME280 pull-up and decoupling values are from memory, not checked against a datasheet in this job.",
+   "Pull-ups are 4.7k on the 3.3 V side and 10k on the 5 V side; any pull-ups already on the host add in parallel.",
+   "The schematic joins blocks by net labels rather than wires between blocks, and the upper-right and lower-left of the sheet are fairly empty."
+  ],
+  "summary": "Built the b2_sensor KiCad 10 project with my own Python generators, stock symbols and footprints, pcbnew and kicad-cli; SilkRein was not used.\n\nCircuit: AP2112K-3.3 from 5 V with 1 uF on input and output; green power LED with 1k; BSS138 shifters on SDA and SCL with 10k pull-ups to 5 V and 4.7k to 3.3 V; BME280 at 0x76 with two 100 nF capacitors; SHT31-DIS at 0x44 with one 100 nF; 4-pin header (5V, GND, SDA, SCL).\n\nBoard: 30 x 25 mm, 2 layers, header on the left, regulator top left, level shifters in the middle, sensors on the right with their capacitors beside them, pin and address silkscreen. All parts placed; no tracks, vias or pours.\n\nFinal checks: ERC 0 errors, 1 warning. DRC 0 violations, 43 unconnected items, 0 schematic parity issues. I looked at renders of both the schematic and the board and fixed the overlaps found. Images are sch.png and pcb.png, and the generators gen_sch.py, gen_pcb.py and symlib.py, all in runs/b2_sensor/cli/."
+ },
+ {
+  "brief": "b4_lipo",
+  "arm": "mcp",
+  "model": "sonnet",
+  "finished": true,
+  "project_dir": "runs/b4_lipo/mcp/project",
+  "parts": 23,
+  "minutes_estimate": 18,
+  "erc_errors": 0,
+  "drc_errors": 0,
+  "looked_at_images": true,
+  "friction": [
+   {
+    "what": "compose_sheets declines a whole block when a capacitor's `decouples` names a chip in another block, and reports the chip as 'not in the spec'. check_sheets on the same spec had passed it as clean. I had to drop `decouples` from the schematic spec and keep it in a second spec for the board.",
+    "evidence": "call compose_sheets spec_v5.json: blocks 'Battery and charger output cap' declined, why \"parts['C2'] decouples 'U1.3' names part 'U1' which is not in the spec\"; check_sheets spec_v5.json: errors [], verdict clean",
+    "cost": "2 extra rebuilds; board and schematic now come from different specs (spec_v8 and spec_v6)"
+   },
+   {
+    "what": "compose_sheets drew a lethal wire crossing (STAT through the VBAT cap wire) and nothing in compose offers a way to pose parts. It only reported 'crossing: 1' as a flaw while the assessment said clean.",
+    "evidence": "compose1.json: 'Li-ion charger 500 mA' flaws {crossing:1}, assessment clean; verify3.json: lethal inter_net_wire_crossing at [143.51, 53.34]",
+    "cost": "Had to re-divide the blocks (C2 moved to the Battery block). move_symbol preview of C2 gave a new wire_through_body and a label fallback."
+   },
+   {
+    "what": "compose drew SW1 with the common pin facing away from U2.EN, so the EN wire looped under the switch. mirror_symbol then routed a wire through its own +BATT glyph (2 new HARD defects) but still wrote the file.",
+    "evidence": "mirror_symbol SW1 axis y: lex_delta regressed true, added wire_through_own_power_body x2, written",
+    "cost": "mirror, then move_symbol on the glyph, redone after every rebuild"
+   },
+   {
+    "what": "refine_region rotated a GND glyph to 90 degrees (ground no longer pointing down) as a legibility improvement.",
+    "evidence": "refine_region main.kicad_sch 20,110-75,140: moves power_symbol GND anchor [31.75,128.27] rotation 0->90",
+    "cost": "discarded by recomposing"
+   },
+   {
+    "what": "The compose path leaves almost all nets unnamed on the sheet, so spec net names are replaced by KiCad auto-names on the board. The .kicad_pro netclass pattern for SW kept the old name.",
+    "evidence": "sync1.json warnings: 'b4_lipo.kicad_pro still names SW \u2014 a netclass assignment or custom rule on the old name no longer applies'; CC1, CC2, FB, EN, PROG, STAT renamed to Net-(...)",
+    "cost": "One rebuild with the spec net renamed to 'Net-(D3-A)'; other meaningful net names are lost"
+   },
+   {
+    "what": "The documented flow for more than 15 parts is three calls (build_project schematic=False, compose_sheets, sync_board_to_schematic), and each rebuild leaves .bak files because the previous sync and compose edits count as hand edits.",
+    "evidence": "build warnings 'b4_lipo.kicad_pcb was edited outside this build' on every rebuild; 14+ .bak files in project/",
+    "cost": "wrapper script needed; project folder cluttered"
+   },
+   {
+    "what": "With only edge constraints, the default placer put the boost output caps next to J3, far from the diode, and the slide switch mid-board. A good floorplan needed hand-written near constraints and a sweep over 10 `variant` values with plan_placement. Fixing J1 changed the whole floorplan, and removing `decouples` from one cap changed D3-U2 distance by 1.2 mm.",
+    "evidence": "pcb_v1.png (C4/C5 at J3); plan_t0..t9 broken-by totals 0.64 to 4.62 mm",
+    "cost": "about 6 extra build or plan rounds"
+   },
+   {
+    "what": "The J1 footprint's PCB-edge line was not used by edges:{J1:'left'}; the receptacle sat about 1.3 mm inside the board edge. I computed the offset from the footprint file and used `fixed`.",
+    "evidence": "v2 J1 origin x=4.96, footprint PCB Edge at local y=3.675, correct x=3.68",
+    "cost": "1 rebuild plus reading the footprint"
+   }
+  ],
+  "known_defects": [
+   "The boost loop is compact but not ideal: D3 cathode to C4 is about 3.1 mm and C4 GND to U2 GND about 3.9 mm. Two `near` rules are unmet (D3.2-U2.1 by 0.04 mm, C4.1-D3.1 by 0.6 mm).",
+   "5 DRC silk_overlap warnings (R1/J1, C2/U1 twice, C4/D3, J3/C5). The F.Fab value texts are cluttered. 48 unconnected items, as expected for an unrouted board.",
+   "J1's courtyard overhangs the left edge by 0.78 mm, as intended for the receptacle. SW1's lever does not overhang the top edge, so an enclosure would need to allow for that.",
+   "D1 (PESD5V0S1BA, 5 V stand-off) is marginal for a VBUS that can reach 5.25 V, and it sits beside the connector rather than strictly in the VBUS path.",
+   "No capacitor voltage ratings or part numbers are specified. No ground pour and no mounting holes.",
+   "Schematic: SW1 pin 1 is fed by a wire looping over the switch. C2 (the charger VBAT capacitor) is drawn in the Battery block rather than beside U1. Most nets carry auto-names (Net-(...)) instead of CC1, FB, EN and so on. The lower part of the A4 sheet is empty.",
+   "The mirror of SW1 and the +BATT glyph move in main.kicad_sch are tool edits that a fresh compose would undo. The board was built from spec_v8.json and the schematic from spec_v6.json.",
+   "The .bak files left by the tools are still in the project folder.",
+   "verify reports one bring-up warning, floating enable on U2.EN. SW1 drives EN, so I judge it a false positive."
+  ],
+  "summary": "The b4_lipo project is in runs/b4_lipo/mcp/project/, built only with SilkRein tools from the current source. It has 23 parts: USB-C with CC resistors and a VBUS TVS, MCP73831 at 500 mA (2k on PROG) with a charge LED, JST-PH battery connector, MT3608 to 5.0 V (73.2k/10k) with a slide switch on EN, output header and red LED. The board is 50 x 30 mm, 2 layers, unrouted, with USB on the left, battery on the bottom, 5 V on the right and the switch on the top edge. ERC has 0 errors. DRC has 0 errors, 5 silk warnings and 48 unconnected items, with schematic parity clean. The legibility check reports 0 lethal and 0 hard defects. The first-build copy is in ../project_v1, with specs spec_v1..v8.json and args files alongside."
+ },
+ {
+  "brief": "b4_lipo",
+  "arm": "cli",
+  "model": "sonnet",
+  "finished": true,
+  "project_dir": "runs/b4_lipo/cli/project/",
+  "parts": 23,
+  "minutes_estimate": 8,
+  "erc_errors": 0,
+  "drc_errors": 0,
+  "looked_at_images": true,
+  "friction": [
+   {
+    "what": "No kicad-cli or pcbnew route makes a schematic from parts and nets, so I wrote my own S-expression generator: symbol extraction from the stock libraries, pin transforms for rotation, hand-picked wire coordinates and text positions.",
+    "evidence": "cli/sx.py and cli/gen_sch.py",
+    "cost": "Most of the authoring time"
+   },
+   {
+    "what": "ERC rejected a label I placed 0.1 grid unit off its wire.",
+    "evidence": "kicad-cli sch erc: [label_dangling]: Label not connected ... @(134.874 mm, 144.78 mm): Label 'SW'",
+    "cost": "One regenerate cycle"
+   },
+   {
+    "what": "Property text justification is mirrored on rotated symbols, so left-justified ref and value text landed across the symbol body. ERC did not report it; only the rendered image showed it.",
+    "evidence": "First sch.png: D1 'SMF5.0A' and D4 '5V (red)' printed over their symbols",
+    "cost": "One render and fix round"
+   },
+   {
+    "what": "A kicad-cli option I assumed for pcb export pdf does not exist, so I had to crop the page by pixel offsets in pdftoppm.",
+    "evidence": "kicad-cli pcb export pdf --fit-page-to-board: 'Unknown argument: --fit-page-to-board'; the first run had hidden this behind >/dev/null",
+    "cost": "Two extra runs"
+   },
+   {
+    "what": "The stock GCT USB4105 footprint fails KiCad's default 0.25 mm hole clearance by itself (actual 0.1944 mm). I lowered min_hole_clearance to 0.19 in the .kicad_pro.",
+    "evidence": "[hole_clearance] Pad A12/B1/A1/B12 of J1 against NPTH pad of J1",
+    "cost": "A rule relaxation the user needs to confirm with the fab"
+   },
+   {
+    "what": "KiCad's Python prints a wxApp assert when loading footprints headless. It did no harm.",
+    "evidence": "./src/common/stdpbase.cpp(59): assert \"\"traits\"\" failed in Get(): create wxApp before calling this",
+    "cost": "Noise only"
+   },
+   {
+    "what": "The generic TVS symbol has no visible polarity. With the unidirectional SMF5.0A on a diode footprint I first wired pad 1 (cathode) to GND, which would have shorted VBUS through the forward diode. ERC, DRC and parity were all clean. I caught it by reasoning about pin numbers and switched to a polarised symbol.",
+    "evidence": "Device:D_TVS rotated 90 gave net GND on D1 pin 1; fixed with Device:D_Zener, netlist now shows VBUS on D1.1",
+    "cost": "One rework; this would have been a fatal board error"
+   }
+  ],
+  "known_defects": [
+   "The MT3608 topology has a DC path from battery through L1 and D3 to the output, so SW1 OFF only stops boosting: J3 still carries about VBAT minus a diode drop, and D4 may glow. A true output disconnect would need a load switch.",
+   "No load sharing or power path: load on the boost while charging disturbs MCP73831 charge termination.",
+   "No battery protection or reverse-polarity protection; a protected cell is assumed. JST-PH cell polarity varies between vendors and must be checked against J2 (pin 1 = +).",
+   "DRC hole clearance rule lowered from 0.25 to 0.19 mm for the stock USB-C footprint.",
+   "No ground pour and no mounting holes. The brief did not ask for mounting holes.",
+   "Boost output loop is compact but not minimal: C4 ground pad is about 4 mm from the U2 ground pin, and C3 ground sits on the far side of U2, so routing needs a solid ground plane under U2.",
+   "No 100 nF high-frequency capacitor at the MT3608 input or output.",
+   "The lower right of the board is mostly empty and the charger and boost groups could be spread more evenly.",
+   "On the silkscreen the J2 '+' and '-' and the '+5V' and 'GND' labels sit at the edge of the connector courtyards.",
+   "Inductor, diode and capacitor ratings and voltages are not recorded as BOM fields (intended: 4.7 uH SRN4018 with about 2 A or more saturation current, SS34, 0805 capacitors rated 10 V or higher)."
+  ],
+  "summary": "I produced the b4_lipo KiCad 10 project in runs/b4_lipo/cli/project/ (.kicad_pro, .kicad_sch, .kicad_pcb). Generator scripts are in the parent cli/ folder. SilkRein was not used.\n\nCircuit: USB-C (GCT USB4105) with two 5.1k CC resistors, SMF5.0A TVS on VBUS, MCP73831 with a 2k PROG resistor (500 mA) and an amber charge LED, JST-PH battery connector, MT3608 boost with 4.7 uH, SS34 and a 73.2k/10k divider (4.99 V), SPDT slide switch on EN, red 5 V LED and a 2.54 mm output header.\n\nSchematic: one A4 sheet in two rows (input, charger and battery above; switch, boost and output below).\n\nBoard: 50 x 30 mm, 2 layers, all 23 parts placed, unrouted. USB-C is on the left edge, the battery connector on the bottom, the output on the right and the switch on the top.\n\nChecks: ERC 0 errors and 0 warnings. DRC with schematic parity shows 0 violations, 0 parity issues and 48 unconnected items, as expected for an unrouted board, with the one relaxed hole-clearance rule. I viewed both rendered images and did several rounds of fixes."
+ },
+ {
+  "brief": "b6_motor",
+  "arm": "mcp",
+  "model": "sonnet",
+  "finished": true,
+  "project_dir": "runs/b6_motor/mcp/project",
+  "parts": 31,
+  "minutes_estimate": 13,
+  "erc_errors": 0,
+  "drc_errors": 0,
+  "looked_at_images": true,
+  "friction": [
+   {
+    "what": "The placement block's edge 'left' put screw terminal J1 with its wire entry facing into the board (rotation 90). J2 and J3 on the right edge were correct. The constraint was reported as met. I had to fix J1 at rotation 270.",
+    "evidence": "build_project (b1.json), placement.edges J1:'left'; result J1 [8.02 15.3 90]; constraint 'edge: J1 left' met:true",
+    "cost": "one extra placement round; a silent mechanical defect if not noticed"
+   },
+   {
+    "what": "compose_sheets draws the DRV8833 motor outputs as power:VCC symbols (AOUT1.., then MOTA_1..), not as wires or labels, even though J2/J3 are in the same block. Renaming the nets and setting net_style 'local' or 'global' changed nothing. check_spec's net_plan says kind 'local', label 'one_global_label'.",
+    "evidence": "compose_sheets with spec_v1, v3, v7, v8; main.kicad_sch has 12 lib_id power:VCC with Value MOTA_1 etc.",
+    "cost": "3 wasted iterations; not fixed, hurts readability"
+   },
+   {
+    "what": "Above 15 parts the documented flow takes four calls (compose_sheets, build_project with schematic=False, compose_sheets again, sync_board_to_schematic). The board build first reports about 20 net name mismatch warnings that the sync step later clears.",
+    "evidence": "build_project b1.json: 'net name mismatch: schematic net /main/RESET is RESET on the board' and netlist_partition.renamed",
+    "cost": "wrapper script needed; noisy warnings hide real ones"
+   },
+   {
+    "what": "spec_as_drawn (b6_motor.sheets.json) carries the clusters and placement block; with `decouples` removed to reduce schematic notes, the board placer guessed VMOT caps to U3. compose_sheets also prints duplicated notes from `decouples` ('C4 is for U1.4' and 'C4: at U1 pin 4').",
+    "evidence": "first compose render; build warnings decouples_guessed C10->U3.3 22.4 mm",
+    "cost": "one extra round; the board spec had to differ from the schematic spec"
+   },
+   {
+    "what": "The placer left near constraints unmet around U2 (VCP, VINT, VM caps) and dropped bypass caps far from their pins once U2 was fixed. I ended up fixing 12 parts by hand-computed coordinates.",
+    "evidence": "'placement constraints not met: near: C11 - U2.12 3 mm (by 6.06 mm)', 'near: C12 - U2.11 3 mm (by 1.36 mm)'",
+    "cost": "about 4 extra build rounds"
+   },
+   {
+    "what": "placement.legal is False and 'PLACEMENT LEGALITY NOT ESTABLISHED' because of the round C1 courtyard between locked parts, while check_placement and KiCad DRC report the same board legal.",
+    "evidence": "ob.json warnings 'C1/U2, C1/C10, C1/C12 ... not axis-aligned' vs check_placement legal:true",
+    "cost": "a second tool call to disprove"
+   },
+   {
+    "what": "sync_board_to_schematic renames nets (VCP to Net-(U2-VCP)) but leaves the net-class patterns 'VCP' in .kicad_pro, so they no longer match. No net class covers the motor outputs, VMOT gets only the 0.3 mm 'Power' class, and +5V gets 'HighCurrent_Power'.",
+    "evidence": "b6_motor.kicad_pro netclass_patterns after sync",
+    "cost": "not fixed; motor nets would autoroute at 0.2 mm"
+   },
+   {
+    "what": "Every rebuild reports the board and project as 'edited outside this build' and writes .bak files, although only SilkRein's own sync/compose changed them.",
+    "evidence": "warnings 'b6_motor.kicad_pcb was edited outside this build ... kept at ...bak'",
+    "cost": "clutter in the project folder; moved to mcp/old_bak"
+   },
+   {
+    "what": "render_pcb by default renders the full A4 page with the board at origin over the drawing frame; crop=true is needed. It shows Fab values over pads, which makes placement hard to read.",
+    "evidence": "first render_pcb call",
+    "cost": "one extra render"
+   },
+   {
+    "what": "The stock DRV8833 _ThermalVias footprint failed the default fab profile's drill minimum; board.fab_profile jlcpcb_2layer was required.",
+    "evidence": "build warning '12 plated pad hole(s) of 0.2 mm are under the 0.3 mm minimum of generic_2layer'",
+    "cost": "minor"
+   }
+  ],
+  "known_defects": [
+   "Schematic: the motor output nets MOTA_1/2 and MOTB_1/2 are drawn as power-port symbols instead of wires or labels, which reads as supply rails.",
+   "Schematic: blocks sit on an A3 page with much empty space, the ISP/UART block is between the MCU and the driver row, and one stray tool note ('C11 closest to U2 pin 12') remains.",
+   "Board: no net class for the motor output, sense-resistor or VMOT high-current paths at a suitable width (VMOT 0.3 mm, motor outputs default 0.2 mm). Widths must be set before routing.",
+   "Board: C1 bulk capacitor is about 8 mm and C10 (10 uF) about 6 mm from U2 VM.",
+   "Board: the sense resistors R3/R4 are about 5 mm from the AISEN/BISEN pins, and the outputs must pass them on the way to J2/J3.",
+   "Board: the fault LED parts (D2, R5, R6) are spread below the crystal area; R6 is near the crystal load capacitors.",
+   "Board: the J1, J2 and J3 courtyards overhang the outline by 0.24 mm. 7 silk_overlap warnings. No ground pour or thermal copper beyond what the build emits by default.",
+   "No reverse-polarity or TVS protection on the motor supply (not asked for). No DTR auto-reset on the UART header.",
+   "DRC schematic parity: 4 extra_footprint warnings for mounting holes MH1-MH4, which exist only on the board."
+  ],
+  "summary": "The b6_motor project is complete: 31 schematic parts plus 4 mounting holes on a 65 x 45 mm 2-layer board, placed and not routed. ERC has 0 violations. DRC has 0 errors apart from 80 unconnected items, with 7 silk warnings. Board net names match the schematic. The schematic was drawn by compose_sheets and the board by build_project with a placement block (edges, near, apart, regions, then fixed poses for the connectors, driver area and MCU), followed by sync_board_to_schematic. The specs spec_v1 to spec_v8 and args files are in runs/b6_motor/mcp/. The first successful build is in project_v1. The final board build arguments are in board_build_v8.json and the script that chains the calls is run.sh."
+ },
+ {
+  "brief": "b6_motor",
+  "arm": "cli",
+  "model": "sonnet",
+  "finished": true,
+  "project_dir": "runs/b6_motor/cli/project/",
+  "parts": 35,
+  "minutes_estimate": 10,
+  "erc_errors": 0,
+  "drc_errors": 0,
+  "looked_at_images": true,
+  "friction": [
+   {
+    "what": "The stock DRV8833PWP symbol types VINT (the internal regulator output) as power_in, so ERC raised an error on a correct decoupling-only net. A PWR_FLAG had to be added.",
+    "evidence": "kicad-cli sch erc: [power_pin_not_driven] Symbol U1 Pin 14 [VINT, Power input, Line]",
+    "cost": "one ERC iteration"
+   },
+   {
+    "what": "kicad-cli pcb export pdf has no fit-to-board option. The board had to be cropped with hand-computed pdftoppm -x/-y/-W/-H offsets. The failure was at first hidden because my build script sent stdout to /dev/null under set -e.",
+    "evidence": "kicad-cli pcb export pdf --mode-single --fit-page-to-board ... -> 'Unknown argument: --fit-page-to-board'",
+    "cost": "two extra tool calls"
+   },
+   {
+    "what": "Importing pcbnew in a standalone script prints a wx assertion on every run. It is harmless noise.",
+    "evidence": "./src/common/stdpbase.cpp(59): assert \"\"traits\"\" failed in Get(): create wxApp before calling this",
+    "cost": "none beyond noise"
+   },
+   {
+    "what": "For 90-degree rotated symbols, a field justified 'left' in the file rendered to the other side, so D1 and D2 texts overlapped the symbol until the justification was set to 'right'.",
+    "evidence": "first two sch.pdf renders: 'PWR green' and 'FAULT red' drawn across the LED symbols",
+    "cost": "one render round"
+   }
+  ],
+  "known_defects": [
+   "5 V rail headroom: the AMS1117-5.0 needs about 1.0-1.3 V dropout, so at the 6 V minimum motor supply (less under motor load) 5 V can sag. An LDO with lower dropout would be better; AMS1117 was kept because the brief names it.",
+   "No reverse-polarity protection, fuse or TVS on the motor supply input. The brief did not ask for them.",
+   "J1 to bulk capacitor C1 is about 29 mm across the top of the board. C1 is about 10 mm from the DRV8833, with 10u and 100n ceramics right at VM. The VM track still has to be routed wide and pass near U3 and C7.",
+   "No ground pour. The board is unrouted by design, with 80 unconnected items.",
+   "The UART header has no DTR auto-reset, so serial bootloading needs the reset button.",
+   "The schematic connects the MCU to the driver and headers by net labels rather than drawn wires. The crystal, reset, ISP and UART groups sit left of the MCU, so strict left-to-right flow holds only for supply, MCU, driver and motors.",
+   "Silkscreen: the '-' mark by J1 is tight against the J4 outline, the '+' mark touches the neighbouring courtyards, and the J3 reference sits rotated between R6 and J3.",
+   "Passives and connectors are generic values with stock footprints, with no MPNs chosen or footprints checked against datasheets (crystal CL, sense resistor power rating, electrolytic size).",
+   "The DRC design rules and the Power netclass (0.8 mm) in .kicad_pro were set by my script and have not been checked against a fab."
+  ],
+  "summary": "Built the KiCad 10 project b6_motor with a generator script and kicad-cli only, no SilkRein. Files are b6_motor.kicad_pro, .kicad_sch (single A4 sheet) and .kicad_pcb in runs/b6_motor/cli/project/.\n\nERC reports 0 violations. DRC reports 0 violations, 80 unconnected items (the board is unrouted on purpose) and 0 schematic parity issues. I checked the netlist pin by pin and looked at the rendered schematic and board over several rounds.\n\nThe circuit uses 0.2 ohm sense resistors for a 1 A chop limit per bridge, and nFAULT has a pull-up plus an LED. Board is 65 x 45 mm, with M3 holes, the supply on the left, both motor terminals on the right, UART on the bottom, and the crystal below the MCU, away from the motor path.\n\nThe main open risk is 5 V headroom from the AMS1117 at a 6 V input."
+ },
+ {
+  "brief": "b8_relay",
+  "arm": "mcp",
+  "model": "sonnet",
+  "finished": true,
+  "project_dir": "runs/b8_relay/mcp/project/",
+  "parts": 42,
+  "minutes_estimate": 18,
+  "erc_errors": 0,
+  "drc_errors": 0,
+  "looked_at_images": true,
+  "friction": [
+   {
+    "what": "Automatic board placement was unusable. The terminals with role=edge_connector were put on the edges, but in an illegal arrangement: J4/J6 pads shorted, J5/J6 courtyards overlapping, and relays, optos and ULN scattered with no channel order although the 100x80 board has ample room. All 42 poses then had to be given by hand as pcb_at_mm.",
+    "evidence": "build_project (spec_v1, args_v1: schematic=false, place_board=true): 'PLACEMENT IS NOT LEGAL ... J4/J6 (150.02 mm2), J5/J6 (51.32 mm2) (the parts do not fit the requested outline ...)'; pcb1.png",
+    "cost": "about 5 minutes writing and checking manual coordinates"
+   },
+   {
+    "what": "compose_sheets returns spec_as_drawn as a file path, not the spec object its wording suggests, so passing it on to build_project failed.",
+    "evidence": "build_project: 'invalid_argument ... spec: Input should be a valid dictionary'",
+    "cost": "one failed build round, about 1-2 minutes"
+   },
+   {
+    "what": "compose_sheets silently ignored sch_rotation_deg on K1 and J4: the preview was identical, with no warning. It offers no way to say which side a connector stands on; the terminals are drawn left of the relays with NC/NO wires looping around the symbol.",
+    "evidence": "compose_sheets effort=preview on test.json with K1 sch_rotation_deg=90 and J4 sch_rotation_deg=180; warnings []",
+    "cost": "about 4 minutes of regrouping experiments; settled for label-only relay blocks with a separate terminal block"
+   },
+   {
+    "what": "The editing tools made the sheet much worse: mirror_symbol J3 and move_symbol J3 to the right of the relay dropped wires, replaced them with labels, left loop stubs and allowed the terminal to overlap the relay symbol and texts, all with ok=true.",
+    "evidence": "mirror_symbol/move_symbol on project/outputs.kicad_sch for J3-J6 (edit.py): label_fallbacks 'the route loops around (61.0 mm for a 35.6 mm gap)'",
+    "cost": "about 2 minutes; edits discarded by recomposing"
+   },
+   {
+    "what": "The documented compose, build, compose, sync sequence makes each rebuild report that the board and project were edited outside the build, and leaves a .bak pair in the project folder every time.",
+    "evidence": "build_project warnings: 'b8_relay.kicad_pcb was edited outside this build ... kept at ...kicad_pcb.20261229-182419.bak'",
+    "cost": "noise in the results and 9 leftover .bak files in the project"
+   },
+   {
+    "what": "silk_label_pins='connectors' put the pin names of the right-edge terminals off the board and across the terminal silk (46 DRC warnings). Per-part label_pins on the left terminals put text on top of the J1/J2 silk, under the block body.",
+    "evidence": "drc.rpt after build v3: silk_edge_clearance 'K1_COM' at (97.9, 15.55); silk_overlap '+5V'/'GND'/'COM' after v4",
+    "cost": "two extra rebuilds; the pin labels were dropped"
+   },
+   {
+    "what": "compose_sheets reports its blocks as drawn and clean while verify on the same files reports LETHAL inter_net_wire_crossing (6 at first, 2 at the end) and 8 HARD unconnected_wire_endpoint on the top page, although KiCad ERC has 0 violations.",
+    "evidence": "verify {project_path} legibility; comp_v5 flaws {'crossing': 2}",
+    "cost": "about 1 minute; unclear whether the top-page finding is real"
+   },
+   {
+    "what": "Argument names differ between tools (project_path, pcb_path, spec_path, project), so guesses were refused. The error messages were clear.",
+    "evidence": "verify {'project':...}, describe_schematic {'sch_path':...}, check_placement {'project_path':...} all returned undeclared_argument",
+    "cost": "three repeated calls"
+   }
+  ],
+  "known_defects": [
+   "Relay supply margin is thin, and this is a circuit risk: 5 V minus the series SS34 (about 0.35-0.4 V) minus ULN2003A VCE(sat) (about 0.9 V at 71 mA) leaves about 3.7-3.8 V on the coil, against an SRD-05VDC pickup of about 3.75 V (75 %). These are recalled datasheet figures, not checked. A P-MOSFET reverse protection or a low-drop driver would fix it.",
+   "Input resistors (2.2k, 1206) dissipate about 0.2 W at 24 V, about 80 % of a 0.25 W rating. 2.7k or a larger package would give more margin.",
+   "Contact side: the SRD footprint puts COM (pin 1) at the logic end of each relay, so the COM track must cross the relay area to the right-edge terminal. Creepage and clearance for mains on the contacts were not analysed, and no slots or keep-outs were drawn.",
+   "The isolation gap between input side and logic is about 6 mm at the optocouplers. Nothing marks or enforces it on the board (no keep-out, no silk line).",
+   "No ground pour, as allowed. No terminal pin names on silk.",
+   "One DRC warning (D4 reference overlaps its own silk) and 4 schematic-parity warnings (the mounting holes MH1-MH4 are not in the schematic).",
+   "The relay value texts on F.Fab overlap the neighbouring relay outline.",
+   "Schematic: the relay contacts connect to their terminals only by net labels, in a separate terminal block ordered J4, J5, J6, J3. The driver block has 2 wire crossings and doubled-back wires to the indicator LEDs, and its LEDs are ordered D10, D9, D12, D11. The top and output pages are sparsely filled.",
+   "verify still reports legibility findings: 2 LETHAL crossings (driver block) and 8 HARD unconnected_wire_endpoint on the top page.",
+   "The project folder also holds the tool's .bak files and page PNGs."
+  ],
+  "summary": "The KiCad project b8_relay is complete: a three-page schematic (top, inputs and supply, driver and relays) and a 100 x 80 mm 2-layer board. It has 42 schematic parts and 4 M3 holes, and is placed but not routed. ERC has 0 violations. DRC has 0 errors, 82 unconnected items, 1 silk warning and 4 parity warnings for the mounting holes. check_placement says the placement is legal.\n\nCircuit: each input goes through 2.2k and a green LED into a PC817, with a 1N4148W antiparallel for reverse protection. The opto is an emitter follower with a 10k pull-down into the ULN2003A (COM on +5V, unused inputs grounded). Each relay has a red LED with 1k. The supply has a series SS34, 470u and 100n.\n\nThe schematic came from compose_sheets. The automatic board placement was illegal, so the final board uses explicit pcb_at_mm poses, with inputs and supply on the left, relay terminals on the right and one relay behind each terminal.\n\nThe main circuit caveat is the thin relay pickup voltage margin (series Schottky plus ULN2003A drop).\n\nRecords are in runs/b8_relay/mcp/: spec_v1.json to spec_v5.json (v5 is final), args_v1.json to args_v5.json, and project_v1/. The final renders are sch.png, sch_p2.png, sch_p3.png and pcb_v5.png in the same folder."
+ },
+ {
+  "brief": "b8_relay",
+  "arm": "cli",
+  "model": "sonnet",
+  "finished": true,
+  "project_dir": "runs/b8_relay/cli/project/",
+  "parts": 48,
+  "minutes_estimate": 10,
+  "erc_errors": 0,
+  "drc_errors": 0,
+  "looked_at_images": true,
+  "friction": [
+   {
+    "what": "KiCad's bundled Python prints a wxWidgets assert when a pcbnew script runs headless; the board was still written and DRC passed.",
+    "evidence": "gen_pcb.py and clr.py: './src/common/stdpbase.cpp(59): assert \"\"traits\"\" failed in Get(): create wxApp before calling this'",
+    "cost": "Negligible; noise that had to be checked once."
+   },
+   {
+    "what": "kicad-cli pcb export pdf puts the 100 x 80 mm board small on a larger page; I saw no crop step in my pipeline, so it needed a high-dpi raster.",
+    "evidence": "kicad-cli pcb export pdf --mode-single -l F.Cu,F.Silkscreen,Edge.Cuts, then pdftoppm -r 250",
+    "cost": "Minor; the render has large blank margins and small detail."
+   },
+   {
+    "what": "There is no netlist-to-board import in the CLI, so schematic writing, netlist parsing and footprint/net assignment all had to be scripted by hand, including symbol pin coordinate transforms.",
+    "evidence": "own scripts sx.py, gen_sch.py, gen_pcb.py",
+    "cost": "Most of the job's authoring time."
+   }
+  ],
+  "known_defects": [
+   "Contact-to-coil copper gap inside each relay (COM pad to coil pads) is about 3.5 mm, fixed by the stock SRD footprint. The board is not qualified for mains reinforced insulation, and there are no milled isolation slots.",
+   "The gap between contact pads of adjacent channels is 2.45 mm. The Contacts netclass enforces 2.4 mm, which is a functional spacing and not a mains safety figure.",
+   "The M3 screw head at the top-right hole (and the bottom-right one likewise, by symmetry) comes within about 2.8 mm of the nearest contact terminal pad, assuming a 6 mm head. Use nylon hardware if the contacts carry mains.",
+   "Reverse protection is a PTC plus a shunt Schottky, not a series diode. This was chosen to keep relay pickup voltage; a reversed supply relies on the PTC tripping. The F1 part's trip behaviour and ratings were not checked against a datasheet.",
+   "No ground pour and no routing. Contacts netclass track width is set to 2.5 mm, which has not been checked for escaping the relay pads or for current rating.",
+   "The contact wiring in the schematic has a wire crossing near each output terminal (COM against NO), and the sheet has unused space at bottom left and centre.",
+   "Mounting-hole references and terminal or relay silk text are placed by script and were checked only on the rendered image and DRC, not for hidden-under-part legibility in assembly."
+  ],
+  "summary": "The KiCad project b8_relay is complete: a single A3 schematic and a placed, unrouted 100 x 80 mm two-layer board with 48 parts. The files are in runs/b8_relay/cli/project/.\n\nERC shows 0 errors and 0 warnings. DRC shows 0 violations, 86 unconnected items (expected) and 0 schematic parity issues. I looked at renders of both and revised them.\n\nThe circuit:\n- Each input has a 2.7k 1206 resistor, a green LED and a reverse clamp diode into a PC817 (about 7.7 mA).\n- Each opto output is an emitter follower with a 10k pulldown into a ULN2003A, whose COM pin is on +5V.\n- Each relay has a red LED with 1k across the coil.\n- The supply uses a PTC, a shunt SS34, 470 uF and 100 nF.\n\nInputs and supply are on the left edge, relay terminals on the right with one relay behind each, and four M3 holes sit in the corners."
+ }
+]

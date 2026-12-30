@@ -58,7 +58,7 @@ KEYS: dict[str, frozenset[str]] = {
         controlled_impedance impedance_targets impedance_solve target_thickness_mm
         copper_weight_oz inner_copper_weight_oz surface_finish mask_thickness_mm
         mask_epsilon_r mask_over_laminate_mm density tech_class backside_decouplers
-        backside_decoupler_plan ground_pour enforce_antenna_corners"""),
+        backside_decoupler_plan ground_pour enforce_antenna_corners silk_references"""),
     "board.mounting_holes[]": _keys("""at_mm diameter_mm ref plated pad_diameter_mm
         keepout_diameter_mm"""),
     "board.cutouts[]": _keys("""name rect_mm polygon at_mm diameter_mm
