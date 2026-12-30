@@ -26,12 +26,13 @@ from .spec_part import part_of
 from .verdict import Placed
 
 
-def problem_from_circuit(circuit) -> Problem:
+def problem_from_circuit(circuit, placed: bool = False) -> Problem:
+    """``placed``: the parts are where they are, so one may be on the back."""
     board = circuit.board
     if board is None or (board.size_mm is None and board.outline_polygon is None):
         raise BriefError(["a placement block needs board.size_mm or board.outline_polygon"])
     back = sorted(p.ref for p in circuit.parts if p.layer == "B.Cu")
-    if back:
+    if back and not placed:
         raise BriefError(
             [f"a placement block places the front side only; on B.Cu: {', '.join(back)}"]
         )
@@ -316,7 +317,7 @@ def rows_at(circuit, constraints=None) -> tuple[list[dict], list[str]]:
     whose other constraints the block overrides: a placement plan somebody has edited is asked
     again, not placed again."""
     circuit = replace(circuit, parts=footprint_parts(circuit.parts))
-    problem = problem_from_circuit(circuit)
+    problem = problem_from_circuit(circuit, placed=True)
     brief, lost = whole_brief(circuit, constraints, problem)
     run = Annealer(problem, brief, edge_parts="")
     poses = {

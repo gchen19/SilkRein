@@ -7,6 +7,7 @@ import json
 import math
 import subprocess
 import time
+from dataclasses import replace
 
 import pytest
 from silkrein.layout.authoring.pcb.board_emit import build_pcb
@@ -81,6 +82,10 @@ FOOTPRINTS = {
     ],
     "Vendor": [LAND.format(1, "circle", 0, 0, 2, 2).replace('"F.Cu"', '"F&B.Cu"')],
     "Thin": [THIN],
+    "Ring": [
+        LAND.format(1, "rect", 0, 0, 1, 1),
+        ROUND.format(3).replace("F.CrtYd", "F.Cu").replace("0.05", "0.3"),
+    ],
     "Above": [THIN.replace('"*.Cu" "*.Mask"', '"F.Cu"').replace(" (clearance 0.05)", "")],
     "Below": [LAND.format(1, "rect", 0, 0, 1, 1).replace('"F.Cu"', '"B.Cu"')],
     "Corners": ['(pad "1" np_thru_hole rect (at 0 0) (size 2 2) (drill 2) (layers "*.Cu"))'],
@@ -439,6 +444,42 @@ def test_parts_a_plan_was_edited_to_stack_are_named(tmp_path):
     plan["parts"]["C2"].update({k: plan["parts"]["C1"][k] for k in ("x_mm", "y_mm")})
     got = build_pcb(apply_placement_plan(raw, plan)[0], tmp_path / "b.kicad_pcb")
     assert any("STACKED" in w and "C1, C2" in w for w in got["warnings"])
+
+
+def test_one_net_on_both_sides_is_no_pair_on_the_same_lands(tmp_path):
+    raw = spec({"C1": "Lead", "C2": "Chip"}, {"A": "C1.1 C2.1"}, {})
+    circuit = parse_spec(raw)
+    circuit.parts[1] = replace(circuit.parts[1], layer="B.Cu")
+    assert Placed(circuit, {"C1": (10, 10), "C2": (11.95, 10)}).apart("C1", "C2")
+
+
+def test_a_pad_without_a_net_is_not_shorted():
+    circuit = parse_spec(spec({"C1": "Lead", "C2": "Square"}, {"B": "C2.1"}, {}))
+    circuit.parts[1] = replace(circuit.parts[1], layer="B.Cu")
+    placed = Placed(circuit, {"C1": (10, 10), "C2": (11.7, 10)})
+    assert placed.collisions([("C1", "C2")])[0]["kind"] == "pads_clearance"
+
+
+def test_only_the_parts_that_touch_are_named_as_stacked(tmp_path):
+    raw = spec({"C1": "Under", "C2": "Square", "C3": "Square"}, {"A": "C2.1", "B": "C3.1"}, {})
+    for p in raw["parts"]:
+        p["pcb_at_mm"] = [10, 10]
+    got = build_pcb(parse_spec(raw), tmp_path / "b.kicad_pcb", place_board=False)
+    (said,) = [w for w in got["warnings"] if "STACKED" in w]
+    assert "C2, C3" in said and "C1" not in said
+
+
+def test_a_ring_of_copper_over_the_edge_is_not_off_the_board(tmp_path):
+    got = build(spec({"C1": "Ring"}, {"A": "C1.1"}, {"C1": (2, 10)}), tmp_path)
+    assert got["ok"] is True and got["placement"]["legal"] is False
+    assert not got["placement"]["locked_off_board_parts"][0]["pads_off_board"]
+
+
+def test_a_plan_with_a_part_turned_to_the_back_is_checked(tmp_path):
+    raw = spec({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1 C2.1"}, {})
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)
+    plan["parts"]["C2"]["layer"] = "B.Cu"
+    assert check_placement_plan(raw, plan, tmp_path / "b.kicad_pcb")["ok"] is True
 
 
 def test_a_courtyard_is_named_before_a_clearance():

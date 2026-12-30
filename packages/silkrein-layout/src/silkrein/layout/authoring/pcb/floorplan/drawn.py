@@ -184,14 +184,23 @@ def _from_hole(m: Land, at, n: Land, copper: Shape) -> float:
 
 
 def clash(
-    a: Drawn, at_a, b: Drawn, at_b, need, widest: float = 0.0, least: float = 0.0, lands=False
+    a: Drawn,
+    at_a,
+    b: Drawn,
+    at_b,
+    need,
+    widest: float = 0.0,
+    least: float = 0.0,
+    lands=False,
+    live=None,
 ) -> tuple[float, str]:
     """How far two parts of one side are in each other as KiCad sees it, and with what: a clearance
     only when there is nothing worse; ``(0.0, "")`` when it has nothing to say. ``at_a`` and
     ``at_b``: x, y and the turn. ``need(pad of a, pad of b)``: the clearance of their nets,
     ``widest`` at most, or ``None`` for one net, whose copper may touch; ``least``: the one of the
     whole board. ``lands``: tell also of two parts on the same lands, which KiCad does not see where
-    one of them draws no courtyard."""
+    one of them draws no courtyard. ``live(pad of a, pad of b)``: whether both have a net, without
+    which it is no short to KiCad."""
     room = max(a.own, b.own, widest)
     if gap(rect(a.box).at(*at_a), rect(b.box).at(*at_b)) > room:
         return 0.0, ""
@@ -229,7 +238,7 @@ def clash(
             # copper keeps from it
             short = max(short, _from_hole(m, at_a, n, q), _from_hole(n, at_b, m, p))
             if short > DUST_MM:
-                touch = bool(far < 0 and m.num and n.num)
+                touch = bool(far < 0 and m.num and n.num and (not live or live(m.num, n.num)))
                 worst = max(worst, (1 + touch, short, COPPER if touch else CLEARANCE))
     return worst[1:]
 
@@ -294,6 +303,8 @@ def _land(bp, q, here, there) -> Land:
         return Land("", _drill(q), *on, max(own, from_drill(q)), True)
     shape = Shape(corners) if corners else _bar(w / 2 - radius, h / 2 - radius, radius)
     hole = _drill(q) if q.drill_mm > 0 else None
+    if hole and q.kind == "thru_hole":
+        on = [True, True]  # KiCad compares its ring on both sides, wherever that is drawn
     ask = max(own, from_drill(q)) if hole else 0.0
     return Land(q.num, shape.at(x, y, turn), *on, own, hole=hole, ask=ask)
 

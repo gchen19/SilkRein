@@ -125,14 +125,23 @@ class Placed:
         """The copper of the part that is no pad: what is off the board, and what is over its
         edge."""
         art = [n.shape for n in self.part[ref].drawn.lands if not n.num and not n.bare]
-        off = over = False
+        off, on, over = [], [], False
         for one in [s.at(*self.at[ref]) for s in art]:
             if self._on_board([one], inside, edges):
-                continue
-            some = any(inside(*p) for p in one.points)
-            some = some or any(gap(one, line) < -TOUCH_MM for line in _lines(edges))
-            off, over = off or not some, over or some
-        return ["drawn copper"] * off, ["drawn copper"] * over
+                on.append(one)
+            elif any(inside(*p) for p in one.points) or any(
+                gap(one, line) < -TOUCH_MM for line in _lines(edges)
+            ):
+                on.append(one)
+                over = True
+            else:
+                off.append(one)
+        # a circle is many pieces: those beyond the edge are of the copper that crosses it
+        for one in on:
+            joined = [s for s in off if gap(one, s) <= 0]
+            on += joined
+            off = [s for s in off if s not in joined]
+        return ["drawn copper"] * bool(off), ["drawn copper"] * over
 
     def _under(self, ref: str) -> list[Shape]:
         return self.part[ref].drawn.whole(self.at[ref], backs=False)
@@ -157,8 +166,13 @@ class Placed:
 
         rules = self.widest, self.rules.min_clearance
         one, two = self.part[a], self.part[b]
-        his = two.drawn if one.side == two.side else two.drawn.other
-        return clash(one.drawn, self.at[a], his, self.at[b], need, *rules, lands=True)
+        same = one.side == two.side
+        his = two.drawn if same else two.drawn.other
+
+        def live(m, n):
+            return bool(ours.get(m) and theirs.get(n))
+
+        return clash(one.drawn, self.at[a], his, self.at[b], need, *rules, lands=same, live=live)
 
     @cached_property
     def met(self) -> list[tuple[str, str]]:

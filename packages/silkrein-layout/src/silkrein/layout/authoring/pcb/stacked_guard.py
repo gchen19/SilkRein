@@ -80,11 +80,14 @@ def _ref_list(refs: list[str]) -> str:
 
 
 def _meeting(circuit, stacks) -> list[list[str]]:
-    """#162: those of the ``stacks`` whose parts meet, where the real shapes are known; else all."""
+    """#162: the parts of the ``stacks`` that meet another one there, where the real shapes are
+    known; else all."""
     from .floorplan.verdict import by_shape
     shapes = by_shape(circuit) if stacks else None
-    return [g for g in stacks
-            if shapes is None or any(not shapes.apart(*p) for p in combinations(g, 2))]
+    if shapes is None:
+        return stacks
+    met = [{r for p in combinations(g, 2) if not shapes.apart(*p) for r in p} for g in stacks]
+    return [[r for r in g if r in m] for g, m in zip(stacks, met, strict=True) if m]
 
 
 def resolve_stacked_default(
@@ -117,7 +120,7 @@ def resolve_stacked_default(
             "the spec's placement block was not used: place_board=False was passed. Omit "
             "place_board (or pass True) to have the board placed by it.")
     stacks = find_stacks(circuit.parts)
-    if stacks and circuit.by_shape:
+    if stacks and (circuit.by_shape or circuit.placement is not None):
         # #162: the block may put two parts on one point; what is posed is not placed again
         posed = {p.ref for p in circuit.parts if p.pcb_at_mm is not None}
         made = _meeting(circuit, [g for g in stacks if posed.issuperset(g)])
