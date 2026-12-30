@@ -213,8 +213,8 @@ class State:
 
     def _turn(self, i: int, rot: float) -> tuple:
         """Pad offsets, box, lane offsets, and the shapes on this side, on the other, barred to
-        others here, barred to them there, to be on the board here and there and of copper, of part ``i`` at
-        ``rot``, kept."""
+        others here, barred to them there, to be on the board on either side and of copper, of
+        part ``i`` at ``rot``, kept."""
         rot = round(rot % 360, 3)
         got = self.turns[i].get(rot)
         if got is None:
