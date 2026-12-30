@@ -648,8 +648,6 @@ def build_project(
     * ``fiducials``: three globals + one beside each fine-pitch part.
     * ``silk_label_pins``: net names at pads of ``"connectors"`` or ``"all"``; per part
       ``"label_pins": true`` and ``"pin_labels"`` (text per pad).
-    * ``board.silk_references`` in the spec: ``"arrange"`` prints each reference where it can be
-      read beside its part, ``"auto"`` none if most do not fit, ``"none"`` none.
 
     **Datasheet layout recipes** (need ``place_board=True``).
     * ``layout_recipes``: names (``"bq25622"``), JSON paths or dicts; they anchor the companion

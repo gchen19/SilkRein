@@ -415,7 +415,7 @@ def _read_part(fp: list, board: _Board, margin: float) -> None:
 def _read_text(t: list, part: _Part, board: _Board) -> None:
     layer = (_layers(t) or [""])[0]
     x = (*_numbers(t, "at"), 0.0, 0.0)[:3]
-    is_ref = t[0] == "property" and t[1] == "Reference"
+    is_ref = t[:2] in (["property", "Reference"], ["fp_text", "reference"])  # KiCad 8 on, before
     if is_ref:
         part.ref = str(t[2])
     if _hidden(t):

@@ -60,10 +60,12 @@ _CLEARLY = 1.15  # how much further from its middle another part should be
 _DOUBT = 4.0  # what a place costs where a part of another kind is not
 _ENOUGH = 0.5  # "auto": with a smaller share than this in place, print none
 _STARTS = 12  # orders tried when the places are given out
-_REFERENCE = re.compile(r'\(property "Reference" "((?:[^"\\]|\\.)*)"')
+_REFERENCE = re.compile(
+    r'\((?:property "Reference"|fp_text "?reference"?) (?:"((?:[^"\\]|\\.)*)"|([^\s()"]+))'
+)
 _AT = re.compile(r"\(at [^()]*\)")
 _SIZE = re.compile(r"\(size [^()]*\)")
-_LAYER = re.compile(r'\(layer "[^"]*"[^()]*\)')
+_LAYER = re.compile(r"\(layer [^()]*\)")
 _JUSTIFY = re.compile(r"\s*\(justify [^()]*\)")
 #: Quoted text first: a footprint's description may say "(footprint from ...".
 _FOOTPRINT = re.compile(r'"(?:[^"\\]|\\.)*"|\(footprint(?=\s)')
@@ -382,7 +384,7 @@ def references_again(path: Path, board, result: dict) -> None:
     out, last = [], 0
     for start, end in _references(text):
         block = text[start:end]
-        if end and _REFERENCE.match(block).group(1) in left:
+        if end and "".join(filter(None, _REFERENCE.match(block).groups())) in left:
             out += [text[last:start], block.replace(" (hide yes)", "", 1)]
             last = end
     said = _warnings(before)

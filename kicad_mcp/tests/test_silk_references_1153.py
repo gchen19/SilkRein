@@ -11,6 +11,7 @@ from types import SimpleNamespace
 import pytest
 from silkrein.authoring.authoring import project_builder_stages as stages
 from silkrein.authoring.authoring.project_builder import build_project
+from silkrein.authoring.authoring.project_builder_recipes import _RecipePlan
 from silkrein.core.authoring.board_spec_parse import parse_board_spec
 from silkrein.layout.authoring.pcb import silk_refs
 from silkrein.layout.authoring.pcb.silk_refs import arrange_references, text_box
@@ -420,20 +421,55 @@ def test_after_parts_have_moved_the_references_are_arranged_again(tmp_path):
 
 
 @pytest.mark.parametrize("accepted", [True, False])
-def test_the_build_arranges_again_only_when_the_routing_feedback_moved_parts(
+def test_the_build_arranges_again_when_the_routing_feedback_moved_parts(
     accepted, tmp_path, monkeypatch
 ):
+    """And before the silk ladder, which judges the board that is shipped."""
     calls = []
+
+    def feedback(*_, report, **__):
+        report["route_feedback"] = {"accepted": accepted}
+
     monkeypatch.setattr(silk_refs, "references_again", lambda *a: calls.append(a))
-    monkeypatch.setattr(stages, "_stamp_recipes", lambda *a: None)
-    monkeypatch.setattr(stages, "note_unplaced_copper", lambda *a: None)
-    recipes = SimpleNamespace(report={"route_feedback": {"accepted": accepted}})
+    monkeypatch.setattr(stages, "_maybe_route_feedback", feedback)
+    monkeypatch.setattr(stages, "_stamp_recipe_gate_escapes", lambda *a, **k: 0)
+    monkeypatch.setattr(stages, "_maybe_silk_ladder", lambda *a, **k: calls.append("ladder"))
     path, result = tmp_path / "b.kicad_pcb", {}
     path.write_text(board(part("R1", 10, 10)))
     stages._stamp_recipes_reporting_skips(
-        None, SimpleNamespace(board="the board"), path, recipes, result
+        SimpleNamespace(
+            route_feedback=None,
+            place_board=True,
+            via_in_pad_fanout=None,
+            gate_escape=None,
+            silk_ladder=True,
+        ),
+        SimpleNamespace(board="the board"),
+        path,
+        _RecipePlan(report={}),
+        result,
     )
-    assert calls == ([(path, "the board", result)] if accepted else [])
+    assert calls == [*([(path, "the board", result)] if accepted else []), "ladder"]
+
+
+@needs_cli
+@pytest.mark.parametrize("quote", ['"', ""])
+def test_a_reference_written_as_kicad_7_did_is_one(quote, tmp_path):
+    new = part("R1", 10, 10)
+    a = new.index('(property "Reference"')
+    old = new[:a] + new[a:].replace(
+        'property "Reference" "R1"', f"fp_text reference {quote}R1{quote}"
+    )
+    old = old.replace('(layer "F.SilkS")', f"(layer {quote}F.SilkS{quote})", 1)
+    assert "fp_text reference" in old
+    text = board(old, part("U1", 10, 8.6, text=(0, 4)))
+    got, report = arrange_references(text)
+    path = tmp_path / "b.kicad_pcb"
+    path.write_text(got)
+    assert "R1" in report["moved"] and rows(path) == []
+    off, report = arrange_references(text, "none")
+    assert sorted(report["left_off"]) == ["R1", "U1"] and off.count("(hide yes)") == 2
+    assert not placed(off)
 
 
 def test_text_is_made_smaller_only_for_want_of_a_place_and_not_under_the_fabs_minimum():
