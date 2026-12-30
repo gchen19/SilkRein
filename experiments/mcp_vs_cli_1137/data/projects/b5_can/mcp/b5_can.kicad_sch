@@ -1,0 +1,195 @@
+(kicad_sch
+	(version 20250114)
+	(generator "kicad_mcp")
+	(generator_version "0.2")
+	(uuid "3773686d-57f9-542e-bbd6-74629f90a183")
+	(paper "A4")
+	(title_block
+		(title "b5_can")
+	)
+	(lib_symbols)
+	(wire
+		(pts (xy 66.0400 22.8600) (xy 68.5800 22.8600))
+		(stroke (width 0) (type default))
+		(uuid "1229a285-5f4f-54df-abbd-acf59102d169")
+	)
+	(wire
+		(pts (xy 68.5800 22.8600) (xy 68.5800 25.4000))
+		(stroke (width 0) (type default))
+		(uuid "e010af5e-f3a2-52d8-a6c5-332022a20f15")
+	)
+	(wire
+		(pts (xy 68.5800 22.8600) (xy 87.6300 22.8600))
+		(stroke (width 0) (type default))
+		(uuid "65e6e68c-1d43-5862-97ca-cd5c1670a402")
+	)
+	(junction
+		(at 68.5800 22.8600)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "8cf5cf88-129a-5b90-84c1-fee01d86fc2c")
+	)
+	(wire
+		(pts (xy 66.0400 27.9400) (xy 68.5800 27.9400))
+		(stroke (width 0) (type default))
+		(uuid "9e9e6cb6-64bb-5e3a-b1d7-84747bb1b28f")
+	)
+	(wire
+		(pts (xy 68.5800 27.9400) (xy 68.5800 30.4800))
+		(stroke (width 0) (type default))
+		(uuid "1699092e-d88e-53cb-aef9-d07222667c9b")
+	)
+	(wire
+		(pts (xy 68.5800 27.9400) (xy 87.6300 27.9400))
+		(stroke (width 0) (type default))
+		(uuid "b67e18ab-f970-5fb1-b0cd-99ce89e2970f")
+	)
+	(junction
+		(at 68.5800 27.9400)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4168a0cb-6a2d-54db-abc1-c51e9cac222d")
+	)
+	(global_label "CAN_RX"
+		(shape bidirectional)
+		(at 68.5800 25.4000 0)
+		(fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "d466406c-f9cb-574a-a5a5-52cf38fc4521")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 68.5800 25.4000 0)
+			(effects (font (size 1.27 1.27)) (justify left) (hide yes))
+		)
+	)
+	(global_label "CAN_TX"
+		(shape bidirectional)
+		(at 68.5800 30.4800 0)
+		(fields_autoplaced yes)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "ec9013b5-dac8-5de5-b64e-c3e3014d6205")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 68.5800 30.4800 0)
+			(effects (font (size 1.27 1.27)) (justify left) (hide yes))
+		)
+	)
+	(text "- Field connector and 3.3 V supply"
+		(at 20.3200 50.8000 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "c053f8ca-3dba-5755-b4ba-ff6e23b595b0")
+	)
+	(text "- CAN transceiver and termination"
+		(at 20.3200 53.3400 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "6e7e4a85-b8a8-5c3b-8a18-45ce62fe7433")
+	)
+	(text "- Microcontroller"
+		(at 87.6300 50.8000 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "5912a3e0-cc87-5cf9-8588-ac24733a786d")
+	)
+	(text "- Reset and SWD"
+		(at 87.6300 53.3400 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "b31bc040-6f9e-584b-9045-046b606aae32")
+	)
+	(text "- GPIO header and status LEDs"
+		(at 87.6300 55.8800 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "c5ca5966-05ba-5b89-b489-946be25f4231")
+	)
+	(sheet
+		(at 20.3200 20.3200)
+		(size 45.7200 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "324fbce4-1599-5f5a-98f2-49669acbd78d")
+		(property "Sheetname" "power_can"
+			(at 20.3200 19.6084 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "power_can.kicad_sch"
+			(at 20.3200 46.9900 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "CAN_RX" bidirectional
+			(at 66.0400 22.8600 0)
+			(uuid "23eb52bb-b44c-5d64-9236-2702339c81f4")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(pin "CAN_TX" bidirectional
+			(at 66.0400 27.9400 0)
+			(uuid "8668c0e4-69e6-5c50-80fe-961a639593c5")
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(instances
+			(project ""
+				(path "/3773686d-57f9-542e-bbd6-74629f90a183"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 87.6300 20.3200)
+		(size 50.8000 25.4000)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke (width 0.1524) (type solid))
+		(fill (color 0 0 0 0.0000))
+		(uuid "aff1ffaf-d454-5554-b613-50d344489e83")
+		(property "Sheetname" "mcu"
+			(at 87.6300 19.6084 0)
+			(effects (font (size 1.27 1.27)) (justify left bottom))
+		)
+		(property "Sheetfile" "mcu.kicad_sch"
+			(at 87.6300 46.9900 0)
+			(effects (font (size 1.27 1.27)) (justify left top))
+		)
+		(pin "CAN_RX" bidirectional
+			(at 87.6300 22.8600 180)
+			(uuid "71db5ca9-65be-5714-9ea6-e449839a638b")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(pin "CAN_TX" bidirectional
+			(at 87.6300 27.9400 180)
+			(uuid "14570af3-bba5-57ae-a156-31b93c1cfd33")
+			(effects (font (size 1.27 1.27)) (justify left))
+		)
+		(instances
+			(project ""
+				(path "/3773686d-57f9-542e-bbd6-74629f90a183"
+					(page "3")
+				)
+			)
+		)
+	)
+	(text "Power map (supply, its source, the sheets that use it)"
+		(at 20.3200 66.0400 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "36c9bf2c-6398-53d8-8c4b-745c85cecdfa")
+	)
+	(text "+5V from J1: power_can"
+		(at 20.3200 69.8500 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "747ac982-a781-51bb-97e2-fc0342269ba3")
+	)
+	(text "   +3V3 from U3: mcu, power_can"
+		(at 20.3200 72.3900 0)
+		(effects (font (size 1.27 1.27)) (justify left top))
+		(uuid "42665787-6f40-5793-bcbb-051db7d126fa")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

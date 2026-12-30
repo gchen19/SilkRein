@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "filename": "b4_lipo.kicad_pro",
+    "version": 3
+  },
+  "board": {
+    "design_settings": {
+      "rules": {
+        "min_hole_clearance": 0.19
+      }
+    }
+  }
+}
