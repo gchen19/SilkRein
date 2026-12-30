@@ -74,11 +74,16 @@ def plan_placement(
         # own call would (the policy sees this argument as one opaque dict)
         build_project_options = dict(build_project_options)
         guard_kwargs(build_project_options, "build_project")
-        return plan_project_placement(
-            spec, out.parent, write=write, **{
-                "project_name": out.stem, "place_board": place_board,
-                "placer": _placer_config(placement, refine=refine),
-                **build_project_options})
+        from silkrein.authoring.authoring.sch_refusals import refusal_result
+        from silkrein.core.sch_build_error import SchematicBuildError
+        try:
+            return plan_project_placement(
+                spec, out.parent, write=write, **{
+                    "project_name": out.stem, "place_board": place_board,
+                    "placer": _placer_config(placement, refine=refine),
+                    **build_project_options})
+        except SchematicBuildError as exc:    # a refused spec is an answer, as build_project's
+            return refusal_result(exc)
     from silkrein.layout.authoring.pcb.placement_plan import plan_placement as _plan
     # as ``place_board`` (the tool) does: a named strategy carries ``refine`` in
     # its config; the default cascade (``None``) takes the ``refine`` shorthand

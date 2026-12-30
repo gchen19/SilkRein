@@ -63,6 +63,23 @@ def test_each_fault_is_named(rule):
 
 # --- supply pins ------------------------------------------------------------------------
 
+def test_the_finding_carries_the_code_the_build_refuses_with():
+    rows = [f for f in _check(sensor(cut("U1", "1", "7")))["findings"]
+            if f["rule"] == "structure.supply_pin_unwired"]
+    assert rows and all(f.get("code") == "supply_pin_unwired" for f in rows)
+
+
+def test_plan_placement_answers_the_refusal_instead_of_raising(tmp_path):
+    """With ``build_project_options`` the plan runs the build's own gates."""
+    from silkrein.server.tools import placement_plan
+    plan = getattr(placement_plan.plan_placement, "fn", placement_plan.plan_placement)
+    res = plan(sensor(cut("U1", "8")), str(tmp_path / "p.plan.json"), build_project_options={})
+    assert res["refused"] is True and res["ok"] is False
+    assert res["error"]["code"] == "supply_pin_unwired"
+    assert res["error"]["detail"] == {"pins": {"U1": ["8"]}}
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_every_ground_left_out_is_named():
     rows = _found(sensor(cut("U1", "1", "7")))["structure.supply_pin_unwired"]
     assert len(rows) == 2 and "U1.1 (GND)" in rows[0] and "U1.7 (GND)" in rows[1]

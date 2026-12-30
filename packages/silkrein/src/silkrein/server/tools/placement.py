@@ -206,9 +206,14 @@ def place_to_match_datasheet(
     )
 
     kw = {"extra_lib_symbols": extra_lib_symbols} if extra_lib_symbols else {}
-    res = _build_project(spec, out_dir, project_name=project_name,
-                         place_board=True, layout_recipes=[recipe],
-                         layout_recipes_hard=hard, **kw)
+    from silkrein.authoring.authoring.sch_refusals import refusal_result
+    from silkrein.core.sch_build_error import SchematicBuildError
+    try:
+        res = _build_project(spec, out_dir, project_name=project_name,
+                             place_board=True, layout_recipes=[recipe],
+                             layout_recipes_hard=hard, **kw)
+    except SchematicBuildError as exc:        # a refused spec is an answer, as build_project's
+        return refusal_result(exc)
     pcb = (res.get("files") or {}).get("pcb")
     if not pcb:
         return res
