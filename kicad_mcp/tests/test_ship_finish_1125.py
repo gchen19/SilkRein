@@ -39,7 +39,7 @@ def sheets(monkeypatch):
     unfinished, finished, asked = {}, {}, []
     for memo in ("SHIPPED_LEX_CACHE", "PICK_INK_LEX", "PICK_PROD_LEX"):
         monkeypatch.setattr(ship_guard, memo, {})
-    for memo in ("REFUSED", "FINISHED_LEX_CACHE"):
+    for memo in ("REFUSED", "FINISHED_LEX_CACHE", "LOOKS"):
         monkeypatch.setattr(ship_finish, memo, {})
 
     def ladder(spec, c, metered=False):
@@ -79,8 +79,17 @@ def test_a_replacement_that_finishes_cleaner_is_taken(sheets):
     unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
     finished.update({key(PICK): 4, key(ALT): 0, key(BASE_SHIPS): 0})
     assert _select() == ALT
-    # it finishes clean, so the refused pick's own lane search is not paid for
-    assert asked == [key({**ALT, "open_lanes": "0"})]
+    # the refused pick, then the replacement; nothing after the one that is taken
+    assert asked == [key({**c, "open_lanes": "0"}) for c in (PICK, ALT)]
+
+
+def test_a_refused_pick_that_finishes_clean_ships_and_nothing_else_is_finished(sheets):
+    """A tie at zero: the pick's HARD was read unfinished, and finishing cleared it."""
+    unfinished, finished, asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+    finished.update({key(PICK): 0, key(ALT): 0, key(BASE_SHIPS): 0})
+    assert _select() == PICK
+    assert asked == [key({**PICK, "open_lanes": "0"})]
 
 
 def test_with_no_other_closure_the_default_sheet_is_compared_finished(sheets):
@@ -164,7 +173,7 @@ def test_a_budgeted_selection_opens_no_lanes_for_the_comparison(sheets, monkeypa
     finished.update({key(PICK): 4, key(ALT): 0, key(BASE_SHIPS): 0})
     monkeypatch.setattr(open_lanes, "finished_combo", None)
     assert _select(metered=True) == ALT
-    assert asked == [key(ALT)]
+    assert asked == [key(PICK), key(ALT)]
 
 
 def test_a_search_a_clock_cut_is_neither_compared_nor_kept(sheets, monkeypatch):
@@ -212,3 +221,59 @@ def test_the_finished_sheet_is_read_with_the_glyph_pass_on(monkeypatch):
         ship_guard.shipped_diag_lex(SPEC, ALT)
     ship_finish._read(SPEC, ALT)
     assert seen == [True, False]
+
+
+@pytest.fixture
+def lanes_decide(sheets, monkeypatch):
+    """The replacement wins only because its lanes open: 0 HARD with them, 6 without, where
+    the refused pick has 4 either way."""
+    unfinished, _finished, _asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+
+    def read(spec, c):
+        n = 4 if PICK.items() <= c.items() else 0 if "open_lanes" in c else 6
+        return (0, n, 0, 0), (0, 0, 0, 0)
+
+    monkeypatch.setattr(ship_finish, "_read", read)
+
+
+@pytest.mark.usefixtures("lanes_decide")
+def test_a_build_that_opens_no_lanes_takes_the_look_again_without_them():
+    picked = _select()
+    assert picked == ALT
+    assert ship_finish.without_lanes(SPEC, picked) == PICK
+    # a pick no second look answered is left alone
+    assert ship_finish.without_lanes(SPEC, {"align_decaps": True}) == {"align_decaps": True}
+
+
+@pytest.mark.usefixtures("lanes_decide")
+def test_a_pick_kept_with_lanes_is_asked_again_too(monkeypatch):
+    """The other direction: lanes clear the refused pick, and without them it loses."""
+    def read(spec, c):
+        n = (0 if "open_lanes" in c else 4) if PICK.items() <= c.items() else 1
+        return (0, n, 0, 0), (0, 0, 0, 0)
+
+    monkeypatch.setattr(ship_finish, "_read", read)
+    assert _select() == PICK
+    assert ship_finish.without_lanes(SPEC, PICK) == ALT
+
+
+@pytest.mark.usefixtures("lanes_decide")
+@pytest.mark.parametrize(("context", "built"), [
+    ({}, ALT), ({"wire_net_names": True}, PICK), ({"hex_label_nets": ("SDA",)}, PICK),
+    ({"pinned_refs": frozenset({"U1"})}, PICK)])
+def test_the_build_with_a_context_ships_the_pick_made_without_lanes(monkeypatch, context, built):
+    from silkrein.schematic.authoring.sch_gd import glue, registry, selection
+    picked = _select()
+    monkeypatch.setattr(registry, "select_lever_combo_registry", lambda spec, **k: picked)
+
+    class BuiltError(Exception):
+        pass
+
+    def run_once(spec, **kw):
+        raise BuiltError({k: v for k, v in kw.items() if k in {**PICK, **ALT}})
+
+    monkeypatch.setattr(glue, "_run_once", run_once)
+    with pytest.raises(BuiltError) as got:
+        selection._auto_select_levers(SPEC, **context)
+    assert got.value.args[0] == built
