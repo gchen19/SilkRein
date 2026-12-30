@@ -97,10 +97,12 @@ _REFERENCE_DRC: dict[str, dict] = {
         {"errors": {}, "warnings": {}, "unconnected": 7},
     "tlv70033/good_placement_wip":
         {"errors": {}, "warnings": {}, "unconnected": 7},
+    # 51 (was 56) since #1114 put TI's own land on U1: pins 10-15 (SW) are one piece of
+    # metal in drawing 4229673/A, so the land closes the five links between them.
     "tps546c25/good_placement":
-        {"errors": {}, "warnings": {}, "unconnected": 56},
+        {"errors": {}, "warnings": {}, "unconnected": 51},
     "tps546c25/good_placement_wip":
-        {"errors": {}, "warnings": {}, "unconnected": 56},
+        {"errors": {}, "warnings": {}, "unconnected": 51},
     "tps56a37/good_placement":
         {"errors": {}, "warnings": {}, "unconnected": 23},
     "tps56a37/good_placement_wip":

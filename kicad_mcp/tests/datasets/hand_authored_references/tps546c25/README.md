@@ -55,7 +55,7 @@ with ISHARE/TRIGGER floating (recipe `_multiphase_note`).
 
 ## Author the GOOD board
 1. Open `good_placement.kicad_pro` in KiCad's PCB editor (neutral grid palette;
-   U1 uses the hand-authored WQFN-FCRLF-33 with its 3 underneath lands visible).
+   U1 uses the WQFN-FCRLF-33 land with its 3 underneath lands visible).
 2. Drag each part into the **datasheet-faithful** arrangement (SLVSH95A layout,
    pp.152-153): **all power components on the top side** (input caps C1–C4 tight
    to PVIN/PGND; the inductor L1 on the SW land 10–15; output bulk C5–C9 in the
@@ -77,19 +77,21 @@ with ISHARE/TRIGGER floating (recipe `_multiphase_note`).
   to one GND net (DRAFT simplification); VOSNS+ folded into the VOUT net (the
   +sense Kelvin-connects to the output node); GOSNS− is the separate divider
   Kelvin-ground return. ISHARE/TRIGGER float.
-- `footprints/WQFN-FCRLF-33.kicad_mod` — **HAND-AUTHORED** from the datasheet
-  recommended land pattern **VBD0033A** (p161-163): 9 left + 6-finger SW land +
-  9 right + 6 top perimeter pads, and the **3 large power lands UNDERNEATH the
-  package** (31/32/33). DRC-clean (no pad overlaps), topology-faithful, **not
-  fab-exact** — review the dimensions against VBD0033A before fab. The feature a
-  generic peripheral ring cannot represent.
-- `good_placement.*` — the scaffold project (generated).
+- `footprints/WQFN-FCRLF-33.kicad_mod` — this repository's own land, written by
+  `tests/_ti_lands_1114_assets.py` from TI SLVSH95A drawing 4229673/A (PDF pages
+  161-163): 9 left + 6 SW pins on one comb + 9 right + 6 top perimeter pads, and the
+  **3 large power lands UNDERNEATH the package** (31/32/33), with TI's mask and paste.
+  Not compared with a fabricated board. It replaced a hand-authored file whose pads
+  were up to 0.51 mm from TI's (#1114).
+- `good_placement.*` — the scaffold project (generated). U1 on both boards is this
+  land, put there by the same script; the other parts are still where the scaffold
+  put them.
 - Recipe: `kicad_mcp/authoring/recipes/library/tps546c25.json` (DRAFT,
   provenance-tagged, single-phase).
 
 ## Status
-Scaffold 2026-06-16: datasheet + spec + recipe **DRAFT** + **hand-authored
-WQFN-FCRLF-33 footprint** + scaffold project + render, single-phase. Recipe
+Scaffold 2026-06-16: datasheet + spec + recipe **DRAFT** + **WQFN-FCRLF-33
+footprint** + scaffold project + render, single-phase. Recipe
 loads and binds clean (30 companions, 0 unresolved); footprint DRC-clean.
 **GOOD placement: TODO (user).** Multi-phase / stacking: **DEFERRED (future
 phase).**

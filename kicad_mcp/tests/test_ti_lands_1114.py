@@ -8,6 +8,7 @@ page's openings, so a misread size on either shows.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from collections import defaultdict
 
@@ -15,11 +16,17 @@ import pytest
 from silkrein.core import sexpr
 from silkrein.core.pad_copper import file_pad_box
 from silkrein.core.pad_rect import parse_at
-from silkrein.parts.footprints import vqfn20_rhl0020a, wqfn_fcrlf33_vbd0033a
+from silkrein.parts.footprints import (
+    vqfn20_rhl0020a,
+    vqfn_rhl0020a,
+    wqfn_fcrlf33,
+    wqfn_fcrlf33_vbd0033a,
+)
 from silkrein.parts.footprints.writer import Pad
 
 from kicad_mcp.authoring import build_pcb
 from kicad_mcp.cli import KiCadCli
+from tests import _ti_lands_1114_assets as assets
 
 Box = tuple[float, float, float, float]
 
@@ -164,6 +171,34 @@ def test_rhl0020a_thermal_pad_opens_as_drawn(tmp_path):
     assert all(any(_inside(w, o, slack=1e-6) for o in opening) for w in windows)
     whole = 2.05 * 3.05 + 2 * (0.75 * 0.4 + 2 * 0.2 * 0.525)
     assert round(100 * _area(windows) / whole) == 75
+
+
+def _without_uuids(text: str) -> str:
+    return re.sub(r'\(uuid "[^"]+"\)', "", text)
+
+
+@pytest.mark.parametrize(("earlier", "name", "drawn"), [
+    (wqfn_fcrlf33, "WQFN-FCRLF-33", wqfn_fcrlf33_vbd0033a),
+    (vqfn_rhl0020a, "RHL0020A", vqfn20_rhl0020a)], ids=lambda v: getattr(v, "__name__", ""))
+def test_the_earlier_names_give_the_same_land(tmp_path, earlier, name, drawn):
+    """``wqfn_fcrlf33`` and ``vqfn_rhl0020a`` had lands of their own, up to 0.51 and 0.15 mm
+    from TI's. They keep their footprint names, so one name still means one land."""
+    assert earlier().name == name
+    earlier(name="same").write(tmp_path / "a.kicad_mod")
+    drawn(name="same").write(tmp_path / "b.kicad_mod")
+    a, b = ((tmp_path / f"{x}.kicad_mod").read_text(encoding="utf-8") for x in "ab")
+    assert _without_uuids(a) == _without_uuids(b)
+
+
+@pytest.mark.parametrize("asset", assets.ASSETS, ids=lambda a: a.design)
+def test_the_reference_files_are_what_our_writer_makes(tmp_path, asset):
+    """The committed footprint, and U1 on both scaffold boards, come from the builder;
+    ``python -m tests._ti_lands_1114_assets`` writes them again."""
+    made = assets.generate_footprint(asset, tmp_path)
+    assert _without_uuids(made.read_text(encoding="utf-8")) == _without_uuids(
+        asset.file.read_text(encoding="utf-8"))
+    for board in asset.boards:
+        assert assets.restamp(asset, board, asset.file) == board.read_text(encoding="utf-8"), board
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
