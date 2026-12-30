@@ -167,8 +167,9 @@ def cooperative_route(
     ``needs_placement`` lists nets boxed in by parts: no router can close them, move something. Also
     ``closed``, ``final_residual``. With a poured ground pass ``route_nets=["*", "!GND"]``.
 
-    The finish is kept only if fewer items are open and no DRC error is added; closures that add one
-    are taken out first. Else ``pcb_out`` is the Freerouting board (``stage:
+    The finish is kept only if fewer items are open and no DRC error is added. Pads it only starves
+    get a short track into their pour (``adoption.pad_spokes``); closures that add another error
+    are taken out. Else ``pcb_out`` is the Freerouting board (``stage:
     "krt_finish_rejected"``). ``adoption``: ``adopted``, ``fr_unrouted`` / ``finished_unrouted``,
     ``errors_added_by_type``, ``rolled_back_closures``, ``rolled_back_nets``, ``rejected_reason``.
 
@@ -788,11 +789,11 @@ def autoroute(
 
     **After the route.**
     * ``cooperative`` (on; Freerouting arm only, skipped if KRT is not built): KRT routes what
-      Freerouting left, round its locked copper, kept only if fewer items are open and no DRC error
-      is added; shorts are ripped up and re-routed (``short_repair``). ``result["cooperative"]``:
-      ``adopted``, ``rejected_reason``, ``rolled_back_nets``, ``sub_rule_rescued`` (nets closed only
-      below the rules: DRC flags them). ``route_nets`` picks its nets (default: all but poured
-      planes), e.g. ``["*", "!GND"]``. ``False``: Freerouting alone.
+      Freerouting left, kept only if fewer items are open and no DRC error is added; shorts are
+      ripped up and re-routed (``short_repair``). ``result["cooperative"]``: ``adopted``,
+      ``rejected_reason``, ``rolled_back_nets``, ``pad_spokes`` (tracks added), ``sub_rule_rescued``
+      (nets closed only below the rules: DRC flags them). ``route_nets`` picks its nets (default:
+      all but poured planes), e.g. ``["*", "!GND"]``. ``False``: Freerouting alone.
     * ``confirm_pour`` (off): lays a thin trace (``confirm_width_mm``, default the minimum track)
       through each pour-served net; ``pour_confirm``.
 

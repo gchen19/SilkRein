@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from kicad_mcp.autorouter import finish_adoption as fa
 from kicad_mcp.autorouter import orchestrator
 
@@ -279,18 +281,36 @@ def test_other_errors_go_back_first_and_a_starved_pad_blames_nothing(tmp_path):
     assert all(blk in adopt.read_text() for blk in BAD_B)
 
 
-def test_pads_no_spoke_can_reach_leave_the_verdict_as_it_was(tmp_path):
-    """Tried once; then the rollback, as for a caller that has no spokes to give."""
+@pytest.mark.parametrize("joined", [True, False])
+def test_a_pad_no_spoke_can_reach_refuses_the_finish_as_it_is(tmp_path, joined):
+    """Nothing goes back for it: GND's copper is the spokes that were just added."""
     ran: list = []
-    for spokes in (_spokes(False, ran), None):
-        work = tmp_path / str(spokes is None)
-        work.mkdir()
-        adopt, s, seen = _judge(work, {
-            f"x.finished{k}.kicad_pcb": rep([STARVED], 1) for k in ("", ".cl1", ".cl2", ".rb1")
-        }, spokes=spokes)
-        assert adopt is None and "starved_thermal" in s["rejected_reason"]
-        assert "x.finished.cl1.kicad_pcb" in seen
-    assert len(ran) == 1
+    adopt, s, seen = _judge(tmp_path, {
+        f"x.finished{k}.kicad_pcb": rep([STARVED], 1) for k in ("", ".spokes")},
+        spokes=_spokes(joined, ran))
+    assert adopt is None and "starved_thermal" in s["rejected_reason"] and len(ran) == 1
+    assert len(seen) == 1 + joined
+    assert s["rolled_back_closures"] == [] and s["rolled_back_nets"] == []
+
+
+def test_a_caller_without_spokes_rolls_back_as_before(tmp_path):
+    adopt, _, seen = _judge(tmp_path, {
+        f"x.finished{k}.kicad_pcb": rep([STARVED], 1) for k in ("", ".cl1", ".cl2", ".rb1")})
+    assert adopt is None and "x.finished.cl1.kicad_pcb" in seen
+
+
+def test_the_spokes_step_stays_inside_the_routes_budget(monkeypatch):
+    from silkrein.route import pad_spokes
+    from silkrein.route.autorouter.deadline import Deadline
+    given: list = []
+    monkeypatch.setattr(pad_spokes, "add_pad_spokes",
+                        lambda b, **kw: given.append(kw["timeout_s"]) or {"joined": []})
+    for budget in (1000.0, 60.0, 5.0):
+        clock = Deadline(budget, clock=lambda: 0.0)
+        did = pad_spokes.within(clock, rules_from="p", cli=None)(Path("b"))
+        assert clock.stages[0]["stage"] == "pad_spokes"
+    assert given == [pad_spokes.STEP_S, 60.0]
+    assert did["checked"] is False and "not started" in did["reason"]
 
 
 def test_no_spokes_for_a_finish_that_routes_no_more(tmp_path):

@@ -50,8 +50,8 @@ names a pad and the pour around it, both of the pour's own net, while what cut
 the spokes is some other net's track. Taking the named net's copper out made it
 worse: on solar_charger 3 added became 11, and a finish that had closed 100 of
 106 opens was refused. So when that is all a finish still adds, each such pad
-gets a short track into its pour first (:mod:`..pad_spokes`, the caller's
-``spokes``), and while it adds other errors too, only those say what goes back.
+gets a short track into its pour (:mod:`..pad_spokes`, the caller's ``spokes``),
+and only the other errors say what goes back.
 
 Pure functions over DRC reports and board text; nothing here routes.
 """
@@ -618,11 +618,12 @@ def rollback_closures(fin_text: str, closures: list[dict[str, Any]]) -> str:
     return _append_blocks(_drop_spans(fin_text, spans), restore)
 
 
-def _blamed(verdict: dict) -> set[str]:
-    """The added error types whose named copper goes back: a starved pad has no say while
-    there are others."""
+def _blamed(verdict: dict, spokes: Callable[[Path], dict] | None) -> set[str]:
+    """The added error types whose named copper goes back. A starved pad is not one while there
+    are others, and never for a caller that can give it a spoke: the rollback would take the
+    spokes of the pads that got one."""
     added = set(verdict["errors_added_by_type"])
-    return added - {_STARVED} or added
+    return added - {_STARVED} or (set() if spokes else added)
 
 
 def _spoked(cand: Path, verdict: dict, spokes: Callable[[Path], dict] | None,
@@ -653,7 +654,8 @@ def judge_finish(fr_board: Path, finished: Path, *, fr_report: dict,
     :data:`MAX_CLOSURE_ROUNDS` passes; a net that still offends is then rolled
     back whole as before. ``spokes(board)`` is the caller's
     :func:`..pad_spokes.add_pad_spokes`, run once, as soon as starved pads are
-    all the finish adds; without it they are rolled back like any other error.
+    all the finish adds; what it cannot join then refuses the finish. Without it
+    they are rolled back like any other error.
     Returns ``(board_to_adopt | None, summary)``; ``summary`` carries the raw
     finish (``finish_unrouted``, ``finish_drc_errors_added_by_type``), the
     candidate finally judged (``finished_unrouted``, ``fr_drc_errors_by_type``,
@@ -683,7 +685,8 @@ def judge_finish(fr_board: Path, finished: Path, *, fr_report: dict,
         if verdict["adopt"] or not verdict["errors_added_by_type"]:
             break
         cand_text = cand.read_text()
-        named = offending_closures(fr_text, cand_text, report, fr_report, _blamed(verdict))
+        named = offending_closures(fr_text, cand_text, report, fr_report,
+                                   _blamed(verdict, spokes))
         if not named:
             break
         cand = workdir / f"{finished.stem}.cl{rnd + 1}.kicad_pcb"
@@ -695,7 +698,7 @@ def judge_finish(fr_board: Path, finished: Path, *, fr_report: dict,
             break
         cand_text = cand.read_text()
         touched = set(changed_nets(fr_text, cand_text))
-        nets = [n for n in violation_nets(report, _blamed(verdict))
+        nets = [n for n in violation_nets(report, _blamed(verdict, spokes))
                 if n in touched and n not in rolled]
         if not nets:
             break

@@ -31,7 +31,7 @@ Three arms, one grader, one selector:
   on the M5 key it wins tps65263 only (6u/0e vs 6u/4e). So it is an ARM the
   selector arbitrates (opt-in via ``best_arms``), not a default of ``krt``.
   Since #1018 ``krt`` holds the board's hole clearance too, by a rule KRT routes to
-  (:mod:`.krt_hole_rule`), with fewer open nets on most boards.
+  (:mod:`.krt_hole_rule`): fewer open nets than the guard on 4 of 14 boards, more on 2.
 * ``best`` — run a list of arms (default: :data:`DEFAULT_BEST_ARMS`)
   on the SAME input and keep the board with the lowest
   :func:`fab_key` — the M5 key behind a DRC-error VETO tier (SR-1721): a board with

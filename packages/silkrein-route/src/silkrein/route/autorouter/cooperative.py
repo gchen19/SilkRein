@@ -415,7 +415,9 @@ def cooperative_route(
     The Freerouting board and the finished board are each refilled (a copy) and
     graded by ``kicad-cli pcb drc`` against the INPUT board's rules files; the
     finish is kept iff it leaves fewer unconnected items AND adds no DRC error
-    the Freerouting board lacks. A finish that routes more but adds errors has
+    the Freerouting board lacks. Pads it only starves first get a short track
+    into their pour (``adoption["pad_spokes"]``, #1138). A finish that routes
+    more but adds other errors has
     the offending closures, then the offending nets, put back to their
     Freerouting copper and is graded again
     (:func:`finish_adoption.judge_finish`); if it still adds errors the
@@ -573,10 +575,10 @@ def _adopt_finish(pcb: Path, routed: Path, finished: Path, fin, *, fr_report: di
     if not (per_net[2] or {}).get("allow_plane_layer_routing"):
         from .plane_layers import detect_plane_layers
         plane_info = detect_plane_layers(pcb)
-    from ..pad_spokes import add_pad_spokes
+    from ..pad_spokes import within
     adopt, adoption = _fa.judge_finish_off_planes(
         routed, finished, fr_report=fr_report, grade=grade, workdir=workdir,
-        plane_info=plane_info, spokes=lambda b: add_pad_spokes(b, rules_from=pcb, cli=cli))
+        plane_info=plane_info, spokes=within(deadline, rules_from=pcb, cli=cli))
     adoption = {"adopted": adopt is not None,
                 "fr_unrouted": _fa.unconnected(fr_report), **adoption}
     base = {"ok": True, "finish_attempted": plan["finish"],

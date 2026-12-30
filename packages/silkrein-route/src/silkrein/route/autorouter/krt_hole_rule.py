@@ -105,7 +105,8 @@ def _not_checked(rules_from: Path) -> bool:
 def _callers_rules(dru: Path, rules_from: Path) -> bytes | None:
     """The rules file as the caller wrote it, ``None`` when there is none. A process killed
     during a run leaves the rule in the file, where a later run would take it for the
-    caller's; it is removed here, on disk too."""
+    caller's; it is removed here, on disk too. A file that run had made is replaced by what the
+    board has now: whoever staged the copy saw a file there and left it."""
     if not dru.is_file():
         return None
     raw = dru.read_bytes()
@@ -113,10 +114,12 @@ def _callers_rules(dru: Path, rules_from: Path) -> bytes | None:
     clean = _OURS.sub("", text)
     if clean == text:
         return raw
-    if clean.strip() == _HEADER.strip() and (
-            dru == (own := rules_from.with_suffix(".kicad_dru")) or not own.is_file()):
-        dru.unlink()                                 # the killed run had made the file
-        return None
+    if clean.strip() == _HEADER.strip():             # the killed run had made the file
+        own = rules_from.with_suffix(".kicad_dru")
+        if dru.resolve() == own.resolve() or not own.is_file():
+            dru.unlink()
+            return None
+        clean = _OURS.sub("", _decode(own.read_bytes()))
     raw = clean.encode("utf-8", "surrogateescape")
     dru.write_bytes(raw)
     return raw

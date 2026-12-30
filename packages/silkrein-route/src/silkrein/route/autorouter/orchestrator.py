@@ -460,7 +460,7 @@ class _AutoroutePass:
                     cli.refill_zones(probe, rules_from=pcb)
                 return read_report(cli.drc(probe, schematic_parity=False, rules_from=pcb))
 
-            from ..pad_spokes import add_pad_spokes
+            from ..pad_spokes import within
             from . import finish_adoption as _fa
             from .cooperative import krt_finish_residual, poured_plane_nets
             fr_report = _grade(pcb_out_tmp)
@@ -520,7 +520,7 @@ class _AutoroutePass:
                         pcb_out_tmp, Path(fin["pcb_out"]), fr_report=fr_report,
                         grade=_grade, workdir=workdir,
                         plane_info=None if self.allow_plane_layer_routing else self.plane_info,
-                        spokes=lambda b: add_pad_spokes(b, rules_from=pcb, cli=cli))
+                        spokes=within(self.deadline, rules_from=pcb, cli=cli))
                     cooperative_summary.update(judged)
                     if adopt is not None:
                         # The BOARD only. The rules files beside the routed copy

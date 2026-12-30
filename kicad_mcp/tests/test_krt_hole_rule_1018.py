@@ -228,6 +228,18 @@ def test_what_a_killed_run_left_is_not_the_callers(tmp_path, own, off):
     assert (dru.read_bytes().decode() if dru.exists() else None) == own
 
 
+def test_rules_written_after_a_killed_run_are_the_ones_used(tmp_path):
+    """The killed run had made the file, so the copy of the board's own was skipped over it."""
+    pcb, out = tmp_path / "b.kicad_pcb", tmp_path / "o.kicad_pcb"
+    _project(pcb, 0.15)
+    dru = out.with_suffix(".kicad_dru")
+    dru.write_bytes(krt_hole_rule.with_rule("(version 1)\n", 0.25).encode())
+    pcb.with_suffix(".kicad_dru").write_bytes(OWN.encode())
+    with krt_hole_rule.held(out, pcb):
+        assert dru.read_bytes().decode() == krt_hole_rule.with_rule(OWN, 0.15)
+    assert dru.read_bytes().decode() == OWN
+
+
 def test_the_users_empty_rules_file_stays(tmp_path):
     pcb = tmp_path / "b.kicad_pcb"
     _project(pcb)

@@ -431,7 +431,7 @@ class KiCadRoutingToolsBackend:
         its EXISTING copper pours — the same pass as :meth:`stitch_planes`,
         run inline with route.py's resolved geometry).
 
-        ``hole_clearance_rule`` (True, False beside ``hole_clearance_guard``; #1018): while
+        ``hole_clearance_rule`` (True unless ``krt_hole_rule.off_because``; #1018): while
         KRT runs, the rules file beside its copy holds the board's ``min_hole_clearance``
         as a rule, the form KRT holds (:mod:`.krt_hole_rule`). ``stats`` say if it did.
 
@@ -674,7 +674,7 @@ class KiCadRoutingToolsBackend:
                                              if k != "clearance_file"}
         if ok:
             # SR-1455: the vias whose ring alone does not keep KiCad's copper-to-hole rule.
-            stats["hole_clearance_risk"] = {**hole_clearance_risk(pcb_out, pcb_in),
+            stats["hole_clearance_risk"] = {**(hole_clearance_risk(pcb_out, pcb_in) or {}),
                                             "held_by_rule": hole_rule["applied"]}
         stats["pth_layers_normalized"] = self.pth_layers_normalized   # SR-1756
         # SR-1824: which layers were planes, whether KRT was kept off them, and

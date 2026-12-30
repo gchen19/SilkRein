@@ -2233,9 +2233,12 @@ router reported back.
   net is, over its full width, and hold the class clearance. It is as wide as the net class, at
   most the pad's narrower side, or else the board's minimum: `joined` gives each width, and a
   narrow one carries less than a spoke. In a crowded spot nothing fits and the pad stays in
-  `left`, with KiCad's error. The step runs only when the intent asks for it, and with engine
-  `best` only on the board that was picked: an arm whose only errors are starved pads can
-  already have lost to one with open nets, so name that engine to have the step on it.
+  `left`, with KiCad's error. An intent asks for the step on the finished route, and with
+  engine `best` it runs only on the board that was picked: an arm whose only errors are
+  starved pads can already have lost to one with open nets, so name that engine to have the
+  step on it. **A KRT finish gets it unasked (#1138)**, when starved pads are all that would
+  refuse it: `cooperative.pad_spokes` (`adoption.pad_spokes` of `cooperative_route`) names the
+  pads, and `pad_spokes: false` in the intent does not switch that off.
 - **`patch_route` routes the original board again.** Nothing of the round before is
   kept, so a round can be worse; `best` names the board to use.
 - **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
@@ -5817,7 +5820,8 @@ what it is.
   change (`design/router_bench/2026-12-29-1018-krt-hole-rule.md`). A result says if the run
   had it (`hole_clearance_rule`). `krt_options={"hole_clearance_rule": False}` turns it off,
   in Python only: no MCP tool takes the option. It is also off beside
-  `hole_clearance_guard`, on a board whose project ignores `hole_clearance`, and in
+  `hole_clearance_guard` and `relax_drc_settings`, on a board whose project ignores
+  `hole_clearance`, and in
   `fanout_then_krt`, which has no `.kicad_dru` beside its board. `explain_route` probes with
   it. The pair router, the plane steps and `diagnose_routability` do not have it, so the last
   can call a net routable that a KRT route leaves open. When KRT holds the board's own
