@@ -3,11 +3,18 @@ belongs at a connector, what keeps apart, and which parts are the same channel s
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from silkrein.layout.authoring.pcb.floorplan import solve
 from silkrein.layout.authoring.pcb.floorplan.brief import Brief
 from silkrein.layout.authoring.pcb.floorplan.channels import find_channels
-from silkrein.layout.authoring.pcb.floorplan.cost import ISOLATION_MM, State, _between, isolation
+from silkrein.layout.authoring.pcb.floorplan.cost import (
+    ISOLATION_MM,
+    State,
+    _between,
+    isolation,
+)
 from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
 from silkrein.layout.authoring.pcb.floorplan.intents import (
     Netlist,
@@ -22,6 +29,7 @@ from silkrein.layout.authoring.pcb.floorplan.intents import (
 )
 from silkrein.layout.authoring.pcb.floorplan.problem import Pad, Part, Problem
 from silkrein.layout.authoring.pcb.pad_pieces import box_pieces, pieces_gap
+from silkrein.layout.authoring.pcb.placement_plan import check_placement_plan
 
 
 def two(ref, a, b, value="", at=(20, 15)):
@@ -433,6 +441,91 @@ def test_a_barrier_that_is_too_narrow_is_said_so():
     assert found["between"] == ["C1", "C2"] and found["mm"] == 2.0 and not found["met"]
     (said,) = [w for w in brief_warnings(got.report) if w.startswith("isolation")]
     assert "C1 and C2" in said and "2 mm apart" in said
+
+
+@pytest.mark.parametrize(
+    ("symbol", "value"), [("Isolator:PC817", ""), ("", "PC817C"), ("", "6N137"), ("", "LTV-817S")]
+)
+def test_an_optocoupler_with_its_emitter_on_ground_is_a_barrier(symbol, value):
+    """A mains or 24 V input: the LED is on no ground, the transistor on the board's own."""
+    coupler = replace(chip("U2", "LED_A", "LED_K", "GND", "SENSE", symbol=symbol), value=value)
+    parts = (
+        chip("J1", "FIELD", "LED_K", footprint="Terminal"),
+        two("R1", "FIELD", "LED_A", "2k2"),
+        coupler,
+        two("R2", "3V3", "SENSE", "10k"),
+        chip("U1", "3V3:power_in", "GND:power_in", "SENSE", "X"),
+    )
+    side = isolated_sides(Netlist(board(*parts)))
+    assert "U2" not in side and side["R1"] == side["J1"] != side["R2"] == side["U1"]
+    got = solve(board(*parts), moves=3000, starts=2)
+    assert got.report["isolation"]["met"]
+
+
+def test_a_coupler_whose_two_sides_share_a_ground_is_no_barrier():
+    parts = (
+        chip("U2", "LED_A", "GND", "GND", "SENSE", symbol="Isolator:PC817"),
+        two("R1", "DRIVE", "LED_A", "2k2"),
+        two("R2", "3V3", "SENSE", "10k"),
+        chip("U1", "3V3:power_in", "GND:power_in", "SENSE", "DRIVE"),
+    )
+    assert isolated_sides(Netlist(board(*parts))) == {}
+
+
+def test_a_regulator_without_a_ground_pin_is_on_its_side_of_the_barrier():
+    """An LM317 has three nets and no ground, as an optocoupler might."""
+    parts = (
+        *isolated(),
+        chip("U3", "VIN", "3V3", "ADJ", footprint="TO-220"),
+        two("C3", "VIN", "GND1", "10uF"),
+        two("R2", "3V3", "ADJ", "240"),
+        two("R3", "ADJ", "GND1", "390"),
+    )
+    side = isolated_sides(Netlist(board(*parts, grounds=("GND1", "GND2"))))
+    assert side["U3"] == side["C1"] != side["C2"]
+    s = State(board(*parts, grounds=("GND1", "GND2")), Brief())
+    s.try_move({s.index["U3"]: (10, 30, 0), s.index["C2"]: (16.2, 30, 0)})
+    found = isolation(s)
+    assert found["between"] in (["U3", "C2"], ["C2", "U3"]) and not found["met"]
+
+
+def test_a_plan_somebody_has_edited_is_asked_about_its_barrier_again(tmp_path):
+    def fp(ref, value, footprint, symbol, x, y):
+        at = {"pcb_at_mm": [x, y]}
+        return {"ref": ref, "value": value, "footprint": footprint, "symbol": symbol, **at}
+
+    r = "Resistor_SMD:R_0603_1608Metric"
+    spec = {
+        "parts": [
+            fp("U2", "PC817", "Package_DIP:DIP-4_W7.62mm", "Isolator:PC817", 20, 15),
+            fp("R1", "2k2", r, "Device:R", 8, 10),
+            fp("R2", "10k", r, "Device:R", 35, 10),
+            fp("R3", "10k", r, "Device:R", 35, 20),
+        ],
+        "nets": [
+            {"name": "LED_A", "nodes": [["U2", "1"], ["R1", "1"]]},
+            {"name": "FIELD", "nodes": [["U2", "2"], ["R1", "2"]]},
+            {"name": "GND", "nodes": [["U2", "3"], ["R3", "1"]]},
+            {"name": "SENSE", "nodes": [["U2", "4"], ["R2", "1"]]},
+            {"name": "3V3", "nodes": [["R2", "2"], ["R3", "2"]]},
+        ],
+        "board": {"size_mm": [40, 30]},
+        "placement": {},
+    }
+    parts = {}
+    for p in spec["parts"]:
+        x, y = p["pcb_at_mm"]
+        parts[p["ref"]] = {"x_mm": x, "y_mm": y, "rotation_deg": 0}
+
+    def warned():
+        out = check_placement_plan(spec, {"parts": parts}, tmp_path / "b.kicad_pcb")
+        said = [w for w in out["build_warnings"] if w.startswith("isolation")]
+        assert out["placement"]["isolation"]["met"] == (not said)
+        return said
+
+    assert not warned()
+    parts["R1"]["x_mm"] = 31
+    assert "R1 and R2" in warned()[0] or "R2 and R1" in warned()[0]
 
 
 def test_a_switch_goes_to_an_edge_unless_the_brief_has_a_place_for_it():

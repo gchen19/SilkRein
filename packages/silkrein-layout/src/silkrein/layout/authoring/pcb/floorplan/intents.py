@@ -53,6 +53,12 @@ _SENSOR = re.compile(r"(?i)^sensor(?!_current|_optical)|bosch_lga|sensirion")
 _BUS = re.compile(r"(?i)(?:can\w*_?[hl]|(?:rs-?(?:485|422)|bus|485)\w*[_-]?[ab])$")
 BULK_FARADS = 2.2e-6
 BLEEDER_OHMS = 1e5
+#: What isolates by its symbol, and by the number of a common optocoupler where that says nothing.
+_ISOLATOR = re.compile(r"(?i)isol|opto(?!_)|relay_solidstate")
+_COUPLER = re.compile(
+    r"(?i)^(?:PC[89]\d\d|LTV-?8\d|EL8\d\d|TLP\d{3}|6N13[5-9]|4N(?:2[5-8]|3[5-8])|MOC30\d\d"
+    r"|H11[A-Z]|[AH]CPL|FOD\d|CNY17|SFH6\d)"
+)
 _ISOLATES = ("U", "IC", "PS", "OK", "T", "ISO")
 ACTIVE = ("U", "IC", "Q")
 CONNECTORS = ("J", "P", "CN", "CON", "BT")
@@ -789,11 +795,11 @@ def isolated_sides(nl: Netlist) -> dict[str, int]:
     members: dict[str, set[str]] = {}
     for p in parts:
         nets = {find(q.net) for q in p.pads if q.net}
+        if len(nets) < 2:
+            bridges.discard(p.ref)  # it looked like one, and has all its nets on one side
         if p.ref not in bridges:
             for n in nets:
                 members.setdefault(n, set()).add(p.ref)
-        elif len(nets) < 2:
-            bridges.discard(p.ref)
     if not bridges or len(members) < 2:
         return {}
     plugs_only = [
@@ -851,16 +857,19 @@ def bridge_pads(nl: Netlist, sides: dict[str, int]) -> dict[str, dict[int, list[
 
 
 def _may_bridge(nl: Netlist, part) -> bool:
-    """A relay, a chip with two grounds, or one with no ground at all and few pins (an
-    optocoupler). The analog and digital grounds of a converter are one; those of an isolator, which
-    its symbol or the name of a ground pin tells, never are."""
+    """A relay, an isolator by its symbol or its number, a chip with two grounds, or one with no
+    ground at all and few pins (an optocoupler). The analog and digital grounds of a converter
+    are one; those of an isolator, which its symbol or the name of a ground pin tells, never
+    are."""
     if part.prefix in ("K", "RL", "RLY"):
         return True
     nets = {p.net for p in part.pads if p.net}
     if part.prefix not in _ISOLATES or len(nets) < 3:
         return False
+    if _ISOLATOR.search(part.symbol) or _COUPLER.match(part.value or ""):
+        return True  # one side of it may well be on the board's ground
     grounds = nets & nl.ground
-    if "isol" not in part.symbol.lower() and not _isolated_grounds(part, grounds):
+    if not _isolated_grounds(part, grounds):
         grounds = {"GND" if _SAME_GROUND.match(n) else n for n in grounds}
     return len(grounds) >= 2 or (not nets & nl.ground and len(part.numbers) <= 6)
 

@@ -61,7 +61,8 @@ crystals, regulators keep off temperature and humidity sensors, and the two side
 barrier aim at 6 mm apart; an isolated converter, coupler or relay stands across it with
 each side's pins on that side. `result["placement"]["links"]` has each distance and its limit.
 The 6 mm are an aim, not a condition, and no creepage check: `result["placement"]["isolation"]` has where the two
-sides come closest and how close, and less than 6 mm is a warning. An `apart` rule makes a distance a condition. A `decouples` that finds no pin, or a
+sides come closest and how close, and less than 6 mm is a warning. It knows a barrier by a relay, a chip with two
+grounds, an `Isolator:` symbol or the number of a common optocoupler; `null` means it saw none, not that there is none. An `apart` rule makes a distance a condition. A `decouples` that finds no pin, or a
 capacitor that ends up far from its pin, is a warning as it is without the block.
 
 A part's `role` and `subsystem` and a net's `driver`, by which the default placer groups parts, are not
