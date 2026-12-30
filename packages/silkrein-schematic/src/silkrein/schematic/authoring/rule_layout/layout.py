@@ -302,7 +302,7 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
         tidy(d)
         if compact(d, m, Scene, lambda d: marks_down(d, m)):
             tidy(d)
-    beside, under = remarks_of(d, m.source)
+    beside, under = remarks_of(d, m.reading.given)
     left = {
         "notes_left": notes(d, m.source, m.reading, beside),
         "regions_left": regions(d, m.source),

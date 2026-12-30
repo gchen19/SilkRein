@@ -2674,8 +2674,9 @@ We adopted the direct-emit path. Much cleaner surface.
   from it where there is room (`place_captions`).
   Since #1006 `at_mm` may be left out. The note then stands beside the parts that
   `about: ["R1", "Q1"]` lists, or under the drawing when it lists none. The search
-  engine puts it under those parts and shifts it off what is drawn; only the rule
-  layout looks for the nearest free place.
+  engine puts it under those parts, further down until it is off what is drawn, and
+  so does the rule layout with a framed note or one with a size or turn of its own;
+  only for a plain note does the rule layout look for the nearest free place.
 - **A net's visible `purpose` reads back only from the search engine's old text form
   (#1006).** The rule layout lists the nets with `show_purpose` in a table "Signals".
   `extract_spec` reads their `purpose` from the hidden property as before, but not

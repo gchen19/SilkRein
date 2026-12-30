@@ -169,6 +169,35 @@ def test_a_remark_stands_at_its_parts_and_one_on_the_whole_circuit_under_them():
     assert texts["A tester."][1] > max(d.body(r)[3] for r in d.parts)
 
 
+def _two_gates(**more):
+    chip = "Amplifier_Operational:LM358 | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+    return written(f"U1 | LM358 | {chip}\n"
+                   "R1 | 10k\nR2 | 10k\nJ1 | IN | x2\nJ2 | OUT | x2",
+                   "GND: J1.2 J2.2 R2.2\nIN: J1.1 U1.3\nFB: U1.6 R1.1 R2.1\n"
+                   "OUT: U1.7 R1.2 J2.1\nMID: U1.1 U1.2 U1.5") | more
+
+
+def test_remarks_stay_on_a_sheet_that_draws_a_package_gate_by_gate():
+    """The spec that lists the gates as parts of their own had lost them."""
+    notes_of = [{"text": "Dual", "about": ["U1"]}, {"text": "A tester."}]
+    d = draw(_two_gates(annotations=notes_of)).drawing
+    texts = dict(d.notes)
+    assert {"U1A", "U1B"} <= d.parts.keys() and {"Dual", "A tester."} <= texts.keys()
+    x, y = texts["Dual"]
+    assert min(max(x0 - x, x - x1, y0 - y, y - y1)
+               for x0, y0, x1, y1 in (d.body("U1A"), d.body("U1B"))) < 20
+
+
+@pytest.mark.parametrize("look", [{"font_size_mm": 2.5}, {"rotation_deg": 90}])
+def test_a_remark_with_a_size_or_a_turn_of_its_own_keeps_it(look):
+    spec = _noted(annotations=[{"text": "Big", **look}])
+    d, told = draw(spec).drawing, parse_spec(spec, strict=False).annotations
+    text = "".join(remarks(d, Document("sheet", annotations=told), "A4"))
+    size, turn = look.get("font_size_mm", 1.27), look.get("rotation_deg", 0)
+    assert "Big" not in dict(d.notes)
+    assert f"(size {size} {size})" in text and re.search(rf"\(at \S+ \S+ {turn}\)", text)
+
+
 def test_a_remark_is_not_taken_for_the_note_that_its_part_has():
     """`C1: X7R only` was dropped without a word where the sheet said `C1: bypass` already."""
     spec = _noted()

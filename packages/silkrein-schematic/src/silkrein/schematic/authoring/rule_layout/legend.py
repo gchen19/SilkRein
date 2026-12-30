@@ -18,6 +18,7 @@ from .grid import G, drawn_width
 from .split_nets import real
 
 TITLE = "Signals"
+_SIZE = 1.27  # of the letters of a note
 _WIDTH = 80  # characters of a line
 _GAP = 6 * G
 _BY_PIN = re.compile(r"Net-\((.+?)-(.+)\)$")  # the name KiCad gives a net without one
@@ -26,11 +27,14 @@ _LINE = 2.1  # millimetres from line to line, as in `Drawing.note_box`
 
 def remarks_of(d, spec):
     """``([(text, parts)], [text])``: the notes that go beside parts, and those on the whole
-    circuit."""
+    circuit. ``spec`` is the one as given: ``about`` names a package, which may be drawn as
+    several bodies."""
     beside, under = [], []
     for a in spec.get("annotations") or ():
-        if a.get("at_mm") is not None or a.get("style", "note") != "note":
-            continue  # it has its place on the page, or a frame: `document.remarks`
+        look = (a.get("at_mm"), a.get("style", "note"), a.get("font_size_mm", _SIZE),
+                a.get("rotation_deg", 0))  # fmt: skip
+        if not _plain(*look):
+            continue
         about = {str(r) for r in a.get("about") or ()}
         refs = [r for r in d.parts if d.parts[r].ref in about]
         if refs:
@@ -42,7 +46,14 @@ def remarks_of(d, spec):
 
 def placed_here(annotation):
     """Is this annotation of the spec one that the layout finds a place for?"""
-    return annotation.at_mm is None and annotation.style == "note"
+    a = annotation
+    return _plain(a.at_mm, a.style, a.font_size_mm, a.rotation_deg)
+
+
+def _plain(at, style, size, turn):
+    """Written as the layout writes its own notes? One with a place on the page, a frame, or a
+    size or a turn of its own is for :func:`.document.remarks`."""
+    return at is None and style == "note" and float(size) == _SIZE and not float(turn)
 
 
 def signals(spec):
