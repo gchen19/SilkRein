@@ -55,6 +55,7 @@ _TANGLED = "{} wires cross, which nobody can follow"
 HARD = (*FATAL, "wire_through_body")
 # each a small thing to read past
 SOFT = ("crossing", "wire_turns_back", "wire_beside_name", "wire_behind_header")
+RAISED = (ValueError, LookupError, ArithmeticError, StopIteration)  # an arrangement not to be drawn
 TRIES = 5
 ROOMIER = 2  # of these, how many may go to a right drawing whose texts collide
 MAX_EVALS = 14000
@@ -76,10 +77,9 @@ def lay_out(reading, source, max_evals=MAX_EVALS, stop=None, accept=None):
     if not told <= reading.told or not bare <= reading.bare:
         reading = reading.with_names(names, told, bare)
         source = reading.source
-    task = Task(reading, source, max_evals, stop, frozenset(reading.told))
-    short = short_search(task)
-    nets, names = at_once(task, short)
-    if turns := folds(short) if short else ():
+    nets, names, turns, raised = _first_look(
+        Task(reading, source, max_evals, stop, frozenset(reading.told)))  # fmt: skip
+    if turns:
         reading = reading.with_names({}, folds=turns)
         source = reading.source
     while True:
@@ -87,9 +87,19 @@ def lay_out(reading, source, max_evals=MAX_EVALS, stop=None, accept=None):
             reading, nets = on_names(reading, nets, names, Model)
             source = reading.source
         try:
-            return _tried(_Tries(reading, source, max_evals, stop, nets), stop, accept)
+            return _tried(_Tries(reading, source, max_evals, stop, nets, raised), stop, accept)
         except NamesWantedError as e:  # each round there are fewer signals without a name
             nets, names = e.nets, e.names
+
+
+def _first_look(task):
+    """``(nets, names, folds, errors)``: what a short search shows to go by name and to fold. One
+    that fails shows nothing, and the tries begin as they would without it."""
+    try:
+        short = short_search(task)
+        return *at_once(task, short), folds(short) if short else (), []
+    except RAISED as e:
+        return frozenset(), {}, (), [f"{type(e).__name__}: {e}"]
 
 
 def _tried(tries, stop, accept):
@@ -114,10 +124,10 @@ class _Tries:
     """The tries of one sheet: what the next one does differently, and how each came out. The
     signals of ``named`` go by name in each of them."""
 
-    def __init__(self, reading, source, max_evals, stop, named=frozenset()):
+    def __init__(self, reading, source, max_evals, stop, named=frozenset(), raised=()):
         self.named = named
         self.reading, self.source, self.max_evals, self.stop = reading, source, max_evals, stop
-        self.trace = {"evals": 0, "raised": []}
+        self.trace = {"evals": 0, "raised": [*raised]}
         self.cut, self.wide, self.plain, self.apart, self.tried = \
             set(reading.told), 0, set(), set(), []
         self.bare = set()
@@ -194,7 +204,7 @@ class _Tries:
         try:
             d, m, said = _draw(self.reading, self.source, effort, self.stop, self.cut, self.wide,
                                self.plain, self.apart, self.roomy, self.task)  # fmt: skip
-        except (ValueError, LookupError, ArithmeticError, StopIteration) as e:
+        except RAISED as e:
             self.trace["raised"].append(f"{type(e).__name__}: {e}")
             if self.wide and not self.again:  # more room did not help: join the buses by name
                 buses = Model(self.source, self.reading).buses

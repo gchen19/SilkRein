@@ -91,5 +91,7 @@ def remarks(d: Drawing, doc: Document, paper: str) -> list[str]:
     are notes of the drawing already (:mod:`.legend`)."""
     return _spec_annotation_lines(
         [a for a in doc.annotations if not placed_here(a)],
-        d.parts, d.cat, paper, title_bboxes=ink_boxes(d)[1:],
+        d.parts, d.cat, paper,
+        title_bboxes=[*ink_boxes(d)[1:], *(d.note_box(t, at) for t, at in d.notes)],
+        wires=[(a, b) for _net, a, b in d.wires],
     )

@@ -168,6 +168,16 @@ def test_text_box_styles_emit_a_bordered_box(run) -> None:
     assert "(stroke (width 0.2) (type solid) (color 200 0 0 255))" in txt
 
 
+def test_annotations_without_a_place_stand_apart_under_the_drawing(run) -> None:
+    """#1006: two remarks on the whole circuit were written on the same point."""
+    texts = ["A tester.", "Rev B only."]
+    circuit = parse_spec({**_spec(), "annotations": [{"text": t} for t in texts]}, strict=False)
+    txt = _ser(run, annotations=circuit.annotations)
+    lowest = max(bb[3] for _ref, bb in _bodies(run))
+    first, second = (_anchor_of(txt, t)[1] for t in texts)
+    assert lowest < first < second - 1.65 * 1.27  # a line of KiCad's font
+
+
 def test_off_page_annotation_warns(run) -> None:
     """A caption anchored past the page edge silently not rendering is the same
     class of defect as SR-685 itself — warn instead."""

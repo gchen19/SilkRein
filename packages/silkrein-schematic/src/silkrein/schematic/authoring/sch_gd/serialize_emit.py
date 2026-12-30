@@ -70,6 +70,7 @@ from .serialize_grid import (
     _snap,
     snap_wire_ends,
 )
+from .unplaced_notes import places
 
 _CONN_LIB_RE = _re.compile(r"^Connector_Generic:Conn_\d+x\d+$")
 
@@ -120,17 +121,8 @@ def _hide_pin_numbers_in_blocks(blocks: list, libs: set) -> list:
     return out
 
 
-def _under(about, bodies: dict, everything) -> tuple[float, float]:
-    """Where a note without a place of its own starts: under the parts it is ``about``, else
-    under the whole drawing."""
-    boxes = [bodies[r] for r in about if r in bodies] or list(everything)
-    if not boxes:
-        return 20.0, 20.0
-    return min(b[0] for b in boxes), max(b[3] for b in boxes) + 5.08
-
-
 def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
-                           geometry=None, title_bboxes=()) -> list:
+                           geometry=None, title_bboxes=(), wires=()) -> list:
     """SR-685: emit the spec's free-text ``annotations`` as ``(text …)`` /
     ``(text_box …)`` blocks, in the FINAL (post-centering) coordinate frame.
 
@@ -207,22 +199,34 @@ def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
     obstacles += list(title_bboxes or ())
 
     pw, ph = _PAGE_DIMS.get(paper, _PAGE_DIMS["A4"])
-    out: list = []
+    at: dict[int, tuple[float, float]] = {}
     for i, ann in enumerate(anns):
-        at = ann.at_mm or _under(ann.about, bodies, obstacles)
-        anchor = (float(at[0]), float(at[1]), float(ann.rotation_deg))
+        if ann.at_mm is None:
+            continue
+        anchor = (float(ann.at_mm[0]), float(ann.at_mm[1]), float(ann.rotation_deg))
         explicit = (None if ann.style == "note"
                     else (float(ann.size_mm[0]), float(ann.size_mm[1])))
-        shifted = collision_shift_annotation(
+        at[i] = collision_shift_annotation(
             ann.text, anchor, obstacles,
             font_size_mm=float(ann.font_size_mm),
             explicit_size_mm=explicit,
         )
+    if len(at) < len(anns):  # #1006: the ones that name no place, off everything there is
+        ends = [*wires, *((w.a, w.b) for w in getattr(geometry, "wires", ()))]
+        lines = [(min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1]))
+                 for a, b in ends]
+        named = [(real_ref_of(parts[r], catalog) or parts[r].ref, b) for r, b in bodies.items()]
+        at |= places(anns, named, [*obstacles, *lines], at)
+
+    out: list = []
+    for i, ann in enumerate(anns):
+        shifted = at[i]
         if not (0.0 <= shifted[0] <= pw and 0.0 <= shifted[1] <= ph):
             warnings.warn(
                 f"annotation {i} ({ann.text[:40]!r}) anchors at {shifted} which is "
                 f"outside the {paper} page ({pw} x {ph} mm) — it will not render. "
-                f"Annotation at_mm is a page-absolute coordinate.",
+                + ("Annotation at_mm is a page-absolute coordinate." if ann.at_mm else
+                   "There is no room for it under the drawing: give it an at_mm."),
                 stacklevel=2,
             )
         out.append(emit_annotation(ann, i, anchor_override=shifted))

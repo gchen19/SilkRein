@@ -20,8 +20,9 @@ from .search import Stop
 from .sheet import Drawing
 
 #: How large a sheet ``auto`` gives to this layout: the owner's decision. Of ten sheets with 16 to
-#: 25 parts, drawn by lot, the owner accepted all (``experiments/part_limit_1006``). One that the
-#: layout declines costs its time on top of the search engine's.
+#: 25 parts, drawn by lot, the owner accepted six at first and all ten after three rounds of rules,
+#: which were made from those same sheets (``experiments/part_limit_1006/RESULTS.md``). One that
+#: the layout declines costs its time on top of the search engine's.
 MAX_PARTS = 25
 MAX_SECONDS = 120.0
 

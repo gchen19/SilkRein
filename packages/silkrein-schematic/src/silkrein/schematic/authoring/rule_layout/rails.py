@@ -17,7 +17,7 @@ FEW = 15
 PAIR = 30
 FEWEST = 3
 LEAD = 46
-NOWHERE = ("", 0)  # the group of a symbol that no part is wired to
+NOWHERE = ("", (-1, ""))  # the group of a symbol that no part is wired to; it sorts like the rest
 
 
 def groups(spec):

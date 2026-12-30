@@ -4,19 +4,24 @@ a ladder by name, a long chain in rows, and what the spec says about a circuit o
 from __future__ import annotations
 
 import functools
+import itertools
+import re
 
 import pytest
 from silkrein.authoring.authoring.sheet_layout import spec_reason
+from silkrein.core.authoring.pcb.spec_model import Annotation
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.part_identity.kinds import footprint_kind, reference_kind
 from silkrein.schematic.authoring.rule_layout import digital, draw, folds, layout
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck, pieces
+from silkrein.schematic.authoring.rule_layout.document import Document, remarks
 from silkrein.schematic.authoring.rule_layout.folds import _starts
 from silkrein.schematic.authoring.rule_layout.legend import signals
 from silkrein.schematic.authoring.rule_layout.notes import notes
+from silkrein.schematic.authoring.rule_layout.rails import rails
 from silkrein.schematic.authoring.rule_layout.reading import Reading
-from silkrein.schematic.authoring.sch_gd.serialize_emit import _under
+from silkrein.schematic.authoring.sch_gd.unplaced_notes import _box, _hits, places
 
 from tests._circuits_366 import written
 from tests.test_rule_layout_motifs_1006 import _ladder, _leds
@@ -181,13 +186,65 @@ def test_an_annotation_needs_a_text_and_no_place():
         parse_spec(_noted(annotations=[{"at_mm": [1, 2]}]), strict=False)
     with pytest.raises(ValueError, match="about"):
         parse_spec(_noted(annotations=[{"text": "x", "about": "D1"}]), strict=False)
+    with pytest.raises(ValueError, match="R99"):  # not read as a remark on the whole circuit
+        parse_spec(_noted(annotations=[{"text": "x", "about": ["D1", "R99"]}]), strict=False)
+
+
+_BODIES = [("R1", (10, 10, 20, 15)), ("R2", (40, 30, 50, 35))]
+
+
+def _where(notes, bodies=_BODIES, placed=None):
+    at = places(notes, bodies, [b for _r, b in bodies], placed or {})
+    return [_box(n, at.get(i) or placed[i]) for i, n in enumerate(notes)]
 
 
 def test_the_search_engine_puts_such_a_remark_under_its_parts():
-    bodies = {"R1": (10, 10, 20, 15), "R2": (40, 30, 50, 35)}
-    assert _under(["R1"], bodies, bodies.values()) == (10, 20.08)
-    assert _under([], bodies, bodies.values()) == (10, 40.08)
-    assert _under([], {}, []) == (20.0, 20.0)
+    (at_r1,), (at_all,) = _where([Annotation("x", about=["R1"])]), _where([Annotation("x")])
+    assert at_r1[:2] == pytest.approx((10, 17.54)) and at_all[:2] == pytest.approx((10, 37.54))
+    (alone,) = _where([Annotation("x")], [])
+    assert alone[:2] == pytest.approx((20, 20))
+
+
+def test_remarks_without_a_place_do_not_stand_on_one_another():
+    """Two on the whole circuit, or on one part, had the same place."""
+    many = [Annotation(f"{k}\n" * 3 + "the last line", about=about, style=style)
+            for k in range(3) for about in ([], ["R1"]) for style in ("note", "warning")]
+    boxes = _where([*many, Annotation("Mine", at_mm=(12, 20))], placed={12: (12, 20)})
+    boxes += [b for _r, b in _BODIES]
+    assert not [1 for a, b in itertools.combinations(boxes, 2) if _hits(a, b)]
+
+
+def test_framed_remarks_keep_off_the_drawing_and_the_notes():
+    framed = [{"text": f"Mind {k}", "style": "warning", "about": about}
+              for k, about in enumerate((["D1"], ["D1"], [], []))]
+    spec = _noted(annotations=[*framed, {"text": "A tester."}])
+    d = draw(spec).drawing
+    told = parse_spec(spec, strict=False).annotations
+    text = "".join(remarks(d, Document("sheet", annotations=told), "A4"))
+    at = [(float(x), float(y))
+          for x, y in re.findall(r'text_box "Mind.*?\(at (\S+) (\S+)', text, re.DOTALL)]
+    boxes = [(x, y, x + 40, y + 5) for x, y in at]
+    ink = [*map(d.body, d.parts), *(d.note_box(*n) for n in d.notes),
+           *((*map(min, a, b), *map(max, a, b)) for _n, a, b in d.wires)]
+    assert len(boxes) == 4 and not [1 for a, b in itertools.combinations(boxes, 2) if _hits(a, b)]
+    assert not [1 for a in boxes for b in ink if _hits(a, b)]
+
+
+def test_a_short_search_that_fails_costs_no_sheet(monkeypatch):
+    def fail(*_a):
+        raise ValueError("crooked")
+
+    monkeypatch.setattr(layout, "at_once", fail)
+    drawn = draw(_noted())
+    assert drawn.drawing and drawn.report.retries == ("ValueError: crooked",)
+
+
+def test_a_symbol_that_reaches_no_part_does_not_stop_the_rails():
+    """Its group did not sort with the others, and the sheet was declined."""
+    d = draw(_noted()).drawing
+    d.powers.append(("GND", (0.0, 0.0), 0))
+    rails(d, _noted())
+    assert {n for n, _at, _rot in d.powers} == {"GND"} and not netcheck(d)
 
 
 def test_a_wire_through_a_name_weighs_as_much_as_three_crossings(monkeypatch):
