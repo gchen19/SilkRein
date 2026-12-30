@@ -136,8 +136,8 @@ others make room; a board that does not come out legal gets one fresh start; sma
 of a rule. The default placer is untouched.
 
 What changed for a **saved board only**, which is what these sets are: a part is the shape of its courtyard and pads, and its
-leads count on the other side. **A spec's part is still one box**, on the front. So the legal placements above are not a
-measure of specs: a crowded one has less room to its parts than these boards had.
+leads count on the other side. A spec's part was still one box, on the front, so the legal placements above are not a
+measure of specs. The next section is.
 
 How to read the numbers:
 
@@ -153,6 +153,42 @@ How to read the numbers:
   survey of the section above.
 
 Rows: `data/unseen2_rows.jsonl`, `data/unseen3_placed.jsonl`, `data/unseen4_placed.jsonl` (`floorplan_main` is "before").
+
+## Parts of a spec in the shape they have (2026-12-30)
+
+A spec with a `placement` block took each part as one box, with room for its reference text. Now a part from a library is
+placed, and judged after the build, by what its footprint draws: courtyards of either side, holes, and copper with its
+clearance. To measure it, 35 of the boards above were written as specs: the author's outline, parts and nets, the connectors,
+holes and unconnected parts `fixed` where the author has them, all others free. "Legal" is no KiCad error of the placement
+beyond those of the author's own. "Before" is `37fbb879`, "now" `c0dc7d14`.
+
+| | development, before | now | **held out, before** | **now** |
+|---|---|---|---|---|
+| boards | 22 | 22 | **13** | **13** |
+| built | 19 | 21 | **13** | **13** |
+| legal | 18 | 20 | **12** | **13** |
+| its own verdict is KiCad's, of those built | 16 | 21 | **11** | **13** |
+| ratsnest, boards built by both | 22.5 m | 21.4 m | **11.8 m** | **11.9 m** |
+| seconds, all boards | 1046 | 1792 | **1166** | **1040** |
+
+The 13 were set aside before anything was measured and placed once, with the code frozen, old and new side by side.
+
+- **Most of these boards were legal before.** What the boxes did was to refuse boards that people have built (h25, h34), to call
+  legal boards not legal (h51, h55, h78, h89), and to miss a part that has holes outside its courtyard (h33; h05, which it
+  reported).
+- **Connections are not clearly shorter**: on the held-out boards the ratsnest is shorter on 7, longer on 5, and the same in
+  sum; on the development set shorter on 13 of 19.
+- **h33 is not legal yet, says so now, and takes 14 minutes instead of 3.** It is most of the added time on the development set,
+  whose two columns were not timed under the same load.
+- h53 is refused by both: its module does not fit the board it hangs over.
+- The saved boards of the fourth set above come out as before: 22 of 23 legal, the same cost on 22, and h77 0.9% lower.
+- None of these placements was routed.
+
+Two reviews and random pairs of footprints held against KiCad's checker corrected the comparison: 5576 poses at the limit of a
+clearance, 8 where KiCad reported something and this did not. What it still does not see: copper text; a circle of 5 mm
+radius by up to 0.02 mm; copper of a *fixed* part nearer than 0.5 mm to the edge, which stays `legal`, as it did before.
+
+Rows: `data/spec_shapes_rows.jsonl`.
 
 ## What a user has to say
 
