@@ -1,0 +1,22 @@
+[
+ {"kind": "near", "a": ["D1"], "b": "U1.5", "mm": 6, "count": 1, "why": "Hot loop: SW switches between the internal low-side FET and the catch diode, so the D1 anode sits at the SW pins."},
+ {"kind": "near", "a": ["C2", "C3"], "b": "D1.1", "mm": 5, "count": 1, "why": "Hot loop: the diode current commutates through a ceramic input capacitor, so one must be at the D1 cathode."},
+ {"kind": "near", "a": ["C2"], "b": "U1.3", "mm": 8, "count": 1, "why": "Hot loop return: the 10u ceramic must return to the driver GND (source of the internal FET) over a short path."},
+ {"kind": "near", "a": ["C3"], "b": "U1.8", "mm": 3.5, "count": 1, "why": "100n high-frequency decoupler belongs directly at the VIN pin."},
+ {"kind": "near", "a": ["L1"], "b": "U1.5", "mm": 9, "count": 1, "why": "The SW node has high dv/dt; short copper from the SW pins to the inductor limits radiated noise."},
+ {"kind": "near", "a": ["R4"], "b": "U1.1", "mm": 5, "count": 1, "why": "The brief asks for the sense resistor at the chip: the threshold is about 100 mV across VIN-SET, so SET must be short."},
+ {"kind": "near", "a": ["C1"], "b": "U1.8", "mm": 20, "count": 1, "why": "The bulk capacitor supports the driver supply and damps the input cable; it may stand behind the ceramics."},
+ {"kind": "near", "a": ["C4"], "b": "J2.2", "mm": 13, "count": 1, "why": "The output capacitor bypasses LED ripple current, so it sits across the LED terminal before the cable."},
+ {"kind": "near", "a": ["F1"], "b": "J1.1", "mm": 14, "count": 1, "why": "The fuse is first after the input terminal, so little unfused copper runs over the board."},
+ {"kind": "near", "a": ["Q1"], "b": "F1.2", "mm": 13, "count": 1, "why": "The reverse-polarity FET follows the fuse directly in the 24 V input path."},
+ {"kind": "near", "a": ["D2", "R1"], "b": "Q1.1", "mm": 8, "count": 2, "why": "Gate zener and gate resistor belong at the gate of the reverse-polarity FET, so the clamp works on the gate itself."},
+ {"kind": "near", "a": ["R2", "R3"], "b": "Q2.1", "mm": 6, "count": 2, "why": "Series resistor and pull-down belong at the level-shifter gate, to hold it off and filter an open or long PWM cable."},
+ {"kind": "near", "a": ["Q2"], "b": "U1.4", "mm": 12, "count": 1, "why": "CTRL is a high-impedance analog/PWM input; its open-drain driver must be close so the net picks up no SW noise."},
+ {"kind": "edge", "a": ["J1"], "edge": "left", "why": "The brief puts the 24 V input on the left edge."},
+ {"kind": "edge", "a": ["J2"], "edge": "right", "why": "The brief puts the LED output on the right edge."},
+ {"kind": "edge", "a": ["J3"], "edge": "bottom", "why": "The brief puts the dimming header on the bottom edge."},
+ {"kind": "flow", "parts": ["J1", "Q1", "U1", "J2"], "axis": "any", "why": "Power goes from the left input through protection and driver to the right output without doubling back."},
+ {"kind": "apart", "a": ["Q2", "R2", "R3"], "b": ["L1", "D1"], "mm": 2, "why": "The dimming gate and CTRL parts are sensitive to the field of the inductor and the SW copper at the diode."},
+ {"kind": "apart", "a": ["C1"], "b": ["D1"], "mm": 2, "why": "The electrolytic loses life with heat; the catch diode carries most of the current at low LED voltage and runs hot."},
+ {"kind": "apart", "a": ["J3"], "b": ["L1", "D1"], "mm": 3, "why": "The dimming cable acts as an antenna; keep its header away from the inductor and the switching node."}
+]

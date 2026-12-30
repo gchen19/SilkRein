@@ -1,0 +1,360 @@
+{
+ "parts": [
+  {
+   "ref": "C1",
+   "value": "100u 50V",
+   "footprint": "Capacitor_SMD:CP_Elec_8x10.5",
+   "symbol": "Device:C_Polarized"
+  },
+  {
+   "ref": "C2",
+   "value": "10u 50V X7R",
+   "footprint": "Capacitor_SMD:C_1210_3225Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C3",
+   "value": "100n 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C4",
+   "value": "4u7 50V X7R",
+   "footprint": "Capacitor_SMD:C_1210_3225Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "D1",
+   "value": "B360B 60V 3A",
+   "footprint": "Diode_SMD:D_SMB",
+   "symbol": "Device:D_Schottky"
+  },
+  {
+   "ref": "D2",
+   "value": "BZT52C12 12V",
+   "footprint": "Diode_SMD:D_SOD-123",
+   "symbol": "Device:D_Zener"
+  },
+  {
+   "ref": "F1",
+   "value": "2A slow 63V",
+   "footprint": "Fuse:Fuse_Littelfuse-NANO2-451_453",
+   "symbol": "Device:Fuse"
+  },
+  {
+   "ref": "J1",
+   "value": "24V IN (1:+ 2:-)",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "symbol": "Connector:Screw_Terminal_01x02",
+   "edge": "left"
+  },
+  {
+   "ref": "J2",
+   "value": "LED (1:- 2:+)",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "symbol": "Connector:Screw_Terminal_01x02",
+   "edge": "right"
+  },
+  {
+   "ref": "J3",
+   "value": "DIM (GND PWM GND)",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Horizontal",
+   "symbol": "Connector_Generic:Conn_01x03",
+   "edge": "bottom"
+  },
+  {
+   "ref": "L1",
+   "value": "47u Isat>=2A SRR1260-470M",
+   "footprint": "Inductor_SMD:L_Bourns_SRR1260",
+   "symbol": "Device:L"
+  },
+  {
+   "ref": "Q1",
+   "value": "SUD19P06-60",
+   "footprint": "Package_TO_SOT_SMD:TO-252-2",
+   "symbol": "Transistor_FET:SUD19P06-60"
+  },
+  {
+   "ref": "Q2",
+   "value": "2N7002",
+   "footprint": "Package_TO_SOT_SMD:SOT-23",
+   "symbol": "Transistor_FET:2N7002"
+  },
+  {
+   "ref": "R1",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R2",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R3",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R4",
+   "value": "0R1 1% 0.5W",
+   "footprint": "Resistor_SMD:R_1206_3216Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "U1",
+   "value": "AL8860MP",
+   "footprint": "Package_SO:MSOP-8-1EP_3x3mm_P0.65mm_EP1.5x1.8mm",
+   "symbol": "Driver_LED:AL8860MP"
+  }
+ ],
+ "nets": [
+  {
+   "name": "CTRL",
+   "nodes": [
+    [
+     "Q2",
+     "3"
+    ],
+    [
+     "U1",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "DIM_GATE",
+   "nodes": [
+    [
+     "Q2",
+     "1"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "J3",
+     "1"
+    ],
+    [
+     "J3",
+     "3"
+    ],
+    [
+     "Q2",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "U1",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "LED_N",
+   "nodes": [
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "L1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "LED_P",
+   "nodes": [
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "U1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PWM_IN",
+   "nodes": [
+    [
+     "J3",
+     "2"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RP_GATE",
+   "nodes": [
+    [
+     "D2",
+     "2"
+    ],
+    [
+     "Q1",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SW",
+   "nodes": [
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "L1",
+     "1"
+    ],
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "U1",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "VIN",
+   "nodes": [
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "D2",
+     "1"
+    ],
+    [
+     "Q1",
+     "3"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "U1",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "VIN_FUSED",
+   "nodes": [
+    [
+     "F1",
+     "2"
+    ],
+    [
+     "Q1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "VIN_RAW",
+   "nodes": [
+    [
+     "F1",
+     "1"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "size_mm": [
+   55,
+   30
+  ],
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ }
+}

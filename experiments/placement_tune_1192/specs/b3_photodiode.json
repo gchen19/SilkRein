@@ -1,0 +1,456 @@
+{
+ "parts": [
+  {
+   "ref": "C1",
+   "value": "22p C0G",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C2",
+   "value": "10n C0G",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C3",
+   "value": "4n7 C0G",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C4",
+   "value": "100n",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C5",
+   "value": "100n",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C6",
+   "value": "100n",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C7",
+   "value": "1u",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C8",
+   "value": "10u",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "D1",
+   "value": "BPW34",
+   "footprint": "OptoDevice:Osram_DIL2_4.3x4.65mm_P5.08mm",
+   "symbol": "Sensor_Optical:BPW34",
+   "edge": "left"
+  },
+  {
+   "ref": "J1",
+   "value": "5V IN",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x02"
+  },
+  {
+   "ref": "J2",
+   "value": "SIGNAL OUT",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x03",
+   "edge": "right"
+  },
+  {
+   "ref": "R1",
+   "value": "1M 1%",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R2",
+   "value": "24k 1%",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R3",
+   "value": "24k 1%",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R4",
+   "value": "47k 1%",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R5",
+   "value": "47k 1%",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R6",
+   "value": "100R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R7",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "U1",
+   "value": "OPA2333AID",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "unit": 1
+  },
+  {
+   "ref": "U1",
+   "value": "OPA2333AID",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "unit": 2
+  },
+  {
+   "ref": "U1",
+   "value": "OPA2333AID",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "unit": 3
+  },
+  {
+   "ref": "U2",
+   "value": "OPA2333AID",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "unit": 1
+  },
+  {
+   "ref": "U2",
+   "value": "OPA2333AID",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "unit": 2
+  },
+  {
+   "ref": "U2",
+   "value": "OPA2333AID",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Amplifier_Operational:OPA2333xxD",
+   "unit": 3
+  },
+  {
+   "ref": "U3",
+   "value": "REF3025",
+   "footprint": "Package_TO_SOT_SMD:SOT-23",
+   "symbol": "Reference_Voltage:REF3025"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "U3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BUF_OUT",
+   "nodes": [
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "R6",
+     "1"
+    ],
+    [
+     "U2",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "FILT_OUT",
+   "nodes": [
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "U2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "OUT",
+   "nodes": [
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "R6",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SUM",
+   "nodes": [
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "U1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "TIA_OUT",
+   "nodes": [
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "U1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "J2",
+     "3"
+    ],
+    [
+     "R7",
+     "2"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "U3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(C2-Pad1)",
+   "nodes": [
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U1B-+)",
+   "nodes": [
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "U1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U2A--)",
+   "nodes": [
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "U2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U2B--)",
+   "nodes": [
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "U2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "VREF",
+   "nodes": [
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "R7",
+     "1"
+    ],
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "U3",
+     "2"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "size_mm": [
+   45,
+   25
+  ],
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer"
+ }
+}

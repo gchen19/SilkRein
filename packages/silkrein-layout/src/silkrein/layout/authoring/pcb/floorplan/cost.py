@@ -21,7 +21,15 @@ from ..placement_board import _strip
 from .brief import MET_MM, corners, corners_at, keepout_name, standing
 from .drawn import Shape, gap, rect
 from .edges import RASTER, Edge, Map
-from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
+from .intents import (
+    Netlist,
+    all_links,
+    bridge_pads,
+    is_chip,
+    isolated_sides,
+    net_weights,
+    noisy_and_quiet,
+)
 from .problem import COURTYARD_MM, GAP_MM
 from .shapes import covered, turned
 
@@ -30,10 +38,11 @@ W = {
     "off_board": 25.0,
     "brief": 20.0,
     "over_limit": 4.0,
-    "crossing": 2.0,
+    "crossing": 3.0,
     "lane": 2.5,
     "room": 2.0,
     "noise": 3.0,
+    "barrier": 6.0,
 }
 LANE_MM = 1.3
 #: The hair by which a part may touch a cell of the map (:meth:`Forbidden.area`).
@@ -44,6 +53,10 @@ GROUP_GAP_MM = 3.0
 NOWHERE = 1e6
 NOTHING = ((NOWHERE, NOWHERE, -NOWHERE, -NOWHERE),)
 MAX_ROOM_MM = 3.0
+#: What the two sides of an isolation barrier keep between them unless the brief says more.
+ISOLATION_MM = 6.0
+#: On a board with room, parts that do not belong together keep up to this much more apart.
+SPREAD_MM = 0.6
 
 
 def _points_inside(poly, xs, ys):
@@ -249,15 +262,19 @@ class State:
         self.meet = ~(held[:, None] & held[None]) & (~self.across | far[:, None] | far[None])
         np.fill_diagonal(self.meet, False)
         self.two_sided = bool((self.across & self.meet).any())
+        x0, y0, x1, y1 = self.problem.rect
+        full = sum(p.area for p in self.parts) / max((x1 - x0) * (y1 - y0), 1e-9)
+        spare = min(1.0, max(0.0, (0.75 - full) / 0.35))
+        gap = GAP_MM + SPREAD_MM * spare
         room = [
             room_mm(p, self.nl, self.problem.layers, self.problem.track_pitch) for p in self.parts
         ]
         self.room = np.array(
-            [[max(GAP_MM, room[i], room[j]) for j in range(self.n)] for i in range(self.n)]
+            [[max(gap, room[i], room[j]) for j in range(self.n)] for i in range(self.n)]
         )
         for ln in self.links:
             i, j = self.index[ln.a[0]], self.index[ln.b[0]]
-            self.room[i, j] = self.room[j, i] = GAP_MM
+            self.room[i, j] = self.room[j, i] = min(gap, 2 * GAP_MM)
 
     def _nets(self, extra):
         weights = net_weights(self.nl)
@@ -332,7 +349,27 @@ class State:
                 )
             )
         self.rules_of = [[k for k, r in enumerate(self.rules) if i in r[0]] for i in range(self.n)]
-        self.noise = [(self.index[a], self.index[b], mm) for a, b, mm in noisy_and_quiet(self.nl)]
+        #: How far apart two parts want to be, courtyard to courtyard; 0: no matter.
+        self.keep = np.zeros((self.n, self.n))
+        for a, b, mm in noisy_and_quiet(self.nl):
+            i, j = self.index[a], self.index[b]
+            self.keep[i, j] = self.keep[j, i] = mm
+        sides = isolated_sides(self.nl)
+        for a, one in sides.items():
+            for b, other in sides.items():
+                if one != other:
+                    i, j = self.index[a], self.index[b]
+                    self.keep[i, j] = max(self.keep[i, j], ISOLATION_MM)
+        self.keeps = self.keep.any(1).tolist()
+        #: The parts of each side, and the pads by which a part that bridges the barrier meets it.
+        self.side_of = np.array([sides.get(p.ref, -1) for p in self.parts])
+        self.bridges = [
+            (
+                self.index[r],
+                {t: [self.pad0[self.index[r]] + k for k in pads] for t, pads in e.items()},
+            )
+            for r, e in bridge_pads(self.nl, sides).items()
+        ]
 
     def _ends(self, name):
         ref, _, num = name.partition(".")
@@ -515,9 +552,30 @@ class State:
         for k in sorted({k for i in ids for k in self.rules_of[i]}):
             broken = self.rules[k][2]()
             total += self.w["brief"] * (broken + 1.0) if broken > MET_MM else 0.0
-        for a, b, mm in self.noise:
-            if a in ids or b in ids:
-                total += self.w["noise"] * max(0.0, mm - math.dist(self.at[a], self.at[b]))
+        for n, i in enumerate(ids):
+            if self.keeps[i]:
+                short = self.keep[i] - _gaps(self.rects, self.rects[i])
+                short[ids[:n]] = 0.0
+                total += self.w["noise"] * float(short[short > 0].sum())
+        return total + (self.w["barrier"] * self._turned_round(ids) if self.bridges else 0.0)
+
+    def _turned_round(self, ids) -> float:
+        """How much nearer the parts of one side of a barrier are to the pads a bridging part has
+        for the other side than to those it has for theirs, in mm: 0 when it stands the right way
+        round and each side keeps to its own half."""
+        total, ends = 0.0, {i: _middles(self.pads, e) for i, e in self.bridges}
+        mine = np.isin(np.arange(self.n), ids)
+        middles = (self.rects[:, :2] + self.rects[:, 2:]) / 2
+        for i, of in ends.items():
+            others = [(k, o) for k, o in ends.items() if k != i and (mine[i] or mine[k])]
+            for t, own in of.items():
+                rows = (self.side_of == t) & (True if mine[i] else mine)
+                there = [middles[rows], *(o[t][None] for _, o in others if t in o)]
+                xy = np.concatenate(there)
+                for u, foreign in of.items():
+                    if u != t and len(xy):
+                        near = np.hypot(*(xy - own).T) - np.hypot(*(xy - foreign).T)
+                        total += float(near[near > 0].sum())
         return total
 
     def _local(self, ids) -> float:
@@ -731,6 +789,16 @@ def _into(boxes, box):
         np.minimum(boxes[:, 2], box[2]) - np.maximum(boxes[:, 0], box[0]),
         np.minimum(boxes[:, 3], box[3]) - np.maximum(boxes[:, 1], box[1]),
     )
+
+
+def _middles(pads, ends) -> dict:
+    return {t: pads[rows].mean(0) for t, rows in ends.items()}
+
+
+def _gaps(boxes, box):
+    """The distance from ``box`` to each of ``boxes``, 0 where they touch."""
+    x, y = _into(boxes, box)
+    return np.hypot(np.minimum(x, 0.0), np.minimum(y, 0.0))
 
 
 def _small_tree(pts) -> tuple[float, list]:

@@ -151,8 +151,14 @@ def pieces_from_shapes(shapes, place) -> Pieces:
 
 
 def box_pieces(corners, r) -> Pieces:
-    """A :mod:`.pad_clash` box (its four corners, grown by ``r``) as one piece."""
-    return _make([(tuple(corners), r)])
+    """A :mod:`.pad_clash` box (its four corners, grown by ``r``) as one piece. The
+    core of a round pad is one point and an oval's two: taken for a polygon, a
+    point would hold every other (#1194)."""
+    kept: list = []
+    for c in corners:
+        if all(math.dist(c, k) > 1e-9 for k in kept):
+            kept.append(c)
+    return _make([(tuple(kept), r)])
 
 
 def _point_segment(p, a, b) -> float:

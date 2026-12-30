@@ -51,14 +51,28 @@ fixed parts further apart than their `near` limit, a fixed part in a keepout.
 
 What the netlist asks for needs no key: each bypass capacitor sits at one supply pin (`decouples`
 names it, else it is chosen), a regulator's input capacitor at the regulator, a crystal at its pins, an inductor and diode at the switch pin, a
-divider at the feedback pin. `result["placement"]["links"]` has each distance and its limit. A `decouples` that finds no pin, or a
+divider at the feedback pin. The largest capacitor of a rail sits at the connector the power comes in by, and each
+half-bridge gets one of its own, with its two transistors side by side. A current-sense resistor sits at the
+chip that measures across it. A fuse, a clamp or an ESD array sits at the connector it protects, and a
+transceiver or driver near the connector it serves. Switching inductors and measured motor current keep off
+crystals, regulators keep off temperature and humidity sensors, and the two sides of an isolation
+barrier keep 6 mm apart (`apart` asks for more); an isolated converter, coupler or relay stands across it with
+each side's pins on that side. `result["placement"]["links"]` has each distance and its limit. A `decouples` that finds no pin, or a
 capacitor that ends up far from its pin, is a warning as it is without the block.
 
 A part's `role` and `subsystem` and a net's `driver`, by which the default placer groups parts, are not
 read (but for `role: "edge_connector"`): use `group`.
 
-The same spec gives the same board. The placer is not a router: route it, and if nets stay open try
-another `variant`; `place_by_rules` tries several and keeps the best. A placement plan made from a block
+**Equal channels come out alike.** Parts that occur several times wired the same way (four relays, each with
+its diode and terminal) are moved as copies of one layout, in a row at one pitch.
+`result["placement"]["channels"]` lists the parts of each and says whether they are `alike`. Channels
+with a part you fixed or named in a rule, or whose connectors are asked onto different edges, are placed part
+by part and are not listed.
+
+The search begins four times and keeps the best, so a board takes four times as long as one search: ten
+seconds to about two minutes. The same spec gives the same board. The placer is not a router: route it, and if nets stay open try
+another `variant`; `place_by_rules` tries several and keeps the best. On a board with several large equal
+channels the variants differ most: the lowest `ratsnest_mm` and `crossings` are worth a look. A placement plan made from a block
 is checked against the block's rows again after you edit it.
 
 Say what the netlist cannot know. A bare contact, a window in the case or a finger beside a button is a

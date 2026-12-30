@@ -1,0 +1,22 @@
+[
+ {"kind": "near", "a": ["C1", "C2", "C3", "C5", "C6", "C7", "C10", "C11", "C13", "C19"], "b": "U1.1", "mm": 4, "count": 1, "why": "IOVDD pin 1 needs its own 100n on +3V3 close to the pin (all ten 100n on +3V3 are interchangeable)"},
+ {"kind": "near", "a": ["C1", "C2", "C3", "C5", "C6", "C7", "C10", "C11", "C13", "C19"], "b": "U1.10", "mm": 4, "count": 1, "why": "IOVDD pin 10 needs its own 100n close to the pin"},
+ {"kind": "near", "a": ["C1", "C2", "C3", "C5", "C6", "C7", "C10", "C11", "C13", "C19", "C4", "C12"], "b": "U1.22", "mm": 4, "count": 2, "why": "IOVDD pin 22 and its neighbour DVDD pin 23 (+1V1) each need a 100n: one of the +3V3 capacitors and one of C4/C12"},
+ {"kind": "near", "a": ["C1", "C2", "C3", "C5", "C6", "C7", "C10", "C11", "C13", "C19"], "b": "U1.33", "mm": 4, "count": 1, "why": "IOVDD pin 33 needs its own 100n close to the pin"},
+ {"kind": "near", "a": ["C1", "C2", "C3", "C5", "C6", "C7", "C10", "C11", "C13", "C19"], "b": "U1.43", "mm": 4.5, "count": 2, "why": "IOVDD pin 42 and ADC_AVDD pin 43 sit either side of one corner and each need a 100n"},
+ {"kind": "near", "a": ["C1", "C2", "C3", "C5", "C6", "C7", "C10", "C11", "C13", "C19"], "b": "U1.48", "mm": 4.5, "count": 2, "why": "USB_VDD pin 48 and IOVDD pin 49 are neighbours and each need a 100n"},
+ {"kind": "near", "a": ["C4", "C12"], "b": "U1.50", "mm": 4, "count": 1, "why": "DVDD pin 50 (+1V1 core) needs one of the two 1V1 100n capacitors"},
+ {"kind": "near", "a": ["C8", "C9"], "b": "U1.44", "mm": 4, "count": 2, "why": "The core regulator needs 1u at VREG_VIN (pin 44) and 1u at VREG_VOUT (pin 45); the output capacitor sets its stability"},
+ {"kind": "near", "a": ["C1", "C2", "C3", "C5", "C6", "C7", "C10", "C11", "C13", "C19"], "b": "U2.8", "mm": 4, "count": 1, "why": "The flash draws fast current edges during QSPI reads and needs a 100n at VCC"},
+ {"kind": "near", "a": ["C1", "C2", "C3", "C5", "C6", "C7", "C10", "C11", "C13", "C19"], "b": "J2.4", "mm": 6, "count": 1, "why": "The microSD card needs a 100n at its VDD contact for write and hot-insertion current"},
+ {"kind": "near", "a": ["C16", "C17"], "b": "U3.1", "mm": 4, "count": 1, "why": "The LDO needs an input capacitor at VIN for stability and to take the USB cable's inductance"},
+ {"kind": "near", "a": ["C18", "C20"], "b": "U3.5", "mm": 4, "count": 1, "why": "The LDO needs a 10u output capacitor at VOUT for stability; the other 10u may serve as bulk elsewhere"},
+ {"kind": "near", "a": ["Y1", "C14", "C15", "R3"], "b": "U1.20", "mm": 9, "count": 4, "why": "The 12 MHz crystal, both load capacitors and the XOUT series resistor form one small loop at XIN/XOUT"},
+ {"kind": "near", "a": ["U2"], "b": "U1.52", "mm": 14, "count": 1, "why": "The QSPI flash runs at up to 133 MHz, so its clock and data lines must stay short"},
+ {"kind": "near", "a": ["D1"], "b": "J1.A6", "mm": 8, "count": 1, "why": "The USB ESD array must clamp at the connector, before the lines reach the rest of the board"},
+ {"kind": "apart", "a": ["Y1"], "b": ["U3", "J1", "J2"], "mm": 5, "why": "Keep the crystal clear of the LDO's heat, ESD entry at the USB connector and the switching SD lines"},
+ {"kind": "edge", "a": ["J1"], "edge": "left", "why": "The brief puts USB-C on the left edge, where the plug must enter"},
+ {"kind": "edge", "a": ["J2"], "edge": "right", "why": "The brief puts the microSD socket on the right edge, where the card must slide in"},
+ {"kind": "edge", "a": ["J3"], "edge": "top", "why": "The brief puts the GPIO header on the top edge"},
+ {"kind": "edge", "a": ["SW1", "SW2"], "edge": "bottom", "why": "The brief wants BOOTSEL and RESET both reachable from the bottom edge"}
+]
