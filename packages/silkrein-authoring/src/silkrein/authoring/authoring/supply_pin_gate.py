@@ -1,0 +1,42 @@
+"""A supply pin in no net is refused before the schematic search (#854).
+
+The part would ship without power or without a return, and nothing after the build says so:
+the sheet marks the pin no-connect, so ERC is silent, and DRC cannot report a netless pad.
+The rows are the spec check's own ``structure.supply_pin_unwired``: only a pin the symbol
+types ``power_in``, on a part that is no connector, not stacked on a wired pin, and no
+thermal pad beside a wired ground. The doubtful ones stay warnings.
+
+A pin meant to be open is declared in the part's ``no_connect``. Like ``node_without_pad``
+the gate answers to ``strict_net_merge``: ``False`` builds and warns,
+as a board-only build does. A rail nothing feeds
+(``netplan.rail_without_source``) is not refused: what can feed a net is a judgement, and a
+block of a design is built without its supply on purpose.
+"""
+from __future__ import annotations
+
+from silkrein.core.sch_build_error import SchematicBuildError
+
+HINT = ("add the pin to its rail; if the datasheet lets it float, list it in the part's "
+        "no_connect: {pin: reason}")
+
+
+def check_supply_pins(opts, circuit, extra_lib_symbols) -> None:
+    """Raise ``supply_pin_unwired`` naming every such pin. ``reuse_schematic=True`` may keep
+    the caller's own sheet, which is never refused."""
+    if not opts.strict_net_merge or opts.reuse_schematic is True:
+        return
+    from silkrein.authoring.authoring.spec_check_supply import (
+        SymbolPins,
+        needed_pins,
+        pins_not_in_spec,
+        unwired_pins,
+    )
+    sym = SymbolPins(circuit, extra_lib_symbols, opts.stock_library_root)
+    needed = needed_pins(sym, pins_not_in_spec(sym))
+    if needed:
+        said = " ".join(r["message"] for r in unwired_pins(sym, needed))
+        raise SchematicBuildError(
+            "supply_pin_unwired",
+            f"build_project: {said} Refusing before the "
+            "schematic search (strict_net_merge=True; pass False to build with a warning).",
+            parts=needed, detail={"pins": needed}, hint=HINT)

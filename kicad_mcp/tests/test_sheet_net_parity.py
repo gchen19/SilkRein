@@ -20,7 +20,7 @@ def _spec() -> dict:
     return {
         "parts": [
             {"ref": "U1", "value": "MCU", "footprint": "QFN-32",
-             "symbol": "MCU_Microchip_ATmega:ATmega328P-A",
+             "symbol": "MCU_Microchip_ATmega:ATmega328P-A", "no_connect": {"18": "AVCC"},
              "at_mm": [120, 100], "sheet": "logic"},
             {"ref": "R2", "value": "10k", "footprint": "0402",
              "symbol": "Device:R", "at_mm": [150, 100],

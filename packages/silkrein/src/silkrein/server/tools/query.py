@@ -163,7 +163,8 @@ def check_spec(spec: dict) -> dict:
     * ``wiring`` — LEDs, load diodes, bus pins seen, ``not_assessed``.
 
     ``ok`` is false when any finding is an error. Fix errors before ``build_project``,
-    which runs this check too (``spec_check`` in its result) and does not refuse for it.
+    which runs this check too (``spec_check`` in its result). It refuses what it cannot
+    build and a supply pin in no net; a rail nothing feeds is only a warning there.
     """
     from silkrein.authoring.authoring.spec_check import check_spec as _check_spec
     return _check_spec(spec)

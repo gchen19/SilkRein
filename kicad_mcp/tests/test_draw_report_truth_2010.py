@@ -78,8 +78,11 @@ def test_a_stale_reference_does_not_overwrite_the_posing_chains_hold():
                          ids=["place_listed_last", "reversed_1965"])
 def test_no_drift_is_reported_for_a_part_nothing_moved(draw, tmp_path):
     from kicad_mcp.authoring import project_builder as pb
-    result = pb.build_project(F._spec(draw), str(tmp_path), project_name="p",
-                              preserve_edits=False)
+    spec = F._spec(draw)
+    for part in spec["parts"]:
+        if part["ref"].startswith("U"):
+            part["no_connect"] = {"4": "not the subject"}
+    result = pb.build_project(spec, str(tmp_path), project_name="p", preserve_edits=False)
     report = result["draw"]
     assert report["counts"]["posed"] == len(draw)
     assert report["drift"] == {} and report["counts"]["drifted"] == 0
