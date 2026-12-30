@@ -134,6 +134,11 @@ def test_the_first_rows_of_a_chain_are_the_longer(count, rows, starts):
     assert _starts(count, rows) == starts
 
 
+def test_a_chain_turns_at_a_net_also_when_it_gets_a_name():
+    reading = Reading(_leds(4)).with_names({}, folds={"Net-(D2-DOUT)"})
+    assert reading.with_names({"Net-(D2-DOUT)": "D2_DOUT"}).folds == {"D2_DOUT"}
+
+
 def test_a_usb_socket_is_a_connector():
     assert footprint_kind("Type-C:HRO-TYPE-C-31-M-12") == "connector"
     assert reference_kind("USB1") == "connector"

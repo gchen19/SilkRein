@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import itertools
 import math
+import time
 from collections import defaultdict
 
 from .align import align, over_wire
@@ -14,7 +15,7 @@ from .bus_names import name_buses
 from .buses import draw_buses, own_names
 from .by_name import areas, of_connectors, on_names
 from .captions import captions, crowded, text_fault_list, text_faults
-from .clock import OutOfTimeError
+from .clock import OutOfTimeError, share_of_rest
 from .compact import compact
 from .connectivity import netcheck
 from .copies import as_copies, stage_of
@@ -57,6 +58,7 @@ HARD = (*FATAL, "wire_through_body")
 SOFT = ("crossing", "wire_turns_back", "wire_beside_name", "wire_behind_header")
 RAISED = (ValueError, LookupError, ArithmeticError, StopIteration)  # an arrangement not to be drawn
 TRIES = 5
+NICER = 0.4  # the part of the time to finish a sheet that making it compact may take
 ROOMIER = 2  # of these, how many may go to a right drawing whose texts collide
 MAX_EVALS = 14000
 BANK = 10  # a capacitor of the rail bank reaches so far from the middle line, its symbols included
@@ -214,7 +216,7 @@ class _Tries:
         bad, faults = netcheck(d), metrics(d)
         self.trace["evals"] += said["evals"]
         self.cut |= said.pop("told")  # the next try need not find out again
-        self.tried.append((_rank(bad, faults, said["cut"], self.step), d, m, said))
+        self.tried.append((_rank(bad, faults, said["cut"], self.step), d, m, said, faults))
         return bad, faults, d, m
 
     def _change(self, bad, faults, m):
@@ -235,10 +237,10 @@ class _Tries:
         return (self.cut, self.plain, self.apart, self.bare) != before
 
     def _best(self):
+        """The best try, as it was measured then: the time may be over by now."""
         if not self.tried:
             raise NoDrawing(_late(self.stop) + self.trace["raised"][-1])
-        rank, d, m, said = min(self.tried, key=lambda t: t[0])
-        faults = metrics(d)
+        rank, d, m, said, faults = min(self.tried, key=lambda t: t[0])
         if rank[0] or any(faults.get(k) for k in FATAL):
             raise NoDrawing(_late(self.stop) + _fault(netcheck(d), faults))
         crossed = len(faults.get("crossing", ()))
@@ -300,7 +302,7 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
     if m.reading.alone is not None:  # a rail is as long as the groups stood apart
         split_long_rails(d, m, Scene, lambda d: marks_down(d, m))
         tidy(d)
-        if compact(d, m, Scene, lambda d: marks_down(d, m)):
+        if compact(d, m, Scene, lambda d: marks_down(d, m), _enough(stop)):
             tidy(d)
     beside, under = remarks_of(d, m.reading.given)
     left = {
@@ -328,6 +330,13 @@ def _draw(reading, source, max_evals, stop, cut, wide, plain=(), apart=(), roomy
         "at_pins": in_pieces(d, set(map(real, m.at_pins))),
     }
     return d, m, said
+
+
+def _enough(stop):
+    """For a pass that makes a whole sheet nicer: is a part of the time to finish it over, or is the
+    sheet asked for?"""
+    until = share_of_rest(NICER)
+    return lambda: time.monotonic() > until or (stop() and stop.why == REQUESTED)
 
 
 def _place(d, m, b, svs, sols, busy):

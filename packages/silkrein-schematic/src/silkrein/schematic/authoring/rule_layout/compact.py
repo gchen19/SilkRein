@@ -29,11 +29,12 @@ AIR = 4  # grid steps between what the cut brings side by side
 COLUMN = 12  # and between like parts of one x, one below the other, that stay a column
 
 
-def compact(d, m, scene, worse) -> bool:
+def compact(d, m, scene, worse, enough=lambda: False) -> bool:
     """Take such strips out of the sheet, for its longest wire first. ``worse(d)`` gives numbers of
-    which none may rise. True when something moved."""
+    which none may rise. The sheet is whole after every strip, so it ends as soon as ``enough()``
+    says so. True when something moved."""
     moved, tried, marks = False, set(), None  # what ``worse`` says of the sheet as it is
-    while todo := [w for w in _long_wires(d) if w[1:] not in tried]:
+    while not enough() and (todo := [w for w in _long_wires(d) if w[1:] not in tried]):
         length, net, (x, y) = todo[0]
         strip = _Sheet(d, m, scene).strip(x, y, length)
         if strip and marks is None:

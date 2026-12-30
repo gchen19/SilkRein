@@ -8,6 +8,7 @@ from collections import defaultdict
 
 from .guards import wired_whole
 from .net_use import is_auto_name
+from .outside import outside
 from .rail_names import plain
 from .split_nets import real
 from .values import PLUGS
@@ -109,9 +110,11 @@ def renamed(nets, names):
 def names_for(m, nets):
     """``{net: name}``: the part and the name of the pin that says what the signal is for. The pin
     of the smaller part goes first, and one that only counts (``IO12``) last; a net of numbered
-    header pins alone gets none."""
+    header pins alone gets none. Nor does one that goes on outside this block: the other
+    blocks know it by the name it has."""
     out, taken = {}, {n.upper() for n in m.nodes_of}
-    for net in sorted(nets):
+    away = outside(m.source).away
+    for net in sorted(n for n in nets if real(n) not in away):
         said = []
         for r, p in m.nodes_of[net]:
             pin = m.reading.pin(r, p) if r in m.dev else None

@@ -30,6 +30,7 @@ from .equal_boxes import equals
 from .net_use import NetUse, left_open, net_uses, with_uses
 from .rail_names import is_supply_name
 from .sheet import Drawing
+from .split_nets import real
 from .stacked import with_stacked
 from .supply_in import feeds_the_chip
 from .unnamed import box_pads, fits_pads, guess_stands, usual_symbol
@@ -100,9 +101,11 @@ class Reading:
         ``folds``."""
         names = {**self.names, **names}
         told = {*names.values(), *self.told, *told}
+        turns = {names.get(real(n), real(n)) + n[len(real(n)):]
+                 for n in (self.folds if folds is None else folds)}  # fmt: skip
         return Reading(self.given, names=names, told=told, bare={*self.bare, *bare},
                        alone=self.alone if alone is None else alone,
-                       folds=self.folds if folds is None else folds)  # fmt: skip
+                       folds=turns)  # fmt: skip
 
     def kind(self, ref):
         """What the part is; one drawn as a box counts as a chip."""

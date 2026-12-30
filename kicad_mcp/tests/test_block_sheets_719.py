@@ -312,6 +312,37 @@ def test_a_correction_of_a_net_inside_one_block_gives_a_new_drawing(key, value):
     assert before["Lamp 1"] == before["Lamp 2"], "equal blocks still share one drawing"
 
 
+@pytest.mark.parametrize("leaving", [0, 8])
+def test_names_made_up_in_a_tangled_block_join_and_part_no_nets(tmp_path, leaving):
+    """Two pairs of controllers, 16 crossed signals nobody named in each. In the copy the names were
+    those of the other pair, a short, and a net that left its block was open (review of #1123)."""
+    chip = ("ATtiny2313A-S | MCU_Microchip_ATtiny:ATtiny2313A-S"
+            " | Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm")
+    pads = [*range(1, 10), *range(11, 18)]
+    crossed = [pads[7 * i % 16] for i in range(16)]
+    parts = "\n".join([*(f"U{i} | {chip}" for i in range(1, 5)), "J1 | A | x10", "J2 | B | x10"])
+    nets = ["+5V: J1.1 J2.1 U1.20 U2.20 U3.20 U4.20", "GND: J1.2 J2.2 U1.10 U2.10 U3.10 U4.10"]
+    for plug, a, b in (("J1", "U1", "U2"), ("J2", "U3", "U4")):
+        nets += [f"Net-({a}-Pad{p}): {a}.{p} {b}.{q}" + f" {plug}.{i + 3}" * (i < leaving)
+                 for i, (p, q) in enumerate(zip(pads, crossed, strict=True))]
+    spec = written(parts, "\n".join(nets)) | {"clusters": [
+        {"name": "a", "title": "First", "parts": ["U1", "U2"]},
+        {"name": "b", "title": "Second", "parts": ["U3", "U4"]},
+        {"name": "c", "title": "Plugs", "parts": ["J1", "J2"]}]}  # fmt: skip
+    got = compose_sheets(saved(tmp_path, spec), tmp_path / "out", "two", effort="preview",
+                         render=False)
+    assert got["netlist"]["merged"] == got["netlist"]["split"] == [] and got["ok"]
+    text = "".join(f.read_text() for f in (tmp_path / "out").glob("*.kicad_sch"))
+    names = set(re.findall(r'label "(U\d)_', text))
+    assert names & {"U1", "U2"} and names & {"U3", "U4"}, "both pairs go by name"
+
+
+def test_a_name_made_up_for_a_net_is_reworded_with_its_part():
+    text = '(label "U1_PA0") (label "U12B_OUT") (label "U1") (label "U9_X") (label "N1")'
+    got = reworded(text, {"U1": "U3", "U12": "U4"}, {"N1": "N2"})
+    assert got == '(label "U3_PA0") (label "U4B_OUT") (label "U1") (label "U9_X") (label "N2")'
+
+
 def test_blocks_that_list_their_signals_by_name_share_no_drawing():
     """A copy of a block gets other labels, but its table "Signals" keeps the names."""
     spec = two_sheets()

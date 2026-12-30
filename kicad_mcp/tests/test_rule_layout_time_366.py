@@ -618,3 +618,35 @@ def test_what_never_changes_is_priced_once(monkeypatch):
     assert weights
     assert len(orders) == len(set(orders))
     assert len(weights) == len(set(weights))
+
+
+def test_a_right_sheet_stays_when_the_time_ends_in_a_try_for_its_texts(monkeypatch):
+    """Its faults were counted once more at the end, which needs time as well (review of #1123)."""
+    one, tries = layout._Tries._one, []
+
+    def _one(self, *args):
+        tries.append(self.again)
+        if len(tries) > 1:
+            monkeypatch.setattr(clock, "check", _late)
+            monkeypatch.setattr(layout, "metrics", _late)
+            raise clock.OutOfTimeError
+        bad, _faults, d, m = one(self, *args)
+        return bad, {"text_on_body": ["R1"], "counts": {}}, d, m
+
+    monkeypatch.setattr(layout._Tries, "_one", _one)
+    assert draw(_filters(), max_seconds=600).drawing is not None
+    assert tries == [0, 1]
+
+
+def _late(*_args):
+    raise clock.OutOfTimeError
+
+
+def test_what_makes_a_sheet_nicer_has_a_share_of_the_time_and_ends_on_request():
+    assert clock.share_of_rest(0.5) == float("inf")
+    with clock.limit(time.monotonic(), 60):
+        assert 30 < clock.share_of_rest(0.5) - time.monotonic() < 40
+        assert not layout._enough(Stop())()
+        assert layout._enough(Stop(asked=lambda: True))()
+    with clock.limit(time.monotonic() - 100, 60):
+        assert layout._enough(Stop())()

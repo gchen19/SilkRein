@@ -35,6 +35,13 @@ def limit(start: float, seconds: float | None) -> Iterator[None]:
         _END.reset(token)
 
 
+def share_of_rest(share: float) -> float:
+    """The moment (:func:`time.monotonic`) at which that ``share`` of the time left has passed;
+    never without a limit. For a pass that may end early."""
+    end, now = _END.get(), time.monotonic()
+    return float("inf") if end is None else now + share * max(0.0, end - now)
+
+
 def check() -> None:
     """Raise :class:`OutOfTimeError` when the limit has passed."""
     end = _END.get()

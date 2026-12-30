@@ -91,6 +91,13 @@ def test_what_is_side_by_side_keeps_its_air(monkeypatch):
     assert d.body("R2")[0] - end >= compact.AIR * G - 0.01
 
 
+def test_no_strip_is_cut_once_it_is_enough():
+    d = _row()
+    before = _length(d)
+    assert not compact.compact(d, None, Scene, _faults, lambda: True)
+    assert _length(d) == before
+
+
 def test_a_short_wire_is_left_alone(monkeypatch):
     d = _row(far=compact.LONG)
     before = list(d.wires)
