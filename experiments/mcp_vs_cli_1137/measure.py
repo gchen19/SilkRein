@@ -1,6 +1,7 @@
 """Measure one KiCad project the same way for every arm: kicad-cli and pcbnew only, plus one column
 (`silkrein_score`) that is SilkRein's own legibility score and is labelled as such.
-usage: measure.py PROJECT_DIR [OUT_DIR]     needs KICAD_PY (KiCad's python); writes OUT_DIR/measure.json + PNGs"""
+usage: measure.py PROJECT_DIR [OUT_DIR]     KICAD_PY or KICAD_BUNDLED_PYTHON: the Python that
+has pcbnew, needed off macOS; writes OUT_DIR/measure.json + PNGs"""
 import collections
 import json
 import os
@@ -11,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-KPY = os.environ.get("KICAD_PY", "/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3")
+KPY = os.environ.get("KICAD_PY") or os.environ.get("KICAD_BUNDLED_PYTHON") or ("/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3")
 
 # macOS keeps kicad-cli inside the application bundle
 os.environ["PATH"] += os.pathsep + "/Applications/KiCad/KiCad.app/Contents/MacOS"

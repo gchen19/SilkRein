@@ -1,14 +1,18 @@
-"""Unseal the blind ballots. usage: tally.py BALLOTS.json KEY.json OUT.json"""
+"""Count the blind votes. usage: tally.py data/ballots.json              the votes of this folder, already unsealed
+                            tally.py BALLOTS.json KEY.json OUT.json   unseal new ones first"""
 import collections
 import json
 import sys
 from pathlib import Path
 
-r, key = (json.loads(Path(p).read_text()) for p in sys.argv[1:3])
+r = json.loads(Path(sys.argv[1]).read_text()); key = json.loads(Path(sys.argv[2]).read_text()) if len(sys.argv) > 2 else None
 r = r.get("result", r) if isinstance(r, dict) else r
 r = json.loads(r) if isinstance(r, str) else r
 votes, rows, pos = collections.defaultdict(dict), [], collections.Counter()
-for b in r:
+if key is None:
+    for b in r:
+        votes[b["kind"], b["arm"], b["brief"]][b["judge"]] = (b["vote"], b["strength"], b["reason"])
+for b in r if key else []:
     for p in b["pairs"] or []:
         k = key[f"{b['judge']}/batch{b['batch']}/pair{p['pair']}"]
         side = "TIE" if p["prefer"] == "TIE" else k[p["prefer"]]
@@ -27,4 +31,5 @@ for kind, arm in (("pcb", "cascade"), ("pcb", "floorplan"), ("pcb", "mcp"), ("sc
         s = {v[0] for v in x.values()}; v = s.pop() if len(s) == 1 and len(x) == 2 else "TIE"; c[v] += 1
         print(f"  {kind} {arm:10}{b:14} -> {v:10}", {m: f"{z[0]} ({z[1]})" for m, z in x.items()})
     print(f"{kind} {arm} against cli: {arm} {c[arm]}, tie {c['TIE']}, cli {c['cli']}")
-Path(sys.argv[3]).write_text(json.dumps(rows, indent=1))
+if key:
+    Path(sys.argv[3]).write_text(json.dumps(rows, indent=1))

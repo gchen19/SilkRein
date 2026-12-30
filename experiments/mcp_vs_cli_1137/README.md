@@ -22,7 +22,7 @@ SilkRein in the first vote. It was judged again because the pictures were not al
 2. b6. The hand-written project set no wire width, so its wires were drawn as hairlines, and both judges first preferred
    SilkRein's sheet. Judged again with normal wires on both sides, three of four votes went to the hand-written sheet
    and one to SilkRein's. Opus changed its mind with the order, so the pair counts as a tie. No other pair was judged
-   again. `tally.py` counts the first votes (`data/ballots.json`: 7, 0, 1 for that row); the second votes are in
+   again. `python tally.py data/ballots.json` counts the first votes (7, 0, 1 for that row); the second votes are in
    `data/ballots_fair6.json`, and no script joins the two.
 
 The automatic boards lost by "overwhelming" in 31 of 32 votes, the boards the MCP agents finished in none of 16 ("clear"
@@ -57,7 +57,8 @@ Time from start to finish, median: 17.7 min with SilkRein, 10.5 min without. Sil
 
 ## Backtest: is a finding still there?
 
-No model runs. From this folder, with the environment of `CONTRIBUTING.md`:
+No model runs. From this folder, with the environment of `CONTRIBUTING.md`. Off macOS also set `KICAD_BUNDLED_PYTHON` (or
+`KICAD_PY`) to the Python that has KiCad's `pcbnew`, on Linux usually `/usr/bin/python3`; without it checks say BROKEN:
 
     python backtest.py                                every finding on this checkout; exit 0 when all are fixed
     python backtest.py edge-terminal-faces-inward     one finding
