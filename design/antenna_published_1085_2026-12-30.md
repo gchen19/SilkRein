@@ -55,3 +55,49 @@ What is expected now:
   port does not explain the gap.
 * DN023, L6 = 9 mm, with 250 mm of cable under a lossy sleeve: over 45 ohm and 45 to 65 MHz wide
   at -10 dB if the cable is the cause; under 25 ohm it is not. Two sleeves, since the loss is a guess.
+
+## What EMerge says (reported, not judged)
+
+Every row is in `antenna_published_1085/predicted.jsonl`; `antenna_published_bench.py report` prints
+them beside the measurements. EMerge has no solder mask and no copper loss.
+
+| board as drawn | dip solved | measured | | S11 at the dip | measured |
+|---|---|---|---|---|---|
+| DN023, L6 = 11 mm | 851.9 MHz | 849.0 | +0.3 % | -3.8 dB | -27.1 dB |
+| DN023, L6 = 9 mm | 862.8 MHz | 861.4 | +0.2 % | -3.9 dB | -31.3 dB |
+| DN023, L6 = 3 mm | 887.4 MHz | 897.2 | -1.1 % | -4.1 dB | -30.6 dB |
+| DN023, L6 = 1 mm | 894.5 MHz | 911.2 | -1.8 % | -4.1 dB | -26.2 dB |
+| CC2430DB | 2301.8 MHz | 2424.1 | -5.0 % | -38.3 dB | -24.2 dB |
+| CC2430DB, port at the feed point (drawn later) | 2428.5 MHz | 2424.1 | +0.2 % | -28.8 dB | -24.2 dB |
+
+* **DN023: the frequency is right and the match is not.** The board alone is 12 to 13 ohm at its dip
+  and never reaches -10 dB. A millimetre of L6 is worth 4.2 MHz and TI measured 6.2 (-31 %).
+* **CC2430DB: 3 mm of feed line was the error.** With the port where TI soldered its cable the dip
+  moves up by 127 MHz, inside the 2350 to 2450 MHz written down first. Its width at -10 dB is
+  458 MHz against 378 (+21 %). A port has to be drawn where the measurement was taken.
+
+## The measuring cable: a large effect, and not the whole answer
+
+DN023 at L6 = 9 mm, 250 mm of cable with a lossy sleeve from 30 mm on:
+
+| | dip | resistance | S11 | width at -10 dB |
+|---|---|---|---|---|
+| board alone | 862.8 MHz | 12 ohm | -3.9 dB | none |
+| sleeve of loss tangent 1 | 886.2 MHz | 34 ohm | -13.9 dB | 32 MHz |
+| sleeve of loss tangent 3 | 878.8 MHz | 32 ohm | -12.3 dB | 26 MHz |
+| written down first, if the cable is the cause | | over 45 ohm | | 45 to 65 MHz |
+| measured | 861.4 MHz | | -31.3 dB | 52 MHz |
+
+The answer is between the two bars, so **the cable is neither confirmed nor ruled out as the cause**.
+It does raise the resistance nearly three times and takes the dip past -10 dB. It does not mend the
+trend: from L6 = 9 to 1 mm the dip moves 27 MHz with the cable, 32 without and 50 measured. The
+route and the loss could be varied until the figures fit. TI publishes neither, so that would show
+nothing, and it was not done.
+
+On the CC2430DB with its port at the feed point, the same cable led as in TI's photograph moves the
+dip by +1.7 % to 2470.0 MHz, with -26.3 dB and 379 MHz of width. That board's ground is 0.72 of a
+wavelength long; DN023's 45 x 31 mm is 0.13 by 0.09.
+
+**So an antenna on a ground much smaller than a quarter wave cannot be checked by |S11| through a plain
+cable, neither ours nor TI's.** Such a board needs a choke or ferrites on the cable, or a
+measurement without one.

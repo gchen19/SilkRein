@@ -27,6 +27,7 @@ from silkrein.em.openems.antenna_kit_tool import construct_antenna
 
 HOME = Path(__file__).resolve().parents[2] / "design" / "antenna_published_1085"
 BASELINE = "baseline"
+JUDGED = "openems"                  # the engine the rule was written for
 CABLE_MM, SLEEVE_MM = 2.2, 12.0
 
 
@@ -137,7 +138,7 @@ def by_openems(board: Path, entry: dict, sim_dir: str, **options: object) -> dic
 
 
 def by_quick(board: Path, entry: dict, bodies: list | None = None) -> dict:
-    """openEMS on a coarse mesh with its copper as sheets: the gate's method in minutes."""
+    """openEMS on a coarser mesh and a shorter ring-down than the gate's."""
     from silkrein.em.openems.antenna_estimate import ENGINES, _request
     req = _request(board, "AE1", sum(entry["band_hz"]) / 2, entry["band_hz"], -10.0, None, 3600.0)
     r = ENGINES["openems_quick"][1]({**req, "bodies": bodies})
@@ -212,17 +213,23 @@ def trend(pairs: list[tuple[float, float]]) -> float:
 
 
 def report(args: argparse.Namespace) -> int:
+    """Every row beside its measurement. The rule judges the openEMS gate on the bare board."""
     doc = read_measured()
     rows = [json.loads(line) for line in args.rows.read_text().splitlines()]
     for name, entry in doc["antennas"].items():
         mine = [r for r in rows if r["antenna"] == name and "error" not in r]
-        print(f"\n{name}: {entry['document']}")
+        late = entry.get("drawn_after_the_first_result", False)
+        print(f"\n{name}: {entry['document']}"
+              + ("; drawn after the first result was seen, so not judged" if late else ""))
         for r in mine:
             m = entry["cases"][r["case"]]
             c = compare(m, r, doc["rule"])
+            wide = ("not both edges of -10 dB" if c["width_mhz"] is None else
+                    f"{c['width_mhz']} MHz wide ({c['width_pct']:+d} %)")
+            judged = r["engine"] == JUDGED and r["label"] == BASELINE and not late
             print(f"  {r['engine']:13} {r['label']:16} {r['case']:9} dip {r['dip_mhz']:7.1f} MHz "
                   f"(measured {m['dip_mhz']:.1f}, {c['dip_pct']:+.1f} %: {c['dip']}), "
-                  f"{r['dip_db']:.1f} dB, width {c['width_mhz']} MHz ({c['width_pct']} %)")
+                  f"{r['dip_db']:.1f} dB, {wide}{', JUDGED' if judged else ''}")
         for key in dict.fromkeys((r["engine"], r["label"]) for r in mine):
             got = {r["case"]: r["dip_mhz"] for r in mine if (r["engine"], r["label"]) == key}
             if len(got) < 3:
