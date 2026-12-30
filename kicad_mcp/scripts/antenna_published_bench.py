@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Rebuild published antennas and compare what is predicted with what was measured (#1085).
+
+``design/antenna_published_1085/`` holds each antenna's drawing, the figures its document
+publishes and the rule they are judged by. ``solve`` writes a drawing with
+``construct_antenna``, untuned, and solves that board; ``report`` sets the two side by side.
+
+    antenna_published_bench.py solve --antenna dn023 --engine emerge
+    antenna_published_bench.py solve --antenna dn023 --engine openems --cases L6=9
+    antenna_published_bench.py solve --antenna dn023 --engine emerge --label eps4.2 --eps-r 4.2
+    antenna_published_bench.py report
+
+One solve at a time on a machine.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import kicad_mcp  # noqa: F401  (puts the silkrein packages on the path)
+import numpy as np
+from silkrein.em.openems.antenna_kit_tool import construct_antenna
+
+HOME = Path(__file__).resolve().parents[2] / "design" / "antenna_published_1085"
+BASELINE = "baseline"
+
+
+def read_measured(home: Path = HOME) -> dict:
+    return json.loads((home / "measured.json").read_text())
+
+
+def drawing(entry: dict, case: dict, *, eps_r: float | None = None, mask: bool = True,
+            home: Path = HOME) -> dict:
+    """The published drawing with this case's lengths and, for a study, another laminate."""
+    spec = json.loads((home / entry["drawing"]).read_text())
+    for name, value in case["values"].items():
+        spec["params"][name]["value"] = value
+    if eps_r is not None:
+        spec["substrate"]["eps_r"] = eps_r
+    if not mask:
+        spec["substrate"]["coverlay"] = None
+    return spec
+
+
+def crossing(f: np.ndarray, db: np.ndarray, level: float, at: int) -> list[float | None]:
+    """Where the dip at index ``at`` leaves ``level``, below and above it."""
+    out: list[float | None] = []
+    for step in (-1, 1):
+        i = at
+        while 0 <= i + step < len(f) and db[i + step] <= level:
+            i += step
+        j = i + step
+        if not 0 <= j < len(f) or db[at] > level:
+            out.append(None)
+            continue
+        t = (level - db[i]) / (db[j] - db[i])
+        out.append(round(float(f[i] + t * (f[j] - f[i])) / 1e6, 1))
+    return out
+
+
+def figures(freq_hz: list, s11: np.ndarray, levels: tuple = (-10.0, -6.0)) -> dict:
+    """The dip and its edges of a sweep, read as they are read off a published plot. A coarse
+    sweep is joined by a cubic through the complex S11, whose circle is smooth where its dB
+    are not."""
+    from scipy.interpolate import CubicSpline
+    f = np.asarray(freq_hz, dtype=float)
+    fine = np.linspace(f[0], f[-1], 4001)
+    s = CubicSpline(f, np.asarray(s11))(fine)
+    db = 20 * np.log10(np.maximum(np.abs(s), 1e-6))
+    at = int(np.argmin(db))
+    z = 50 * (1 + s[at]) / (1 - s[at])
+    return {"dip_mhz": round(float(fine[at]) / 1e6, 1), "dip_db": round(float(db[at]), 1),
+            "z_at_dip_ohm": [round(float(z.real), 1), round(float(z.imag), 1)],
+            **{f"edges_{lv:g}_mhz": crossing(fine, db, lv, at) for lv in levels}}
+
+
+def by_emerge(board: Path, port: dict, entry: dict) -> dict:
+    from silkrein.em.openems.antenna_estimate import board_model, emerge_solve
+    lo, hi = entry["sweep_hz"]
+    mid = sum(entry["band_hz"]) / 2
+    points = sorted({*np.linspace(lo, hi, 21).round().tolist(), round(mid)})
+    model = board_model(board, port, f0_hz=mid)
+    r = emerge_solve(model, f0_hz=mid, points_hz=points)
+    if not r.get("ok"):
+        return r
+    z = np.array(r["re"]) + 1j * np.array(r["im"])
+    return {"ok": True, "freq_hz": r["freq_hz"], "s11": (z - 50) / (z + 50),
+            "engine": r["engine_version"], "size": r["size"], "efficiency": r["efficiency"]}
+
+
+def by_openems(board: Path, entry: dict, sim_dir: str, **options: object) -> dict:
+    from silkrein.em.openems.antenna_gate import load_zin_sweep
+    from silkrein.em.openems.server import openems_antenna_gate
+    r = openems_antenna_gate(str(board), "AE1", sum(entry["band_hz"]) / 2,
+                             band_hz=entry["band_hz"], s11_max_db=-10.0, sim_dir=sim_dir,
+                             **options)
+    sweep = load_zin_sweep(board, "AE1")
+    if not r.get("ok") or sweep is None or sweep["rig_reasons"]:
+        why = r.get("error") or (sweep or {}).get("rig_reasons") or r.get("reasons")
+        return {"ok": False, "error": str(why)}
+    z = sweep["z"]
+    return {"ok": True, "freq_hz": sweep["freq_hz"], "s11": (z - 50) / (z + 50),
+            "engine": "openEMS", "size": {"cells": (r.get("mesh") or {}).get("cells"),
+                                          "cell_mm": r.get("mesh_cell")},
+            "mask": (r.get("solder_mask") or {}).get("drawn"),
+            "health": r.get("engine_health")}
+
+
+def summary(got: dict) -> dict:
+    """What a row keeps: the figures, and the sweep at 5 or so points a dip's width."""
+    f, s = np.asarray(got["freq_hz"], dtype=float), np.asarray(got["s11"])
+    db = 20 * np.log10(np.maximum(np.abs(s), 1e-6))
+    keep = np.unique(np.linspace(0, len(f) - 1, min(len(f), 61)).round().astype(int))
+    return {**figures(f, s), **{k: got[k] for k in ("engine", "size", "mask", "efficiency",
+                                                    "health") if got.get(k) is not None},
+            "s11": [[round(f[i] / 1e6, 1), round(float(db[i]), 2)] for i in keep]}
+
+
+def solve(args: argparse.Namespace) -> int:
+    entry = read_measured()["antennas"][args.antenna]
+    cases = args.cases.split(",") if args.cases else list(entry["cases"])
+    failed = 0
+    for name in cases:
+        with tempfile.TemporaryDirectory(prefix="published_") as tmp:
+            board, started = Path(tmp) / f"{args.antenna}.kicad_pcb", time.monotonic()
+            made = construct_antenna(
+                str(board), [{"band_hz": entry["band_hz"], "s11_max_db": -10}], max_solves=0,
+                drawing=drawing(entry, entry["cases"][name], eps_r=args.eps_r, mask=not args.bare))
+            got = made if not made["ok"] else (
+                by_emerge(board, made["board"]["port"], entry) if args.engine == "emerge"
+                else by_openems(board, entry, tmp))
+            row = {"antenna": args.antenna, "case": name, "engine": args.engine,
+                   "label": args.label, "seconds": round(time.monotonic() - started)}
+            if got["ok"]:
+                row |= summary(got)
+            else:
+                failed, row["error"] = failed + 1, got["error"]
+        with args.rows.open("a") as out:
+            out.write(json.dumps(row) + "\n")
+        print(json.dumps({k: v for k, v in row.items() if k != "s11"}), flush=True)
+    return int(bool(failed))
+
+
+def compare(measured: dict, predicted: dict, rule: dict) -> dict:
+    """One case under the rule: the errors in percent and what the rule calls them."""
+    pct = 100 * (predicted["dip_mhz"] / measured["dip_mhz"] - 1)
+    bars = rule["dip_frequency_pct"]
+    verdict = ("agrees" if abs(pct) <= bars["agrees"] else
+               "close" if abs(pct) <= bars["close"] else "does not agree")
+    lo, hi = measured["edges_-10_mhz"]
+    edges = predicted["edges_-10_mhz"]
+    wide = None if None in edges else edges[1] - edges[0]
+    off = None if wide is None else 100 * (wide / (hi - lo) - 1)
+    return {"dip_pct": round(pct, 1), "dip": verdict,
+            "width_mhz": None if wide is None else round(wide, 1),
+            "width_pct": None if off is None else round(off),
+            "width_ok": off is not None and abs(off) <= rule["bandwidth_at_-10_db_pct"]}
+
+
+def trend(pairs: list[tuple[float, float]]) -> float:
+    """MHz per mm of the named length, by least squares."""
+    x, y = zip(*pairs, strict=True)
+    return float(np.polyfit(x, y, 1)[0])
+
+
+def report(args: argparse.Namespace) -> int:
+    doc = read_measured()
+    rows = [json.loads(line) for line in args.rows.read_text().splitlines()]
+    for name, entry in doc["antennas"].items():
+        mine = [r for r in rows if r["antenna"] == name and "error" not in r]
+        print(f"\n{name}: {entry['document']}")
+        for r in mine:
+            m = entry["cases"][r["case"]]
+            c = compare(m, r, doc["rule"])
+            print(f"  {r['engine']:8} {r['label']:16} {r['case']:9} dip {r['dip_mhz']:7.1f} MHz "
+                  f"(measured {m['dip_mhz']:.1f}, {c['dip_pct']:+.1f} %: {c['dip']}), "
+                  f"{r['dip_db']:.1f} dB, width {c['width_mhz']} MHz ({c['width_pct']} %)")
+        for key in dict.fromkeys((r["engine"], r["label"]) for r in mine):
+            got = {r["case"]: r["dip_mhz"] for r in mine if (r["engine"], r["label"]) == key}
+            if len(got) < 3:
+                continue
+            at = [next(iter(entry["cases"][c]["values"].values())) for c in got]
+            a = trend(list(zip(at, got.values(), strict=True)))
+            b = trend([(x, entry["cases"][c]["dip_mhz"]) for x, c in zip(at, got, strict=True)])
+            print(f"  {' '.join(key)}: {a:.2f} MHz a mm, measured {b:.2f} ({100 * (a / b - 1):+.0f} %)")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap.add_argument("--rows", type=Path, default=HOME / "predicted.jsonl")
+    sub = ap.add_subparsers(dest="command", required=True)
+    s = sub.add_parser("solve")
+    s.add_argument("--antenna", required=True, choices=sorted(read_measured()["antennas"]))
+    s.add_argument("--engine", required=True, choices=("emerge", "openems"))
+    s.add_argument("--cases", help="comma separated; default all")
+    s.add_argument("--label", default=BASELINE)
+    s.add_argument("--eps-r", type=float)
+    s.add_argument("--bare", action="store_true", help="without a solder mask")
+    sub.add_parser("report")
+    args = ap.parse_args(argv)
+    return solve(args) if args.command == "solve" else report(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

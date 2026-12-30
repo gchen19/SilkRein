@@ -1,0 +1,98 @@
+"""The published antennas rebuilt for #1085: their drawings, and how a sweep is read and judged.
+
+The solves are recorded in design/antenna_published_1085/; nothing here runs a solver."""
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+from silkrein.em.openems.antenna_kit_geometry import draw
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "antenna_published_bench.py"
+_spec = importlib.util.spec_from_file_location("antenna_published_bench", SCRIPT)
+bench = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(bench)
+DOC = bench.read_measured()
+CASES = [(a, c) for a, e in DOC["antennas"].items() for c in e["cases"]]
+
+
+def _box(shapes: list) -> tuple:
+    boxes = [s.box for s in shapes]
+    return (min(b[0] for b in boxes), min(b[1] for b in boxes),
+            max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+
+@pytest.mark.parametrize(("antenna", "case"), CASES)
+def test_every_published_drawing_can_be_built(antenna: str, case: str) -> None:
+    entry = DOC["antennas"][antenna]
+    drawn = draw(bench.drawing(entry, entry["cases"][case]), sum(entry["band_hz"]) / 2)
+    assert drawn.of("radiator")
+    assert drawn.substrate["eps_r"] == 4.5
+
+
+def test_dn023_is_drawn_to_its_table() -> None:
+    """Table 1 of SWRA228C: 43 mm wide, 20 mm high, on 45 x 31 mm of ground."""
+    entry = DOC["antennas"]["dn023"]
+    for length in (11.0, 1.0):
+        d = draw(bench.drawing(entry, {"values": {"L6": length}}), 866.5e6)
+        antenna = [s for s in d.shapes if s.role in ("radiator", "pad")]
+        x0, y0, x1, y1 = _box(antenna)
+        assert (x1 - x0, y1 - y0) == pytest.approx((43.0, 20.0))
+        tip = max((s for s in d.of("radiator")), key=lambda s: s.box[2]).box
+        assert (tip[2] - tip[0], tip[3] - tip[1]) == pytest.approx((1.0, length))
+    gx0, gy0, gx1, gy1 = _box(d.of("ground", "B.Cu"))
+    assert (gx1 - gx0, gy1 - gy0) == pytest.approx((45.0, 31.0))
+    assert y0 == pytest.approx(gy1)
+
+
+def test_the_cc2430db_antenna_is_drawn_to_its_table() -> None:
+    """Table 1-1 of SWRU120D: the arm L1 25.58 mm long, its lower edge H1 5.70 mm over ground."""
+    entry = DOC["antennas"]["cc2430db"]
+    d = draw(bench.drawing(entry, entry["cases"]["as built"]), 2.44175e9)
+    g = _box(d.of("ground", "B.Cu"))[3]
+    arm = max((s for s in d.of("radiator")), key=lambda s: s.box[2]).box
+    assert arm[2] - arm[0] == pytest.approx(25.58, abs=0.03)
+    assert arm[1] - g == pytest.approx(5.70, abs=0.04)
+    assert arm[3] - arm[1] == pytest.approx(1.21, abs=0.01)
+
+
+def _resonator(f: np.ndarray, f0: float, q: float, r: float) -> np.ndarray:
+    z = r * (1 + 1j * q * (f / f0 - f0 / f))
+    return (z - 50) / (z + 50)
+
+
+def test_a_coarse_sweep_reads_like_a_fine_one() -> None:
+    fine, coarse = np.linspace(700e6, 1000e6, 2001), np.linspace(700e6, 1000e6, 22)
+    got = [bench.figures(f, _resonator(f, 861e6, 12.0, 48.0)) for f in (fine, coarse)]
+    assert got[0]["dip_mhz"] == pytest.approx(861.0, abs=0.2)
+    assert got[1]["dip_mhz"] == pytest.approx(got[0]["dip_mhz"], abs=1.0)
+    for key in ("edges_-10_mhz", "edges_-6_mhz"):
+        assert got[1][key] == pytest.approx(got[0][key], abs=1.0)
+
+
+def test_an_edge_the_sweep_does_not_reach_is_none() -> None:
+    f = np.linspace(850e6, 1000e6, 301)
+    lo, hi = bench.figures(f, _resonator(f, 861e6, 5.0, 50.0))["edges_-10_mhz"]
+    assert lo is None
+    assert hi is not None
+
+
+@pytest.mark.parametrize(("dip", "verdict"), [
+    (1029.9, "agrees"), (970.1, "agrees"), (1030.1, "close"), (940.1, "close"),
+    (1060.1, "does not agree"), (939.9, "does not agree")])
+def test_the_rule_is_applied_as_written(dip: float, verdict: str) -> None:
+    measured = {"dip_mhz": 1000.0, "edges_-10_mhz": [950.0, 1050.0]}
+    got = bench.compare(measured, {"dip_mhz": dip, "edges_-10_mhz": [900.0, 1029.0]}, DOC["rule"])
+    assert got["dip"] == verdict
+    assert got["width_ok"]
+    assert not bench.compare(measured, {"dip_mhz": dip, "edges_-10_mhz": [900.0, 1031.0]},
+                             DOC["rule"])["width_ok"]
+    assert not bench.compare(measured, {"dip_mhz": dip, "edges_-10_mhz": [None, 1031.0]},
+                             DOC["rule"])["width_ok"]
+
+
+def test_the_trend_is_a_slope() -> None:
+    assert bench.trend([(1, 911.0), (3, 899.0), (9, 863.0)]) == pytest.approx(-6.0)

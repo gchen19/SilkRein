@@ -104,7 +104,7 @@
   },
   "cc2430db": {
    "drawing": "cc2430db.json",
-   "document": "Texas Instruments DN0007, SWRU120D",
+   "document": "Texas Instruments, 2.4-GHz Inverted F Antenna, SWRU120D",
    "sha256": "171aee519c0ed50ce162970b0135c2303762d2f1f6e36cedf79f6449e86a7529",
    "url": "https://www.ti.com/lit/an/swru120d/swru120d.pdf",
    "geometry_from": "table 1-1, and layer 1, 2, 4 and drill gerbers of the CC2430DB, SWRR034, sha256 9a9ed115099cc1492131ad04e5153f858e915e2bddf7aa2016a96445021c6c7b",
