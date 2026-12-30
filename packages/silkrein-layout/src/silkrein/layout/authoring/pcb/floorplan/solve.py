@@ -15,7 +15,7 @@ import numpy as np
 from ..footprint_geom import _rotate2
 from . import channels
 from .brief import EDGES, MET_MM, Brief, corners_at
-from .cost import Forbidden, State
+from .cost import Forbidden, State, isolation
 from .edges import RASTER, Edge
 from .intents import SMALL_PINS, is_crystal
 from .problem import edge_turns
@@ -33,6 +33,7 @@ ROOM_TRIES = 300
 TRACK_MM = 0.5
 #: Less than one cell of the map off the board is on it.
 ON_BOARD_MM2 = 0.03
+#: Goes to an edge unless the brief says where: what a cable or a finger has to reach.
 CONNECTORS = ("J", "P", "CN", "CON", "X", "SW", "BTN", "KEY")
 
 
@@ -837,6 +838,7 @@ def solve(
         "off_board": off,
         "constraints": rules,
         "links": limits,
+        "isolation": isolation(s),
         "links_over_limit": sum(bool(r["limit_mm"] and r["mm"] > r["limit_mm"]) for r in limits),
         "ratsnest_mm": round(sum(s.net_len), 1),
         "crossings": int((s.cross > 0).sum() // 2),

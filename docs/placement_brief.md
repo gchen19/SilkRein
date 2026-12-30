@@ -39,7 +39,9 @@ clear, such as a radio module's antenna. `pcb_at_mm`, a part's `edge`,
 block wins where they contradict it, and what gave way is listed too. What that file says and a brief cannot hold (`edge_pos`, `relative_to`
 without `max_dist_mm`, a rotation without a position, `lock: false`, `side`, `orient`, `layer`) is listed in
 `result["placement"]["constraints_not_applied"]` and in a warning. So are the default placer's options
-(`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors you say nothing about go to an edge, unless one of your rules cannot be kept there or no edge has room.
+(`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors, switches and buttons (`J`, `P`, `CN`, `CON`, `X`, `SW`, `BTN`, `KEY`) you say nothing
+about go to an edge; name one in `regions` or `fixed` to have it elsewhere. They leave the edge where one of
+your rules cannot be kept there or no edge has room.
 
 **What cannot hold is refused before anything is placed**, with every reason in one message: a key
 no entry has (`why` and keys that start with `_` are free), an unknown part or pad, two fixed parts that KiCad would report (courtyards or copper of two nets in each other, a courtyard on a hole), a region, a board or an edge too small for its parts, two
@@ -56,8 +58,10 @@ half-bridge gets one of its own, with its two transistors side by side. A curren
 chip that measures across it. A fuse, a clamp or an ESD array sits at the connector it protects, and a
 transceiver or driver near the connector it serves. Switching inductors and measured motor current keep off
 crystals, regulators keep off temperature and humidity sensors, and the two sides of an isolation
-barrier keep 6 mm apart (`apart` asks for more); an isolated converter, coupler or relay stands across it with
-each side's pins on that side. `result["placement"]["links"]` has each distance and its limit. A `decouples` that finds no pin, or a
+barrier aim at 6 mm apart; an isolated converter, coupler or relay stands across it with
+each side's pins on that side. `result["placement"]["links"]` has each distance and its limit.
+The 6 mm are an aim, not a condition, and no creepage check: `result["placement"]["isolation"]` has where the two
+sides come closest and how close, and less than 6 mm is a warning. An `apart` rule makes a distance a condition. A `decouples` that finds no pin, or a
 capacitor that ends up far from its pin, is a warning as it is without the block.
 
 A part's `role` and `subsystem` and a net's `driver`, by which the default placer groups parts, are not

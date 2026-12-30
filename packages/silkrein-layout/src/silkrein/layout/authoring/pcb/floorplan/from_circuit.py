@@ -230,6 +230,13 @@ def brief_warnings(report: dict) -> list[str]:
     if broken:
         rows = "; ".join(f"{r['constraint']} (by {r['broken_by_mm']:g} mm)" for r in broken)
         out.append(f"placement constraints not met: {rows}")
+    gap = report.get("isolation")
+    if gap and not gap["met"]:
+        out.append(
+            f"isolation: {' and '.join(gap['between'])}, on two sides of the barrier, are "
+            f"{gap['mm']:g} mm apart, and the placer aims at {gap['wanted_mm']:g} mm. Whether that "
+            "is enough depends on the voltage: an `apart` rule makes the distance a condition"
+        )
     if left:
         rows = "; ".join(left)
         out.append(f"constraints the placement block does not apply: {rows}")

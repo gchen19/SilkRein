@@ -210,12 +210,13 @@ def farads(part) -> float | None:
 
 
 def _value(part) -> float | None:
-    """What the value field says first: ``10u/25V`` and ``100uF 35V X7R`` are capacitances."""
-    for text in (part.value, *re.split(r"[\s/,;]+", part.value or "")[:1]):
-        got = parse_value(text) if text else None
-        if got is not None:
-            return got
-    return None
+    """What the value field says first: ``10u/25V``, ``100 nF 50V`` and ``100uF 35V X7R`` are
+    capacitances. A bare number with more behind it says nothing: ``100 50V`` is not 100 F."""
+    words = re.split(r"[\s/,;]+", (part.value or "").strip())
+    tries = [part.value, " ".join(words[:2])]
+    if any(c.isalpha() for c in words[0]):
+        tries.append(words[0])
+    return next((v for v in map(parse_value, filter(None, tries)) if v is not None), None)
 
 
 def _regulators(nl: Netlist) -> set[str]:

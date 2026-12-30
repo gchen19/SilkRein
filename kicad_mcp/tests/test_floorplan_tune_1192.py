@@ -7,7 +7,8 @@ import pytest
 from silkrein.layout.authoring.pcb.floorplan import solve
 from silkrein.layout.authoring.pcb.floorplan.brief import Brief
 from silkrein.layout.authoring.pcb.floorplan.channels import find_channels
-from silkrein.layout.authoring.pcb.floorplan.cost import ISOLATION_MM, State, _between
+from silkrein.layout.authoring.pcb.floorplan.cost import ISOLATION_MM, State, _between, isolation
+from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
 from silkrein.layout.authoring.pcb.floorplan.intents import (
     Netlist,
     all_links,
@@ -20,6 +21,7 @@ from silkrein.layout.authoring.pcb.floorplan.intents import (
     pair_mate,
 )
 from silkrein.layout.authoring.pcb.floorplan.problem import Pad, Part, Problem
+from silkrein.layout.authoring.pcb.pad_pieces import box_pieces, pieces_gap
 
 
 def two(ref, a, b, value="", at=(20, 15)):
@@ -55,9 +57,28 @@ def served(*parts):
     return out
 
 
-@pytest.mark.parametrize("text", ["10u/25V", "10uF 50V", "10uF 35V X7R", "10u"])
+@pytest.mark.parametrize(
+    "text", ["10u/25V", "10uF 50V", "10uF 35V X7R", "10u", "10 uF 50V", "10 uF/25V", "10 u, X7R"]
+)
 def test_a_capacitance_is_read_with_its_voltage_beside_it(text):
     assert farads(two("C1", "A", "B", text)) == pytest.approx(10e-6)
+
+
+def test_a_bare_number_with_more_behind_it_is_no_value():
+    assert farads(two("C1", "A", "B", "100 50V")) is None
+    assert farads(two("R1", "A", "B", "10 mOhm 1%")) == pytest.approx(0.01)
+    assert farads(two("R1", "A", "B", "1 M 5%")) == pytest.approx(1e6)
+    assert farads(two("R1", "A", "B", "10k 1%")) == pytest.approx(10e3)
+
+
+def test_a_small_capacitor_written_with_a_space_stays_at_the_chip():
+    got = served(
+        chip("J1", "3V3", "GND", footprint="PinHeader"),
+        chip("U1", "3V3:power_in", "GND:power_in"),
+        two("C1", "3V3", "GND", "100 nF 50V"),
+        two("C2", "3V3", "GND", "10uF"),
+    )
+    assert got["C1"] == {("U1", "decoupling")} and got["C2"] == {("J1", "bulk")}
 
 
 @pytest.mark.parametrize(
@@ -401,6 +422,34 @@ def test_the_two_sides_of_a_barrier_keep_apart():
     s.try_move({s.index[r]: (*got.positions[r], got.rotations[r]) for r in got.positions})
     boxes = [s.rects[s.index[r]] for r in ("C1", "C2")]
     assert got.legal and _between(*boxes) >= ISOLATION_MM - 0.1
+    assert got.report["isolation"]["met"] and not brief_warnings(got.report)
+
+
+def test_a_barrier_that_is_too_narrow_is_said_so():
+    """Held 2 mm apart: legal, for nobody asked for more, but not silent (review of #1201)."""
+    held = {"C1": {"at_mm": [20, 5]}, "C2": {"at_mm": [25, 5]}}
+    got = solve(barrier(), {"fixed": held}, moves=2000, starts=1)
+    found = got.report["isolation"]
+    assert found["between"] == ["C1", "C2"] and found["mm"] == 2.0 and not found["met"]
+    (said,) = [w for w in brief_warnings(got.report) if w.startswith("isolation")]
+    assert "C1 and C2" in said and "2 mm apart" in said
+
+
+def test_a_switch_goes_to_an_edge_unless_the_brief_has_a_place_for_it():
+    parts = [chip("U1", "A", "B", "GND", "3V3"), chip("SW1", "A", "GND", at=(25, 20))]
+
+    def off_edge(brief):
+        x, y = solve(board(*parts), brief, moves=2000, starts=1).positions["SW1"]
+        return min(x, y, 50 - x, 40 - y)
+
+    assert off_edge({}) < 6
+    assert off_edge({"regions": [{"rect_mm": [15, 12, 35, 28], "refs": ["SW1"]}]}) > 12
+
+
+def test_a_round_pad_beside_a_custom_one_does_not_touch_it():
+    """The core of a round pad is one point: as a polygon it held every other (#1194)."""
+    square = box_pieces([(0, 0), (1, 0), (1, 1), (0, 1)], 0.0)
+    assert pieces_gap(square, box_pieces([(3, 0.5)] * 4, 1.0)) == pytest.approx(1.0)
 
 
 def test_a_part_across_a_barrier_stands_the_right_way_round():
@@ -424,6 +473,7 @@ def test_a_part_across_a_barrier_stands_the_right_way_round():
 
 def test_a_board_with_one_ground_has_no_barrier():
     assert isolated_sides(Netlist(board(*BUCK))) == {}
+    assert isolation(State(board(*BUCK), Brief())) is None
 
 
 def relays(n):

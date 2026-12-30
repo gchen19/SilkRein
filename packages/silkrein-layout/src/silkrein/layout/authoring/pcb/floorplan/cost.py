@@ -361,6 +361,7 @@ class State:
                     i, j = self.index[a], self.index[b]
                     self.keep[i, j] = max(self.keep[i, j], ISOLATION_MM)
         self.keeps = self.keep.any(1).tolist()
+        self.sides = sides
         #: The parts of each side, and the pads by which a part that bridges the barrier meets it.
         self.side_of = np.array([sides.get(p.ref, -1) for p in self.parts])
         self.bridges = [
@@ -793,6 +794,27 @@ def _into(boxes, box):
 
 def _middles(pads, ends) -> dict:
     return {t: pads[rows].mean(0) for t, rows in ends.items()}
+
+
+def isolation(s: State) -> dict | None:
+    """Where the two sides of an isolation barrier come closest, courtyard to courtyard. It is a
+    wish of the search and no rule, so a full or a fixed board can have less than it asks for."""
+    pairs = [
+        (_between(s.rects[s.index[a]], s.rects[s.index[b]]), a, b)
+        for a, one in s.sides.items()
+        for b, other in s.sides.items()
+        if one < other
+    ]
+    if not pairs:
+        return None
+    mm, a, b = min(pairs)
+    # the search stops a hair short of what it is asked for
+    return {
+        "between": [a, b],
+        "mm": round(float(mm), 2),
+        "wanted_mm": ISOLATION_MM,
+        "met": bool(mm >= ISOLATION_MM - 0.1),
+    }
 
 
 def _gaps(boxes, box):
