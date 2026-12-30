@@ -404,6 +404,18 @@ keepout.
 `q` is null where the arm and the ground resonate together: the impedance then hardly turns over
 the band and no single Q describes it. Measured runs: `design/antenna_construction_1085_2026-12-29.md`.
 
+**Rebuilding a published antenna, or comparing with a measurement.** Two TI antennas were
+(`design/antenna_published_1085_2026-12-30.md`; `scripts/antenna_published_bench.py` for more). What it taught:
+
+- Put the port where the measurement was taken. Three millimetres of feed line that TI's cable did not
+  see moved a 2.4 GHz dip by 5 %.
+- Expect the frequency to agree within about 2 %. On a ground much smaller than a quarter wave do not
+  expect the depth or the width of the match to: the outside of the measuring cable radiates too. Ask for
+  a measurement with a choke or ferrites on the cable before you change the copper.
+- Leave the gate's ring-down as it is. A meandered 868 MHz board took it 1.5 to 2 hours; stopped early, it
+  came out over 0 dB and was refused. `antenna_estimate`'s `openems_quick` engine saves nothing there:
+  its time step was half as long as the gate's.
+
 ## 2e. Which ceramic, on this board (#1086)
 
 **`compare_ceramic_antennas(board_mm=[30, 50], band_hz=[2.4e9, 2.4835e9], antenna_depth_mm=8)`**.

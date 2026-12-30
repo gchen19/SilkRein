@@ -4,6 +4,7 @@ The solves are recorded in design/antenna_published_1085/; nothing here runs a s
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 import numpy as np
@@ -136,3 +137,21 @@ def test_the_gate_does_not_work_in_the_boards_directory(
     assert bench.main(["--rows", str(tmp_path / "rows.jsonl"), "solve", "--antenna", "dn023",
                        "--engine", "openems", "--cases", "L6=9", *more]) == 0
     assert seen == {"board": True, "apart": True, "kept": keep}
+
+
+def test_the_recorded_rows_give_the_verdicts_the_page_states() -> None:
+    """design/antenna_published_1085_2026-12-30.md, "Result": what failed is held as well."""
+    rows = [json.loads(line) for line in (bench.HOME / "predicted.jsonl").read_text().splitlines()]
+    judged = {(r["antenna"], r["case"]): r for r in rows
+              if (r["engine"], r["label"]) == (bench.JUDGED, bench.BASELINE) and "error" not in r}
+    got = {at: bench.compare(DOC["antennas"][at[0]]["cases"][at[1]], r, DOC["rule"])
+           for at, r in judged.items()}
+    assert {at: (c["dip"], c["width_ok"]) for at, c in got.items()} == {
+        **{("dn023", f"L6={mm}"): ("agrees", False) for mm in (11, 9, 3, 1)},
+        ("cc2430db", "as built"): ("close", True),
+        ("cc2430db_feed_point", "as built"): ("agrees", True)}
+    cases = DOC["antennas"]["dn023"]["cases"]
+    mm = {c: v["values"]["L6"] for c, v in cases.items()}
+    solved = bench.trend([(mm[c], judged["dn023", c]["dip_mhz"]) for c in cases])
+    measured = bench.trend([(mm[c], cases[c]["dip_mhz"]) for c in cases])
+    assert 100 * (solved / measured - 1) == pytest.approx(-35, abs=1)

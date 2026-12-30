@@ -3,6 +3,30 @@
 No antenna figure in this repository had been compared with a measurement. This page does it for
 two antennas of Texas Instruments whose copper, board and measured |S11| are all published.
 
+## Result
+
+Judged on the openEMS gate by the rule below, which was committed before the first solve:
+
+| board | dip solved | measured | frequency | width at -10 dB |
+|---|---|---|---|---|
+| DN023, 868 MHz, L6 = 11 mm | 851.1 MHz | 849.0 | +0.2 %, agrees | none, fails |
+| DN023, L6 = 9 mm | 861.8 MHz | 861.4 | 0.0 %, agrees | none, fails |
+| DN023, L6 = 3 mm | 885.4 MHz | 897.2 | -1.3 %, agrees | none, fails |
+| DN023, L6 = 1 mm | 891.7 MHz | 911.2 | -2.1 %, agrees | none, fails |
+| CC2430DB, 2.4 GHz | being run again, see the end | 2424.1 | pending | pending |
+
+* **A millimetre of DN023's arm: fails.** 4.0 MHz solved, 6.2 measured (-35 %, and 15 % was allowed).
+* **The match of DN023: fails.** It is -4.6 to -5.3 dB at the dip, where TI measured -26 to -31 dB. The
+  cause is open: a measuring cable accounts for part of it, on a model with a guess in it.
+* **CC2430DB, not judged: a port at TI's place agrees.** It solved at 2398.3 MHz (-1.1 %) and 414 MHz wide (+9 %).
+  The drawing was corrected after the first result
+  was seen, so it does not change the row above.
+
+**What this supports.** The frequency of an antenna drawn with `construct_antenna` and solved by the gate, to
+about 2 %, where the port is drawn where the measurement was taken. **What it does not.** The depth or
+the width of a match on a ground much smaller than a quarter wave, or what a small change of a length does
+there. Two antennas of one maker are a small sample.
+
 ## The rule, written before the first solve
 
 The figures read from the documents and the rule are in `antenna_published_1085/measured.json`.
@@ -59,7 +83,8 @@ What is expected now:
 ## What EMerge says (reported, not judged)
 
 Every row is in `antenna_published_1085/predicted.jsonl`; `antenna_published_bench.py report` prints
-them beside the measurements. EMerge has no solder mask and no copper loss.
+them beside the measurements. EMerge has no solder mask and no copper
+loss.
 
 | board as drawn | dip solved | measured | | S11 at the dip | measured |
 |---|---|---|---|---|---|
@@ -129,6 +154,16 @@ mesh. This was a change to how the rule was to be applied, made for time.
 Both run again to the gate's own end, -50 dB or its cap of steps. Those rows are the judged ones, on
 whichever side of a bar they fall. DN023 at 1 and 11 mm are kept: the gate accepted them, and their
 dips moved by 0.2 MHz or less over the last 25,000 steps.
+
+What the two runs gave:
+
+| | stopped at -32 dB | run to the gate's end | |
+|---|---|---|---|
+| DN023, L6 = 3 mm | refused (884.8 MHz, -5.3 dB) | 885.4 MHz, -4.7 dB | accepted, -49.8 dB at the cap |
+| CC2430DB | 2286.8 MHz, 294 MHz wide | running | |
+
+So the two DN023 rows that were kept may be 0.6 MHz or so low and half a decibel too deep. No verdict
+here is that close to a bar. Do not shorten the gate's ring-down to save time on a board that rings.
 
 A run stopped by the job's time limit is read by `antenna_published_bench.py recover`. On the 1 mm case,
 which ran to its end, that gives the gate's own figures to the last digit. The boards declare a solder
