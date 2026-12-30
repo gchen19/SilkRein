@@ -120,6 +120,7 @@
       "tools": [
         "check_design_records",
         "check_pinmux",
+        "compare_routes",
         "design_review",
         "enhanced_erc_report",
         "ensure_project_file",
