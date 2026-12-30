@@ -181,15 +181,22 @@ The 13 were set aside before anything was measured and placed once, with the cod
 - **h33 is not legal yet, says so now, and takes 14 minutes instead of 3.** It is most of the added time on the development set,
   whose two columns were not timed under the same load.
 - h53 is refused by both: its module does not fit the board it hangs over.
-- The saved boards of the fourth set above come out as before: 22 of 23 legal, the same cost on 22, and h77 0.9% lower.
+- The saved boards of the fourth set above are as legal as before, 22 of 23, at the same cost on 21. h77 is 0.9% lower. **h86 is
+  20% higher** (679, was 567) since a slot without plating gets its 0.5 mm. The old placement still passes at its old cost, so the search
+  missed it. Over six starts h86 costs 573 to 816, mean 706; before 556 to 843, mean 662.
 - None of these placements was routed.
 
-The faults a third review found were corrected after that. All 35 boards were placed again: the same ratsnest, verdict and
-KiCad result on each, or the same refusal, so the table stands. For the held-out set that was its second run.
+The faults that later reviews found were corrected after that, up to `8e8069dd`, and all 35 boards were placed again with that code: the
+same ratsnest, verdict and KiCad result on each, or the same refusal, so the table stands. For the held-out set that was its
+third run. Parts on the back are now judged in their shape too; the placer itself uses the front only.
 
-Reviews and random pairs of footprints held against KiCad's checker corrected the comparison: 5576 poses at the limit of a
-clearance, 8 where KiCad reported something and this did not. What it still does not see: copper text; a circle of 5 mm
-radius by up to 0.02 mm; copper of a *fixed* part nearer than 0.5 mm to the edge, which stays `legal`, as it did before.
+Random pairs of footprints at the limit of a clearance were held against KiCad's checker with the final code, on one side and on
+two: 3374 poses, 2 where KiCad reported something and this did not, both of one pair with a hole that sticks out of its own pad. Where it reported
+more than KiCad it was mostly by 0.03 mm or less, once by 0.39 mm.
+
+What it still does not see: copper text; a hole clearance the project file sets (0.25 mm is used); a circle of 5 mm radius by up to
+0.02 mm; copper of a *fixed* part nearer than 0.5 mm to the edge, which stays `legal`, as it did before. A courtyard that is
+not closed, and a round pad near a slanted edge, count as their box.
 
 Rows: `data/spec_shapes_rows.jsonl`.
 

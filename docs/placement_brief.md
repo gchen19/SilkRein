@@ -72,5 +72,5 @@ A part from a KiCad library takes the room of the courtyard it draws, round or s
 and holes, also a locating hole outside the courtyard. `legal`, the outline and the keepouts are judged by the same shapes. No room
 is kept for the reference text; the build moves it where it can. A footprint of the built-in catalog is a rectangle.
 
-Not covered: parts on the back of the board, heights, and a row or a spacing you ask for. A courtyard is full: a
+Not covered: placing a part on the back of the board (a spec that asks for it is refused; one you turn over later is judged in its own shape), heights, and a row or a spacing you ask for. A courtyard is full: a
 footprint that is a whole board (header pins round the rim, parts inside) is refused as too big when it draws one round all of it.
