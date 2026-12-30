@@ -1152,7 +1152,7 @@ Stage order, verified at glue.py l.554-786:
   can HALLUCINATE a HARD" (`glue.select_best_levers` docstring). Ship-frame judges come on top of
   that:
   - `ship_guard` (SR-126): fall back to `{}` if the pick ships worse `(lethal, hard)`
-    than it; a replacement may not finish worse than the refused pick (`ship_finish`, #1125)
+    than it; before it ships a pick it refused, it compares finished sheets (`ship_finish`, #1125)
   - `lethal_floor` (SR-1596/1692)
   - `ship_lethal_guard.guard_ship` (SR-2209): never ship a LETHAL the incumbent didn't, checked
     together with `shipped_partition_counts`

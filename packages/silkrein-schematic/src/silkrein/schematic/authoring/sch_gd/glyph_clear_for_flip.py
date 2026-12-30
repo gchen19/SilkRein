@@ -36,8 +36,8 @@ GND glyphs stacked), tps61088 onto a pose with long loop wires — both read
 worse by eye while the lex said better. Those two readers run inside
 :func:`candidate_frame`, where this pass is off, so it polishes the pick the
 selection made instead of choosing it. One question is asked with the pass on
-(#1125): whether a replacement the last guard has already accepted would ship
-worse than the refused pick (``ship_finish``).
+(#1125): before the last guard ships a pick it refused, whether the replacements
+it vetoed would really ship worse (``ship_finish.second_look``).
 
 ``CLEAR_GLYPHS_FOR_FLIP = False`` restores the previous ship step. A sheet with
 no struck label costs one score; one with candidates costs one more per tried

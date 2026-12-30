@@ -265,13 +265,8 @@ def _worse_in_production(spec, chosen, combo, res=None) -> bool:
 
 def _worse_than_pick(spec, chosen, combo) -> bool:
     """A fallback may not be worse than the refused pick in the ink lens
-    (SR-2481) or the production lex (SR-2863). Asked of the two FINISHED sheets
-    (:mod:`ship_finish`, #1125): read before the lane search and the #438 pass, a
-    replacement that finishes cleaner can read worse. Where one of them cannot be
-    finished, the sheets as the guard read them are compared."""
-    worse = ship_finish.worse_than_pick(spec, _key(spec, chosen[0]), combo)
-    if worse is not None:
-        return worse
+    (SR-2481) or the production lex (SR-2863), as the guard read both: unfinished.
+    Before that keeps the refused pick, ``ship_finish.second_look`` asks again."""
     return (_worse_on_ink(spec, chosen, combo)
             or _worse_in_production(spec, chosen, combo))
 
@@ -508,9 +503,10 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
     first head the guard then traded a pick at production (0, 0, 3, 6) for that
     sheet at (0, 1, 3, 9).
 
-    #1125: both vetoes compare FINISHED sheets (:mod:`ship_finish`), after the
-    lane search and with the #438 pass on. They are asked last, of a closure that
-    passed everything else, because they may open lanes.
+    #1125: both vetoes read unfinished sheets, before the lane search and with
+    the #438 pass off. So when they leave nothing but the refused pick, the vetoed
+    closures and then ``{}`` are compared with it once more as they would ship
+    (:func:`ship_finish.second_look`), and the pick ships only if that agrees.
 
     And each probe's rescue ladder is capped at :func:`fallback_probe_builds`;
     a probe that outgrows it is skipped as unmeasured (:func:`probe_rescue`).
@@ -528,7 +524,7 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
     base_lex = rescued_base_lex(spec, metered=metered)
     if base_lex is None:
         return base
-    seen, cands = set(), []
+    seen, cands, vetoed = set(), [], []
     for t in pool:
         k = tuple(sorted(t[0].items()))
         if not t[0] or k in seen or t[0] == chosen[0]:
@@ -549,13 +545,15 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
         alt_lex = shipped_diag_lex(spec, alt_combo, alt_res)
         if alt_lex is None or guard_regresses(alt_lex, base_lex):
             continue
-        # the guard first: it reads builds already made, the comparison may open lanes
-        if guard_fires(spec, t[0], metered=metered):
+        if _worse_than_pick(spec, chosen, alt_combo):
+            vetoed.append((t, alt_combo))
             continue
-        if not _worse_than_pick(spec, chosen, alt_combo):
+        if not guard_fires(spec, t[0], metered=metered):
             return t
     from .selection import _spec_key
     base_combo = SHIPPED_LEX_CACHE.get(("rescued_base_combo", _spec_key(spec), bool(metered)))
     if base_combo is not None and _worse_than_pick(spec, chosen, base_combo):
-        return chosen
+        return ship_finish.second_look(
+            spec, _key(spec, chosen[0]), [*vetoed, (base, base_combo)],
+            lambda t: t is not base and guard_fires(spec, t[0], metered=metered)) or chosen
     return base

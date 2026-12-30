@@ -1,4 +1,4 @@
-"""#1125 — the last guard compares the sheets that would ship, not unfinished ones.
+"""#1125 — the last guard ships a refused pick only after comparing finished sheets.
 
 ``ship_guard.guarded_fallback`` may not replace a refused pick with a sheet carrying more
 HARDs. It read both before the lane search and with the #438 glyph pass off. On
@@ -83,10 +83,36 @@ def test_a_replacement_that_finishes_cleaner_is_taken(sheets):
     assert asked == [key({**ALT, "open_lanes": "0"})]
 
 
-def test_a_replacement_that_finishes_worse_is_refused(sheets):
-    """The other way round: no worse unfinished, worse as it would ship."""
+def test_with_no_other_closure_the_default_sheet_is_compared_finished(sheets):
     unfinished, finished, _asked = sheets
-    unfinished.update({key(PICK): 5, key(ALT): 5, key(BASE_SHIPS): 5})
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+    finished.update({key(PICK): 1, key(ALT): 2, key(BASE_SHIPS): 0})
+    assert _select() == {}
+
+
+def test_a_replacement_the_guard_already_passes_costs_no_lane_search(sheets):
+    """The tps61088 shape: the first closure reads worse, ``{}`` does not. ``{}`` is taken as
+    before, and the vetoed closure gets no second chance though it would finish level."""
+    unfinished, finished, asked = sheets
+    unfinished.update({key(PICK): 3, key(ALT): 4, key(BASE_SHIPS): 1})
+    finished.update({key(PICK): 3, key(ALT): 3, key(BASE_SHIPS): 1})
+    assert _select() == {}
+    assert asked == []
+
+
+def test_a_vetoed_closure_the_guard_refuses_stays_out(sheets, monkeypatch):
+    unfinished, finished, _asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
+    finished.update({key(PICK): 4, key(ALT): 0, key(BASE_SHIPS): 0})
+    fires = ship_guard.guard_fires
+    monkeypatch.setattr(ship_guard, "guard_fires",
+                        lambda sp, c, **k: fires(sp, c, **k) or c == ALT)
+    assert _select() == {}
+
+
+def test_a_replacement_that_finishes_worse_is_refused(sheets):
+    unfinished, finished, _asked = sheets
+    unfinished.update({key(PICK): 5, key(ALT): 6, key(BASE_SHIPS): 6})
     finished.update({key(PICK): 1, key(ALT): 2, key(BASE_SHIPS): 2})
     assert _select() == PICK
 
