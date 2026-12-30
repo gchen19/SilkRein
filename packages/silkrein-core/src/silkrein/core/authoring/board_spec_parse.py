@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 from typing import Optional
 
-from . import antenna_corners
+from . import antenna_corners, silk_references
 from .board_spec_density import (
     normalize_density,
 )
@@ -388,6 +388,7 @@ def parse_board_spec(raw: dict, *, validate_fab: bool = True) -> BoardSpec:
         backside_decoupler_plan=_decoupler_plan(raw.get("backside_decoupler_plan")),
         ground_pour=_ground_pour(raw.get("ground_pour")),
         enforce_antenna_corners=antenna_corners.parse(raw.get("enforce_antenna_corners")),
+        silk_references=silk_references.parse(raw.get("silk_references")),
     )
 
     # An infeasible thickness target (or a stackup that can't resolve at all)

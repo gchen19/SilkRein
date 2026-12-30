@@ -66,6 +66,7 @@ from .silk_labels import (
     _silk_pin_label_selected,
     pin_label_size_mm,
 )
+from .silk_refs import raise_references, references_for
 from .stitching import (
     _STITCH_VIA_DRILL_MM,
     _STITCH_VIA_SIZE_MM,
@@ -281,14 +282,16 @@ def build_pcb(
     )
 
     from silkrein.core.authoring.silk_stroke import hold_board_lines
+    raise_references(lines, board)      # before the hold hides those too small for its stroke
     hold_board_lines(lines, board, warnings_out)      # #971
 
     lines.append(")")
 
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    write_text(out, "\n".join(lines) + "\n")
-    features = _features_report(out, board, fiducial_sites, warnings_out)
+    text, silk_references = references_for(board, "\n".join(lines) + "\n", warnings_out)
+    write_text(out, text)
+    features = {**silk_references, **_features_report(out, board, fiducial_sites, warnings_out)}
 
     result = _pcb_result(
         out=out, circuit=circuit, emit_project=emit_project, pour_skipped=pour_skipped,

@@ -305,7 +305,9 @@ or a fixed `BoardSpec.size_mm`). A 2-layer board also carries a GND pour
 outline on `B.Cu` by default (#163), pads joined solid: the result's
 `ground_pour` says net, layer and why; `"board": {"ground_pour": false}` or `generate_pours=False` opts out,
 and boards with more layers get no pour unless asked (limits in
-`LIMITATIONS.md`). From there:
+`LIMITATIONS.md`). `"board": {"silk_references": "arrange"}` prints each reference where it can
+be read beside its own part and names those that fit nowhere; `"auto"` prints none on a board
+too full for most of them, `"none"` none at all. From there:
 
 1. **`autoroute` / `cooperative_route`** — `autoroute` routes headlessly and
    returns a DRC delta + routed `.kicad_pcb`. Its `engine=` picks the router:
