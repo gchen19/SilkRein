@@ -50,7 +50,14 @@ from silkrein.core.unrun_check import check_error_warnings, mark
 
 from .courtyard_outline import polygon_pieces
 from .footprint_geom import COURTYARD_CLEARANCE_MM
-from .placement_board import BoardPart, BoardUnreadable, PlacedBoard, read_placed_board
+from .outline_fit import _point_in_polygon, rect_in_polygon, room_in_polygon
+from .placement_board import (
+    BoardPart,
+    BoardUnreadable,
+    PlacedBoard,
+    _corners,
+    read_placed_board,
+)
 
 _TOL_MM = 1e-3
 _MAX_ROWS = 40
@@ -266,10 +273,24 @@ def _footprints_in_keepout(board: PlacedBoard) -> list[dict]:
     return out
 
 
-def _native_outline_row(part: BoardPart, outline, cutouts=()) -> dict | None:
+def _pad_in(pad, polygon) -> bool:
+    if not pad.radius:
+        return rect_in_polygon(pad.rect, polygon)
+    return room_in_polygon(_corners(pad.core), pad.radius, polygon)
+
+
+def _courtyard_in(part: BoardPart, grow: float, polygon) -> bool:
+    if not grow:
+        return rect_in_polygon(part.courtyard_rect, polygon)
+    return all(room_in_polygon(piece, grow, polygon) for piece in part.courtyard_pieces)
+
+
+def _native_outline_row(part: BoardPart, outline, polygon=None, cutouts=()) -> dict | None:
     """The outline finding for a footprint the catalog does not know, on the
     board's own pads and courtyard. Same row shape as ``check_outline_fit``. A pad
-    whose centre is over one of ``cutouts`` is off the board."""
+    whose centre is over one of ``cutouts`` is off the board. With ``polygon``, the outline
+    of a board that is no rectangle, pads and courtyard are tested on that too, as they are
+    drawn; what is off the board only there has no ``sides`` (#1120)."""
     def over(rect) -> dict[str, float]:
         raw = {"left": outline[0] - rect[0], "top": outline[1] - rect[1],
                "right": rect[2] - outline[2], "bottom": rect[3] - outline[3]}
@@ -281,9 +302,10 @@ def _native_outline_row(part: BoardPart, outline, cutouts=()) -> dict | None:
         if any(point_in_polygon(pad.at, c) for c in cutouts):
             off.append(pad.num)
             continue
-        if not reach:
+        if not reach and (polygon is None or _pad_in(pad, polygon)):
             continue
-        inside = (outline[0] <= pad.at[0] <= outline[2] and outline[1] <= pad.at[1] <= outline[3])
+        inside = (outline[0] <= pad.at[0] <= outline[2] and outline[1] <= pad.at[1] <= outline[3]
+                  and (polygon is None or _point_in_polygon(*pad.at, polygon)))
         (crossing if inside else off).append(pad.num)
         for s, v in reach.items():
             sides[s] = max(sides.get(s, 0.0), v)
@@ -294,7 +316,8 @@ def _native_outline_row(part: BoardPart, outline, cutouts=()) -> dict | None:
             if part.courtyard_source == "file" else 0.0)
     c = part.courtyard_rect
     crt = over((c[0] - grow, c[1] - grow, c[2] + grow, c[3] + grow))
-    if not (off or crossing or crt):
+    if not (off or crossing or crt
+            or (polygon is not None and not _courtyard_in(part, grow, polygon))):
         return None
     for s, v in crt.items():
         sides.setdefault(s, v)
@@ -338,7 +361,7 @@ def _outline(board: PlacedBoard, spec: dict | None) -> dict:
         rows.extend({k: r[k] for k in ("ref", "finding", "pads_off_board",
                                        "pads_over_edge", "sides")} for r in fit["parts"])
     for part in native:
-        row = _native_outline_row(part, board.outline, board.cutouts)
+        row = _native_outline_row(part, board.outline, board.outline_polygon, board.cutouts)
         if row is not None:
             rows.append(row)
     rank = {"pad_off_board": 0, "pad_over_edge": 1, "courtyard_over_edge": 2}
