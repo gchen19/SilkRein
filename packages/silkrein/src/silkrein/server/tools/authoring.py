@@ -560,8 +560,9 @@ def build_project(
     * With an outline, ``outline_fit``: pads off it or placed parts colliding make ``ok`` False.
 
     **Schematic.**
-    * ``sheet_layout``: ``"auto"`` draws a sheet of up to 25 parts by drafting rules if the spec has
-      no ``sch_`` pose, else by search; ``"rule"`` / ``"search"`` force it.
+    * ``sheet_layout``: ``"auto"`` draws up to 25 parts by drafting rules, else by search;
+      ``"search"`` forces it, ``"rule"`` lifts the limit. A ``sch_`` pose, ``net_style``, ``draw``,
+      ``clusters``, ``synth_ic_symbols`` or ``sch_gd_levers`` overrules ``"rule"``; it warns.
     * ``engine``: ``"auto"`` = ``"sch_gd"``; ``"legacy"`` raises.
     * ``schematic=False``: board only (.kicad_pro, .kicad_pcb, .kicad_dru), spec's net names; parts
       whose pad nets could not be predicted are in ``schematic_sync.not_derived`` + a warning.
@@ -569,9 +570,7 @@ def build_project(
     * ``auto_split``: ``True`` splits a crowded design into sheets, never one whose parts all name
       one ``"sheet"``; ``False`` keeps the spec's own; ``"force"`` splits a sheet of a spec with >=
       2 sheets without first drawing it whole. Notes in ``auto_split.warnings``.
-    * ``synth_ic_symbols=True`` (or in the spec): an IC with no real symbol is drawn as a four-side
-      box (ground bottom, rails top, inputs left, outputs right), not a connector strip. Pad numbers
-      are kept.
+    * ``synth_ic_symbols=True`` (or in the spec): an IC with no real symbol is drawn as a box.
     * ``single_sheet_global_labels``: how sheet and board net names agree. ``"one"`` (default) makes
       one label per net global; ``"all"`` / ``True`` every label; ``"follow"`` renames the BOARD's
       nets (``netlist_partition.auto_names_followed``; always so on a rule-drawn sheet); ``False``

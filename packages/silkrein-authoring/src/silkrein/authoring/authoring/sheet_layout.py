@@ -47,7 +47,7 @@ def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
         return f"the spec places {_some(posed)} on the sheet ({' / '.join(_POSES)})"
     for key in ("draw", "clusters", "synth_ic_symbols"):
         if spec.get(key):
-            return f"the spec has a {key!r} block, which only the search engine reads"
+            return f"the spec has a {key!r} block, which the rule layout of a sheet does not read"
     styled = [str(n.get("name")) for n in spec.get("nets") or () if isinstance(n, Mapping)
               and n.get("net_style") not in (None, "auto")]
     if styled:
@@ -121,6 +121,14 @@ def open_pin_reason(opts, circuit) -> str:
     rows = no_connect_pin_rows(circuit, opts.extra_lib_symbols, opts.stock_library_root)
     pins = _some({f"{r['ref']}.{r['pin']}" for r in rows})
     return f"the spec wires {pins}, which the symbol types no_connect" if rows else ""
+
+
+def not_followed(opts, drawn_by: str, reason: str) -> list[str]:
+    """The warning of a single sheet that ``"rule"`` was asked for and the search engine drew
+    (#1172). A caller who named the engine is not to find that out in a block of the result."""
+    if opts.sheet_layout != "rule" or drawn_by != "search":
+        return []
+    return [f"sheet_layout='rule' was not followed, the search engine drew the sheet: {reason}"]
 
 
 def several_sheets(opts, count: int) -> dict:
