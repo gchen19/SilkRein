@@ -70,11 +70,11 @@ def _bare_rows(entry: dict) -> list[bool]:
     edge rule, but the ring round one is copper like any other (#1253).
 
     ``pad_meta`` has one record a number and one size of a slot, so a pad that shares its
-    number with one of another size, and a slot, count as copper."""
+    number with another pad, and a slot, count as copper."""
     meta = entry.get("pad_meta") or {}
-    sizes: dict[str, set] = {}
+    sizes: dict[str, list] = {}
     for num, _at, size in entry["pads"]:
-        sizes.setdefault(str(num), set()).add(tuple(size))
+        sizes.setdefault(str(num), []).append(tuple(size))
 
     def bare(num, size) -> bool:
         hole = meta.get(str(num)) or meta.get(num) or {}
