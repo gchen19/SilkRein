@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
+from . import silk_references as _silk_references
 from .outline_shape import Cutout, OutlineEdge
 
 # --- spec dataclasses ------------------------------------------------------
@@ -369,4 +370,4 @@ class BoardSpec:
     enforce_antenna_corners: bool = False
 
     # #1153: where the references are printed (:mod:`.silk_references`).
-    silk_references: str = "library"
+    silk_references: str = _silk_references.DEFAULT
