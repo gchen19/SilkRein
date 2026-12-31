@@ -268,3 +268,25 @@ Our reading, not the owner's words:
 - The header of another board is a "chip" with all its pins on one side and two or more of them grounds by name. A sensor module
   with one ground pin is not one. It is a connector only on a sheet that goes by name, and only when no wire ties it to the
   circuit: one with a transformer or a filter on its pins stays wired.
+
+### The fourth look (2026-12-30, #1190)
+
+The nine sheets as redrawn after the third look: 8 accept, 1 small edits (lock052, 33 parts).
+
+| the owner's words | the rule |
+|---|---|
+| "strange decap cascade for U9 U10 wherein GND is oddly shared between the two components" | The bypass capacitors of two chips share no wire, neither the ground nor the supply (`own_ground.py`) unless one drawn supply leads to both chips, and each stands at the supply pins of its own chip (`cost.py`) |
+
+Our reading, not the owner's words:
+
+- Two capacitors belong together where one supply wire leads to both, where one chip has both (the input and the output of a
+  regulator), or where they are on one supply and no chip is known for either. A supply that leads to one chip only has the
+  capacitors of that chip. A third capacitor between two others joins them.
+- Which chip a capacitor serves is partly a guess (`m.serves`). The guess places it and keeps its wires apart. The note beside
+  it still says only what is known.
+- A ground wire that joins two groups in the end is cut between them, however short it is. The check of O4 names any that stays.
+- A capacitor that takes its supply by symbol stands on the side of the chip where the pins of that supply are, not in the
+  column of the chip, and level with it where chips stand one over the other. With the pin on top, or pins on both sides,
+  either side will do. It takes no wire to the supply of the chip next door.
+- On a sheet that goes by name the ground wire of a chip with its capacitor leads to no pin of another chip either. On a
+  smaller sheet the drawn ground still runs under all of them (O2).

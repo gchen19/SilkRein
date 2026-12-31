@@ -39,10 +39,11 @@ def _keys(text: str) -> frozenset[str]:
 #: front end), ``parts[].type`` / ``package`` / ``unit_price`` / ``stock`` (the
 #: part-number resolver reads the first two and writes the last three), ``parts[].units`` /
 #: ``pins`` (the rule layout: the units of a package to draw, which ``layout_spec`` writes
-#: for a part listed once per unit, and ``{pad: {name, type}}``).
+#: for a part listed once per unit, and ``{pad: {name, type}}``). ``_by_shape`` is left by
+#: ``apply_placement_plan``, not written by hand (#162), so no message offers it.
 KEYS: dict[str, frozenset[str]] = {
     TOP: _keys("""parts nets metadata annotations junctions review_strictness board
-        placement placement_prefs isolation clusters sheets draw rf synth_ic_symbols"""),
+        placement placement_prefs isolation clusters sheets draw rf synth_ic_symbols _by_shape"""),
     PART: _keys("""ref value footprint symbol unit layer at_mm rotation_deg pcb_at_mm
         pcb_rotation_deg sch_at_mm sch_rotation_deg sheet subsystem properties mpn
         manufacturer datasheet_url distributor_pns role edge dnp purpose placement_hint
@@ -57,7 +58,7 @@ KEYS: dict[str, frozenset[str]] = {
         controlled_impedance impedance_targets impedance_solve target_thickness_mm
         copper_weight_oz inner_copper_weight_oz surface_finish mask_thickness_mm
         mask_epsilon_r mask_over_laminate_mm density tech_class backside_decouplers
-        backside_decoupler_plan ground_pour enforce_antenna_corners"""),
+        backside_decoupler_plan ground_pour enforce_antenna_corners silk_references"""),
     "board.mounting_holes[]": _keys("""at_mm diameter_mm ref plated pad_diameter_mm
         keepout_diameter_mm"""),
     "board.cutouts[]": _keys("""name rect_mm polygon at_mm diameter_mm
@@ -154,7 +155,7 @@ def _ratio(a: str, b: str) -> float:
 @functools.lru_cache(maxsize=1024)
 def classify(level: str, key: str) -> tuple[bool, str]:
     """``(refused, hint)`` for a ``key`` that :data:`KEYS` does not list at ``level``."""
-    known = sorted(KEYS[level])
+    known = sorted(k for k in KEYS[level] if not k.startswith("_"))
     note = _ELSEWHERE.get((level, key.lower()))
     if note:
         return False, note

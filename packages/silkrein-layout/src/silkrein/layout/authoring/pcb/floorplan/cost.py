@@ -18,20 +18,31 @@ import numpy as np
 
 from ..footprint_geom import _rotate2
 from ..placement_board import _strip
-from .brief import MET_MM, corners, corners_at, keepout_name, way_out
+from .brief import MET_MM, corners, corners_at, keepout_name, standing
+from .drawn import Shape, gap, rect
 from .edges import RASTER, Edge, Map
-from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
+from .intents import (
+    Netlist,
+    all_links,
+    bridge_pads,
+    is_chip,
+    isolated_sides,
+    net_weights,
+    noisy_and_quiet,
+)
 from .problem import COURTYARD_MM, GAP_MM
+from .shapes import covered, turned
 
 W = {
     "overlap": 40.0,
     "off_board": 25.0,
     "brief": 20.0,
     "over_limit": 4.0,
-    "crossing": 2.0,
+    "crossing": 3.0,
     "lane": 2.5,
     "room": 2.0,
     "noise": 3.0,
+    "barrier": 6.0,
 }
 LANE_MM = 1.3
 #: The hair by which a part may touch a cell of the map (:meth:`Forbidden.area`).
@@ -42,6 +53,10 @@ GROUP_GAP_MM = 3.0
 NOWHERE = 1e6
 NOTHING = ((NOWHERE, NOWHERE, -NOWHERE, -NOWHERE),)
 MAX_ROOM_MM = 3.0
+#: What the two sides of an isolation barrier keep between them unless the brief says more.
+ISOLATION_MM = 6.0
+#: On a board with room, parts that do not belong together keep up to this much more apart.
+SPREAD_MM = 0.6
 
 
 def _points_inside(poly, xs, ys):
@@ -141,6 +156,7 @@ class State:
         self.bars = _Shapes([[p.bars] if p.bars else [] for p in self.parts])
         self.bars_behind = _Shapes([[p.bars_behind] if p.bars_behind else [] for p in self.parts])
         self.bounds = _Shapes([p.bounds for p in self.parts])
+        self.bounds_behind = _Shapes([p.bounds_behind for p in self.parts])
         self.copper = _Shapes([p.copper for p in self.parts])
         self.kinds = (
             self.solids,
@@ -148,11 +164,14 @@ class State:
             self.bars,
             self.bars_behind,
             self.bounds,
+            self.bounds_behind,
             self.copper,
         )
         self.barred = any(p.bars or p.bars_behind for p in self.parts)
         # a courtyard on the back of a front part: two of those meet there as well
-        self.backed = any(_sticks_out(p.tails, p.box) for p in self.parts)
+        self.backed = any(
+            covered([*p.solids, *p.tails]) > covered(p.solids) + 1e-3 for p in self.parts
+        )
         keep = [corners(_there(k["rect_mm"], problem)) for k in brief.keepouts]
         sides = {s: Forbidden(problem, keep, s) for s in sorted({p.side for p in self.parts})}
         self.forbidden = [sides[p.side] for p in self.parts]
@@ -207,8 +226,8 @@ class State:
 
     def _turn(self, i: int, rot: float) -> tuple:
         """Pad offsets, box, lane offsets, and the shapes on this side, on the other, barred to
-        others here, barred to them there, to be on the board and of copper, of part ``i`` at
-        ``rot``, kept."""
+        others here, barred to them there, to be on the board on either side and of copper, of
+        part ``i`` at ``rot``, kept."""
         rot = round(rot % 360, 3)
         got = self.turns[i].get(rot)
         if got is None:
@@ -243,15 +262,19 @@ class State:
         self.meet = ~(held[:, None] & held[None]) & (~self.across | far[:, None] | far[None])
         np.fill_diagonal(self.meet, False)
         self.two_sided = bool((self.across & self.meet).any())
+        x0, y0, x1, y1 = self.problem.rect
+        full = sum(p.area for p in self.parts) / max((x1 - x0) * (y1 - y0), 1e-9)
+        spare = min(1.0, max(0.0, (0.75 - full) / 0.35))
+        gap = GAP_MM + SPREAD_MM * spare
         room = [
             room_mm(p, self.nl, self.problem.layers, self.problem.track_pitch) for p in self.parts
         ]
         self.room = np.array(
-            [[max(GAP_MM, room[i], room[j]) for j in range(self.n)] for i in range(self.n)]
+            [[max(gap, room[i], room[j]) for j in range(self.n)] for i in range(self.n)]
         )
         for ln in self.links:
             i, j = self.index[ln.a[0]], self.index[ln.b[0]]
-            self.room[i, j] = self.room[j, i] = GAP_MM
+            self.room[i, j] = self.room[j, i] = min(gap, 2 * GAP_MM)
 
     def _nets(self, extra):
         weights = net_weights(self.nl)
@@ -304,7 +327,7 @@ class State:
             for ref in row["refs"]:
                 i = self.index[ref]
                 self.rules.append(
-                    ({i}, f"region: {ref}", lambda i=i, r=r: _outside(self.rects[i], r))
+                    ({i}, f"region: {ref}", lambda i=i, r=r: _outside(self._box(i), r))
                 )
         for key, field, sign in (("near", "max_mm", 1), ("apart", "min_mm", -1)):
             for row in getattr(self.brief, key):
@@ -326,7 +349,29 @@ class State:
                 )
             )
         self.rules_of = [[k for k, r in enumerate(self.rules) if i in r[0]] for i in range(self.n)]
-        self.noise = [(self.index[a], self.index[b], mm) for a, b, mm in noisy_and_quiet(self.nl)]
+        #: How far apart two parts want to be, courtyard to courtyard; 0: no matter.
+        self.keep = np.zeros((self.n, self.n))
+        for a, b, mm in noisy_and_quiet(self.nl):
+            i, j = self.index[a], self.index[b]
+            self.keep[i, j] = self.keep[j, i] = mm
+        sides = isolated_sides(self.nl)
+        for a, one in sides.items():
+            for b, other in sides.items():
+                if one != other:
+                    i, j = self.index[a], self.index[b]
+                    self.keep[i, j] = max(self.keep[i, j], ISOLATION_MM)
+        self.keeps = self.keep.any(1).tolist()
+        self.sides = sides
+        #: The parts of each side, and the pads by which a part that bridges the barrier meets it.
+        self.side_of = np.array([sides.get(p.ref, -1) for p in self.parts])
+        self.bridges = [
+            (
+                self.index[r],
+                {t: [self.pad0[self.index[r]] + k for k in pads] for t, pads in e.items()},
+            )
+            for r, e in bridge_pads(self.nl, sides).items()
+        ]
+        self.across_pads = _BridgePads(self) if self.bridges else None
 
     def _ends(self, name):
         ref, _, num = name.partition(".")
@@ -446,7 +491,7 @@ class State:
         if self.edge.area((x0 + x, y0 + y, x1 + x, y1 + y)):
             off += self.edge.off(self.copper.of(i))
         if self.lands_on[i] is not None and self.parts[i].tails:
-            off += sum(map(self.lands_on[i].area, self.tails.of(i).tolist()))
+            off += sum(map(self.lands_on[i].area, self.bounds_behind.of(i).tolist()))
         return off
 
     def _bodies(self, ids) -> float:
@@ -509,17 +554,56 @@ class State:
         for k in sorted({k for i in ids for k in self.rules_of[i]}):
             broken = self.rules[k][2]()
             total += self.w["brief"] * (broken + 1.0) if broken > MET_MM else 0.0
-        for a, b, mm in self.noise:
-            if a in ids or b in ids:
-                total += self.w["noise"] * max(0.0, mm - math.dist(self.at[a], self.at[b]))
+        for n, i in enumerate(ids):
+            if self.keeps[i]:
+                short = self.keep[i] - _gaps(self.rects, self.rects[i])
+                short[ids[:n]] = 0.0
+                total += self.w["noise"] * float(short[short > 0].sum())
+        if self.bridges:
+            total += self.w["barrier"] * self._turned_round(ids)
+            total += self.w["noise"] * self.across_pads.short(self, ids)
+        return total
+
+    def _turned_round(self, ids) -> float:
+        """How much nearer the parts of one side of a barrier are to the pads a bridging part has
+        for the other side than to those it has for theirs, in mm: 0 when it stands the right way
+        round and each side keeps to its own half."""
+        total, ends = 0.0, {i: _middles(self.pads, e) for i, e in self.bridges}
+        mine = np.isin(np.arange(self.n), ids)
+        middles = (self.rects[:, :2] + self.rects[:, 2:]) / 2
+        for i, of in ends.items():
+            others = [(k, o) for k, o in ends.items() if k != i and (mine[i] or mine[k])]
+            for t, own in of.items():
+                rows = (self.side_of == t) & (True if mine[i] else mine)
+                there = [middles[rows], *(o[t][None] for _, o in others if t in o)]
+                xy = np.concatenate(there)
+                for u, foreign in of.items():
+                    if u != t and len(xy):
+                        near = np.hypot(*(xy - own).T) - np.hypot(*(xy - foreign).T)
+                        total += float(near[near > 0].sum())
         return total
 
     def _local(self, ids) -> float:
         return self._bodies(ids) + self._lanes(ids) + self._links_cost(ids) + self._rules_cost(ids)
 
-    def try_move(self, poses: dict[int, tuple[float, float, float]], limit: float = math.inf):
+    def cost_of(self, ids) -> float:
+        """The share of the cost that moving the parts ``ids`` can change."""
+        nets = sorted({k for i in ids for k in self.of_part[i]})
+        cost = self._local(ids) + sum(self.net_w[k] * self.net_len[k] for k in nets)
+        if nets:
+            rows = np.concatenate([np.arange(self.slot0[k], self.slot0[k + 1]) for k in nets])
+            cost += self.w["crossing"] * _half(self.cross[rows], rows)
+        return cost
+
+    def try_move(
+        self,
+        poses: dict[int, tuple[float, float, float]],
+        limit: float = math.inf,
+        before: float | None = None,
+    ):
         """Apply ``{part: (x, y, rot)}``; returns ``(change in cost, undo)``. A move that is
-        already worse than ``limit`` part-way through is undone: ``(inf, None)``."""
+        already worse than ``limit`` part-way through is undone: ``(inf, None)``. ``before``: the
+        parts' :meth:`cost_of`, when many moves from one place are tried."""
         ids = sorted(poses)
         nets = sorted({k for i in ids for k in self.of_part[i]})
         rows = (
@@ -529,12 +613,9 @@ class State:
         )
         old_poses = [(i, self.at[i].copy(), self.rot[i]) for i in ids]
         old_lens = [self.net_len[k] for k in nets]
-        before = self._local(ids) + sum(
-            self.net_w[k] * v for k, v in zip(nets, old_lens, strict=True)
-        )
-        if nets:
-            old_rows = self.cross[rows]
-            before += self.w["crossing"] * _half(old_rows, rows)
+        if before is None:
+            before = self.cost_of(ids)
+        old_rows = self.cross[rows] if nets else None
         for i in ids:
             x, y, rot = poses[i]
             # a part that is held is where it was put, not at the nearest 0.01 mm
@@ -619,10 +700,10 @@ class State:
                 if j not in but:
                     free &= self.apart(i, rot, xs, ys, j)
             x, y = xs[free], ys[free]
-            _solids, tails, *_bars, bounds, copper = self._turn(i, rot)[3:]
+            _solids, _tails, *_bars, bounds, behind, copper = self._turn(i, rot)[3:]
             off = sum(self.forbidden[i].areas(x, y, r) for r in bounds.tolist())
             if self.lands_on[i] is not None and self.parts[i].tails:
-                off = off + sum(self.lands_on[i].areas(x, y, r) for r in tails.tolist())
+                off = off + sum(self.lands_on[i].areas(x, y, r) for r in behind.tolist())
             good = off <= 0.03
             good[good] = self.edge.clear(x[good], y[good], copper)
             far = np.hypot(x[good] - self.at[i, 0], y[good] - self.at[i, 1]).round(3)
@@ -637,27 +718,35 @@ class State:
             for mm in [fn()]
         ]
 
-    def _outlines(self, i):
-        """The corners of all that part ``i`` takes of its own side, turned as it is."""
+    def _box(self, i):
+        """The box of part ``i``; of a fixed one, without the room a part to be placed gets."""
+        p = self.parts[i]
+        if p.drawn is None or p.ref not in self.brief.fixed:
+            return self.rects[i]
+        return p.drawn.box_at((*self.at[i].tolist(), self.rot[i]))
+
+    def _outlines(self, i) -> list[Shape]:
+        """All that part ``i`` takes of its own side, turned as it is."""
         p, at, rot = self.parts[i], self.at[i].tolist(), self.rot[i]
-        if p.solids == [p.box]:
-            return [corners_at(p, at, rot, p.ref in self.brief.fixed)]
-        return [corners_at(replace(p, box=one), at, rot) for one in p.solids]
+        if p.ref in self.brief.fixed:
+            return standing(p, (*at, rot))
+        return [Shape(corners_at(replace(p, box=one), at, rot)) for one in p.bounds]
 
     def keepout_rows(self, but=()) -> list[dict]:
         """One row for each keepout of the brief; ``but`` names parts taken as they are."""
         out = []
         for row in self.brief.keepouts:
-            there = corners(_there(row["rect_mm"], self.problem))
+            there = rect(_there(row["rect_mm"], self.problem))
             deep = max(
                 (
-                    way_out(one, there)
+                    -gap(one, there)
                     for i, p in enumerate(self.parts)
                     if p.ref not in but
                     for one in self._outlines(i)
                 ),
                 default=0.0,
             )
+            deep = max(deep, 0.0)
             out.append(
                 {
                     "constraint": keepout_name(row),
@@ -696,19 +785,8 @@ class _Shapes:
         return np.maximum.reduceat(deep, self.start) if self.many else deep
 
 
-def _sticks_out(rects, box) -> bool:
-    return any(
-        r[0] < box[0] - 1e-6 or r[1] < box[1] - 1e-6 or r[2] > box[2] + 1e-6 or r[3] > box[3] + 1e-6
-        for r in rects
-    )
-
-
 def _turned(box, rot: float):
-    x0, y0, x1, y1 = box
-    c = [_rotate2(x, y, rot) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-    return np.round(
-        [min(a for a, _ in c), min(b for _, b in c), max(a for a, _ in c), max(b for _, b in c)], 4
-    )
+    return np.array(turned(box, rot))
 
 
 def _into(boxes, box):
@@ -716,6 +794,108 @@ def _into(boxes, box):
         np.minimum(boxes[:, 2], box[2]) - np.maximum(boxes[:, 0], box[0]),
         np.minimum(boxes[:, 3], box[3]) - np.maximum(boxes[:, 1], box[1]),
     )
+
+
+def _middles(pads, ends) -> dict:
+    return {t: pads[rows].mean(0) for t, rows in ends.items()}
+
+
+class _BridgePads:
+    """The pads by which the relays, couplers and isolators of a barrier meet its sides. A part of
+    the other side keeps off them, and so does another such part's pad: as far as the two sides of
+    the part itself are from each other, for it cannot be better than that, and no more than
+    :data:`ISOLATION_MM`."""
+
+    def __init__(self, s: State):
+        rows = [(i, t, r) for i, e in s.bridges for t, pads in e.items() for r in pads]
+        self.part, self.side, self.row = (np.array(c) for c in zip(*rows, strict=True))
+        pads = [s.parts[i].pads[r - s.pad0[i]] for i, _, r in rows]
+        self.names = [f"{s.parts[i].ref}.{q.num}" for (i, _, _), q in zip(rows, pads, strict=True)]
+        self.half = np.array([(q.w / 2, q.h / 2) for q in pads])
+        #: Where the pads of one bridge for one side begin: each such end is charged once.
+        ends = list(zip(self.part.tolist(), self.side.tolist(), strict=True))
+        self.first = [k for k, e in enumerate(ends) if not k or e != ends[k - 1]]
+        same, other = self.part[:, None] == self.part, self.side[:, None] != self.side
+        at = np.array([(q.x, q.y) for q in pads])  # in the footprint: nothing stands anywhere yet
+        lying = np.concatenate((at - self.half, at + self.half), 1)
+        own = np.where(same & other, _box_gaps(lying, lying), ISOLATION_MM).min(1)
+        for i, _ in s.bridges:
+            own[self.part == i] = own[self.part == i].min()
+        #: What each pad asks of the parts of the other sides, and of the pads of other bridges.
+        self.of_parts = np.where(
+            (s.side_of >= 0) & (s.side_of != self.side[:, None]), own[:, None], 0.0
+        )
+        self.of_pads = np.triu(np.where(~same & other, np.minimum(own[:, None], own), 0.0))
+
+    def boxes(self, s: State):
+        turn = np.radians([s.rot[i] for i in self.part])
+        c, d = np.abs(np.cos(turn)), np.abs(np.sin(turn))
+        w, h = self.half.T
+        half = np.stack((w * c + h * d, w * d + h * c), 1)
+        at = s.pads[self.row]
+        return np.concatenate((at - half, at + half), 1)
+
+    def short(self, s: State, ids) -> float:
+        """What the pairs with one of the parts ``ids`` in them lack, in mm: of each part and each
+        end of a bridge, and of each two ends, what the nearest pad lacks."""
+        boxes, mine = self.boxes(s), np.isin(self.part[self.first], ids)
+        if not mine.any():
+            return float(self._worst(self.of_parts[:, ids] - _box_gaps(boxes, s.rects[ids])).sum())
+        rows = mine[:, None] | np.isin(np.arange(s.n), ids)
+        lack = self._worst(self.of_parts - _box_gaps(boxes, s.rects))
+        both = self._worst(self._worst(self.of_pads - _box_gaps(boxes, boxes)).T)
+        return float(lack[rows].sum() + both[mine[:, None] | mine].sum())
+
+    def _worst(self, lack):
+        return np.maximum(0.0, np.maximum.reduceat(lack, self.first))
+
+    def pairs(self, s: State):
+        """``(mm there are, mm asked for, one, other)`` of every pair."""
+        boxes = self.boxes(s)
+        refs = [p.ref for p in s.parts]
+        for asked, there, names in (
+            (self.of_parts, _box_gaps(boxes, s.rects), refs),
+            (self.of_pads, _box_gaps(boxes, boxes), self.names),
+        ):
+            for a, b in np.argwhere(asked > 0):
+                yield float(there[a, b]), float(asked[a, b]), names[b], self.names[a]
+
+
+def _box_gaps(a, b):
+    """The distance from each box of ``a`` to each of ``b``, 0 where they touch."""
+    x = np.maximum(a[:, None, 0] - b[None, :, 2], b[None, :, 0] - a[:, None, 2])
+    y = np.maximum(a[:, None, 1] - b[None, :, 3], b[None, :, 1] - a[:, None, 3])
+    return np.hypot(np.maximum(x, 0.0), np.maximum(y, 0.0))
+
+
+def isolation(s: State) -> dict | None:
+    """Where the two sides of an isolation barrier come closest, for what is asked for there: from
+    courtyard to courtyard, or to a pad (``K1.3``) of a part that bridges the barrier. It is a
+    wish of the search and no rule, so a full or a fixed board can have less than it asks for."""
+    pairs = [
+        (_between(s.rects[s.index[a]], s.rects[s.index[b]]), ISOLATION_MM, a, b)
+        for a, one in s.sides.items()
+        for b, other in s.sides.items()
+        if one < other
+    ]
+    if not pairs:
+        return None
+    if s.bridges:
+        pairs += s.across_pads.pairs(s)
+    mm, wanted, a, b = min(pairs, key=lambda p: (min(0.0, p[0] - p[1] + 0.1), *p))
+    # the search stops a hair short of what it is asked for
+    return {
+        "between": [a, b],
+        "mm": round(float(mm), 2),
+        "wanted_mm": round(wanted, 2),
+        "met": bool(mm >= wanted - 0.1),
+    }
+
+
+def _gaps(boxes, box):
+    """The distance from ``box`` to each of ``boxes``, 0 where they touch."""
+    x, y = _into(boxes, box)
+    return np.hypot(np.minimum(x, 0.0), np.minimum(y, 0.0))
 
 
 def _small_tree(pts) -> tuple[float, list]:

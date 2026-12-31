@@ -17,15 +17,17 @@ The four formerly-xfail'd irregular packages (heat-relief pad sites,
 asymmetric per-side pin counts, depopulated pin numbers, split thermal-pad
 arrays) are now live assertions through the explicit-pad-site builder
 (:func:`kicad_mcp.footprints.generators.land_pattern`) — each is a thin,
-named parameterization. VQFN-HR-10's dimensions are TI's drawing; the other
-three were measured off their goldens (see the builder docstrings for
-provenance). Some grade ``"close"`` rather than ``"exact"`` on
-``courtyard_extent`` alone: our builder always draws a courtyard that ENCLOSES
-the pad copper, while those goldens draw a tighter box that their own power-bar
-copper sticks out of — a soft mismatch by design, not a regression. Should a
+named parameterization. The three TI packages' dimensions are TI's drawings, and
+their goldens are our builders' output. Should a
 package later become non-generatable again, keep the recipe and xfail it with a
 specific reason rather than dropping it — placeholder assertions are how the
 RWL0009A lesson happened.
+
+The LT8640's UDCF had a row here until #1114. Its golden was a vendor conversion,
+withheld from the repository, so the row ran nowhere but on a machine that had the
+file, and it held our land to that file. The land is now Analog Devices' drawing and
+``test_adi_lands_1114`` holds it to the data sheet, everywhere. The row is gone for
+that reason, not because the package cannot be generated.
 """
 from __future__ import annotations
 
@@ -114,7 +116,7 @@ RECIPES: list[GoldenRecipe] = [
     #
     # Each builder's docstring records where its dimensions come from.
     # A "close" grade is courtyard_extent only —
-    # land_pattern always encloses the copper; those goldens don't.
+    # land_pattern always encloses the copper.
     GoldenRecipe(
         id="VQFN-HR-10",
         golden="tps56a37/footprints/VQFN-HR-10_TPS56A37.kicad_mod",
@@ -126,12 +128,10 @@ RECIPES: list[GoldenRecipe] = [
     GoldenRecipe(
         id="WQFN-33",
         golden="tps546c25/footprints/WQFN-FCRLF-33.kicad_mod",
+        # This file and RHL0020A's are the builders' output too (#1114);
+        # test_ti_lands_1114 holds them to TI's drawings.
         build=G.wqfn_fcrlf33,
-    ),
-    GoldenRecipe(
-        id="UDCF",
-        golden="lt8640/footprints/LT8640_UDCF.kicad_mod",
-        build=G.qfn18_udcf,
+        expect_exact=True,
     ),
     GoldenRecipe(
         id="RHL0020A",
@@ -184,7 +184,10 @@ def test_at_least_bga_and_qfn_are_live_assertions():
 
 
 def test_irregular_packages_are_live_assertions():
-    """The four irregular packages (issue SR-86 residual) must stay live —
-    a refactor that quietly re-xfails one of them reopens the gap."""
+    """The irregular packages (issue SR-86 residual) must stay live — a refactor that
+    quietly re-xfails one of them reopens the gap. The fourth, the LT8640's UDCF, has no
+    row here since #1114: its only reference file was a vendor conversion, withheld from
+    the repository, and a land is not held to one. ``test_adi_lands_1114`` holds it to
+    Analog Devices' drawing."""
     live = {r.id for r in RECIPES if r.build is not None}
-    assert {"VQFN-HR-10", "WQFN-33", "UDCF", "RHL0020A"} <= live
+    assert {"VQFN-HR-10", "WQFN-33", "RHL0020A"} <= live

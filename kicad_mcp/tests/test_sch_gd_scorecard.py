@@ -168,7 +168,9 @@ _HAND_GOLD: dict[str, dict] = {
     "dual_ldo_power_tree": {"lex": (0, 0, 1, 1),  "hpwl": 257.8},
     "four_sided_chip":     {"lex": (0, 0, 0, 1),  "hpwl": 218.4},
     # SR-1560: re-tiered HARD -> COSMETIC (no ink contact, judged none).
-    "mcu_quad_decoupling": {"lex": (0, 0, 0, 3),  "hpwl": 328.9},
+    # #1164: COSMETIC 3 -> 2. The file is unchanged; the name of a lying VDD symbol is
+    # scored where it is drawn, and it no longer grazes its neighbour.
+    "mcu_quad_decoupling": {"lex": (0, 0, 0, 2),  "hpwl": 328.9},
     # SR-1705: the PWR_FLAG graze on "V+" is gone — drawn diamond 1.48 mm clear in the kicad-cli SVG
     "opamp_inverter":      {"lex": (0, 0, 0, 0),  "hpwl": 121.9},
     # regulator promoted 2026-06-15 (VOUT glyph removed from gold). 1 HARD =

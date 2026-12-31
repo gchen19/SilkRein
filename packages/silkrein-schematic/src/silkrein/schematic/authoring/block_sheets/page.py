@@ -8,6 +8,7 @@ import uuid
 
 from silkrein.core.sexpr import escape
 
+from ..sch.rule_bridge import COMPOSED_BY
 from .sections import PAPERS
 
 MARGIN, GAP, PAD, HEAD = 15.24, 7.62, 5.08, 7.62  # mm: page, between frames, in a frame, its title
@@ -153,7 +154,7 @@ def page_text(sheet: dict, rows: list, title: str) -> tuple[str, str]:
     used = set(re.findall(r'\(lib_id "([^"]+)"', body))  # not those of the stand-ins for ports
     symbols = {name: text for name, text in symbols.items() if name in used}
     return (
-        '(kicad_sch\n\t(version 20250114)\n\t(generator "silkrein_compose")\n'
+        f'(kicad_sch\n\t(version 20250114)\n\t(generator "{COMPOSED_BY}")\n'
         f'\t(generator_version "1.0")\n\t(uuid "{sheet["file_uuid"]}")\n\t(paper "{paper}")\n'
         f'\t(title_block (title "{escape(title)}"))\n\t(lib_symbols\n\t'
         + "\n\t".join(symbols.values()) + "\n\t)\n\t" + body + "\n)\n"

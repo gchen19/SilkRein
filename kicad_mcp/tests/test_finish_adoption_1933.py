@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from kicad_mcp.autorouter import finish_adoption as fa
 from kicad_mcp.autorouter import orchestrator
 
@@ -223,7 +225,7 @@ def test_what_cannot_be_traced_to_finish_copper_names_nothing():
 # the ladder: closures, then whole nets, every step a fresh grade
 # --------------------------------------------------------------------------
 
-def _judge(tmp_path: Path, grades: dict[str, dict], fin: str = FIN):
+def _judge(tmp_path: Path, grades: dict[str, dict], fin: str = FIN, **kw):
     fr_b, fin_b = tmp_path / "fr.kicad_pcb", tmp_path / "x.finished.kicad_pcb"
     fr_b.write_text(FR)
     fin_b.write_text(fin)
@@ -234,8 +236,109 @@ def _judge(tmp_path: Path, grades: dict[str, dict], fin: str = FIN):
         return grades[b.name]
 
     adopt, summary = fa.judge_finish(fr_b, fin_b, fr_report=rep([], 5), grade=grade,
-                                     workdir=tmp_path)
+                                     workdir=tmp_path, **kw)
     return adopt, summary, seen
+
+
+STARVED = {"type": "starved_thermal", "severity": "error", "items": [
+    {"description": "Zone [GND] on F.Cu, priority 0", "pos": {"x": 0, "y": 0}},
+    {"description": "PTH pad 2 [GND] of J1", "pos": {"x": 11, "y": 13}}]}
+
+
+def _spokes(joined: bool, ran: list):
+    def add(pcb_file: Path) -> dict:
+        ran.append(pcb_file.name)
+        if joined:
+            text = pcb_file.read_text().rstrip()[:-1]
+            pcb_file.write_text(text + krt_seg("GND", 90, 90, 91, 90) + ")")
+        return {"checked": True, "starved": 1, "joined": [{"pad": "J1.2"}] if joined else []}
+    return add
+
+
+def test_a_finish_that_only_starves_pads_gets_spokes_and_loses_nothing(tmp_path):
+    """The error names the pad's own net, whose copper never cut a spoke (#1138)."""
+    ran: list = []
+    adopt, s, _ = _judge(tmp_path, {
+        "x.finished.kicad_pcb": rep([STARVED], 1),
+        "x.finished.spokes.kicad_pcb": rep([], 1)}, spokes=_spokes(True, ran))
+    assert adopt.name == "x.finished.spokes.kicad_pcb" and ran == [adopt.name]
+    assert s["rolled_back_closures"] == [] and s["rolled_back_nets"] == []
+    assert s["finish_drc_errors_added_by_type"] == {"starved_thermal": 1}
+    assert s["errors_added_by_type"] == {} and s["pad_spokes"]["joined"]
+    assert all(blk in adopt.read_text() for blk in CLEAN_A + CLEAN_C + BAD_B + VBUS_EDGE)
+
+
+def test_other_errors_go_back_first_and_a_starved_pad_blames_nothing(tmp_path):
+    """The pad lies on GND copper of the finish, which stays; only the edge error's goes."""
+    ran: list = []
+    adopt, s, seen = _judge(tmp_path, {
+        "x.finished.kicad_pcb": rep([STARVED, EDGE], 1),
+        "x.finished.cl1.kicad_pcb": rep([STARVED], 2),
+        "x.finished.spokes.kicad_pcb": rep([], 2)}, spokes=_spokes(True, ran))
+    assert seen == ["x.finished.kicad_pcb", "x.finished.cl1.kicad_pcb",
+                    "x.finished.spokes.kicad_pcb"]
+    assert [c["net"] for c in s["rolled_back_closures"]] == ["VBUS"]
+    assert all(blk in adopt.read_text() for blk in BAD_B)
+
+
+@pytest.mark.parametrize("did", [
+    {"checked": True, "joined": []},
+    {"checked": True, "joined": [{"pad": "J2.1"}]},
+    {"checked": False, "reason": "no time", "joined": []}], ids=["none fits", "not all", "no time"])
+@pytest.mark.parametrize("others", [0, 1, 2])
+def test_a_finish_the_spokes_do_not_save_is_rolled_back_as_without_them(tmp_path, did, others):
+    """From its start: with other errors too, those had used up the rounds the pad needs."""
+    clean_a = err("annular_width", "Via [GND] on F.Cu - B.Cu", 2, 14)
+    in_turn = [(EDGE, VBUS_EDGE), (clean_a, CLEAN_A)][:others]
+
+    class Grades:
+        """Each error while its copper is there; of the others KiCad names one at a time."""
+        def __getitem__(self, name: str) -> dict:
+            text = (tmp_path / name).read_text()
+            now = [e for e, copper in in_turn if copper[-1] in text][:1]
+            gone = sum(copper[-1] not in text for copper in (CLEAN_A, BAD_B, VBUS_EDGE))
+            return rep(now + [STARVED] * (BAD_B[-1] in text), 1 + gone)
+
+    def add(pcb_file: Path) -> dict:
+        text = pcb_file.read_text().rstrip()[:-1]
+        pcb_file.write_text(text + krt_seg("GND", 90, 90, 91, 90) + ")")
+        return dict(did)
+
+    plain, p, _ = _judge(tmp_path, Grades())
+    text = plain.read_text()
+    adopt, s, seen = _judge(tmp_path, Grades(), spokes=add)
+    assert adopt.read_text() == text and BAD_B[-1] not in text and CLEAN_C[-1] in text
+    assert s.pop("pad_spokes").get("kept") == (False if did["joined"] else None)
+    assert s == p
+    assert ("x.finished.spokes.kicad_pcb" in seen) == bool(did["joined"])
+
+
+def test_a_caller_without_spokes_rolls_back_as_before(tmp_path):
+    adopt, _, seen = _judge(tmp_path, {
+        f"x.finished{k}.kicad_pcb": rep([STARVED], 1) for k in ("", ".cl1", ".cl2", ".rb1")})
+    assert adopt is None and "x.finished.cl1.kicad_pcb" in seen
+
+
+def test_the_spokes_step_stays_inside_the_routes_budget(monkeypatch):
+    from silkrein.route import pad_spokes
+    from silkrein.route.autorouter.deadline import Deadline
+    given: list = []
+    monkeypatch.setattr(pad_spokes, "add_pad_spokes",
+                        lambda b, **kw: given.append(kw["timeout_s"]) or {"joined": []})
+    for budget in (1000.0, 60.0, 5.0):
+        clock = Deadline(budget, clock=lambda: 0.0)
+        did = pad_spokes.within(clock, rules_from="p", cli=None)(Path("b"))
+        assert clock.stages[0]["stage"] == "pad_spokes"
+    assert given == [pad_spokes.STEP_S, 60.0]
+    assert did["checked"] is False and "not started" in did["reason"]
+
+
+def test_no_spokes_for_a_finish_that_routes_no_more(tmp_path):
+    ran: list = []
+    adopt, s, _ = _judge(tmp_path, {
+        f"x.finished{k}.kicad_pcb": rep([STARVED], 5)
+        for k in ("", ".again.cl1", ".again.cl2", ".again.rb1")}, spokes=_spokes(True, ran))
+    assert adopt is None and ran == [] and "pad_spokes" not in s
 
 
 def test_the_bad_closures_go_back_and_the_nets_clean_closures_are_adopted(tmp_path):

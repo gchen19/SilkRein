@@ -1,0 +1,22 @@
+[
+ {"kind": "near", "a": ["C2"], "b": "U1.1", "mm": 5, "count": 1, "why": "100 nF decoupler of the logic-side supply must sit at Vcc1"},
+ {"kind": "near", "a": ["C2"], "b": "U1.2", "mm": 6, "count": 1, "why": "The ground end of the Vcc1 decoupler must return to GND1 pin 2 in a short loop"},
+ {"kind": "near", "a": ["C4"], "b": "U1.16", "mm": 5, "count": 1, "why": "100 nF decoupler of the bus-side supply must sit at Vcc2, which feeds the RS-485 driver edges"},
+ {"kind": "near", "a": ["C4"], "b": "U1.15", "mm": 6, "count": 1, "why": "The ground end of the Vcc2 decoupler must return to GND2 pin 15 in a short loop"},
+ {"kind": "near", "a": ["C1"], "b": "PS1.4", "mm": 8, "count": 1, "why": "Input capacitor closes the pulsed input current loop of the DC-DC module"},
+ {"kind": "near", "a": ["C3"], "b": "PS1.5", "mm": 8, "count": 1, "why": "Output capacitor closes the rectifier ripple loop of the DC-DC module"},
+ {"kind": "apart", "a": ["J1", "C1", "C2", "R1", "R2"], "b": ["C3", "C4", "R3", "R4", "R5", "R6", "D1", "JP1", "J2"], "mm": 6, "why": "The brief asks for 6 mm between logic side and bus side; only U1 and PS1 may bridge the gap"},
+ {"kind": "flow", "parts": ["J1", "U1", "D1", "J2"], "axis": "any", "why": "Signal runs from logic header through the isolated transceiver and past the TVS to the bus terminal"},
+ {"kind": "flow", "parts": ["C1", "PS1", "C3"], "axis": "any", "why": "The DC-DC module spans the barrier with its input parts on one side and its output parts on the other"},
+ {"kind": "edge", "a": ["J1"], "edge": "left", "why": "The brief puts the logic header on the left edge"},
+ {"kind": "edge", "a": ["J2"], "edge": "right", "why": "The brief puts the bus terminal on the right edge"},
+ {"kind": "near", "a": ["D1"], "b": "J2.1", "mm": 12, "count": 1, "why": "TVS must clamp line A at the terminal, before the surge reaches the transceiver"},
+ {"kind": "near", "a": ["D1"], "b": "J2.2", "mm": 12, "count": 1, "why": "TVS must clamp line B at the terminal, before the surge reaches the transceiver"},
+ {"kind": "near", "a": ["U1"], "b": "J2.1", "mm": 28, "count": 1, "why": "The transceiver belongs to the bus terminal; a long A/B run adds stub length and pickup"},
+ {"kind": "near", "a": ["R5"], "b": "JP1.2", "mm": 10, "count": 1, "why": "Termination resistor and its jumper are in series and form one short branch"},
+ {"kind": "near", "a": ["JP1"], "b": "J2.2", "mm": 15, "count": 1, "why": "The selectable termination belongs at the bus terminal, without a long stub on line B"},
+ {"kind": "near", "a": ["R3", "R4"], "b": "D1", "mm": 14, "count": 2, "why": "Both bias resistors sit along the A/B run by the TVS so they add no long stubs"},
+ {"kind": "apart", "a": ["PS1"], "b": ["D1", "J2"], "mm": 3, "why": "The switching, warm DC-DC module stays clear of the bus entry and its protection"},
+ {"kind": "apart", "a": ["H1", "H2"], "b": ["U1", "PS1"], "mm": 2, "why": "A metal M3 screw beside a barrier-bridging part would shorten the isolation distance"},
+ {"kind": "apart", "a": ["H1"], "b": ["H2"], "mm": 25, "why": "Two holes only hold a 55 x 35 mm board against connector forces when they are well spread"}
+]

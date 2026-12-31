@@ -38,7 +38,7 @@ def _board(tmp_path: Path, side: str, rot: float, name: str = "b") -> Path:
     out = tmp_path / f"{name}.kicad_pcb"
     spec = {"parts": [{"ref": "R100", "value": "10k", "footprint": "0603",
                        "layer": f"{side}.Cu", "at_mm": [50, 50], "rotation_deg": rot}],
-            "nets": []}
+            "nets": [], "board": {"silk_references": "library"}}
     build_pcb(spec, out, place_board=False, center_on_page=False)
     return out
 

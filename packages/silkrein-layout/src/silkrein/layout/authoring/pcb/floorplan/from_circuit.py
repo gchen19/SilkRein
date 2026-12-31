@@ -12,27 +12,28 @@ from dataclasses import fields, replace
 
 from silkrein.parts.authoring.pcb.spec_parse import footprint_parts
 
-from .. import footprint_geom as geom
 from ..board_features import _board_keepout_layers
 from ..board_score import score_board
 from ..board_walls import circle_outline
-from ..decap_infer import _pin_info
 from ..decap_supply import guessed_pairs, unresolved, with_supply_pins
 from ..explicit_pose_hold import hold_explicit_poses
-from ..keepout_field import library_areas
 from ..placer_constraints import _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
 from .brief import EDGES, Brief, BriefError, corners, fits
-from .problem import Pad, Part, Problem, is_ground
+from .cost import isolation
+from .problem import Problem, is_ground
 from .solve import Annealer, solve
+from .spec_part import part_of
+from .verdict import Placed
 
 
-def problem_from_circuit(circuit) -> Problem:
+def problem_from_circuit(circuit, placed: bool = False) -> Problem:
+    """``placed``: the parts are where they are, so one may be on the back."""
     board = circuit.board
     if board is None or (board.size_mm is None and board.outline_polygon is None):
         raise BriefError(["a placement block needs board.size_mm or board.outline_polygon"])
     back = sorted(p.ref for p in circuit.parts if p.layer == "B.Cu")
-    if back:
+    if back and not placed:
         raise BriefError(
             [f"a placement block places the front side only; on B.Cu: {', '.join(back)}"]
         )
@@ -51,56 +52,28 @@ def problem_from_circuit(circuit) -> Problem:
         circle_outline(m.at_mm, max(m.diameter_mm + 0.5, m.blocked_diameter_mm))
         for m in board.mounting_holes
     ]
+    # what bars both sides is there for the leads of a part and its courtyard on the back
+    behind = [circle_outline(m.at_mm, m.blocked_diameter_mm) for m in board.mounting_holes]
+    behind += [
+        corners(k.rect_mm)
+        for k in board.keepouts
+        if k.footprints != "allowed"
+        and {"F.Cu", "B.Cu"} <= set(_board_keepout_layers(k, board.layers))
+    ]
     rules = board.design_rules
     pitch = (getattr(rules, "min_track_width_mm", None) or 0.2) + (
         getattr(rules, "min_clearance_mm", None) or 0.2
     )
     return Problem(
-        [_part(p, net_of) for p in circuit.parts],
+        [part_of(p, net_of) for p in circuit.parts],
         outline,
         [list(c.polygon) for c in board.cutouts],
         keep,
         frozenset(n.name for n in circuit.nets if is_ground(n.name)),
         board.layers,
         track_pitch=max(0.25, pitch),
+        art={"B": behind},
     )
-
-
-def _part(spec, net_of) -> Part:
-    through = geom._is_through_hole(geom.catalog_entry(spec))
-    pads = []
-    # every land, so that a tab with its lead's number counts where it is
-    for name_or_number, (x, y), (w, h) in geom.catalog_entry(spec)["pads"]:
-        num = str(name_or_number)
-        kind, name = _pin_info(spec.symbol or "", num)
-        pads.append(Pad(num, net_of.get((spec.ref, num), ""), x, y, w, h, through, kind, name))
-    rot = spec.pcb_rotation_deg if spec.pcb_rotation_deg is not None else spec.rotation_deg
-    return Part(
-        spec.ref,
-        spec.footprint,
-        pads,
-        geom.courtyard_offset_rect(spec, rot_deg=0.0),
-        tuple(spec.pcb_at_mm or (0.0, 0.0)),
-        float(rot) % 360,
-        "F",
-        str(spec.value or ""),
-        _box_round(
-            corners(
-                geom._drawn_courtyard_bbox(spec.footprint) or geom.emitted_courtyard_local(spec)
-            ),
-            *(corners((p.x - p.w / 2, p.y - p.h / 2, p.x + p.w / 2, p.y + p.h / 2)) for p in pads),
-        ),
-        _box_round(*(a.outline for a in library_areas(spec.footprint) if "F" in a.sides)),
-    )
-
-
-def _box_round(*shapes) -> tuple[float, float, float, float] | None:
-    """The box round every point of the shapes."""
-    points = [at for shape in shapes for at in shape]
-    if not points:
-        return None
-    xs, ys = zip(*points, strict=True)
-    return min(xs), min(ys), max(xs), max(ys)
 
 
 def whole_brief(circuit, constraints, problem) -> tuple[Brief, dict[str, str]]:
@@ -258,6 +231,13 @@ def brief_warnings(report: dict) -> list[str]:
     if broken:
         rows = "; ".join(f"{r['constraint']} (by {r['broken_by_mm']:g} mm)" for r in broken)
         out.append(f"placement constraints not met: {rows}")
+    gap = report.get("isolation")
+    if gap and not gap["met"]:
+        out.append(
+            f"isolation: {' and '.join(gap['between'])}, on two sides of the barrier, are "
+            f"{gap['mm']:g} mm apart, and the placer aims at {gap['wanted_mm']:g} mm. Whether that "
+            "is enough depends on the voltage: an `apart` rule makes the distance a condition"
+        )
     if left:
         rows = "; ".join(left)
         out.append(f"constraints the placement block does not apply: {rows}")
@@ -313,6 +293,7 @@ def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPla
     declared = {p.ref: str(p.decouples) for p in parts if p.decouples}
     got = solve(problem, brief, declared=declared, variant=brief.variant)
     box = problem.rect
+    placed = Placed(circuit, got.positions, got.rotations, got.report["overlaps"])
     score = score_board(
         circuit.parts,
         got.positions,
@@ -320,6 +301,7 @@ def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPla
         box,
         nets=circuit.nets,
         locked_refs=frozenset(brief.fixed),
+        shapes=placed,
     )
     report = {
         "strategy": "floorplan",
@@ -338,12 +320,12 @@ def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPla
     return BoardPlacement(got.positions, got.rotations, box, score, report)
 
 
-def rows_at(circuit, constraints=None) -> tuple[list[dict], list[str]]:
-    """The constraint rows of a circuit's block for the poses its parts have now, and the parts
-    whose other constraints the block overrides: a placement plan somebody has edited is asked
-    again, not placed again."""
+def rows_at(circuit, constraints=None) -> tuple[list[dict], list[str], dict | None]:
+    """The constraint rows of a circuit's block for the poses its parts have now, the parts
+    whose other constraints the block overrides, and how close the sides of an isolation barrier
+    are: a placement plan somebody has edited is asked again, not placed again."""
     circuit = replace(circuit, parts=footprint_parts(circuit.parts))
-    problem = problem_from_circuit(circuit)
+    problem = problem_from_circuit(circuit, placed=True)
     brief, lost = whole_brief(circuit, constraints, problem)
     run = Annealer(problem, brief, edge_parts="")
     poses = {
@@ -354,4 +336,4 @@ def rows_at(circuit, constraints=None) -> tuple[list[dict], list[str]]:
     run.s.held = set(range(run.s.n))
     if poses:
         run.s.try_move(poses)
-    return run.rows(), sorted(lost)
+    return run.rows(), sorted(lost), isolation(run.s)

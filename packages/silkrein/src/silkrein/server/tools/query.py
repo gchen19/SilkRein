@@ -150,10 +150,9 @@ def check_spec(spec: dict) -> dict:
       ``sheets.*`` (parts with no sheet, small or overfull sheets, a subsystem cut
       across sheets), ``poses.*`` (no ``at_mm``, stacked or overlapping parts,
       ``rotation_deg`` without ``pcb_rotation_deg``), ``motif.*``, ``schematic.*``
-      (a build refusal forecast, with its ``code``: a bad ``sch_at_mm``, a motif).
+      (a build refusal forecast, with its ``code``).
     * ``pins_not_in_spec`` — ``{ref: [pin]}``: drawn as no-connect though the spec
-      never says so. Read it. A pin left open on purpose goes in the part's
-      ``no_connect: {pin: reason}``.
+      never says so. A pin left open on purpose goes in ``no_connect: {pin: reason}``.
     * ``sheets`` — per sheet: parts, nets, cross-sheet nets, subsystems.
     * ``sheet_layout`` — ``drawn_by`` ``rule`` or ``search``. The next two hold for ``search``.
     * ``net_plan`` — per net: ``kind`` (power | global | hierarchical | local),
@@ -162,8 +161,9 @@ def check_spec(spec: dict) -> dict:
       ``unclaimed_refs``, ``not_forecast`` with why, ``lever_gated`` (opt-in levers).
     * ``wiring`` — LEDs, load diodes, bus pins seen, ``not_assessed``.
 
-    ``ok`` is false when any finding is an error. Fix errors before ``build_project``,
-    which runs this check too (``spec_check`` in its result) and does not refuse for it.
+    ``ok`` is false when any finding is an error. Fix errors before ``build_project``:
+    it runs this check (``spec_check`` in its result) and refuses a supply pin in no
+    net; a rail nothing feeds only warns there.
     """
     from silkrein.authoring.authoring.spec_check import check_spec as _check_spec
     return _check_spec(spec)

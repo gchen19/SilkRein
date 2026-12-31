@@ -188,6 +188,14 @@ def test_clean_specs_and_private_keys_say_nothing():
     assert spec == before
 
 
+def test_the_mark_a_plan_leaves_is_known_and_never_offered():
+    """#162: ``_by_shape`` is written by ``apply_placement_plan``, not by hand."""
+    assert _said(_spec() | {"_by_shape": True}) == ""
+    for key in ("by_shape", "by_shapes", "zzz"):
+        said = _said(_spec() | {key: True})
+        assert repr(key) in said and "_by_shape" not in said
+
+
 def test_malformed_blocks_are_left_to_their_own_parser():
     assert spec_key_findings({"parts": [1, None], "nets": "x", "board": [3]}) == []
     assert spec_key_findings(None) == []

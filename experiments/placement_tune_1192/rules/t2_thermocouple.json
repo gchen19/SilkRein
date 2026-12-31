@@ -1,0 +1,22 @@
+[
+ {"kind": "near", "a": ["C1", "C2", "C3"], "b": "U1.2", "mm": 6, "count": 3, "why": "Channel 1 filter capacitors belong at the T-/T+ pins (2 and 3, 1.27 mm apart) so nothing couples in after the filter; microvolt signal"},
+ {"kind": "near", "a": ["C5", "C6", "C7"], "b": "U2.2", "mm": 6, "count": 3, "why": "Channel 2 filter capacitors belong at the T-/T+ pins (2 and 3, 1.27 mm apart) so nothing couples in after the filter; microvolt signal"},
+ {"kind": "near", "a": ["C4", "C8", "C9", "C11"], "b": "U1.4", "mm": 5, "count": 1, "why": "100 nF decoupler at VCC of the channel 1 converter; the four 100 nF on +3V3 are interchangeable"},
+ {"kind": "near", "a": ["C4", "C8", "C9", "C11"], "b": "U2.4", "mm": 5, "count": 1, "why": "100 nF decoupler at VCC of the channel 2 converter; the four 100 nF on +3V3 are interchangeable"},
+ {"kind": "near", "a": ["C4", "C8", "C9", "C11"], "b": "U3.2", "mm": 5, "count": 1, "why": "100 nF decoupler at VCC of the real-time clock; the four 100 nF on +3V3 are interchangeable"},
+ {"kind": "near", "a": ["C4", "C8", "C9", "C11"], "b": "U4.8", "mm": 5, "count": 1, "why": "100 nF decoupler at VCC of the EEPROM; the four 100 nF on +3V3 are interchangeable"},
+ {"kind": "near", "a": ["C10"], "b": "U3.14", "mm": 5, "count": 1, "why": "VBAT capacitor at the clock's backup supply pin, since the coin cell itself sits further away"},
+ {"kind": "near", "a": ["C12", "C14"], "b": "U5.1", "mm": 4, "count": 1, "why": "LDO input loop: at least one of the +5V capacitors directly at VIN"},
+ {"kind": "near", "a": ["C13"], "b": "U5.5", "mm": 4, "count": 1, "why": "LDO output capacitor at VOUT: the regulator needs it for loop stability"},
+ {"kind": "near", "a": ["J1"], "b": "U1", "mm": 20, "count": 1, "why": "The MAX31855 measures the cold junction with its own die, so it must sit close to, and at the temperature of, its terminal"},
+ {"kind": "near", "a": ["J2"], "b": "U2", "mm": 20, "count": 1, "why": "The MAX31855 measures the cold junction with its own die, so it must sit close to, and at the temperature of, its terminal"},
+ {"kind": "alike", "groups": [["J1", "R1", "R2", "C1", "C2", "C3", "U1"], ["J2", "R3", "R4", "C5", "C6", "C7", "U2"]], "mm": 1.5, "why": "The brief asks for both channels laid out alike, terminal to converter; decouplers are left out because they are interchangeable"},
+ {"kind": "flow", "parts": ["J1", "R1", "C3", "U1"], "axis": "any", "why": "Channel 1 signal order: terminal, series resistor, filter capacitor, converter; resistor and capacitor also form the input protection"},
+ {"kind": "flow", "parts": ["J2", "R3", "C7", "U2"], "axis": "any", "why": "Channel 2 signal order: terminal, series resistor, filter capacitor, converter; resistor and capacitor also form the input protection"},
+ {"kind": "edge", "a": ["J1", "J2"], "edge": "left", "why": "The brief puts the thermocouple terminals on the left edge, wire entry outward"},
+ {"kind": "edge", "a": ["J3"], "edge": "right", "why": "The brief puts the host header on the right edge"},
+ {"kind": "edge", "a": ["H1", "H2", "H3", "H4"], "edge": "any", "why": "The brief asks for four M3 mounting holes in the corners, so each lies at a board edge"},
+ {"kind": "apart", "a": ["U5"], "b": ["J1", "J2"], "mm": 20, "why": "Regulator heat warms the terminals and shifts the cold junction; the brief asks for distance"},
+ {"kind": "apart", "a": ["U5"], "b": ["U1", "U2"], "mm": 15, "why": "Regulator heat at a converter makes its die differ from the terminal temperature, a direct reading error"},
+ {"kind": "apart", "a": ["J3"], "b": ["R1", "R2", "R3", "R4", "C1", "C2", "C3", "C5", "C6", "C7"], "mm": 15, "why": "SPI clock and I2C edges at the host header must stay away from the microvolt thermocouple filter nodes"}
+]

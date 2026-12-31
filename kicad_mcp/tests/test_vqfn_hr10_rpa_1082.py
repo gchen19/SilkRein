@@ -1,8 +1,10 @@
-"""#1082: ``vqfn_hr10_rpa`` is TI's RPA0010A land, by pin, by orientation and in the
-placement file.
+"""#1082: ``vqfn_hr10_rpa0010a`` is TI's RPA0010A land, by pin, by orientation and in
+the placement file.
 
-The builder used to copy an EasyEDA/LCSC conversion: a quarter turn from TI's board
-layout page, 0.08 mm off the package centre, and with VIN and PGND swapped in its text.
+An earlier builder, ``vqfn_hr10_rpa``, copied an EasyEDA/LCSC conversion: a quarter turn
+from TI's board layout page, 0.08 mm off the package centre, and with VIN and PGND
+swapped in its text. That name is deleted, so that a caller of it fails instead of
+getting a land turned a quarter turn.
 Every number here is typed from TI SLVSHC9 (January 2024): Table 4-1 on page 3, and
 drawing 4224047/A 01/2018, PDF pages 26 (outline) and 27 (example board layout).
 """
@@ -16,7 +18,8 @@ from silkrein.core import sexpr
 from silkrein.core.pad_copper import file_pad_box
 from silkrein.core.pad_rect import parse_at
 from silkrein.fab.fab_placement import board_placements, read_pos, vendor_rows
-from silkrein.parts.footprints import vqfn_hr10_rpa, vqfn_hr10_rpa0010a
+from silkrein.parts import footprints
+from silkrein.parts.footprints import generators, vqfn_hr10_rpa0010a
 
 from kicad_mcp.authoring import build_pcb
 from kicad_mcp.cli import KiCadCli
@@ -47,31 +50,21 @@ def _boxes(path) -> dict[str, tuple[float, ...]]:
     return out
 
 
-@pytest.mark.parametrize("make", [vqfn_hr10_rpa, vqfn_hr10_rpa0010a], ids=lambda f: f.__name__)
-def test_every_pin_is_where_ti_draws_it(tmp_path, make):
-    """Both names, pin by pin. A swap of VIN and PGND, a quarter turn or a shift off the
+def test_every_pin_is_where_ti_draws_it(tmp_path):
+    """Pin by pin. A swap of VIN and PGND, a quarter turn or a shift off the
     package centre moves at least one box."""
-    make().write(tmp_path / "x.kicad_mod")
+    vqfn_hr10_rpa0010a().write(tmp_path / "x.kicad_mod")
     got = _boxes(tmp_path / "x.kicad_mod")
     assert got.keys() == LAND.keys()
     for number, (name, box) in LAND.items():
         assert got[number] == pytest.approx(box, abs=1e-6), (number, name)
 
 
-def test_the_earlier_name_is_the_same_land(tmp_path):
-    vqfn_hr10_rpa(name="same").write(tmp_path / "a.kicad_mod")
-    vqfn_hr10_rpa0010a(name="same").write(tmp_path / "b.kicad_mod")
-
-    def drawn(path):
-        """The file without its uuids, which are new on every write."""
-        def strip(node):
-            if not isinstance(node, list):
-                return node
-            return [strip(c) for c in node
-                    if not (isinstance(c, list) and sexpr.tag_of(c) == "uuid")]
-        return strip(sexpr.load(path))
-    assert drawn(tmp_path / "a.kicad_mod") == drawn(tmp_path / "b.kicad_mod")
-    assert vqfn_hr10_rpa().name == "VQFN-HR-10_RPA"
+def test_the_earlier_name_is_gone():
+    """Neither module has it, so importing it fails."""
+    for module in (footprints, generators):
+        assert not hasattr(module, "vqfn_hr10_rpa")
+    assert "vqfn_hr10_rpa" not in footprints.__all__
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
@@ -82,7 +75,7 @@ def test_the_placement_file_turns_it_from_ti_s_view(tmp_path, monkeypatch, rot):
     the pads are centred on the package."""
     lib = tmp_path / "libs" / "Ti1082.pretty"
     lib.mkdir(parents=True)
-    vqfn_hr10_rpa(name="RPA").write(lib / "RPA.kicad_mod")
+    vqfn_hr10_rpa0010a(name="RPA").write(lib / "RPA.kicad_mod")
     monkeypatch.setenv("KICAD_FOOTPRINT_DIR", str(lib.parent))
     board, pos = tmp_path / "b.kicad_pcb", tmp_path / "pos.csv"
     build_pcb({"parts": [{"ref": "U1", "value": "TPS56A37", "footprint": "Ti1082:RPA",

@@ -56,6 +56,7 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'BoardSpec.design_rules': ['other', 'pcb', 'stackup'],
     # #968: written to the project's text_variables; the antenna gate and the fab export read it.
     'BoardSpec.enforce_antenna_corners': ['em', 'other', 'proj'],
+    'BoardSpec.silk_references': ['pcb'],
     'BoardSpec.fab_profile': ['mcp', 'other', 'pcb', 'quote', 'stackup'],
     # #499: a record of the spec's spelling, reported by build_project's note.
     'BoardSpec.fab_profile_requested': ['other'],
@@ -95,6 +96,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'BoardSpec.target_thickness_mm': ['quote', 'stackup'],
     'CircuitSpec.annotations': ['other', 'sch'],
     'CircuitSpec.board': ['analysis', 'em', 'other', 'pcb', 'proj'],
+    # #162: a mark, not an intent: the verdict and the stacked guard judge drawn shapes.
+    'CircuitSpec.by_shape': ['pcb'],
     # #365: folded into each member's subsystem/sheet at parse (sch grouping, sheet
     # planner); ``board_subsystems`` read by the board tail; ``motif`` by the Stage-1 check.
     'CircuitSpec.clusters': ['other', 'pcb', 'sch'],

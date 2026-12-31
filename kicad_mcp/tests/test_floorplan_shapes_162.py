@@ -23,7 +23,7 @@ from silkrein.layout.authoring.pcb.floorplan.cost import State
 from silkrein.layout.authoring.pcb.floorplan.edges import BENT, BENT_MM, Edge, _between
 from silkrein.layout.authoring.pcb.floorplan.problem import Pad, Part, Problem
 from silkrein.layout.authoring.pcb.floorplan.shapes import area, blocks, cover
-from silkrein.layout.authoring.pcb.floorplan.solve import Annealer
+from silkrein.layout.authoring.pcb.floorplan.solve import STARTS, Annealer
 from silkrein.layout.authoring.pcb.floorplan.tidy import line_up
 from silkrein.layout.authoring.pcb.placement_board import read_placed_board
 
@@ -145,7 +145,7 @@ def test_a_part_as_big_gives_way_when_it_took_the_only_room():
     assert run._legal()
 
 
-def test_a_board_that_did_not_come_out_gets_a_fresh_start(monkeypatch):
+def test_the_search_begins_afresh_and_keeps_the_best(monkeypatch):
     starts, real = [], Annealer.run
 
     def run(self, moves, *, warm=False):
@@ -156,10 +156,12 @@ def test_a_board_that_did_not_come_out_gets_a_fresh_start(monkeypatch):
     walls = [block("U1", 16, 9, (15, 5)), block("U2", 15, 9, (14, 5))]
     tight = Problem(walls, [(0, 0), (31.2, 0), (31.2, 10), (0, 10)], [], [])
     assert not solve(tight, moves=50, edge_parts="none").legal
-    assert len(set(starts)) >= 2
+    assert len(set(starts)) == STARTS
     starts.clear()
-    assert solve(problem(small("R1", (20, 15))), moves=50).legal
-    assert len(starts) == 1
+    easy = problem(small("R1", (20, 15)), small("R2", (5, 5)), small("R3", (30, 25)))
+    each = [solve(easy, moves=50, variant=1000 * n, starts=1).cost for n in range(STARTS)]
+    assert len(starts) == STARTS
+    assert solve(easy, moves=50).cost == min(each)
 
 
 def test_what_cannot_fit_is_left_as_it_was():
@@ -478,17 +480,25 @@ def test_the_places_found_on_a_board_that_is_on_no_grid_are_places():
         assert not s.off_board(), (x, y, rot)
 
 
-def test_a_broken_rule_gets_a_fresh_start_too(monkeypatch):
-    starts, real = [], Annealer.run
+def test_a_start_that_breaks_a_rule_loses_to_one_that_does_not(monkeypatch):
+    real, made = Annealer.rows, []
 
-    def run(self, moves, *, warm=False):
-        starts.append(1)
-        real(self, moves, warm=warm)
+    def rows(self, hold=()):
+        if self not in made:
+            made.append(self)
+        return [{**row, "met": self is not made[0]} for row in real(self, hold)]
 
-    monkeypatch.setattr(Annealer, "run", run)
+    p = problem(small("R1", (20, 15)), small("R2", (22, 15), nets=("C", "D")))
+    asked = {"apart": [{"a": "R1", "b": "R2", "min_mm": 5}]}
+    monkeypatch.setattr(Annealer, "rows", rows)
+    assert solve(p, asked, moves=50).legal and len(made) == STARTS
+    monkeypatch.undo()
+
+
+def test_a_rule_that_cannot_hold_is_reported():
     p = problem(small("R1", (20, 15)), small("R2", (22, 15), nets=("C", "D")))
     got = solve(p, {"apart": [{"a": "R1", "b": "R2", "min_mm": 60}]}, moves=50)
-    assert not got.legal and not got.report["off_board"] and len(starts) == 2
+    assert not got.legal and not got.report["off_board"]
 
 
 def test_a_hole_that_asks_for_room_gets_it(tmp_path):

@@ -1,0 +1,2 @@
+Design an I2C environmental sensor breakout: a Bosch BME280 and a Sensirion SHT31-DIS on one 3.3 V I2C bus, powered from 5 V through an AP2112K-3.3 regulator. The host side is 5 V, so shift SDA and SCL with two BSS138 MOSFETs and pull-ups on both sides. Host connector: 4-pin 2.54 mm header (5V, GND, SDA, SCL). Give each sensor its own decoupling, set the two sensors to addresses 0x76 and 0x44, and add a power LED.
+Board: 2 layers, 30 x 25 mm. Header on the left edge. Keep the sensors away from the regulator's heat, on the right side.

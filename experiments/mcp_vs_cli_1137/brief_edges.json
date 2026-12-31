@@ -1,0 +1,4 @@
+{"b1_buck": {"J1": "left", "J2": "right"}, "b2_sensor": {"J1": "left"}, "b3_photodiode": {"D1": "left", "J2": "right"},
+ "b4_lipo": {"J1": "left", "J2": "bottom", "J3": "right"}, "b5_can": {"J1": "left", "J3": "right", "J2": "top"},
+ "b6_motor": {"J1": "left", "J2": "right", "J3": "right", "J5": "bottom"}, "b7_esp32": {"J1": "left", "U4": "right", "J3": "top", "J4": "bottom"},
+ "b8_relay": {"J1": "left", "J2": "left", "J3": "right", "J4": "right", "J5": "right", "J6": "right"}}

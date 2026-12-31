@@ -1,0 +1,7 @@
+(version 1)
+(rule "own_npth_hole_clearance_J1"
+	(constraint hole_clearance (min 0.15mm))
+	(condition "A.memberOfFootprint('J1') && B.memberOfFootprint('J1') && B.Pad_Type == 'NPTH, mechanical'"))
+(rule "own_npth_hole_clearance_SW1"
+	(constraint hole_clearance (min 0.15mm))
+	(condition "A.memberOfFootprint('SW1') && B.memberOfFootprint('SW1') && B.Pad_Type == 'NPTH, mechanical'"))

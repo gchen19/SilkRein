@@ -418,7 +418,7 @@ def _rank(res: PortfolioResult, slate: list[Candidate], pcb: Path, krt_backend, 
                               timeout_s=probe_timeout_s)
         c.m5_key = c.probe.get("m5_key")
     # SR-1721: rank by the fab key — an error-free candidate beats any candidate
-    # with DRC errors (KRT's are mostly unmodelled hole_clearance grazes, SR-1455).
+    # with DRC errors.
     from silkrein.route.autorouter.engines import fab_key
     ranked = sorted(slate, key=lambda c: (c.m5_key is None,
                                           fab_key(c.m5_key) if c.m5_key else (), c.idx))

@@ -39,10 +39,12 @@ clear, such as a radio module's antenna. `pcb_at_mm`, a part's `edge`,
 block wins where they contradict it, and what gave way is listed too. What that file says and a brief cannot hold (`edge_pos`, `relative_to`
 without `max_dist_mm`, a rotation without a position, `lock: false`, `side`, `orient`, `layer`) is listed in
 `result["placement"]["constraints_not_applied"]` and in a warning. So are the default placer's options
-(`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors you say nothing about go to an edge, unless one of your rules cannot be kept there or no edge has room.
+(`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors, switches and buttons (`J`, `P`, `CN`, `CON`, `X`, `SW`, `BTN`, `KEY`) you say nothing
+about go to an edge; name one in `regions` or `fixed` to have it elsewhere. They leave the edge where one of
+your rules cannot be kept there or no edge has room.
 
 **What cannot hold is refused before anything is placed**, with every reason in one message: a key
-no entry has (`why` and keys that start with `_` are free), an unknown part or pad, two fixed parts that overlap, a region, a board or an edge too small for its parts, two
+no entry has (`why` and keys that start with `_` are free), an unknown part or pad, two fixed parts that KiCad would report (courtyards or copper of two nets in each other, a courtyard on a hole), a region, a board or an edge too small for its parts, two
 fixed parts further apart than their `near` limit, a fixed part in a keepout.
 
 **What was asked is answered row by row** in `result["placement"]["constraints"]`: the constraint,
@@ -51,14 +53,35 @@ fixed parts further apart than their `near` limit, a fixed part in a keepout.
 
 What the netlist asks for needs no key: each bypass capacitor sits at one supply pin (`decouples`
 names it, else it is chosen), a regulator's input capacitor at the regulator, a crystal at its pins, an inductor and diode at the switch pin, a
-divider at the feedback pin. `result["placement"]["links"]` has each distance and its limit. A `decouples` that finds no pin, or a
+divider at the feedback pin. The bulk capacitors of a rail go to its regulators and
+half-bridges first, one each, and the largest of those left over to the connector the power comes in by. The two transistors
+of a half-bridge stand side by side. A current-sense resistor sits at the
+chip that measures across it. A fuse, a clamp or an ESD array sits at the connector it protects, and a
+transceiver or driver near the connector it serves. Switching inductors and measured motor current keep off
+crystals, regulators keep off temperature and humidity sensors, and the two sides of an isolation
+barrier aim at 6 mm apart; an isolated converter, coupler or relay stands across it with
+each side's pins on that side. `result["placement"]["links"]` has each distance and its limit.
+A part also keeps off the pins such a bridge has for the other side, as far as the bridge's own two sides are
+from each other (3.2 mm at a small relay, whose common contact lies between the pins of its coil) and no more than 6 mm.
+These are aims, not conditions, and no creepage check: `result["placement"]["isolation"]` has where the two
+sides come closest for what is asked there (`between`, a part or a pin such as `K1.1`; `mm`; `wanted_mm`), and less
+is a warning. The placer knows a barrier by a relay, a chip with two
+grounds, an `Isolator:` symbol or the number of a common optocoupler; `null` means it saw none, not that there is none. An `apart` rule makes a distance a condition. A `decouples` that finds no pin, or a
 capacitor that ends up far from its pin, is a warning as it is without the block.
 
 A part's `role` and `subsystem` and a net's `driver`, by which the default placer groups parts, are not
 read (but for `role: "edge_connector"`): use `group`.
 
-The same spec gives the same board. The placer is not a router: route it, and if nets stay open try
-another `variant`; `place_by_rules` tries several and keeps the best. A placement plan made from a block
+**Equal channels come out alike.** Parts that occur several times wired the same way (four relays, each with
+its diode and terminal) are moved as copies of one layout, in a row at one pitch.
+`result["placement"]["channels"]` lists the parts of each and says whether they are `alike`. Channels
+with a part you fixed or named in a rule, or whose connectors are asked onto different edges, are placed part
+by part and are not listed.
+
+The search begins four times and keeps the best, so a board takes four times as long as one search: ten
+seconds to about two minutes. The same spec gives the same board. The placer is not a router: route it, and if nets stay open try
+another `variant`; `place_by_rules` tries several and keeps the best. On a board with several large equal
+channels the variants differ most: the lowest `ratsnest_mm` and `crossings` are worth a look. A placement plan made from a block
 is checked against the block's rows again after you edit it.
 
 Say what the netlist cannot know. A bare contact, a window in the case or a finger beside a button is a
@@ -68,6 +91,9 @@ Resistors, capacitors, inductors, diodes, ferrite beads and LEDs with two pins e
 where that costs little. It may add a crossing or a few tenths of a mm to a connection; it never makes a placement
 illegal, breaks a rule or takes a part past a distance limit it was within. `fixed` puts a row where you want it.
 
-Not covered: parts on the back of the board, heights, and a row or a spacing you ask for. A part is a solid
-rectangle to the placer, so a footprint that is a whole board (header pins round the rim, parts inside) is
-refused as too big.
+A part from a KiCad library takes the room of the courtyard it draws, round or stepped as it is, and of its pads
+and holes, also a locating hole outside the courtyard. `legal`, the outline and the keepouts are judged by the same shapes. No room
+is kept for the reference text; the build moves it where it can. A footprint of the built-in catalog is a rectangle.
+
+Not covered: placing a part on the back of the board (a spec that asks for it is refused; one you turn over later is judged in its own shape), heights, and a row or a spacing you ask for. A courtyard is full: a
+footprint that is a whole board (header pins round the rim, parts inside) is refused as too big when it draws one round all of it.

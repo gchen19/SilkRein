@@ -18,8 +18,9 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from itertools import pairwise
+from itertools import combinations
 
+from .drawn import Shape, clash, gap, rect
 from .problem import length_along
 
 #: A distance broken by no more than this is met: positions are kept to 0.01 mm.
@@ -188,27 +189,22 @@ def corners_at(part, at, rot, bare=False) -> list[tuple[float, float]]:
     return [(at[0] + x * c + y * s, at[1] - x * s + y * c) for x, y in corners(box)]
 
 
-def way_out(a, b) -> float:
-    """How far rectangle ``a`` must move to be clear of ``b``, both at any angle, given by their
-    corners: 0 when they are apart (the separating axis test)."""
-    out = math.inf
-    for poly in (a, b):
-        for (x0, y0), (x1, y1) in pairwise(poly[:3]):
-            size = math.hypot(x1 - x0, y1 - y0)
-            if not size:
-                continue
-            nx, ny = (y1 - y0) / size, (x0 - x1) / size
-            p, q = ([x * nx + y * ny for x, y in shape] for shape in (a, b))
-            out = min(out, max(p) - min(q), max(q) - min(p))
-    return max(0.0, out)
+def standing(part, at) -> list[Shape]:
+    """What a fixed part takes of its side where it stands, without the room a part to be placed
+    is given. ``at``: x, y and the turn."""
+    if part.drawn is not None:
+        return part.drawn.here(at)
+    return [Shape(corners_at(part, at[:2], at[2], True))]
 
 
 def fits(part, rect, turn=None) -> bool:
-    """Whether the part goes into ``rect`` some way round, or turned as ``turn`` says."""
+    """Whether the part goes into ``rect`` some way round, or as it is fixed, turned by ``turn``."""
     w, h = rect[2] - rect[0] + MET_MM, rect[3] - rect[1] + MET_MM
-    a, b, c, d = part.box if turn is None else _box_at(part, (0, 0), turn)
     if turn is not None:
+        at = (0.0, 0.0, turn)
+        a, b, c, d = part.drawn.box_at(at) if part.drawn else _box_at(part, at[:2], turn)
         return c - a <= w and d - b <= h
+    a, b, c, d = part.box
     return min(c - a, d - b) <= min(w, h) and max(c - a, d - b) <= max(w, h)
 
 
@@ -264,7 +260,8 @@ def _room(brief, problem, hold) -> list[str]:
             turn = f.get("rotation_deg", part.rot) if f else None
             if ref not in hold and not fits(part, row["rect_mm"] if f else on_board, turn):
                 bad.append(f"region {row.get('why') or row['rect_mm']}: {ref} does not fit in it")
-        area = sum(problem.by_ref[r].area for r in set(row["refs"]))
+        # :func:`fits` has judged the fixed ones
+        area = sum(problem.by_ref[r].taken for r in set(row["refs"]) if r not in brief.fixed)
         if area > (x1 - x0) * (y1 - y0):
             bad.append(
                 f"region {row.get('why') or row['rect_mm']}: its parts need {area:.0f} mm2, "
@@ -277,11 +274,11 @@ def _on_board(part, brief, problem) -> float:
     """The area ``part`` takes of the board: a part to be placed, all; a fixed one, its inside."""
     f = brief.fixed.get(part.ref)
     if f is None:
-        return part.area
+        return part.taken
     x0, y0, x1, y1 = problem.rect
     a, b, c, d = _box_at(part, f["at_mm"], f.get("rotation_deg", part.rot), True)
     inside = max(0.0, min(c, x1 - x0) - max(a, 0.0)) * max(0.0, min(d, y1 - y0) - max(b, 0.0))
-    return min(inside, part.area)
+    return min(inside, part.taken)
 
 
 def _box_at(part, at, rot, bare=False):
@@ -290,23 +287,17 @@ def _box_at(part, at, rot, bare=False):
 
 
 def _fixed_clash(brief, problem) -> list[str]:
-    boxes = {
-        r: corners_at(
-            problem.by_ref[r], f["at_mm"], f.get("rotation_deg", problem.by_ref[r].rot), True
-        )
-        for r, f in brief.fixed.items()
-    }
-    bad, refs = [], sorted(boxes)
-    for i, a in enumerate(refs):
-        for b in refs[i + 1 :]:
-            if problem.by_ref[a].side != problem.by_ref[b].side:
-                continue
-            deep = way_out(boxes[a], boxes[b])
-            if deep > 0.01:
-                bad.append(f"fixed: {a} and {b} overlap by {deep:.2f} mm")
+    part = problem.by_ref
+    at = {r: (*f["at_mm"], f.get("rotation_deg", part[r].rot)) for r, f in brief.fixed.items()}
+    bad = []
+    for a, b in combinations(sorted(at), 2):
+        if part[a].side == part[b].side:
+            deep, what = _deep(part[a], at[a], part[b], at[b])
+            if deep > 0:
+                bad.append(f"fixed: {a} and {b} overlap by {deep:.2f} mm{what and f' ({what})'}")
     for row in brief.keepouts:
-        for ref, box in sorted(boxes.items()):
-            deep = way_out(box, corners(row["rect_mm"]))
+        for ref in sorted(at):
+            deep = max(-gap(one, rect(row["rect_mm"])) for one in standing(part[ref], at[ref]))
             if deep > 0.01:
                 bad.append(f"{ref} is fixed {deep:.2f} mm inside the {keepout_name(row)}")
     for row in brief.near:
@@ -319,6 +310,21 @@ def _fixed_clash(brief, problem) -> list[str]:
                     f"(limit {row['max_mm']:g})"
                 )
     return bad
+
+
+def _deep(a, at_a, b, at_b) -> tuple[float, str]:
+    """How far two fixed parts are in each other, and with what: what KiCad would report under any
+    rules of the board. People build boards whose parts' boxes overlap."""
+    if a.drawn is None or b.drawn is None:
+        deep = -gap(standing(a, at_a)[0], standing(b, at_b)[0])
+        return (deep, "") if deep > 0.01 else (0.0, "")
+    ours, theirs = ({q.num: q.net for q in p.pads} for p in (a, b))
+
+    def need(m, n):
+        one = ours.get(m)
+        return None if one and one == theirs.get(n) else 0.0
+
+    return clash(a.drawn, at_a, b.drawn, at_b, need)
 
 
 def _ends(problem, brief, name: str) -> list[tuple[float, float]]:

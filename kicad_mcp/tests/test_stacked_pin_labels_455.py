@@ -36,7 +36,8 @@ def _spec(rails: dict[str, tuple] | None = None) -> dict:
     nets[0]["nodes"] += [["C1", "1"], ["C2", "1"]]
     return {"parts": [
         {"ref": "U1", "value": "RP2040", "symbol": "MCU_RaspberryPi:RP2040",
-         "footprint": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm"},
+         "footprint": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm",
+         "no_connect": dict.fromkeys(("43", "44", "48"), "not the subject")},
         *({"ref": r, "value": "100nF", "symbol": "Device:C", "footprint": "0603"}
           for r in ("C1", "C2")),
     ], "nets": [*nets, {"name": "DVDD", "nodes": [["U1", "23"], ["U1", "50"]]},

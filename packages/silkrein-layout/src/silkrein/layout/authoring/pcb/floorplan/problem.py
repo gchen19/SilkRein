@@ -11,6 +11,7 @@ from ..footprint_geom import _rotate2
 from ..mating_side import contacts_of, side_of, turn_along, turn_outward
 from ..placement_board import PlacedBoard, read_placed_board
 from . import shapes
+from .drawn import HOLE_MM, THROUGH, Drawn, as_drawn, from_drill, is_bare
 
 _GROUND = re.compile(
     r"(?i)(?:^|[/_])(?:[a-z]{0,4}gnd[a-z]*\d?|ground|vssa?|0v|earth|chassis|shield)(?:$|[^a-z])"
@@ -62,8 +63,8 @@ class Part:
     rot: float
     side: str = "F"
     value: str = ""
-    #: The box without the room kept for the reference text, where that is known: which side is
-    #: which shows only in this one.
+    #: The drawn courtyard and the bare pads, where that is known: which side is which shows only
+    #: in this one.
     body: tuple[float, float, float, float] | None = None
     #: The box of the areas its footprint keeps other parts out of: an antenna's, a card's slot.
     bars: tuple[float, float, float, float] | None = None
@@ -74,8 +75,14 @@ class Part:
     tails: list[tuple[float, float, float, float]] | None = None
     #: What has to be on the board and off its keepouts; ``None``: the solids.
     bounds: list[tuple[float, float, float, float]] | None = None
+    #: The same of the other side; ``None``: the tails.
+    bounds_behind: list[tuple[float, float, float, float]] | None = None
     #: The copper itself, for its distance to the edge; ``None``: the pads.
     copper: list[tuple[float, float, float, float]] | None = None
+    #: ``library:name`` of its symbol, where the caller has one.
+    symbol: str = ""
+    #: What KiCad compares of two parts; ``None``: the body, or the box.
+    drawn: Drawn | None = None
 
     def __post_init__(self):
         if self.solids is None:
@@ -84,8 +91,15 @@ class Part:
             self.tails = shapes.blocks([_land(q, GAP_MM) for q in self.pads if q.through])
         if self.bounds is None:
             self.bounds = self.solids
+        if self.bounds_behind is None:
+            self.bounds_behind = self.tails
         if self.copper is None:
             self.copper = [_land(q, 0.0) for q in self.pads]
+
+    @property
+    def taken(self) -> float:
+        """The area it takes of its side: less than its box, for a round one."""
+        return shapes.covered(self.bounds)
 
     @property
     def prefix(self) -> str:
@@ -246,19 +260,12 @@ def _read(ref, bp, keepouts, values, pins) -> Part:
             q.net,
             *q.copper_local_at,
             *q.local_size,
-            q.drill_mm > 0 or "*.Cu" in q.layers or other in q.layers,
+            q.drill_mm > 0 or not {*THROUGH, other}.isdisjoint(q.layers),
             *pins.get((ref, q.num), (q.pintype, q.pinfunction)),
         )
         for q in bp.pads
     ]
-    # a hole may ask for more room than any rule of the board, a screw's head for one: of the
-    # other parts, not of the edge
-    room = [max(GAP_MM, q.own_clearance_mm or 0.0) for q in bp.pads]
-    solids = _solids(bp, pads, room)
-    tails = [_land(q, more) for q, more in zip(pads, room, strict=True) if q.through]
-    if bp.copper_behind_local is not None:
-        tails.append(bp.copper_behind_local)
-    behind = bp.courtyard_by_side.get(there) or []
+    took = takes(bp, pads)
     bars = [
         [bp.to_local(*at) for k in keepouts if k.bars_footprints_on(side) for at in k.outline]
         for side in (here, there)
@@ -267,22 +274,52 @@ def _read(ref, bp, keepouts, values, pins) -> Part:
         ref,
         bp.footprint,
         pads,
-        shapes.around([p for r in solids for p in ((r[0], r[1]), (r[2], r[3]))]),
+        _hull(took["solids"]),
         tuple(bp.at),
         bp.rot % 360.0,
         bp.side,
         values.get(ref, ""),
         bars=shapes.around(bars[0]) if bars[0] else None,
         bars_behind=shapes.around(bars[1]) if bars[1] else None,
-        solids=solids,
-        bounds=_solids(bp, pads, [GAP_MM] * len(pads)) if max(room, default=0.0) > GAP_MM else None,
-        copper=[_land(q, 0.0) for q in pads]
-        + ([bp.drawn_copper_local] if bp.drawn_copper_local is not None else []),
-        tails=[
-            *shapes.blocks(tails),
-            *(shapes.cover([list(map(tuple, p)) for p in behind]) if behind else []),
-        ],
+        **took,
     )
+
+
+def takes(bp, pads, gap: float = GAP_MM) -> dict:
+    """What a part, read from a board or from a library, takes of each side: the shapes of a
+    :class:`Part`. ``gap``: the room round a pad its courtyard does not cover."""
+    # a hole may ask for more room than any rule of the board, a screw's head for one: of the
+    # other parts, not of the edge
+    asks = [max(_least(q), q.own_clearance_mm or 0.0) for q in bp.pads]
+    most = max(asks, default=0.0)
+    art = [r for r in (bp.drawn_copper_local, bp.copper_behind_local) if r is not None]
+    # a hole without a ring is no copper: the board may end nearer to it
+    copper = [_land(q, 0.0) for q, was in zip(pads, bp.pads, strict=True) if not is_bare(was)]
+    return {
+        "solids": _solids(bp, pads, [max(gap, a) for a in asks]),
+        "bounds": _solids(bp, pads, [gap] * len(pads)) if most > gap else None,
+        "copper": copper + art,
+        "tails": _tails(bp, pads, [max(GAP_MM, a) for a in asks]),
+        "bounds_behind": _tails(bp, pads, [GAP_MM] * len(pads)) if most > GAP_MM else None,
+        "drawn": as_drawn(bp),
+    }
+
+
+def _least(q) -> float:
+    """What copper drawn next to a slot without a plating keeps from it."""
+    return more if (more := from_drill(q)) > HOLE_MM else 0.0
+
+
+def _tails(bp, pads, room) -> list[shapes.Rect]:
+    """What a part takes of the other side: its leads, its copper and a courtyard there."""
+    out = [_land(q, more) for q, more in zip(pads, room, strict=True) if q.through]
+    if bp.copper_behind_local is not None:
+        out.append(bp.copper_behind_local)
+    behind = bp.courtyard_by_side.get("F" if bp.side == "B" else "B") or []
+    return [
+        *shapes.blocks(out),
+        *(shapes.cover([list(map(tuple, p)) for p in behind]) if behind else []),
+    ]
 
 
 def _solids(bp, pads, room) -> list[shapes.Rect]:

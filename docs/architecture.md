@@ -736,7 +736,7 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 - registers the part with the library server catalog.
 
 **c. Parametric generators**
-- `footprints/generators.py` (1,471 lines) builds footprints in memory with `footprints/writer.py`, our own `.kicad_mod` writer (#600): `twopad`, `sod`, `do214`, `soic`, `to92`, `sot23`, `to220`, `to252`, `lqfp`, `dip`, `qfn`, `bga`, `land_pattern`. It also carries three bespoke single-part footprints (`wqfn_fcrlf33`, `qfn18_udcf`, `vqfn_rhl0020a`); `footprints/land_patterns_ti.py` holds the ones read off a TI drawing (use its `wqfn_fcrlf33_vbd0033a` and `vqfn20_rhl0020a`, not `wqfn_fcrlf33` and `vqfn_rhl0020a`, which do not agree with TI's), and `vqfn_hr10_rpa` is another name for one of those.
+- `footprints/generators.py` (1,336 lines) builds footprints in memory with `footprints/writer.py`, our own `.kicad_mod` writer (#600): `twopad`, `sod`, `do214`, `soic`, `to92`, `sot23`, `to220`, `to252`, `lqfp`, `dip`, `qfn`, `bga`, `land_pattern`. `footprints/land_patterns_ti.py` holds the single-part lands read off a TI drawing and `footprints/land_patterns_adi.py` the one read off an Analog Devices drawing (the LT8640's UDCF); `wqfn_fcrlf33`, `vqfn_rhl0020a` and `qfn18_udcf` in `generators.py` are earlier names for three of them.
 - `validate.py` and `diff.py` compare a footprint against an expected one.
 - `symbols/generators.py` is a hand-rolled `.kicad_sym` emitter (format 20251024). Layout comes from `symbols/layout.py`, role banking from `banking.py`, multi-unit from `multi_unit.py`, and `derived.py` builds derived symbols.
 - `connectors/generators.py` (771 lines) covers pin header, JST, screw terminal, FFC/FPC and USB-C 16P/24P. `connectors/build.py:generate_connector` emits mod + sym together.
@@ -819,7 +819,7 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
 #### Weak spots / candidate next fixes
 
 **Verified**
-1. **`footprints/generators.py` is at the size ratchet's edge** (1,471 lines; the threshold is 1,500). Its three bespoke single-part footprints could move to their own module.
+1. **`footprints/generators.py` is under the size ratchet's threshold** (1,336 lines; the threshold is 1,500) since its bespoke single-part footprints moved to the `land_patterns_*` modules (#1082, #1114).
 2. ~~`generate_part` is near the 400-line function cap.~~ Split in #576: `_Cascade` keeps the bookkeeping.
 3. **The two parts paths use DigiKey differently.** `fetch_footprint`'s default order includes `digikey` and `ultralibrarian` (which delegates to DigiKey online). `generate_part` turned DigiKey off by default after it measured 0/15 usable CAD (`generate_part_entry.py:80-92`). With credentials set, `fetch_footprint` still spends a DigiKey call on every LCSC miss.
 4. **Pad generation is duplicated.** `footprint_catalog.py` has its own `_soic_pads` / `_qfn_pads` / `_sot23_pads`, independent of `footprints/generators.py:soic/qfn/sot23`. Two sources of truth for the same land shapes can drift.
@@ -1152,6 +1152,7 @@ Stage order, verified at glue.py l.554-786:
   can HALLUCINATE a HARD" (`glue.select_best_levers` docstring). Ship-frame judges come on top of
   that:
   - `ship_guard` (SR-126): fall back to `{}` if the pick ships worse `(lethal, hard)`
+    than it; before it ships a pick it refused, it compares finished sheets (`ship_finish`, #1125)
   - `lethal_floor` (SR-1596/1692)
   - `ship_lethal_guard.guard_ship` (SR-2209): never ship a LETHAL the incumbent didn't, checked
     together with `shipped_partition_counts`

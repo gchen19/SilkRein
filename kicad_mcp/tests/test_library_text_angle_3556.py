@@ -65,8 +65,10 @@ def _own_library(monkeypatch):
 
 
 def _spec(poses=POSES) -> dict:
-    # The Value is the footprint's name, as pcbnew leaves it.
-    return {"parts": [{"ref": ref, "value": fp_id.split(":")[1], "footprint": fp_id,
+    # The Value is the footprint's name, as pcbnew leaves it, and the references stay where the
+    # library has them (#1153).
+    return {"board": {"silk_references": "library"},
+            "parts": [{"ref": ref, "value": fp_id.split(":")[1], "footprint": fp_id,
                        "layer": "B.Cu" if side == "back" else "F.Cu",
                        "at_mm": [x, y], "rotation_deg": rot}
                       for ref, fp_id, x, y, rot, side in poses],

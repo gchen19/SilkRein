@@ -161,6 +161,7 @@ refused none.
 
 ## What it does not know
 
-- No board drawn with it has been made or measured, and no published trace antenna was rebuilt.
+- No board drawn with it has been made or measured. Two published antennas were rebuilt with it since
+  and compared with their measurements: `antenna_published_1085_2026-12-30.md`.
 - A housing, a battery, a hand, the parts beside the antenna.
 - A patch over ground, inner layers, more than one port.

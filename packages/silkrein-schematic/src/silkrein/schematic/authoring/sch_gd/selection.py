@@ -597,39 +597,9 @@ def _say_pick(combo, before: dict) -> None:
         build_status.best(combo, ())
 
 
-@search_stops.reported
-def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
-                        lever_budget_seconds=None, hex_label_nets=(),
-                        wire_net_names=False):
-    """The bare ``run_on_spec`` default for a small design: pick the best lever combo
-    (``registry.select_lever_combo_registry``, memoised) and return a FRESH
-    single-candidate build under it. Returning a fresh ``_run_once`` (rather than the
-    serialize-poked candidate from the sweep) keeps the result pristine and identical
-    on cache hit vs miss; the serialized output is the same either way (power-symbol
-    relocation is idempotent — measured)."""
-    from .glue import _run_once
-
-    # Slice 6: the registry IS the selector (the cascade + its
-    # KICAD_MCP_SCH_GD_SELECTOR escape hatch are deleted).
-    from .registry import select_lever_combo_registry
-    from .registry_select import sweep_report
-    # SR-708 slice 3: unbudgeted stays EXACTLY the old call — no stats dict, no cap,
-    # so the combo memo still serves it and every recorded golden is untouched.
-    _stats: dict = {}
-    _allowance = None
-    build_status.enter("schematic_search")
-    if lever_budget_seconds is None:
-        combo = select_lever_combo_registry(spec)
-    else:
-        # SR-3277: the budget is metered in measured seconds while the search runs.
-        from .lever_budget import SearchBudget
-        _budget = SearchBudget(spec, lever_budget_seconds)
-        _allowance = _budget.key
-        combo = select_lever_combo_registry(spec, budget=_budget, stats=_stats)
-        _budget.close()
-    _swept = sweep_report(spec, _allowance)         # SR-3114: what the selection spent
-    search_stops.replay(_swept.stops if _swept is not None else ())   # a memo's too
-    build_status.enter("schematic_rescue")
+def _build_context(pinned_refs, hex_label_nets, wire_net_names) -> dict:
+    """What the caller's emit fixes about every build of a selection's pick, and no lever
+    decides (split out of :func:`_auto_select_levers`)."""
     # SR-720: the pin set is CONTEXT, not a lever — it must reach the build without
     # bypassing selection (a locked design deserves the same combo sweep as any
     # other). Forwarded here and into the rescue's rebuilds.
@@ -648,6 +618,47 @@ def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
     # between; it only has to be present in every build the sweep produces.
     if wire_net_names:
         _ctx["wire_net_names"] = True
+    return _ctx
+
+
+@search_stops.reported
+def _auto_select_levers(spec, *, diag=None, pinned_refs=None,
+                        lever_budget_seconds=None, hex_label_nets=(),
+                        wire_net_names=False):
+    """The bare ``run_on_spec`` default for a small design: pick the best lever combo
+    (``registry.select_lever_combo_registry``, memoised) and return a FRESH
+    single-candidate build under it. Returning a fresh ``_run_once`` (rather than the
+    serialize-poked candidate from the sweep) keeps the result pristine and identical
+    on cache hit vs miss; the serialized output is the same either way (power-symbol
+    relocation is idempotent — measured)."""
+    from .glue import _run_once
+
+    # Slice 6: the registry IS the selector (the cascade + its
+    # KICAD_MCP_SCH_GD_SELECTOR escape hatch are deleted).
+    from .registry import select_lever_combo_registry
+    from .registry_select import sweep_report
+    from .ship_finish import without_lanes
+    # SR-708 slice 3: unbudgeted stays EXACTLY the old call — no stats dict, no cap,
+    # so the combo memo still serves it and every recorded golden is untouched.
+    _stats: dict = {}
+    _allowance = None
+    build_status.enter("schematic_search")
+    if lever_budget_seconds is None:
+        combo = select_lever_combo_registry(spec)
+    else:
+        # SR-3277: the budget is metered in measured seconds while the search runs.
+        from .lever_budget import SearchBudget
+        _budget = SearchBudget(spec, lever_budget_seconds)
+        _allowance = _budget.key
+        combo = select_lever_combo_registry(spec, budget=_budget, stats=_stats)
+        _budget.close()
+    _swept = sweep_report(spec, _allowance)         # SR-3114: what the selection spent
+    search_stops.replay(_swept.stops if _swept is not None else ())   # a memo's too
+    build_status.enter("schematic_rescue")
+    _ctx = _build_context(pinned_refs, hex_label_nets, wire_net_names)
+    if _ctx and _allowance is None:         # #1125: a build with a context opens no lanes
+        _shared, combo = combo, without_lanes(spec, combo)
+        _say_pick(combo, _shared)
     res = _run_once(spec, diag=diag, **combo, **_ctx)
     # SR-102 legibility fallback rescue: when the shipped frame still carries
     # LEGIBILITY_KINDS defects (the motif/lever solve failed the readability

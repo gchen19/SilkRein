@@ -16,6 +16,7 @@ can tell what its owner moved, so its sheet stays with the search engine.
 from __future__ import annotations
 
 import json
+import re
 import statistics
 from collections import Counter
 from collections.abc import Callable, Mapping
@@ -45,9 +46,21 @@ from .netclass_flags import add_netclass_flags
 from .sheets_block import sheet_metadata, sheet_paper
 
 LOCK_KEY = "sheet_layout"
+#: The generator that ``compose_sheets`` names in the header of its pages.
+COMPOSED_BY = "silkrein_compose"
 
 
 # --- the lock -----------------------------------------------------------------
+
+def is_composed(sch_path: Path | str) -> bool:
+    """Whether ``compose_sheets`` wrote this page, by the generator in its header."""
+    try:
+        with Path(sch_path).open(encoding="utf-8", errors="replace") as page:
+            head = page.read(400)
+    except OSError:
+        return False
+    return re.search(rf'\(generator\s+"{COMPOSED_BY}"\)', head) is not None
+
 
 def read_mark(sch_path: Path | str) -> dict | None:
     """The mark on the lock of a sheet, ``None`` when there is no lock or no mark."""

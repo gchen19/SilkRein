@@ -1,0 +1,70 @@
+{"board": "h25_active_sco", "set": "development", "code": "before", "refused": "fixed: J4 and J8 overlap by 0.95 mm"}
+{"board": "h25_active_sco", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 220, "seconds": 95.8, "free": 53, "author": {"copper_edge_clearance": 8}}
+{"board": "h26_triad_actu", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 254, "seconds": 69.5, "free": 34, "author": {}}
+{"board": "h26_triad_actu", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 290, "seconds": 72.4, "free": 34, "author": {}}
+{"board": "h32_hid_remapp", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 203, "seconds": 85.9, "free": 29, "author": {}}
+{"board": "h32_hid_remapp", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 182, "seconds": 69.9, "free": 29, "author": {}}
+{"board": "h33_tsuraragb", "set": "development", "code": "before", "kicad": {"npth_inside_courtyard": 4, "hole_clearance": 5}, "own": true, "ratsnest_mm": 1153, "seconds": 166.1, "free": 65, "author": {"copper_edge_clearance": 20}}
+{"board": "h33_tsuraragb", "set": "development", "code": "now", "kicad": {"npth_inside_courtyard": 1, "hole_clearance": 3}, "own": false, "ratsnest_mm": 1782, "seconds": 849.5, "free": 65, "author": {"copper_edge_clearance": 20}}
+{"board": "h34_nrf51_modu", "set": "development", "code": "before", "refused": "fixed: J1 and J3 overlap by 0.23 mm; fixed: J1 and J4 overlap by 0.23 mm; fixed: J10 and J9 overlap by 0.23 mm; fixed: J11 and J12 overlap by 0.23 mm; fixed: J11 and J2 overlap by 0.23 mm; fixed: J12 and J13 overlap by 0.23 mm; fixed: J13 and J14 overlap by 0.23 mm; fixed: J14 and J15 overlap by 0.2"}
+{"board": "h34_nrf51_modu", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 161, "seconds": 53.5, "free": 21, "author": {}}
+{"board": "h35_drawbot", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 2716, "seconds": 65.0, "free": 31, "author": {}}
+{"board": "h35_drawbot", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 1804, "seconds": 74.2, "free": 31, "author": {}}
+{"board": "h36_658_comput", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 4906, "seconds": 7.6, "free": 0, "author": {}}
+{"board": "h36_658_comput", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 4906, "seconds": 9.6, "free": 0, "author": {}}
+{"board": "h38_hexapod", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 424, "seconds": 13.4, "free": 15, "author": {"copper_edge_clearance": 4}}
+{"board": "h38_hexapod", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 418, "seconds": 13.6, "free": 15, "author": {"copper_edge_clearance": 4}}
+{"board": "h43_usb_dali", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 450, "seconds": 59.7, "free": 38, "author": {}}
+{"board": "h43_usb_dali", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 526, "seconds": 59.8, "free": 38, "author": {}}
+{"board": "h44_ice5lp4k_h", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 488, "seconds": 31.0, "free": 24, "author": {"clearance": 2, "shorting_items": 2}}
+{"board": "h44_ice5lp4k_h", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 462, "seconds": 32.1, "free": 24, "author": {"clearance": 2, "shorting_items": 2}}
+{"board": "h47_usb_fm_rad", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 275, "seconds": 51.1, "free": 33, "author": {}}
+{"board": "h47_usb_fm_rad", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 247, "seconds": 44.0, "free": 33, "author": {}}
+{"board": "h48_dlr_pcb", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 664, "seconds": 20.8, "free": 17, "author": {}}
+{"board": "h48_dlr_pcb", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 656, "seconds": 23.0, "free": 17, "author": {}}
+{"board": "h51_dagozilla_", "set": "development", "code": "before", "kicad": "legal", "own": false, "ratsnest_mm": 1556, "seconds": 58.3, "free": 29, "author": {}}
+{"board": "h51_dagozilla_", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 840, "seconds": 27.0, "free": 29, "author": {}}
+{"board": "h53_universalb", "set": "development", "code": "before", "refused": "the parts' courtyards on side F need 1022 mm2 and the board has 720 mm2 (90 x 8 mm); A1 is 77.4 x 9.2 mm and does not fit a 90 x 8 mm board"}
+{"board": "h53_universalb", "set": "development", "code": "now", "refused": "A1 is 76.8 x 8.7 mm and does not fit a 90 x 8 mm board"}
+{"board": "h55_micro_dmm", "set": "development", "code": "before", "kicad": "legal", "own": false, "ratsnest_mm": 289, "seconds": 25.6, "free": 32, "author": {}}
+{"board": "h55_micro_dmm", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 282, "seconds": 20.8, "free": 32, "author": {}}
+{"board": "h56_cc1101_mod", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 79, "seconds": 24.2, "free": 19, "author": {}}
+{"board": "h56_cc1101_mod", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 76, "seconds": 16.7, "free": 19, "author": {}}
+{"board": "h57_a591", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 3857, "seconds": 127.8, "free": 64, "author": {}}
+{"board": "h57_a591", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 3773, "seconds": 111.4, "free": 64, "author": {}}
+{"board": "h58_themagicke", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 2086, "seconds": 15.3, "free": 8, "author": {}}
+{"board": "h58_themagicke", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 2128, "seconds": 13.1, "free": 8, "author": {}}
+{"board": "h60_amigaa500d", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 1618, "seconds": 66.6, "free": 37, "author": {}}
+{"board": "h60_amigaa500d", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 1601, "seconds": 53.5, "free": 37, "author": {}}
+{"board": "h64_stm32_data", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 197, "seconds": 50.5, "free": 32, "author": {}}
+{"board": "h64_stm32_data", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 159, "seconds": 43.4, "free": 32, "author": {}}
+{"board": "h66_noahfc", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 505, "seconds": 63.4, "free": 38, "author": {}}
+{"board": "h66_noahfc", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 515, "seconds": 64.6, "free": 38, "author": {}}
+{"board": "h71_ch32v203c8", "set": "development", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 797, "seconds": 44.3, "free": 18, "author": {}}
+{"board": "h71_ch32v203c8", "set": "development", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 788, "seconds": 44.2, "free": 18, "author": {}}
+{"board": "h05_teensy_4_g", "set": "held out", "code": "before", "kicad": {"pth_inside_courtyard": 1, "clearance": 2}, "own": false, "ratsnest_mm": 368, "seconds": 260.6, "free": 28, "author": {}}
+{"board": "h05_teensy_4_g", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 423, "seconds": 60.9, "free": 28, "author": {}}
+{"board": "h08_dmg_a20_01", "set": "held out", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 1697, "seconds": 52.3, "free": 18, "author": {"copper_edge_clearance": 2}}
+{"board": "h08_dmg_a20_01", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 2107, "seconds": 92.6, "free": 18, "author": {"copper_edge_clearance": 2}}
+{"board": "h13_minisolarm", "set": "held out", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 541, "seconds": 108.4, "free": 41, "author": {}}
+{"board": "h13_minisolarm", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 515, "seconds": 114.6, "free": 41, "author": {}}
+{"board": "h18_esp_midi", "set": "held out", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 748, "seconds": 65.6, "free": 28, "author": {"copper_edge_clearance": 23}}
+{"board": "h18_esp_midi", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 691, "seconds": 67.4, "free": 28, "author": {"copper_edge_clearance": 23}}
+{"board": "h20_dc_poe_inj", "set": "held out", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 836, "seconds": 94.4, "free": 63, "author": {}}
+{"board": "h20_dc_poe_inj", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 694, "seconds": 147.9, "free": 63, "author": {}}
+{"board": "h23_300w_spwm_", "set": "held out", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 809, "seconds": 30.8, "free": 34, "author": {}}
+{"board": "h23_300w_spwm_", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 661, "seconds": 35.7, "free": 34, "author": {}}
+{"board": "h73_ft2232_jta", "set": "held out", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 386, "seconds": 69.5, "free": 39, "author": {}}
+{"board": "h73_ft2232_jta", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 454, "seconds": 92.5, "free": 39, "author": {}}
+{"board": "h78_splitflap", "set": "held out", "code": "before", "kicad": "legal", "own": false, "ratsnest_mm": 2349, "seconds": 108.9, "free": 41, "author": {"copper_edge_clearance": 5}}
+{"board": "h78_splitflap", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 2537, "seconds": 85.4, "free": 41, "author": {"copper_edge_clearance": 5}}
+{"board": "h85_3p_vvvf", "set": "held out", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 452, "seconds": 35.9, "free": 24, "author": {"courtyards_overlap": 10}}
+{"board": "h85_3p_vvvf", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 387, "seconds": 28.8, "free": 24, "author": {"courtyards_overlap": 10}}
+{"board": "h89_lucam", "set": "held out", "code": "before", "kicad": "legal", "own": false, "ratsnest_mm": 908, "seconds": 50.7, "free": 43, "author": {"copper_edge_clearance": 2}}
+{"board": "h89_lucam", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 908, "seconds": 58.7, "free": 43, "author": {"copper_edge_clearance": 2}}
+{"board": "h90_boards", "set": "held out", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 748, "seconds": 71.6, "free": 41, "author": {"copper_edge_clearance": 1}}
+{"board": "h90_boards", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 849, "seconds": 82.0, "free": 41, "author": {"copper_edge_clearance": 1}}
+{"board": "h91_usb_c_fusb", "set": "held out", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 714, "seconds": 154.1, "free": 58, "author": {}}
+{"board": "h91_usb_c_fusb", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 558, "seconds": 144.7, "free": 58, "author": {}}
+{"board": "h93_custom_dmx", "set": "held out", "code": "before", "kicad": "legal", "own": true, "ratsnest_mm": 1236, "seconds": 63.5, "free": 25, "author": {}}
+{"board": "h93_custom_dmx", "set": "held out", "code": "now", "kicad": "legal", "own": true, "ratsnest_mm": 1090, "seconds": 28.8, "free": 25, "author": {}}

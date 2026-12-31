@@ -278,7 +278,7 @@ def test_a_try_never_repeats_the_one_that_failed(monkeypatch):
 
     monkeypatch.setattr(layout, "_draw", tries)
     monkeypatch.setattr(layout, "netcheck", lambda d: set() if len(d.powers) > 1 else {"GND"})
-    monkeypatch.setattr(layout, "rails", lambda d, _spec, plain, _rows=None: (
+    monkeypatch.setattr(layout, "rails", lambda d, _spec, plain, *_: (
         None if plain else d.powers.__delitem__(slice(1, None))))
     layout.lay_out(Reading(spec), spec, 200)
     assert seen == [(0, 0, set()), (0, 2, set()), (8, 2, set()), (8, 2, {"GND"})]

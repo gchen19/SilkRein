@@ -41,7 +41,7 @@ def plan_placement(
     ``place_board`` / ``placement`` / ``refine`` are ``build_pcb``'s; ``place_board=False`` plans
     the spec's own poses. Planning a ``build_project`` build? Pass its other keywords as
     ``build_project_options`` (``{}`` for none): layout recipes, placer overrides and the project's
-    rules then shape the plan as they will the board. Without it a recipe build's plan is wrong.
+    rules then shape the plan as they will the board; a recipe build's plan is wrong without.
 
     Returns ``{ok, errors, warnings, placed, outline, parts: {ref: {x_mm, y_mm,
     rotation_deg, layer, footprint, source}}, sources, placement, rules,
@@ -57,6 +57,7 @@ def plan_placement(
       ``edge_connector``, ``keep_together``.
     * ``measured`` — every decoupler, crystal, companion and connector
       distance, passing ones too. ``placement`` — the placer's own verdict.
+    Refusals: as ``build_project``.
 
     ``ok`` is ``errors == 0``. The verdict is the placer's (pads + courtyard +
     0.25 mm), stricter than KiCad; ``check_placement`` on the emitted board
@@ -74,11 +75,17 @@ def plan_placement(
         # own call would (the policy sees this argument as one opaque dict)
         build_project_options = dict(build_project_options)
         guard_kwargs(build_project_options, "build_project")
-        return plan_project_placement(
-            spec, out.parent, write=write, **{
-                "project_name": out.stem, "place_board": place_board,
-                "placer": _placer_config(placement, refine=refine),
-                **build_project_options})
+        from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
+        from silkrein.authoring.authoring.sch_refusals import refusal_result
+        from silkrein.core.sch_build_error import SchematicBuildError
+        try:
+            return plan_project_placement(
+                spec, out.parent, write=write, **{
+                    "project_name": out.stem, "place_board": place_board,
+                    "placer": _placer_config(placement, refine=refine),
+                    **build_project_options})
+        except (EmitBlockRefusal, SchematicBuildError) as exc:    # an answer, not a crash
+            return refusal_result(exc)
     from silkrein.layout.authoring.pcb.placement_plan import plan_placement as _plan
     # as ``place_board`` (the tool) does: a named strategy carries ``refine`` in
     # its config; the default cascade (``None``) takes the ``refine`` shorthand
