@@ -666,14 +666,19 @@ def apply_placement_verdict(fit: dict, board_score: dict | None, parts, nets,
         return
     fit["ok"] = False
     fit["severity"] = fit["severity"] or "warning"
-    fit["placement_courtyard_overlaps"] = len(overlaps)
+    pairs = [list(v["refs"]) for v in overlaps]
+    # #1207: the ``place_board`` tool's emit has named some already, with parts held in each other
+    now = {frozenset(p) for p in pairs}
+    had = [p for p in fit.get("placement_overlap_refs") or () if frozenset(p) not in now]
+    fit["placement_courtyard_overlaps"] = len(pairs) + len(had)
     if not overlaps:
         return
-    fit["placement_overlap_refs"] = [list(v["refs"]) for v in overlaps]
-    hits = placement_collisions(parts, nets, fit["placement_overlap_refs"])
+    fit["placement_overlap_refs"] = pairs + had
+    hits = placement_collisions(parts, nets, pairs)
     if shapes is not None:
-        hits = shapes.collisions(fit["placement_overlap_refs"], hits)
+        hits = shapes.collisions(pairs, hits)
     hits = [h for h in hits if h["kind"] in _BUILD_FATAL]
+    hits += [h for h in fit.get("placement_collisions") or () if frozenset(h["refs"]) not in now]
     fit["placement_collisions"] = hits
     if hits:
         fit["severity"] = "error"

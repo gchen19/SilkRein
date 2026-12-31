@@ -98,6 +98,10 @@ def _meeting(circuit, stacks) -> list[list[str]]:
     return [[r for r in g if r in m] for g, m in zip(stacks, met, strict=True) if m]
 
 
+#: What :func:`fail_plan` says of them.
+ON_HOLE = "part(s) are on a mounting hole of the board"
+
+
 def fail_plan(fit: dict, circuit, nets, shapes, warnings_out: list, report=None) -> None:
     """#1207: what fails the build of a plan that did not ask for its coordinates as they are
     (``place_board=False``): two parts in each other, or a part on a mounting hole.
@@ -112,7 +116,7 @@ def fail_plan(fit: dict, circuit, nets, shapes, warnings_out: list, report=None)
         if any(row.get("kind") == "mounting_hole" for row in told):
             return
         warnings_out.append(
-            f"{len(on)} part(s) are on a mounting hole of the board: "
+            f"{len(on)} {ON_HOLE}: "
             f"{', '.join(r['ref'] + ' on ' + r['hole'] for r in on)}. Move them in the placement "
             "plan, or move the hole.")
 

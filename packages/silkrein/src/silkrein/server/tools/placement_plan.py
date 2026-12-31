@@ -14,7 +14,8 @@ def planned_spec(spec: dict, placement_plan: str, place_board: bool | None = Non
     it, and the ``place_board`` to build it with — what ``build_pcb`` /
     ``build_project`` build when given one. The placer is off. For a plan of a
     ``placement`` block that is ``None``: its poses stay as they are and the build
-    judges them (#1207), which an explicit ``False`` of the caller turns off."""
+    judges them (#1207), which an explicit ``False`` of the caller turns off. Parts
+    the plan does not name and that are on one point are then placed round the others."""
     from silkrein.layout.authoring.pcb.placement_plan import (
         apply_placement_plan,
         load_placement_plan,

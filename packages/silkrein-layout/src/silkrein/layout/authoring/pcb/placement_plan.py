@@ -265,5 +265,6 @@ def check_placement_plan(spec: dict, plan: dict, out_path, **build_pcb_kwargs) -
     if applied["not_in_plan"]:
         out["build_warnings"].append(
             "placement plan names no pose for: " + ", ".join(applied["not_in_plan"])
-            + " — they keep the spec's pose")
+            + " — they keep the spec's pose"
+            + (", and the default placer places those on one point" if rows is not None else ""))
     return out

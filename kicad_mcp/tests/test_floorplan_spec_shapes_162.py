@@ -784,6 +784,29 @@ def test_the_tools_judge_a_plan_file_somebody_has_edited(tool, tmp_path):
     assert built((5.5, 5), place_board=False)["ok"] is True
 
 
+def test_the_place_board_tool_names_a_part_on_a_hole_once(tmp_path):
+    from kicad_mcp.server import place_board as tool
+
+    board = {"mounting_holes": [{"at_mm": [10, 5], "diameter_mm": 3}]}
+    raw = spec({"C1": "Chip"}, {"A": "C1.1"}, {"C1": (10, 5)}, (15, 10), board=board)
+    got = tool(raw, str(tmp_path / "b.kicad_pcb"))
+    assert got["ok"] is False and "C1/MH1" in got["reason"]
+    assert sum("mounting hole" in w for w in got["warnings"]) == 1
+
+
+def test_what_a_build_has_named_stays_when_the_placers_overlaps_are_added():
+    from silkrein.layout.authoring.pcb.outline_fit import apply_placement_verdict
+
+    first = {"refs": ["C1", "C2"], "kind": "pads_short", "pads": [], "depth_mm": 1}
+    fit = {"ok": False, "severity": "error", "placement_overlap_refs": [["C1", "C2"]]}
+    fit |= {"placement_collisions": [first], "placement_courtyard_overlaps": 1}
+    over = [{"refs": ["C3", "C4"], "value": 1.0}]
+    score = {"violations": {"courtyard_overlaps": over, "off_board_parts": []}}
+    apply_placement_verdict(fit, score, [], [])
+    assert fit["placement_overlap_refs"] == [["C3", "C4"], ["C1", "C2"]]
+    assert fit["placement_collisions"] == [first] and fit["placement_courtyard_overlaps"] == 2
+
+
 RING = {"plated": True, "pad_diameter_mm": 6}
 
 
