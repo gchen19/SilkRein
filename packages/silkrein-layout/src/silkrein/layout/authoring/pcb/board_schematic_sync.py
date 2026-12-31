@@ -123,8 +123,8 @@ def _footprints(text: str) -> list[dict]:
 def check_refusals(text: str, netlist: dict) -> dict:
     """Raise :class:`SyncRefused` for what this pass cannot carry; otherwise
     return the two things it reports and leaves alone: ``extra_footprints``
-    (on the board, not in the schematic) and ``footprint_mismatch`` (the
-    schematic names another library footprint than the board carries)."""
+    (on the board, not in the schematic and not marked ``board_only``) and
+    ``footprint_mismatch`` (the schematic names another library footprint than the board carries)."""
     comps, pin_nets = netlist["comps"], netlist["identity"]["pin_nets"]
     if netlist["duplicates"]:
         refs = netlist["duplicates"]
@@ -157,7 +157,7 @@ def check_refusals(text: str, netlist: dict) -> dict:
                "tie each to a different symbol than KiCad linked it to")
         raise SyncRefused("sheet_mismatch", [m["ref"] for m in moved], msg)
     return {
-        "extra_footprints": sorted(on_board - set(comps)),
+        "extra_footprints": sorted(on_board - set(comps) - fa.board_only(text)),
         "footprint_mismatch": [
             {"ref": fp["ref"], "board": fp["name"], "schematic": comps[fp["ref"]]["footprint"]}
             for fp in fps if fp["ref"] in comps and comps[fp["ref"]]["footprint"]

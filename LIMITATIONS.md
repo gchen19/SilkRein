@@ -3003,7 +3003,7 @@ Known limitations:
 
 ### Known limitations
 
-- **No footprint is placed, swapped or deleted.** A schematic part with pins and no footprint refuses the sync (`missing_footprint`, by reference); a footprint the schematic does not have (`extra_footprints`) and a part whose schematic footprint differs from the board's (`footprint_mismatch`) are reported and left alone. Placing a new part is `build_project`'s job.
+- **No footprint is placed, swapped or deleted.** A schematic part with pins and no footprint refuses the sync (`missing_footprint`, by reference); a footprint the schematic does not have (`extra_footprints`; one marked `board_only`, KiCad's "not in schematic", as the build's mounting holes, fiducials and test pads are, is not listed) and a part whose schematic footprint differs from the board's (`footprint_mismatch`) are reported and left alone. Placing a new part is `build_project`'s job.
 - **Anything but a whole-net move changes pads only.** A split, or one pad moved to another net, re-nets the pad and leaves the copper on its old net — KiCad's own update does the same. `drc_delta` is where the resulting shorts and opens are; the tool warns and does not re-route.
 - **Zone fills are not rewritten.** The DRC delta refills zones in memory on both sides, so the verdict is honest; the written file keeps the old fill polygons until the next refill.
 - **`.kicad_pro` / `.kicad_dru` are not edited.** A netclass assignment or custom rule that names a renamed net stops applying; the tool warns when a sidecar still quotes the old name.

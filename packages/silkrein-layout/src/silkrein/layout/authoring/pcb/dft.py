@@ -938,8 +938,8 @@ def emit_test_point(p: TestPointProposal, *, name_only: bool = False) -> str:
 
     Shaped exactly like ``pcb_writer._emit_mounting_hole``: a synthetic,
     no-library footprint with a deterministic UUID, excluded from BOM and
-    pick-and-place, carrying one pad. Deliberately NOT routed through
-    ``register_footprint`` — that would drag the part through
+    pick-and-place and marked ``board_only`` (#1163), carrying one pad.
+    Deliberately NOT routed through ``register_footprint`` — that would drag the part through
     ``_compute_pad_bbox`` (growing the board outline) and the netlist.
 
     The pad is SMD copper + mask with **no paste**: a test pad is bare metal
@@ -964,7 +964,7 @@ def emit_test_point(p: TestPointProposal, *, name_only: bool = False) -> str:
         f'\t\t(layer "{cu}")\n'
         f'\t\t(uuid "{_deterministic_uuid(seed)}")\n'
         f"\t\t(at {x:.4f} {y:.4f})\n"
-        f"\t\t(attr smd exclude_from_pos_files exclude_from_bom "
+        f"\t\t(attr smd board_only exclude_from_pos_files exclude_from_bom "
         f"allow_missing_courtyard)\n"
         f'\t\t(property "Reference" "{_escape(p.ref)}"\n'
         f"\t\t\t(at 0 0 0)\n"

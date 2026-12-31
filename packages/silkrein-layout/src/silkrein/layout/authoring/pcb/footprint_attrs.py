@@ -94,6 +94,13 @@ def board_flags(text: str) -> dict[str, dict[str, bool]]:
     return out
 
 
+def board_only(text: str) -> set[str]:
+    """The references whose footprint says "not in schematic" (``board_only``), which
+    KiCad's parity test does not look for in the schematic (#1163)."""
+    return {ref for ref, start, end in _footprint_spans(text)
+            if (m := _own_attr(text, start, end)) and "board_only" in m.group(1).split()}
+
+
 def mount_types(text: str) -> dict[str, str]:
     """``{ref: "smt" | "tht"}`` from each footprint's own ``(attr …)``; a
     footprint that declares neither ``smd`` nor ``through_hole`` is left out."""
