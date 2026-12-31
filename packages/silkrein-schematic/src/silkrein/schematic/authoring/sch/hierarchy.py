@@ -30,6 +30,7 @@ from ..trace_solver.label_placement import (
     _try_directions,
 )
 from ..trace_solver.mst_pair_solver import _is_power_net
+from .board_blocks import board_blocks_on_sheet
 from .constants import KICAD_SCH_FORMAT_VERSION
 from .emit import emit_global_label, emit_junction, emit_label, emit_wire_segment, escape
 from .partition import categorize_sheet
@@ -217,7 +218,8 @@ def _subset_spec_dict_for_sheet(
     ``_lib_symbols`` and ``board`` reach every sub-sheet. Per-net keys are carried
     through too, except the endpoint-valued ``driver``/``consumers``, which are
     projected onto this sheet's partition — see :func:`_narrow_net_endpoints` — and the
-    keys that name something on another sheet (:func:`_without_names_elsewhere`).
+    keys that name something on another sheet (:func:`_without_names_elsewhere`,
+    :func:`~.board_blocks.board_blocks_on_sheet`).
     """
     parts = [p for p in spec.get("parts", [])
              if part_sheet.get(str(p.get("ref"))) == sheet_name]
@@ -229,7 +231,7 @@ def _subset_spec_dict_for_sheet(
             nets.append(_narrow_net_endpoints(net, local_nodes))
     parts, nets = _without_names_elsewhere(spec, parts, nets)
     sub = {**{k: v for k, v in spec.items() if k not in ("parts", "nets")},
-           "parts": parts, "nets": nets}
+           "parts": parts, "nets": nets, **board_blocks_on_sheet(spec, parts, nets)}
     if "clusters" in spec:       # #365: this sheet's clusters, narrowed to its parts
         sub["clusters"] = clusters_on_sheet(spec["clusters"], local_refs)
     if spec.get("annotations"):

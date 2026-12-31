@@ -122,14 +122,15 @@ def mating_side(part) -> Point | None:
 
 def facing_warnings(parts, edges) -> list[str]:
     """A warning that names the terminal blocks among ``parts`` that were sent to an edge
-    (``edges``: their refs) and whose side for the wires is not known."""
-    refs = sorted(p.ref for p in parts
-                  if p.ref in edges and is_terminal(p.footprint) and mating_side(p) is None)
+    (``edges``: their refs) and whose side for the wires is not known: the family is not
+    listed. Its pads are no evidence (see the module text), so a guess from them is none."""
+    refs = sorted(p.ref for p in parts if p.ref in edges and is_terminal(p.footprint)
+                  and opening_of(p.footprint, is_back(p)) is None)
     if not refs:
         return []
-    said = (f"edge: which side the wires go in at is not known for {', '.join(refs)}: it lies "
-            "along its edge, and its openings may point into the board. Look at the board, and "
-            "turn it with pcb_rotation_deg and pcb_at_mm if they do.")
+    said = (f"edge: which side the wires go in at is not known for {', '.join(refs)}: it may "
+            "lie so that its openings point along the edge or into the board. Look at the board, "
+            "and turn it with pcb_rotation_deg and pcb_at_mm if they do.")
     return [said]
 
 
