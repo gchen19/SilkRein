@@ -869,7 +869,9 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-2840: soft 12 -> 5, read through the own-pin-tip reader lens (same sheet)
     # SR-3166: (5, 3) -> (4, 4). R2 moves one lane and REF is a wire: its pin
     # label's `label_over_pin_text` SOFT goes, one `sub_threshold_graze` comes.
-    "tps25810": (4, 4),
+    # #1221: (4, 4) -> (4, 3). #915 stands IN1's flag on a wire of its own, off the
+    # IN1 label that it grazed; #913 moves the OUT label along its wire.
+    "tps25810": (4, 3),
     # SR-2368: (2, 33) -> (6, 22), scored on the shipped sheet. SR-2375: (6, 22) ->
     # (6, 24): the pick drops port_labels once the hygiene passes vet a half-grid
     # run at both roundings; +2 cosmetic (R3's fields read nearer another part).
