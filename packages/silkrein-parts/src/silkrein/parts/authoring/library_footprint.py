@@ -42,7 +42,7 @@ from silkrein.core.pad_rect import trapezoid_bound
 from silkrein.parts.authoring.pcb import back_side as _back_side
 from silkrein.parts.authoring.pcb import board_frame as _board_frame
 from silkrein.parts.authoring.pcb import text_angle as _text_angle
-from silkrein.parts.authoring.pcb.pad_offsets import shape_offsets
+from silkrein.parts.authoring.pcb.pad_offsets import entry_pads, shape_offsets
 from silkrein.parts.footprints.parse import Footprint, parse_kicad_mod
 
 
@@ -203,9 +203,8 @@ def _pad_geometry(fp: Footprint) -> tuple[list, dict]:
     would render drills correctly — the verbatim path uses the raw text instead."""
     pads: list = []
     pad_meta: dict = {}
-    for p in fp.pads:
-        if not p.number:
-            continue  # mechanical / fiducial pad — not netlisted, no bbox weight
+    # a mechanical pad beside numbered ones is not netlisted and has no bbox weight
+    for p in entry_pads(fp.pads):
         # SR-3531: a trapezoid's box is the rectangle that holds its wide side
         # (``size`` itself for every other shape — the delta is then zero)
         w, h = trapezoid_bound(p.size_mm, p.rect_delta_mm)
@@ -274,6 +273,7 @@ def build_catalog_entry(fp_id: str, path: Path) -> dict:
         raise FootprintResolutionError(fp_id, [f"{path} (parsed but has no numbered pads)"])
     offsets = shape_offsets(fp.pads, pads)
     primitives = _custom_rows(fp)
+    held = entry_pads(fp.pads)
     return {
         "pads": pads,
         **({"pad_shape_offsets": offsets} if offsets else {}),
@@ -281,9 +281,9 @@ def build_catalog_entry(fp_id: str, path: Path) -> dict:
         "attr": fp.attr or "smd",
         "namespace": fp_id,
         "pad_meta": pad_meta,
-        "pad_shapes": {p.number: [p.shape, p.roundrect_rratio] for p in fp.pads if p.number},
-        "pad_angles": {p.number: p.rotation_deg % 360.0 for p in fp.pads
-                       if p.number and (p.rotation_deg % 90.0) != 0.0},
+        "pad_shapes": {p.number: [p.shape, p.roundrect_rratio] for p in held},
+        "pad_angles": {p.number: p.rotation_deg % 360.0 for p in held
+                       if (p.rotation_deg % 90.0) != 0.0},
         "library_fp_id": fp_id,
         "library_source_text": text,
     }

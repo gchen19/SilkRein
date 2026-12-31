@@ -45,9 +45,10 @@ _SOT23_FAMILY = re.compile(r"^(SOT-23|SOT-323|SOT-416|SC-70|SC-75)(?![-_]?[4-9])
 
 
 def footprint_pad_names(part) -> set[str] | None:
-    """The part's footprint pad numbers, or ``None`` when the catalog cannot say."""
+    """The part's footprint pad numbers, or ``None`` when the catalog cannot say. Empty
+    for a footprint whose pads carry no number (a mounting hole, a fiducial)."""
     try:
-        return {str(p[0]) for p in catalog_entry(part)["pads"]}
+        return {str(p[0]) for p in catalog_entry(part)["pads"]} - {""}
     except Exception:
         return None
 
@@ -253,6 +254,13 @@ def pin_pad_warnings(mapped: list[dict], unresolved: list[dict]) -> list[str]:
                else "") + ")"
             for u in us)
         pads = us[0]["pads"]
+        if not pads:
+            out.append(
+                f"{ref}: footprint {us[0]['footprint']} has no pad that a net can be on (a "
+                f"hole or a mark without a pad number), so symbol pin(s) {nodes} reach "
+                f"nothing on the board. Take {ref} off the net, or give it a footprint with "
+                f"a numbered pad")
+            continue
         shown = ",".join(pads[:12]) + (f",… ({len(pads)} pads)" if len(pads) > 12 else "")
         out.append(
             f"{ref}: footprint {us[0]['footprint']} has no pad for symbol pin(s) "

@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import math
 
-__all__ = ["copper_pads", "local_shape_offset", "pad_angle", "shape_offset",
+__all__ = ["copper_pads", "entry_pads", "local_shape_offset", "pad_angle", "shape_offset",
            "shape_offsets"]
 
 KEY = "pad_shape_offsets"
@@ -71,13 +71,20 @@ def local_shape_offset(offset: tuple[float, float],
     return (ox * c + oy * s + 0.0, -ox * s + oy * c + 0.0)
 
 
+def entry_pads(parsed_pads) -> list:
+    """The pads of a parsed footprint that an entry's ``pads`` list holds, in its order:
+    the numbered ones, or every one where none has a number (#1181: the hole of a stock
+    mounting hole, the dot of a fiducial). The board needs their size and place; their
+    number stays ``""``, which no net can name."""
+    return [p for p in parsed_pads if p.number] or list(parsed_pads)
+
+
 def shape_offsets(parsed_pads, pads: list) -> dict:
     """The ``pad_shape_offsets`` value for an entry whose ``pads`` list was
     built from ``parsed_pads`` (:class:`silkrein.parts.footprints.parse.Pad`),
-    numbered pads only and in the same order."""
+    those of :func:`entry_pads` and in the same order."""
     out: dict = {}
-    numbered = [p for p in parsed_pads if p.number]
-    for p, (num, (x, y), (w, h)) in zip(numbered, pads, strict=True):
+    for p, (num, (x, y), (w, h)) in zip(entry_pads(parsed_pads), pads, strict=True):
         ox, oy = p.shape_offset_mm
         if not (ox or oy):
             continue
