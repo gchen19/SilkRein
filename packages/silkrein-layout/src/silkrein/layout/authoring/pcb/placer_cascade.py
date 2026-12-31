@@ -97,6 +97,7 @@ from .placer_walls import (
     clear_the_walls,
     torn_off,
 )
+from .recipe_group import clear_of_ic, fit_groups
 from .terminal_facing import face_terminals, is_connector
 from .two_sides import Packings, back_refs
 
@@ -833,6 +834,8 @@ class _CascadePass:
         if between_pins_notes:
             warnings.warn("between_pins: " + "; ".join(between_pins_notes),
                           stacklevel=3)
+        if cfg.fit_recipe_groups:     # #1169
+            clear_of_ic(rel_anchors, rel_fixed, by_ref, positions, rotations)
         # Phase 19: parts electrically tied to an anchored IC but absent from the
         # recipe (an LDO's PG / feedback-divider resistors) get stranded in the misc
         # cluster's leftover row. Reseed them under their IC so they cluster with it
@@ -864,6 +867,11 @@ class _CascadePass:
             companion_refs=({a.ref for a in rel_anchors} | outcap_moved | hb_moved
                             | fb_moved),
             ic_refs={a.ic_ref for a in rel_anchors}, nets=circuit.nets)
+        if cfg.fit_recipe_groups:     # #1169: on the board, as one body
+            self.recipe_groups = fit_groups(
+                self, rel_anchors, rel_fixed | outcap_frozen | hb_frozen | fb_frozen,
+                set(rel_moved) | outcap_moved | hb_moved | fb_moved | set(orphan_moved),
+                positions, rotations)
         # §11 pt 6 (opt-in): a ``side="opposite"`` companion lands on the BACK (B.Cu).
         backside_refs = (frozenset(a.ref for a in rel_anchors
                                    if a.side == "opposite" and a.ref in positions)
@@ -1274,7 +1282,8 @@ class _CascadePass:
             report["envelope_notes"] = self.envelope_notes
         if self.keepout_report:
             report["footprint_keepouts"] = self.keepout_report    # SR-3528
-        for key in ("function_groups", "decoupler_reseat", "edge_clearance", "edge_seats"):
+        for key in ("function_groups", "decoupler_reseat", "edge_clearance", "edge_seats",
+                    "recipe_groups"):
             if getattr(self, key, None):
                 report[key] = getattr(self, key)
         if getattr(self, "snap_repairs", None):
