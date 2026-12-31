@@ -74,7 +74,7 @@ def dropped_warnings(placement_report: dict) -> list[str]:
         return []
     refs = ", ".join(dropped["refs"])
     return [(f"LAYOUT RECIPE DROPPED: {refs} are placed without the seats the recipe gives them. "
-             f"With them the board is not legal ({dropped['why']}); without them it is.")]
+             f"With them the board is not legal ({dropped['why']}); without them those are gone.")]
 
 
 def _recipe_seats(constraints, recipe) -> dict:

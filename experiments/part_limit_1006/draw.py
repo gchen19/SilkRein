@@ -64,7 +64,8 @@ def build(folder: Path, out: Path, arm: str) -> dict:
         if e.code != "node_without_pad":
             raise
         said["pins_without_pad"] = True
-        built = build_project(spec, home, strict_net_merge=False, **how)
+        built = build_project(spec, home, strict_net_merge=False,
+                              strict_supply_pins=False, **how)
     said["seconds"] = round(time.monotonic() - start, 1)
     block = built.get("sheet_layout") or {}
     if block.get("drawn_by") != arm:
