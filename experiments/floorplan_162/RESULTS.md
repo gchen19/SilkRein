@@ -194,7 +194,13 @@ Random pairs of footprints at the limit of a clearance were held against KiCad's
 two: 3374 poses, 2 where KiCad reported something and this did not, both of one pair with a hole that sticks out of its own pad. Where it reported
 more than KiCad it was mostly by 0.03 mm or less, once by 0.39 mm.
 
-What it still does not see: copper text; a hole clearance the project file sets (0.25 mm is used); a circle of 5 mm radius by up to
+The hole clearance of the board is held to since #1207: at hole and edge clearances of 0.4 and 0.5, 0.6 and 0.3, 0.15 and 0.8 mm,
+7224 random poses, 5 where KiCad reported something and this did not. Those are the first two limits below.
+In and round courtyards drawn as a frame, as a shield has: 2520 random poses, 1 where this reported something and KiCad
+did not, by 0.014 mm at a round opening.
+
+What it still does not see: copper of one net at a slot without plating that has a net itself; a hole by less than 0.001 mm
+inside a courtyard; copper text; a circle of 5 mm radius by up to
 0.02 mm; copper of a *fixed* part nearer than 0.5 mm to the edge, which stays `legal`, as it did before. A courtyard that is
 not closed, and a round pad near a slanted edge, count as their box.
 

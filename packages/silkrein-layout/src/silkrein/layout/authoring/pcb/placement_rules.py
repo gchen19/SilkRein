@@ -12,6 +12,9 @@ bound it was held to — and a severity:
   pair KiCad DRC would report (drawn courtyards overlap, pads short or sit
   inside the clearance rule) is a collision, a pair with only its margins
   overlapping is spacing;
+* ``mounting_holes`` (error) — a part on a mounting hole of the board, nearer to
+  it than the board's clearance of a hole, or in its keep-out (a plan made from
+  a ``placement`` block only, #1207);
 * ``off_outline`` (error for a pad, warning for a courtyard) — parts past a
   REQUESTED outline;
 * ``constraints`` (error) — a ``.constraints.json`` pose, edge or region the
@@ -423,6 +426,8 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     collisions, spacing = _overlaps(parts, nets, positions, rotations, clearance, shapes)
     rules["collisions"] = _rule("error", collisions)
     rules["spacing"] = _rule("warning", spacing)
+    if shapes is not None:
+        rules["mounting_holes"] = _rule("error", shapes.at_holes())
     if outline_requested:
         off_err, off_warn = _off_outline(
             parts, outline_bbox, outline_polygon,

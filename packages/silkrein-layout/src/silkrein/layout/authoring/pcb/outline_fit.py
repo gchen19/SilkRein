@@ -350,7 +350,14 @@ def outline_fit_reason(fit: dict) -> str:
         what = _collisions_by_kind(hits)
         bits.append(f"{fit['placement_courtyard_overlaps']} courtyard overlap(s) between "
                     f"placed parts ({'; '.join(what)})")
-    return (f"placement does not fit the requested {x1 - x0:g} x {y1 - y0:g} mm outline: "
+    on = fit.get("parts_on_mounting_holes") or []
+    if on:
+        bits.append(f"{len(on)} part(s) on a mounting hole "
+                    f"({_named([[r['ref'], r['hole']] for r in on])})")
+    # #1207: a plan, or a part held on a hole, is not at fault for the size of the board
+    where = ("is not legal on" if not refs and ((on and not hits) or fit.get("as_planned"))
+             else "does not fit")
+    return (f"placement {where} the requested {x1 - x0:g} x {y1 - y0:g} mm outline: "
             + "; ".join(bits) + " — the files were written; see outline_fit and warnings")
 
 
@@ -662,14 +669,19 @@ def apply_placement_verdict(fit: dict, board_score: dict | None, parts, nets,
         return
     fit["ok"] = False
     fit["severity"] = fit["severity"] or "warning"
-    fit["placement_courtyard_overlaps"] = len(overlaps)
+    pairs = [list(v["refs"]) for v in overlaps]
+    # #1207: the ``place_board`` tool's emit has named some already, with parts held in each other
+    now = {frozenset(p) for p in pairs}
+    had = [p for p in fit.get("placement_overlap_refs") or () if frozenset(p) not in now]
+    fit["placement_courtyard_overlaps"] = len(pairs) + len(had)
     if not overlaps:
         return
-    fit["placement_overlap_refs"] = [list(v["refs"]) for v in overlaps]
-    hits = placement_collisions(parts, nets, fit["placement_overlap_refs"])
+    fit["placement_overlap_refs"] = pairs + had
+    hits = placement_collisions(parts, nets, pairs)
     if shapes is not None:
-        hits = shapes.collisions(fit["placement_overlap_refs"], hits)
+        hits = shapes.collisions(pairs, hits)
     hits = [h for h in hits if h["kind"] in _BUILD_FATAL]
+    hits += [h for h in fit.get("placement_collisions") or () if frozenset(h["refs"]) not in now]
     fit["placement_collisions"] = hits
     if hits:
         fit["severity"] = "error"

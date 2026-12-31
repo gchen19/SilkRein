@@ -466,7 +466,9 @@ def place_board(
     _said = [*_unkept, *brief_warnings(result.report), *(_in_area or ()),      # #162, SR-3528
              *edge_warnings(result.report)]
     if _said:
-        res["warnings"] = [*res.get("warnings", []), *_said]
+        from silkrein.layout.authoring.pcb.stacked_guard import ON_HOLE
+        had = [w for w in res.get("warnings", []) if ON_HOLE not in w]     # ``_in_area`` says it
+        res["warnings"] = [*(had if _in_area else res.get("warnings", [])), *_said]
     for key in ("warnings", "outline_fit", "outline_ok", "reason"):
         if key in res:
             out[key] = res[key]
