@@ -11,15 +11,25 @@ of them on a hole: :mod:`.placer_keepouts` reports that. A part there is no
 room for stays in the middle and is named: it is not where the user put it, so its
 overlap counts as parts that do not fit the outline, not as two locked parts colliding
 (SR-1968).
+
+A connector whose spec names no edge is on the left one by default only. When that has no
+room, :func:`_relieve` sends it to the edge with the most room left (#1170). One that was
+told an edge is never moved off it.
 """
 from __future__ import annotations
 
 import warnings
+from dataclasses import replace
 
 from . import footprint_geom as geom
 from .connector_edges import EDGES
 from .keepout_field import TOL_MM, KeepoutField, box_depth, depth_in, side_of
-from .placer_constraints import _explicit_outline_rect, _resolve_constraints
+from .placer_constraints import (
+    UNNAMED_EDGE,
+    _explicit_outline_rect,
+    _orient_pads_outward,
+    _resolve_constraints,
+)
 from .placer_keepouts import _Slider
 
 _EPS = 1e-6
@@ -29,27 +39,95 @@ _STEP_MM = 0.25
 
 def resolve_anchors(p, constraints, board, by_ref, rotations) -> tuple[dict, dict, dict]:
     """``_resolve_constraints`` with the parts pinned to one edge side by side. ``p`` is
-    the cascade's pass; its ``edge_full`` gets the parts their edge has no room for."""
-    inset = p.cfg.edge_anchor_inset_mm
-    locked, soft, regions = _resolve_constraints(
-        constraints, board, by_ref, rotations, edge_margin=inset)
-    rows = _rows(constraints, locked)
-    p.edge_full = frozenset()
-    if rows:
-        s = _Slider(p.keepouts or KeepoutField(()), by_ref, locked, rotations,
-                    _explicit_outline_rect(board), None)
-        full = _seat_rows(s, rows, p.cfg, inset)
-        p.edge_full = frozenset(r for left in full.values() for r in left)
-        if full:
-            warnings.warn(_no_room(full), stacklevel=2)
-    return locked, soft, regions
+    the cascade's pass; its ``edge_full`` gets the parts their edge has no room for, and
+    its ``edge_seats`` what the report says of them and of the parts sent to another edge."""
+    def seat(picky=()):
+        got = _resolve_constraints(constraints, board, by_ref, rotations,
+                                   edge_margin=p.cfg.edge_anchor_inset_mm)
+        rows, full = _rows(constraints, got[0]), {}
+        s = None
+        if rows:
+            s = _Slider(p.keepouts or KeepoutField(()), by_ref, got[0], rotations,
+                        _explicit_outline_rect(board), None)
+            full = _seat_rows(s, rows, p.cfg, p.cfg.edge_anchor_inset_mm, picky)
+        return got, s, full
+
+    got, s, full = seat()
+    moved: dict[str, str] = {}
+    if _in_trouble(s, constraints, full, moved):
+        got, s, full = _relieve(constraints, by_ref, seat, moved, (got, s, full))
+    p.edge_full = frozenset(r for left in full.values() for r in left)
+    p.edge_seats = {"moved": moved} if moved else {}
+    if full:
+        said = _no_room(full, _unnamed(constraints))
+        p.edge_seats.update(no_room=full, message=said)
+        warnings.warn(said, stacklevel=2)
+    return got
 
 
-def _no_room(full: dict[str, list[str]]) -> str:
-    return ("connector edge: no room for "
+def _unnamed(constraints) -> list[str]:
+    """The edge connectors nobody named an edge for that are still on the left one."""
+    return [r for r, c in constraints.fixed.items()
+            if c.reason == UNNAMED_EDGE and c.edge == "left"]
+
+
+def _in_trouble(s, constraints, full, moved) -> list[str]:
+    """The parts with no seat: those their edge is too full for; of the connectors that
+    name no edge also one that is longer than the left edge, or, once moved, not free."""
+    if s is None:
+        return []
+    out = [r for left in full.values() for r in left]
+    out += [r for r in _unnamed(constraints)
+            if r in s.positions and r not in out and s.overhang(s.rect(r)) > TOL_MM]
+    return out + [r for r in moved if r not in out and not _free(s, r, s.positions)]
+
+
+def _relieve(constraints, by_ref, seat, moved, got):
+    """Send connectors that name no edge from the left one to the edge with the most room
+    left, or the next that takes them, while that leaves fewer parts without a seat.
+    ``got`` is what ``seat``, which seats every row anew, gave; ``moved`` gets who went where."""
+    todo = _unnamed(constraints)
+    while todo and (bad := _in_trouble(got[1], constraints, got[2], moved)):
+        # one that found no seat; else the last beside a part that was told this edge
+        ref = next((r for r in reversed(todo) if r in bad), todo[-1])
+        todo.remove(ref)
+        if ref not in bad and "left" not in got[2]:
+            continue
+        was = constraints.fixed[ref]
+        for edge in _by_room(got[1], constraints, ref):
+            constraints.fixed[ref] = replace(
+                was, edge=edge, rotation_deg=_orient_pads_outward(by_ref[ref], edge))
+            trial = {**moved, ref: edge}
+            new = seat(trial)
+            if len(_in_trouble(new[1], constraints, new[2], trial)) < len(bad):
+                got, moved[ref] = new, edge
+                break
+        else:
+            constraints.fixed[ref] = was
+            got = seat(moved)
+    return got
+
+
+def _by_room(s, constraints, ref) -> list[str]:
+    """The edges but the left one, the one with the most room beside its parts first."""
+    x0, y0, x1, y1 = s.outline
+    room = {"right": y1 - y0, "top": x1 - x0, "bottom": x1 - x0}
+    for other, c in constraints.fixed.items():
+        if other != ref and other in s.positions and c.edge in room:
+            box, axis = s.rect(other), 0 if c.edge in ("top", "bottom") else 1
+            room[c.edge] -= box[axis + 2] - box[axis]
+    return sorted(room, key=lambda e: -round(room[e], 3))
+
+
+def _no_room(full: dict[str, list[str]], unnamed=()) -> str:
+    said = ("connector edge: no room for "
             + "; ".join(f"{', '.join(refs)} on the {e} edge" for e, refs in full.items())
             + ", beside the other parts pinned there. Give the board more room, or pin "
               "one of them to another edge.")
+    free = [r for r in full.get("left", ()) if r in unnamed]
+    if free:
+        said += f" No edge was named for {', '.join(free)}, and no other edge has room either."
+    return said
 
 
 def _rows(constraints, locked) -> dict[str, list[str]]:
@@ -62,11 +140,12 @@ def _rows(constraints, locked) -> dict[str, list[str]]:
     return rows
 
 
-def _seat_rows(s, rows, cfg, inset: float) -> dict[str, list[str]]:
+def _seat_rows(s, rows, cfg, inset: float, picky=()) -> dict[str, list[str]]:
     """:func:`_spread` every edge. Returns, per edge, the parts there is no room for.
 
     Two rows can want one corner. When an edge is full that way, the rows are seated
-    again with each edge blind to those not seated yet, which then make way for it."""
+    again with each edge blind to those not seated yet, which then make way for it.
+    ``picky``: parts that are seated anew also when only a hole or a cutout is in the way."""
     start, best = dict(s.positions), None
     for order, blind in ((EDGES, False), (EDGES, True), (EDGES[::-1], True)):
         s.positions.update(start)
@@ -74,7 +153,7 @@ def _seat_rows(s, rows, cfg, inset: float) -> dict[str, list[str]]:
         while todo:
             edge = todo.pop(0)
             later = [r for e in todo for r in rows[e]] if blind else []
-            if left := _spread(s, edge, rows[edge], cfg, inset, later):
+            if left := _spread(s, edge, rows[edge], cfg, inset, later, picky):
                 full[edge] = left
         count = sum(map(len, full.values()))
         if best is None or count < best[0]:
@@ -85,12 +164,14 @@ def _seat_rows(s, rows, cfg, inset: float) -> dict[str, list[str]]:
     return best[1]
 
 
-def _spread(s, edge: str, row: list[str], cfg, inset: float, later=()) -> list[str]:
+def _spread(s, edge: str, row: list[str], cfg, inset: float, later=(),
+            picky=()) -> list[str]:
     """Seat ``row`` along ``edge`` when one of it stands on a locked part, whatever the
     parts in ``later`` stand on. Moves ``s.positions``; returns the parts there is no
     room for."""
     held = {r: at for r, at in s.positions.items() if r not in later}
-    if not any(_clash(s, r, held, 2 * geom.COURTYARD_CLEARANCE_MM) for r in row):
+    if not any(_clash(s, r, held, 2 * geom.COURTYARD_CLEARANCE_MM)
+               or (r in picky and not _free(s, r, held)) for r in row):
         return []
     axis = 0 if edge in ("top", "bottom") else 1
     room = (s.outline[axis] + inset, s.outline[axis + 2] - inset)
