@@ -65,8 +65,8 @@ def test_rhl20_pins_lie_where_stock_has_them(tmp_path):
         pytest.skip("KiCad's stock footprints are not installed")
     built, want = _pads(save_to_pretty(G.vqfn_rhl0020a(), tmp_path, "x")), _pads(stock)
     for n in map(str, range(1, 21)):
-        # Same drawing, land centres up to 0.15 mm apart: never on another pin.
-        assert math.dist(built[n][0], want[n][0]) < 0.2, n
+        # Both read TI's drawing: 0.15 mm apart until #1114 corrected ours, now the same.
+        assert built[n][0] == pytest.approx(want[n][0], abs=1e-6), n
 
 
 def _sot23(**more):
