@@ -1,0 +1,66 @@
+"""#1228: a capacitor that the layout wired to a connector, or that finds no room below the row of
+its pin, is hung on the supply pin of its chip."""
+from __future__ import annotations
+
+import collections
+
+import pytest
+from silkrein.schematic.authoring.block_sheets import at_pins
+from silkrein.schematic.authoring.block_sheets.verdict import faults_of
+from silkrein.schematic.authoring.block_sheets.wiring import piece_at
+
+from tests._loose_capacitors import missing, switch, with_pin_2
+
+_TIED = {("U1", "2"), ("U1", "3")}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _needs_kicad():
+    if lacks := missing():
+        pytest.skip(lacks)
+
+
+def _hang(d) -> set:
+    """The capacitors that a wire joins to the chip after the step."""
+    at_pins.at_their_pin(d, collections.Counter())
+    assert not any(faults_of(d).values()), faults_of(d)
+    on = with_pin_2(d)
+    assert on >= _TIED and not any(r == "J1" for r, _n in on)
+    return {r for r, _n in on - _TIED}
+
+
+def _at_the_connector(d):
+    pin = next(q for q in d.pins("J1") if q.num == "1")
+    reach, on = piece_at(d, "+5V", pin.at)
+    assert any(g[0] == "+5V" and g[1] in reach for g in d.powers)  # it keeps its supply
+    return {q.ref for q in on} - {"J1"}, reach
+
+
+def test_capacitors_at_a_connector_go_to_the_pins_of_the_chip(monkeypatch, tmp_path):
+    d = switch(monkeypatch, tmp_path, ["C1", "C2"], connector=True)
+    assert _at_the_connector(d)[0] == {"C1", "C2"}
+    assert _hang(d) == {"C1", "C2"}
+    assert _at_the_connector(d)[0] == set()
+
+
+def test_a_connector_keeps_what_the_chip_has_no_pin_for(monkeypatch, tmp_path):
+    """Two supply pins take two capacitors; the bulk capacitors of a power jack stay there."""
+    d = switch(monkeypatch, tmp_path, ["C1", "C2", "C3", "C4"], connector=True)
+    hung = _hang(d)
+    assert len(hung) == 2
+    assert _at_the_connector(d)[0] == {"C1", "C2", "C3", "C4"} - hung
+
+
+def test_a_connector_without_room_for_a_new_symbol_keeps_its_wire(monkeypatch, tmp_path):
+    d = switch(monkeypatch, tmp_path, ["C1"], connector=True)
+    before = _at_the_connector(d)[1]
+    monkeypatch.setattr(at_pins, "put_symbol", lambda *_a: False)
+    assert _hang(d) == {"C1"}
+    on, after = _at_the_connector(d)
+    assert (on, after) == (set(), before)
+
+
+def test_a_row_with_other_parts_takes_a_capacitor_above_it(monkeypatch, tmp_path):
+    d = switch(monkeypatch, tmp_path, ["C1", "C2"])
+    monkeypatch.setattr(at_pins, "_best_place", lambda *_a, **_k: None)  # no room below
+    assert _hang(d) == {"C1", "C2"}
