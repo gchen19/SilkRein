@@ -283,7 +283,8 @@ def add_pad_spokes(board: Path | str, *, rules_from: Path | str, cli,
 
     ``{"checked", "starved", "joined": [{pad, net, layer, width_mm, length_mm}], "left": [pad]}``.
     The pours are left as they were: refill the board, or grade it with a refill. After
-    ``timeout_s`` it keeps what it has found."""
+    ``timeout_s`` it keeps what it has found and says so in ``reason``; with nothing found the
+    pads were not all tried, so ``checked`` is false."""
     until = time.monotonic() + timeout_s
     from .explain_errors import board_rules, class_values, classes_of
     board, rules_from = Path(board), Path(rules_from)
@@ -303,7 +304,11 @@ def add_pad_spokes(board: Path | str, *, rules_from: Path | str, cli,
             return {"checked": False, "reason": str(exc), "starved": 0, "joined": [], "left": []}
     if kept:
         board.write_text(_with(b.text, list(kept.values())))
-    return {"checked": True, "starved": len(starved),
+    left = sorted({p["pad"] for p in starved if _key(p) not in kept})
+    cut = bool(left) and time.monotonic() >= until
+    return {"checked": bool(kept) or not cut, "starved": len(starved),
             "joined": [{k: t[k] for k in ("pad", "net", "layer", "width_mm", "length_mm")}
                        for t in kept.values()],
-            "left": sorted({p["pad"] for p in starved if _key(p) not in kept})}
+            "left": left,
+            **({"reason": f"stopped after its {timeout_s:.0f} s: not every way was tried for the "
+                          "pads in left"} if cut else {})}

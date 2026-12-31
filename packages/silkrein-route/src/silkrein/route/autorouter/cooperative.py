@@ -186,7 +186,9 @@ def cooperative_route_netclass(
        finish), FR copper locked.
 
     Returns a structured per-stage dict (``stage``, ``fine_pitch_nets``,
-    ``gate``, ``bulk_residual``, ``final_residual``, ``closed`` …). Degrades to
+    ``gate``, ``bulk_residual``, ``final_residual``, ``closed`` …).
+    ``hole_clearance_rule`` is the finish's; the fine-pitch copper, routed without
+    that rule, has its own in ``gate``. Degrades to
     :func:`cooperative_route` when there is no fine-pitch escape or KRT is
     unavailable.
 
@@ -249,23 +251,26 @@ def cooperative_route_netclass(
                 "reason": dl.spent_reason("the fine-pitch KRT route"), **res}
     # fanout_then_krt runs the fanout again, then KRT: both inside fan_s.
     fo_s = min(float(fanout_options["timeout_s"]), fan_s / 2)
-    fanout_then_krt(pcb, fan_board, fanout_options={**fanout_options, "timeout_s": fo_s},
-                    nets=fp_nets, options=krt_opts, timeout_s=round(fan_s - fo_s, 1))
+    fan = fanout_then_krt(pcb, fan_board, fanout_options={**fanout_options, "timeout_s": fo_s},
+                          nets=fp_nets, options=krt_opts, timeout_s=round(fan_s - fo_s, 1))
     fan_unrouted = _fp_unrouted(fan_board, fp_set, cli)
-    gate = {"with_fanout_fp_unrouted": fan_unrouted, "fp_total": len(fp_nets)}
+    gate = {"with_fanout_fp_unrouted": fan_unrouted, "fp_total": len(fp_nets),
+            "hole_clearance_rule": ((fan.get("backend_result") or {}).get("stats") or {}).get(
+                "hole_clearance_rule")}
     chosen, chosen_unrouted = fan_board, fan_unrouted
     gate["used_fanout"] = True
     if escape_gate and (base_s := dl.grant("krt_fine_pitch_base")) is not None:
         base_board = work / "fp_base.kicad_pcb"
         # without the hole rule (#1018), like the fanout's run, or the gate compares two rules
-        krt.route_pcb(pcb, base_board, nets=fp_nets, timeout_s=base_s,
-                      options={"hole_clearance_rule": False, **krt_opts})
+        base = krt.route_pcb(pcb, base_board, nets=fp_nets, timeout_s=base_s,
+                             options={"hole_clearance_rule": False, **krt_opts})
         base_unrouted = _fp_unrouted(base_board, fp_set, cli)
         gate["no_fanout_fp_unrouted"] = base_unrouted
         # Keep the fanout only if it routes strictly more fine-pitch nets.
         if base_unrouted <= fan_unrouted:
             chosen, chosen_unrouted = base_board, base_unrouted
             gate["used_fanout"] = False
+            gate["hole_clearance_rule"] = _rules_integrity(base).get("hole_clearance_rule")
     gate["fp_routed"] = len(fp_nets) - chosen_unrouted
     res["gate"] = gate
 

@@ -5822,7 +5822,8 @@ what it is.
   in Python only: no MCP tool takes the option. It is also off beside
   `hole_clearance_guard` and `relax_drc_settings`, on a board whose project ignores
   `hole_clearance`, and in
-  `fanout_then_krt`, which has no `.kicad_dru` beside its board. `explain_route` probes with
+  `fanout_then_krt`, which has no `.kicad_dru` beside its board, and so in the fine-pitch
+  stage of `cooperative_route_netclass` (`gate` in its result). `explain_route` probes with
   it. The pair router, the plane steps and `diagnose_routability` do not have it, so the last
   can call a net routable that a KRT route leaves open. When KRT holds the board's own
   value, `test_krt_hole_rule_1018.py` goes red and this note can go. The hole guard

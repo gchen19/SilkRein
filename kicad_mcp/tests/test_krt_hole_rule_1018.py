@@ -280,6 +280,40 @@ def test_the_fanout_run_does_not_hold_a_rule_the_board_may_loosen(tmp_path, fake
     assert len(seen) == 1 and RULE not in (seen[0] or "")
 
 
+@pytest.mark.parametrize(("open_without_fanout", "whose"), [(0, "base"), (1, "fanout")])
+def test_a_netclass_route_says_what_its_fine_pitch_copper_was_held_to(
+        tmp_path, monkeypatch, open_without_fanout, whose):
+    """The finish has the rule, the copper it is locked around has not."""
+    from types import SimpleNamespace as Ns
+
+    from silkrein.route.autorouter import cooperative as co
+    pcb = _channel(tmp_path / "in.kicad_pcb")
+    off = {w: {"applied": False, "reason": w} for w in ("base", "fanout")}
+    on = {"applied": True, "hole_clearance": 0.25}
+
+    def route(pcb_in, out, *, options, **_kw):
+        Path(out).write_bytes(Path(pcb_in).read_bytes())
+        held = off["base"] if options.get("hole_clearance_rule") is False else on
+        return Ns(ok=True, reason=None, stats={"hole_clearance_rule": held})
+
+    def fanned(pcb_in, out, **_kw):
+        Path(out).write_bytes(Path(pcb_in).read_bytes())
+        return {"ok": True, "backend_result": {"stats": {"hole_clearance_rule": off["fanout"]}}}
+
+    router = Ns(version="0", available=lambda: (True, None), route_pcb=route)
+    monkeypatch.setattr(co, "generate_fanout",
+                        lambda *a, timeout_s=180.0, **kw: Ns(ok=True, copper=[1], to_dict=dict))
+    monkeypatch.setattr(co, "_fine_pitch_nets", lambda copper: ["A", "B"])
+    monkeypatch.setattr(co, "fanout_then_krt", fanned)
+    monkeypatch.setattr(co, "_fp_unrouted",
+                        lambda b, *a: open_without_fanout if "base" in b.name else 0)
+    monkeypatch.setattr(co, "_open_nets", lambda *a: ["C"])
+    out = co.cooperative_route_netclass(pcb, out_pcb=tmp_path / "o" / "r.kicad_pcb",
+                                        fr_backend=router, krt_backend=router, cli=Ns())
+    assert out["stage"] == "netclass_finished" and out["hole_clearance_rule"] == on
+    assert out["gate"]["hole_clearance_rule"] == off[whose]
+
+
 def test_explain_route_probes_with_the_rule(tmp_path, monkeypatch):
     """A probe without it closes a net only by breaking the board's own hole clearance, and
     calls it unfinished."""
