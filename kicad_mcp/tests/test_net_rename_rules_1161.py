@@ -295,3 +295,137 @@ def test_a_2_a_net_keeps_its_class_through_a_rename_and_a_rebuild(tmp_path):
     assert again["ok"] and dead() == []
     said = [w for w in again["warnings"] if "edited outside" in w or "rules of your own" in w]
     assert not [w for w in said if "p.kicad_pcb" not in w]
+
+
+# --- a net split off another (#1245) -------------------------------------------------
+
+def _split(monkeypatch, pcb: Path, moved: dict[tuple[str, str], str], **kw) -> dict:
+    """Sync ``pcb`` to a schematic that has the board's nets, but for the pins in ``moved``."""
+    root = ET.Element("export")
+    pins: dict[str, list] = {}
+    for pin, nets in sps.read_board_pad_nets(pcb.read_text()).items():
+        pins.setdefault(moved.get(pin, next(iter(nets))), []).append(pin)
+    for ref in sorted({r for on in pins.values() for r, _ in on}):
+        ET.SubElement(root, "comp", ref=ref)
+    for name, on in pins.items():
+        net = ET.SubElement(root, "net", name=name)
+        for ref, pin in on:
+            ET.SubElement(net, "node", ref=ref, pin=pin)
+    monkeypatch.setattr(sps, "export_netlist", lambda _sch: root)
+    got = bss.sync_board_file(pcb, verify=False, **kw)
+    assert got["ok"], got
+    return got
+
+
+def _lost(got: dict) -> list[str]:
+    return [w for w in got["warnings"] if "as part of" in w]
+
+
+def test_a_net_split_off_another_is_said_to_have_lost_its_class(tmp_path, monkeypatch):
+    pcb = _project(tmp_path)
+    pro = pcb.with_suffix(".kicad_pro").read_bytes()
+    dry = _split(monkeypatch, pcb, {("R2", "2"): "W_NEW"})
+    got = _split(monkeypatch, pcb, {("R2", "2"): "W_NEW"}, in_place=True)
+    (said,) = _lost(got)
+    assert _lost(dry) == [said]
+    assert "W_NEW was in net class Power as part of W and is in Default now" in said
+    assert "b.kicad_pro" in said
+    assert pcb.with_suffix(".kicad_pro").read_bytes() == pro        # named, not carried
+
+
+def test_a_net_split_in_two_new_ones_names_both(tmp_path, monkeypatch):
+    pcb = _project(tmp_path)
+    (said,) = _lost(_split(monkeypatch, pcb, {("R1", "2"): "W_A", ("R2", "2"): "W_B"}))
+    assert said.startswith("W_A, W_B were in net class Power as part of W and are in Default")
+
+
+@pytest.mark.parametrize("to", ["Z", "unconnected-(R2-Pad2)"])
+def test_a_pad_that_joins_a_net_or_is_left_alone_is_no_split(tmp_path, monkeypatch, to):
+    got = _split(monkeypatch, _project(tmp_path), {("R2", "2"): to})
+    assert got["sync"]["pads_renetted"] and not _lost(got)
+
+
+def test_a_split_net_whose_class_is_the_same_is_not_named(tmp_path, monkeypatch):
+    pcb = _project(tmp_path)
+    pro = pcb.with_suffix(".kicad_pro")
+    pro.write_text(pro.read_text().replace('"pattern": "W"', '"pattern": "W*"'))
+    assert not _lost(_split(monkeypatch, pcb, {("R2", "2"): "W_NEW"}))
+
+
+def test_a_net_split_off_one_with_no_class_is_not_named(tmp_path, monkeypatch):
+    pcb = _project(tmp_path)
+    pro = pcb.with_suffix(".kicad_pro")
+    pro.write_text(pro.read_text().replace('"netclass": "Power"', '"netclass": "Default"'))
+    assert not _lost(_split(monkeypatch, pcb, {("R2", "2"): "W_NEW"}))
+
+
+# --- the rules of a project with the schematic's name (#1247) --------------------------
+
+def _borrowed(folder: Path) -> tuple[Path, Path]:
+    """A board ``b`` with no rule file, a schematic ``a`` that has both."""
+    pcb = _project(folder)
+    for ext in (".kicad_pro", ".kicad_dru", ".kicad_sch"):
+        pcb.with_suffix(ext).rename(folder / f"a{ext}")
+    record_path(pcb).unlink()
+    return pcb, folder / "a.kicad_sch"
+
+
+def _unchanged(got: dict) -> list[str]:
+    return [w for w in got["warnings"] if "was not changed" in w]
+
+
+@pytest.mark.parametrize("in_place", [False, True])
+def test_names_changed_only_for_the_grading_are_said(tmp_path, monkeypatch, in_place):
+    pcb, sch = _borrowed(tmp_path)
+    before = {n: d for n, d in _files(tmp_path).items() if n != pcb.name}
+    got = _sync(monkeypatch, pcb, {"W": "HOT", "Y": "/IO/Y"}, sch_path=sch, in_place=in_place)
+    assert got["rules_carried"] == []
+    assert {n: d for n, d in _files(tmp_path).items() if n != pcb.name} == before
+    pro, dru = _unchanged(got)
+    assert pro.startswith("a.kicad_pro") and "names W, Y" in pro
+    assert dru.startswith("a.kicad_dru") and "names Y" in dru
+    assert "drc_after" not in pro                                    # nothing was graded
+
+
+def test_only_the_file_the_board_lacks_is_said(tmp_path, monkeypatch):
+    pcb, sch = _borrowed(tmp_path)
+    shutil.copy(tmp_path / "a.kicad_pro", pcb.with_suffix(".kicad_pro"))
+    got = _sync(monkeypatch, pcb, {"Y": "/IO/Y"}, sch_path=sch, in_place=True)
+    assert got["rules_carried"] == [{"file": "b.kicad_pro", "nets": ["Y"]}]
+    (said,) = _unchanged(got)
+    assert said.startswith("a.kicad_dru")
+
+
+def test_a_split_net_is_named_from_the_schematics_project_too(tmp_path, monkeypatch):
+    pcb, sch = _borrowed(tmp_path)
+    (said,) = _lost(_split(monkeypatch, pcb, {("R2", "2"): "W_NEW"}, sch_path=sch))
+    assert "a.kicad_pro" in said
+
+
+def test_a_sync_that_renames_nothing_says_nothing_of_them(tmp_path, monkeypatch):
+    pcb, sch = _borrowed(tmp_path)
+    assert _sync(monkeypatch, pcb, {}, sch_path=sch)["warnings"] == []
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
+def test_the_graded_sync_says_which_rules_drc_after_used(tmp_path):
+    from silkrein.authoring.authoring.project_builder import build_project
+
+    header = {"footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+              "symbol": "Connector_Generic:Conn_01x04"}
+    spec = {"parts": [{"ref": r, "value": r, **header} for r in ("J1", "J2")],
+            "nets": [{"name": n, "nodes": [["J1", str(i)], ["J2", str(i)]],
+                      **({"current_a": 2.0} if n == "HEATER" else {})}
+                     for i, n in enumerate(("HEATER", "X", "Y", "GND"), 1)],
+            "board": {"size_mm": [50, 30], "fab_profile": "jlcpcb_2layer"}}
+    folder = tmp_path / "p"
+    assert build_project(spec, folder, project_name="a", place_board=True)["ok"]
+    pcb, sch = folder / "b.kicad_pcb", folder / "a.kicad_sch"
+    (folder / "a.kicad_pcb").rename(pcb)
+    sch.write_text(sch.read_text().replace('"HEATER"', '"HOT"'))
+    pro = sch.with_suffix(".kicad_pro").read_bytes()
+    got = bss.sync_board_file(pcb, sch)
+    assert got["sync"]["nets_renamed"] and got["rules_carried"] == []
+    (said,) = [w for w in got["warnings"] if w.startswith("a.kicad_pro")]
+    assert "HEATER" in said and "drc_after was graded" in said
+    assert sch.with_suffix(".kicad_pro").read_bytes() == pro
