@@ -118,8 +118,8 @@ class Bypass(dict):
     """``{capacitor: the chip it is known or taken to serve, or None}``. ``watching``: the ``(chip,
     pad)`` that only watch a supply. The feedback pin of a regulator is no load of its output, so
     the wire to it may be the one of the capacitors there (O5; owner, 2026-12-31: "feedback of 5V
-    is preferred"). ``bank``: the capacitors that no wire joins to anything. ``at_pin``: those that lie at the
-    supply pin of an amplifier."""
+    is preferred"). ``bank``: the capacitors that no wire joins to anything.
+    ``at_pin``: those that lie at the supply pin of an amplifier."""
 
     watching = frozenset()
     bank = frozenset()
