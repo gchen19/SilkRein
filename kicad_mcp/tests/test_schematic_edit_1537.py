@@ -17,6 +17,7 @@ Three layers, cheapest first:
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
 import shutil
 from pathlib import Path
@@ -36,6 +37,7 @@ from kicad_mcp.schematic_edit_model import (
     on_grid,
     prop,
     rot_of,
+    wire_pts,
     xy_of,
 )
 
@@ -319,3 +321,169 @@ def test_build_project_keeps_the_tools_edits(tmp_path):
     build_sch(spec, sch, engine="sch_gd", preserve_edits=True)
     assert extract_part_positions(sch) == pos2 and extract_part_mirrors(sch) == mir2
     assert prop(_inst(sch.read_text(), "Rin"), "Reference") == "Rin"
+
+
+# --- #1168: what the edit draws ----------------------------------------------------
+#
+# A two-pin connector J1 and, 7.62 mm right of its pins, a capacitor C1 between +3V3 and
+# ground. Each pin of J1 is wired to one end of C1. The sheet has no finding.
+
+_FONT = "(effects (font (size 1.27 1.27)))"
+_NO_FILL = "(stroke (width 0) (type default)) (fill (type none))"
+_J1_BOX = (38.1, 93.98, 40.64, 99.06)            # the same mirrored or not
+
+
+def _lib(name: str, body: str, *pins: tuple) -> str:
+    kind = "power_in" if name.startswith("power:") else "passive"
+    drawn = " ".join(f'(pin {kind} line (at {x} {y} {a}) (length {n}) (name "~" {_FONT}) '
+                     f'(number "{i}" {_FONT}))' for i, (x, y, a, n) in enumerate(pins, 1))
+    short = name.split(":")[1]
+    return (f'(symbol "{name}" {"(power)" if kind == "power_in" else ""} (pin_numbers (hide yes)) '
+            f'(pin_names (offset 0) (hide yes)) (property "Reference" "X" (at 0 0 0) {_FONT}) '
+            f'(property "Value" "{short}" (at 0 0 0) {_FONT}) (symbol "{short}_0_1" {body}) '
+            f'(symbol "{short}_1_1" {drawn}))')
+
+
+def _line(*pts: tuple) -> str:
+    return f"(polyline (pts {' '.join(f'(xy {x} {y})' for x, y in pts)}) {_NO_FILL})"
+
+
+_LIBS = " ".join((
+    _lib("Device:C",
+         _line((-2.032, 0.762), (2.032, 0.762)) + _line((-2.032, -0.762), (2.032, -0.762)),
+         (0, 3.81, 270, 2.794), (0, -3.81, 90, 2.794)),
+    _lib("Connector_Generic:Conn_01x02",
+         f"(rectangle (start -1.27 1.27) (end 1.27 -3.81) {_NO_FILL})",
+         (-5.08, 0, 0, 3.81), (-5.08, -2.54, 0, 3.81)),
+    _lib("power:GND",
+         _line((0, 0), (0, -1.27), (1.27, -1.27), (0, -2.54), (-1.27, -1.27), (0, -1.27)),
+         (0, 0, 270, 0)),
+    _lib("power:+3V3", _line((-0.762, 1.27), (0, 2.54), (0.762, 1.27)) + _line((0, 0), (0, 2.54)),
+         (0, 0, 90, 0))))
+
+
+def _two_pin_sheet(sch: Path, gap: float = 7.62) -> Path:
+    x, n = 44.45 + gap, iter(range(1, 99))
+
+    def uid():
+        return f'(uuid "00000000-0000-4000-8000-{next(n):012d}")'
+
+    def part(lib, ref, value, at, ref_at=None, value_at=None, mirror="", just="left"):
+        def field(name, text, where, h):
+            fx = _FONT if where else _FONT[:-1] + " (hide yes))"
+            fx = f"{fx[:-1]} (justify {h}))" if where and h else fx
+            fx_at = where or at
+            return f'(property "{name}" "{text}" (at {fx_at[0]} {fx_at[1]} 0) {fx})'
+        return (f'(symbol (lib_id "{lib}") (at {at[0]} {at[1]} 0) {mirror} (unit 1) '
+                f'(in_bom yes) (on_board yes) (dnp no) {uid()} '
+                + field("Reference", ref, ref_at, just)
+                + field("Value", value, value_at, just if ref_at else "")
+                + f'(instances (project "" (path "/00000000-0000-4000-8000-00000000ffff" '
+                  f'(reference "{ref}") (unit 1)))))')
+
+    def wire(*pts):
+        return " ".join(
+            f"(wire (pts (xy {a[0]} {a[1]}) (xy {b[0]} {b[1]})) "
+            f"(stroke (width 0) (type default)) {uid()})" for a, b in itertools.pairwise(pts))
+
+    items = [
+        part("Connector_Generic:Conn_01x02", "J1", "VIN 8-24V", (39.37, 95.25), (38.1, 88.9),
+             (38.1, 91.44), "(mirror y)", "right"),
+        part("Device:C", "C1", "100uF 35V", (x, 99.06), (x + 3.175, 100.33), (x + 3.175, 97.79)),
+        part("power:+3V3", "#PWR02", "+3V3", (x, 95.25), value_at=(x, 91.44)),
+        part("power:GND", "#PWR01", "GND", (x, 102.87)),
+        wire((44.45, 95.25), (x, 95.25)),
+        wire((44.45, 97.79), (46.99, 97.79), (46.99, 102.87), (x, 102.87))]
+    sch.write_text(
+        '(kicad_sch (version 20250114) (generator "eeschema") (generator_version "9.0") '
+        f'(uuid "00000000-0000-4000-8000-00000000ffff") (paper "A4") (lib_symbols {_LIBS}) '
+        + "\n".join(items) + ' (sheet_instances (path "/" (page "1"))) (embedded_fonts no))\n')
+    return sch
+
+
+def _wires_on(text: str, *boxes: tuple) -> list:
+    """The wires that touch one of ``boxes``, its edge included."""
+    return [(a, b) for w in sexpr.loads(text) if isinstance(w, list) and str(w[0]) == "wire"
+            for a, b in [wire_pts(w)] for x0, y0, x1, y1 in boxes
+            if min(a[0], b[0]) <= x1 and max(a[0], b[0]) >= x0
+            and min(a[1], b[1]) <= y1 and max(a[1], b[1]) >= y0]
+
+
+def _worst(sch: Path) -> list:
+    from kicad_mcp.schematic_inspect import score_schematic_report
+    return score_schematic_report(str(sch), lens="eyeball")["lex"][:2]
+
+
+def _captions(text: str, ref: str) -> list:
+    return [[c for c in p if not isinstance(c, list) or str(c[0]) in ("at", "effects")]
+            for p in _inst(text, ref) if isinstance(p, list) and str(p[0]) == "property"]
+
+
+@pytest.mark.parametrize("op,arg", [("mirror", "y"), ("move", (20.32, 0))])
+def test_a_new_wire_keeps_off_the_outline_and_the_supply_arrow(tmp_path, op, arg):
+    """Both edits turn or carry the pins of J1 away from C1, so the wire has to go round J1
+    and arrive at the pin of its own supply symbol from the side."""
+    sch = _two_pin_sheet(tmp_path / "a.kicad_sch")
+    out = E.apply_symbol_edit(sch.read_text(), "J1", op, arg)
+    dx = arg[0] if op == "move" else 0
+    box = (_J1_BOX[0] + dx, _J1_BOX[1], _J1_BOX[2] + dx, _J1_BOX[3])
+    arrow, ground = (51.37, 92.8, 52.77, 95.15), (51.37, 102.97, 52.77, 105.4)
+    assert len(out["rerouted"]) == 2 and not out["label_fallbacks"]
+    assert not _wires_on(out["text"], box, arrow, ground)
+
+
+def test_a_side_with_a_wire_end_in_its_margin_gets_none():
+    """A pin without a lead ends ON the outline: a margin there would shut its wire out."""
+    box, glyph = (10.0, 10.0, 20.0, 20.0), (30.0, 10.0, 32.0, 14.0)
+    free = E._wire_obstacles(([box], [glyph]), ((0.0, 0.0),))
+    assert free == [(9.7, 9.7, 20.3, 20.3), glyph]
+    assert E._wire_obstacles(([box], []), ((20.0, 15.0),)) == [(9.7, 9.7, 20.0, 20.3)]
+
+
+@needs_cli
+@pytest.mark.parametrize("op,ref,kw", [
+    ("mirror", "J1", {"axis": "y"}), ("mirror", "C1", {"axis": "y"}),
+    ("move", "J1", {"dx_mm": 2.54, "dy_mm": 7.62})])
+def test_an_edit_adds_no_lethal_or_hard_finding(tmp_path, op, ref, kw):
+    """The value of the part landed on its neighbour, or the wire on the ground symbol. Only
+    the captions of the edited part are placed anew, and the result says so."""
+    sch = _two_pin_sheet(tmp_path / "a.kicad_sch")
+    before = sch.read_text()
+    assert _worst(sch) == [0, 0]
+    r = getattr(E, f"{op}_symbol")(str(sch), ref, **kw)
+    assert r["ok"] and r["written"] and r["netlist"]["equivalent"], r.get("error")
+    assert _worst(sch) == [0, 0]
+    assert [w for w in r["warnings"] if "placed anew" in w] == r["warnings"] != []
+    other = "C1" if ref == "J1" else "J1"
+    assert _captions(sch.read_text(), other) == _captions(before, other)
+
+
+@needs_cli
+def test_captions_that_land_free_are_not_placed_anew(tmp_path):
+    """A caption somebody put by hand stays with the part: with room beside C1 the texts land
+    where the mirror takes them."""
+    sch = _two_pin_sheet(tmp_path / "a.kicad_sch", gap=38.1)
+    rigid = E.apply_symbol_edit(sch.read_text(), "C1", "mirror", "y")["text"]
+    r = E.mirror_symbol(str(sch), "C1", "y")
+    assert r["ok"] and r["warnings"] == []
+    assert _captions(sch.read_text(), "C1") == _captions(rigid, "C1")
+
+
+@needs_cli
+def test_what_stays_worse_is_named_in_the_warnings(tmp_path, monkeypatch):
+    """J1 is put on the value of C1, which the edit may not move. And a caption pass that
+    fails leaves the edit standing, with the reason. The default lens is asked for: the
+    warning does not depend on it."""
+    from kicad_mcp.authoring.sch import caption_place
+    sch = _two_pin_sheet(tmp_path / "a.kicad_sch")
+    r = E.move_symbol(str(sch), "J1", 20.32, 0, apply=False)
+    assert "HARD annotation_over_foreign_body" in r["warnings"][-1]
+    assert "100uF 35V" in r["warnings"][-1]
+
+    def broken(*_a, **_k):
+        msg = "no plot"
+        raise OSError(msg)
+    monkeypatch.setattr(caption_place, "retext", broken)
+    r = E.mirror_symbol(str(sch), "C1", "y")
+    assert r["ok"] and r["written"]
+    assert "no plot" in r["warnings"][0] and "HARD" in r["warnings"][1]

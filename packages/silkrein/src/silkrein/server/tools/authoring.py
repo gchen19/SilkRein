@@ -346,6 +346,8 @@ _SYMBOL_EDIT_CONTRACT = """
   nothing is written and ``ok`` is False.
 * ``carried`` (labels and stubs that moved along), ``rerouted`` (wires redrawn),
   ``label_fallbacks`` (no clean route: the pin got a label instead of a wire; read it).
+* ``warnings``: LETHAL / HARD findings the edit adds (always the eyeball lens), and whether the
+  part's Reference / Value were placed anew because one landed on something.
 
 Also refused, nothing written: an unknown or ambiguous ref; a pin landing on another net.
 ``apply=False`` previews; ``out_path`` writes elsewhere. ``build_project`` keeps a PART's new
