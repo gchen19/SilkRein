@@ -4083,6 +4083,11 @@ Method: `design/footprint_symbol_methodology_570.md`.
 - A height limit is only a drawing on `Cmts.User` and a warning. No DRC rule checks it.
 - `vqfn_rhl0020a` and `wqfn_fcrlf33` return TI's lands since #1114. A board made with an
   earlier `RHL0020A` or `WQFN-FCRLF-33` from them has pads up to 0.15 or 0.51 mm off.
+- `qfn18_udcf` (LT8640) returns Analog Devices' land since #1114, **turned a quarter turn**:
+  pin 1 is at the top of the left column, as the data sheet's pin configuration draws it,
+  where pins 1 to 6 ran along the bottom. A board that reuses a rotation saved for the earlier
+  land needs 90 degrees more, and its lands were up to 0.1 mm from the drawing's. The
+  drawing gives no mask opening and no paste windows; those follow the board's own rules.
 - `vqfn20_rhl0020a` has 0.185 mm between pad 21's fingers and pads 1, 10, 11 and 20, as TI
   draws it. A board with a 0.2 mm clearance gets four DRC errors there.
 - CERN's libraries (#827) have few recent parts: 6 of the 24 in `tests/datasets/live_parts`.

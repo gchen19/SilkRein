@@ -83,8 +83,9 @@ def qfn18_udcf_05081617(*, name: str = "QFN-18_UDCF_05-08-1617") -> Footprint:
         name=name,
         pad_sites=_udcf_sites(),
         body_length_mm=3.0, body_width_mm=4.0,
-        # In the empty corner between pins 1 and 20, inside the courtyard and clear of both.
-        pin1_marker_xy_mm=(-1.45, -1.85),
+        # Beside the body at pin 1's corner: outside the part, so it shows after assembly,
+        # clear of the body's silk corner and of pin 1, and inside the courtyard.
+        pin1_marker_xy_mm=(-1.84, -1.85),
         description=(
             "Analog Devices UDCF 20(18)-lead side-wettable QFN land pattern, LT8640. From "
             "the LT8640 data sheet Rev. G, LTC DWG 05-08-1617 Rev 0. Pins 5 and 12 removed; "
