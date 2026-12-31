@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .analysis.net_lookup import suggest_nets
+from .netclass_patterns import holds
 from .unrun_check import TOOL_FAILURES, unrun
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -324,25 +325,15 @@ def _matches(pattern: str, names: set[str]) -> bool:
     return any(rx.fullmatch(n.replace("{slash}", "/")) for n in names)
 
 
-def _pattern_hits(pattern: str, names: set[str]) -> bool:
-    """A net-class pattern of the project: a wildcard, or a regular expression."""
-    if _matches(pattern, names):
-        return True
-    try:
-        rx = re.compile(pattern)
-    except re.error:
-        return False
-    return any(rx.search(n) for n in names)
-
-
 def _classes_in_use(pcb: Path, nets: set[str]) -> set[str] | None:
-    """The net classes some net of the board is in; ``None`` with no project to read."""
+    """The net classes some net of the board is in, or may be in through a pattern that was
+    not read; ``None`` with no project to read."""
     try:
         doc = json.loads(pcb.with_suffix(".kicad_pro").read_text(encoding="utf-8"))
         settings = doc.get("net_settings") or {}
         used = {"Default"}
         for row in settings.get("netclass_patterns") or ():
-            if _pattern_hits(str(row.get("pattern", "")), nets):
+            if holds(str(row.get("pattern", "")), nets) is not False:
                 used.add(str(row.get("netclass", "")))
         for net, classes in (settings.get("netclass_assignments") or {}).items():
             if net in nets:

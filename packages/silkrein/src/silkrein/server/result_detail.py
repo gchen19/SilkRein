@@ -214,7 +214,8 @@ def summarize_verify(result: dict, max_rows: int) -> dict:
                 del block[key]
                 omitted.append(f"{side}.{key}")
     _cut(out, ("erc_completeness.net_merge_items", "drc.design_rules.netclass_unmatched",
-               "drc.design_rules.netclass_not_checked"), max_rows, truncated)
+               "drc.design_rules.netclass_not_checked",
+               "drc.design_rules.netclass_assignments_unmatched"), max_rows, truncated)
     return _stamp(out, truncated, omitted, full)
 
 
