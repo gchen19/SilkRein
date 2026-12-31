@@ -109,6 +109,8 @@ an issue should have it, say so there. The conditions are in
 
 These apply to anyone without write access to the repository:
 
+- **Wait for a maintainer's OK on the issue** before you write anything beyond a small fix.
+  Opening the issue is not agreement, and a pull request sent without it may be closed.
 - **One open pull request at a time**, drafts included. GitHub refuses a second one
   until the first is merged or closed.
 - **CI starts when a maintainer approves the run**, on every push. Run the checks below
