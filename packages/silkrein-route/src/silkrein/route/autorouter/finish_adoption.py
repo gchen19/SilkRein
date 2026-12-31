@@ -618,12 +618,14 @@ def rollback_closures(fin_text: str, closures: list[dict[str, Any]]) -> str:
     return _append_blocks(_drop_spans(fin_text, spans), restore)
 
 
-def _blamed(verdict: dict, spokes: Callable[[Path], dict] | None) -> set[str]:
+def _blamed(verdict: dict, spokes: Callable[[Path], dict] | None,
+            summary: dict[str, Any]) -> set[str]:
     """The added error types whose named copper goes back. A starved pad is not one while there
-    are others, and never for a caller that can give it a spoke: the rollback would take the
-    spokes of the pads that got one."""
+    are others, nor for a caller that gives it a spoke: the rollback would take the spokes of
+    the pads that got one. A spokes step that did not run gave none, so there it is one."""
     added = set(verdict["errors_added_by_type"])
-    return added - {_STARVED} or (set() if spokes else added)
+    gives = spokes is not None and summary.get("pad_spokes", {}).get("checked", True)
+    return added - {_STARVED} or (set() if gives else added)
 
 
 def _spoked(cand: Path, verdict: dict, spokes: Callable[[Path], dict] | None,
@@ -654,8 +656,8 @@ def judge_finish(fr_board: Path, finished: Path, *, fr_report: dict,
     :data:`MAX_CLOSURE_ROUNDS` passes; a net that still offends is then rolled
     back whole as before. ``spokes(board)`` is the caller's
     :func:`..pad_spokes.add_pad_spokes`, run once, as soon as starved pads are
-    all the finish adds; what it cannot join then refuses the finish. Without it
-    they are rolled back like any other error.
+    all the finish adds; what it cannot join then refuses the finish. Without it,
+    or when it did not run, they are rolled back like any other error.
     Returns ``(board_to_adopt | None, summary)``; ``summary`` carries the raw
     finish (``finish_unrouted``, ``finish_drc_errors_added_by_type``), the
     candidate finally judged (``finished_unrouted``, ``fr_drc_errors_by_type``,
@@ -686,7 +688,7 @@ def judge_finish(fr_board: Path, finished: Path, *, fr_report: dict,
             break
         cand_text = cand.read_text()
         named = offending_closures(fr_text, cand_text, report, fr_report,
-                                   _blamed(verdict, spokes))
+                                   _blamed(verdict, spokes, summary))
         if not named:
             break
         cand = workdir / f"{finished.stem}.cl{rnd + 1}.kicad_pcb"
@@ -698,7 +700,7 @@ def judge_finish(fr_board: Path, finished: Path, *, fr_report: dict,
             break
         cand_text = cand.read_text()
         touched = set(changed_nets(fr_text, cand_text))
-        nets = [n for n in violation_nets(report, _blamed(verdict, spokes))
+        nets = [n for n in violation_nets(report, _blamed(verdict, spokes, summary))
                 if n in touched and n not in rolled]
         if not nets:
             break
