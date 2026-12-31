@@ -460,6 +460,7 @@ class _AutoroutePass:
                     cli.refill_zones(probe, rules_from=pcb)
                 return read_report(cli.drc(probe, schematic_parity=False, rules_from=pcb))
 
+            from ..pad_spokes import within
             from . import finish_adoption as _fa
             from .cooperative import krt_finish_residual, poured_plane_nets
             fr_report = _grade(pcb_out_tmp)
@@ -501,6 +502,7 @@ class _AutoroutePass:
                     # shows up there as violations — this names it.
                     "sub_rule_rescued": fin.get("sub_rule_rescued"),
                     "design_rules_rewritten": fin.get("design_rules_rewritten"),
+                    "hole_clearance_rule": fin.get("hole_clearance_rule"),   # #1018
                     # SR-1824: the finish's own plane-layer block (KRT side).
                     "plane_layers": fin.get("plane_layers"),
                     "rules_files_restored": rules_restored, "adopted": False,
@@ -517,7 +519,8 @@ class _AutoroutePass:
                     adopt, judged = _fa.judge_finish_off_planes(
                         pcb_out_tmp, Path(fin["pcb_out"]), fr_report=fr_report,
                         grade=_grade, workdir=workdir,
-                        plane_info=None if self.allow_plane_layer_routing else self.plane_info)
+                        plane_info=None if self.allow_plane_layer_routing else self.plane_info,
+                        spokes=within(self.deadline, rules_from=pcb, cli=cli))
                     cooperative_summary.update(judged)
                     if adopt is not None:
                         # The BOARD only. The rules files beside the routed copy

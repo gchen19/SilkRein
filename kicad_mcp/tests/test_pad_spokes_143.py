@@ -136,6 +136,18 @@ def test_a_starved_pad_that_is_not_in_the_file_is_left_not_forgotten(tmp_path):
     assert out["starved"] == 2 and out["left"] == ["Pad 1 [D/0] of R2 on Top (hot)"]
 
 
+def test_a_step_out_of_time_does_not_say_nothing_fits(board, monkeypatch):
+    """The refill and the first check can take all of it, and then no way was tried."""
+    out = ps.add_pad_spokes(board, rules_from=board, cli=Kicad(), timeout_s=0)
+    assert out["checked"] is False and out["joined"] == [] and out["left"]
+    assert "not every way was tried" in out["reason"]
+    # a track found before the time was up is kept
+    clock = iter([0.0, 1.0])
+    monkeypatch.setattr(ps, "time", SimpleNamespace(monotonic=lambda: next(clock, 99.0)))
+    out = ps.add_pad_spokes(board, rules_from=board, cli=Kicad(), timeout_s=10)
+    assert out["checked"] is True and out["joined"]
+
+
 def test_a_board_kicad_cannot_read_is_left_alone(board):
     cli = Kicad()
     cli.drc = lambda *_a, **_k: SimpleNamespace(report=None, stderr="cannot load")

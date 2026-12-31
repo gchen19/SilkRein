@@ -431,7 +431,7 @@ class KiCadRoutingToolsBackend:
         its EXISTING copper pours — the same pass as :meth:`stitch_planes`,
         run inline with route.py's resolved geometry).
 
-        ``hole_clearance_rule`` (False, #1018): while
+        ``hole_clearance_rule`` (True unless ``krt_hole_rule.off_because``; #1018): while
         KRT runs, the rules file beside its copy holds the board's ``min_hole_clearance``
         as a rule, the form KRT holds (:mod:`.krt_hole_rule`). ``stats`` say if it did.
 
@@ -552,7 +552,7 @@ class KiCadRoutingToolsBackend:
         plane_info, plane_flags, plane_why = self._plane_layer_flags(pcb_in, options)
         cmd += plane_flags
         # SR-1455: KiCad's copper-to-hole rule by a per-net clearance at (hole_clearance −
-        # ring floor + grid). Opt-in, as is the rule below (#1018).
+        # ring floor + grid). Opt-in; without it a run has the rule below (#1018).
         guard: dict | None = None
         if (options.get("hole_clearance_guard", False)
                 and self._script_speaks("route.py", "--net-clearances")):
@@ -592,10 +592,9 @@ class KiCadRoutingToolsBackend:
             stop_kw["extend_budget"] = dict(options["extend_budget"])
         # #1018: the board's hole clearance as a rule, which KRT holds between a via and a
         # track. The guard above does it by a wider clearance; the two together add nothing.
-        rule_on = options.get("hole_clearance_rule",
-                              _krt_hole_rule.ON_BY_DEFAULT and guard is None)
+        off = _krt_hole_rule.off_because(options, guard)
         reads = _krt_hole_rule.reads_hole_rules(self.script("route.py"))
-        with _krt_hole_rule.held(pcb_out, pcb_in, enabled=rule_on, reads_rules=reads) as hole_rule:
+        with _krt_hole_rule.held(pcb_out, pcb_in, off=off, reads_rules=reads) as hole_rule:
             run = self._run_krt_streamed(cmd, timeout_s, pcb_out, rules_from=pcb_in,
                                          env_extra=krt_env, **stop_kw)
         guide_stats = self._erase_guide(pcb_out, options)     # #632: whatever came of the run
@@ -607,7 +606,7 @@ class KiCadRoutingToolsBackend:
                 reason=(f"KRT timed out after {run.budget_s or timeout_s}s with no board written "
                         f"({_krt_run.describe_progress(run.progress)})"),
                 log=run.stdout[-2000:],
-                stats={"timed_out": True, "partial": False,
+                stats={"timed_out": True, "partial": False, "hole_clearance_rule": hole_rule,
                        "krt_progress": run.progress, "krt_env": krt_env or None,
                        "route_secs": run.seconds,
                        "checkpoint_stop": _checkpoint_stop_report(run, stop_at,
@@ -625,7 +624,7 @@ class KiCadRoutingToolsBackend:
         # with open nets in a retry pass that prints a SECOND JSON_SUMMARY
         # scoped to just those nets, so a last-line read reports the subset
         # as the run total.
-        summary = _reconciled_summary(stdout)
+        summary = _krt_hole_rule.without_ours(_reconciled_summary(stdout))
         stats = {
             "routed_single": list((summary or {}).get("routed_single", []) or []),
             "failed_single": list((summary or {}).get("failed_single", []) or []),
@@ -674,8 +673,9 @@ class KiCadRoutingToolsBackend:
             stats["hole_clearance_guard"] = {k: v for k, v in guard.items()
                                              if k != "clearance_file"}
         if ok:
-            # SR-1455: name the vias KiCad's copper-to-hole rule will bite.
-            stats["hole_clearance_risk"] = hole_clearance_risk(pcb_out, pcb_in)
+            # SR-1455: the vias whose ring alone does not keep KiCad's copper-to-hole rule.
+            stats["hole_clearance_risk"] = {**(hole_clearance_risk(pcb_out, pcb_in) or {}),
+                                            "held_by_rule": hole_rule["applied"]}
         stats["pth_layers_normalized"] = self.pth_layers_normalized   # SR-1756
         # SR-1824: which layers were planes, whether KRT was kept off them, and
         # the tracks this run added there (0 is the gate).

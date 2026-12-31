@@ -298,13 +298,17 @@ def test_a_hybrid_is_a_best_arm(tmp_path, board, grader, monkeypatch):
 
 def test_best_starts_a_hybrid_from_its_first_routers_arm(tmp_path, board, grader, monkeypatch):
     """Trouting runs once per ``best`` call: ``trouting_then_krt`` finishes the
-    ``trouting`` arm's board instead of routing the board again."""
+    ``trouting`` arm's board instead of routing the board again, under the input's rules
+    (#1130: without the project KRT routes to its own defaults)."""
     calls: list = []
+    board.with_suffix(".kicad_dru").write_text("(version 1)\n")
     _external(monkeypatch, {"trouting": lambda t: _with(t, _seg("t1", 1, 3))}, calls)
     grader.queued["/trouting/board.routed.kicad_pcb"] = {"after": _report(unconnected=["B"])}
 
     def fake_krt(pcb_in, *, out_pcb, route_nets, **kw):
         assert '"t1"' in Path(pcb_in).read_text()
+        assert Path(pcb_in).with_suffix(".kicad_pro").read_text() == "{}"
+        assert Path(pcb_in).with_suffix(".kicad_dru").read_text() == "(version 1)\n"
         Path(out_pcb).write_text(_with(Path(pcb_in).read_text(), _seg("k1", 2, 9)))
         return {"ok": True, "pcb_out": str(out_pcb)}
 
