@@ -33,8 +33,9 @@ What it does when it finds a stack:
 A board of a ``placement`` block, or of a plan made from one, may have two parts on
 one point that do not touch there, as their shapes say (a frame round a part).
 Those are no stack. Parts that do touch, as an edited plan can put them, stay as
-well, since the placer that would part them knows nothing of the block; but the
-build is not ``ok`` then (#1207, :func:`fail_stacks`).
+well, since the placer that would part them knows nothing of the block. They are
+in ``warnings``, and the build is not ``ok`` when they short or their courtyards
+overlap (#1207, :func:`fail_stacks`).
 
 Either way the caller is told which refs had no position and what was done.
 """
@@ -98,18 +99,20 @@ def _meeting(circuit, stacks) -> list[list[str]]:
 
 
 def fail_stacks(fit: dict, circuit, nets, shapes) -> None:
-    """#1207: parts with a pose that touch on one point fail a build that did not ask for its
-    coordinates as they are (``place_board=False``): ``fit``, its ``outline_fit``, gets them as
+    """#1207: parts of a plan that short or overlap on one point fail a build that did not ask for
+    its coordinates as they are (``place_board=False``): ``fit``, its ``outline_fit``, has them as
     :func:`~.outline_fit.apply_placement_verdict` names what the placer could not part."""
-    if shapes is None:
+    if shapes is None or not circuit.by_shape:
         return
     pairs = [list(p) for g in find_stacks(circuit.parts) for p in combinations(g, 2)]
     hits = shapes.collisions(pairs, placement_collisions(circuit.parts, nets, pairs))
     hits = [h for h in hits if h["kind"] in _BUILD_FATAL]
-    if hits:
-        fit.update(ok=False, severity="error", placement_collisions=hits,
-                   placement_courtyard_overlaps=len(hits),
-                   placement_overlap_refs=[h["refs"] for h in hits])
+    if hits:       # next to those of the parts this build did place
+        had = fit.get("placement_collisions") or []
+        refs = fit.get("placement_overlap_refs") or []
+        fit.update(ok=False, severity="error", placement_collisions=had + hits,
+                   placement_courtyard_overlaps=len(refs) + len(hits),
+                   placement_overlap_refs=refs + [h["refs"] for h in hits])
 
 
 def resolve_stacked_default(

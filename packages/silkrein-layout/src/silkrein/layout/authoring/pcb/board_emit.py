@@ -379,6 +379,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
     # stack silently — run the placer for them and say so. No stack (or
     # ``place_board`` already on) ⇒ nothing changes, byte-identical.
     from .stacked_guard import place_stacked, resolve_stacked_default
+    as_given = place_board is False
     place_board, extra_constraints, auto_placed = resolve_stacked_default(
         circuit, place_board=place_board, extra_constraints=extra_constraints,
         out_path=out_path, warnings_out=warnings_out)
@@ -436,7 +437,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             # SR-1914: on a board THIS build placed, that is not ``ok``.
             apply_placement_verdict(outline_fit, placement_report.get("board_score"),
                                     circuit.parts, nets, shapes)
-        elif place_board is None:
+        if not as_given:
             fail_stacks(outline_fit, circuit, nets, shapes)
         warnings_out.extend(outline_fit_warnings(outline_fit))
     return _BoardPlan(circuit, warnings_out, skipped_parts, pin_pad_report, place_board,

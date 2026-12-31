@@ -641,6 +641,21 @@ def test_the_room_of_a_hole_refuses_no_board_kicad_accepts(tmp_path):
     assert between_parts(built(raw, tmp_path)) == []
 
 
+def test_only_the_hole_that_was_too_near_gets_more_room(tmp_path):
+    # C4 has to go away from its hole; C1 is as near to its four as it was asked to be
+    holes = [{"at_mm": [x, y], "diameter_mm": 3} for x in (2, 15.5) for y in (2, 10)]
+    holes.append({"at_mm": [27, 5], "diameter_mm": 2})
+    board = {"mounting_holes": holes, "design_rules": {"min_hole_clearance_mm": 0.8}}
+    parts = {"C1": "Can", **dict.fromkeys(("C2", "C3", "C4"), "Square")}
+    at = {"C2": (23, 5), "C3": (31, 5)}
+    more = {"regions": [{"refs": ["C1"], "rect_mm": [0, 0, 17.5, 12]}]}
+    nets = {"A": "C2.1 C3.1 C4.1", "B": "C1.1"}
+    got = build(spec(parts, nets, at, (34, 24), board=board, **more), tmp_path)["placement"]
+    assert got["legal"] is True and all(c["met"] for c in got["constraints"])
+    raw = spec(parts, nets, at, (34, 24), board=board, **more)
+    assert between_parts(built(raw, tmp_path)) == []
+
+
 def test_a_second_build_judges_by_the_same_clearance_of_a_hole(tmp_path):
     from kicad_mcp.server import place_board as tool
 
@@ -689,6 +704,17 @@ def test_parts_a_plan_was_edited_to_stack_fail_the_build(tmp_path):
     assert {r: tuple(round(v, 3) for v in p.at) for r, p in parts.items()} == at
     # who asks for these coordinates gets them
     assert build_pcb(posed, tmp_path / "c.kicad_pcb", place_board=False)["ok"] is True
+
+
+def test_an_edited_plan_fails_also_when_new_parts_are_placed(tmp_path):
+    raw = spec({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1", "B": "C2.1"}, {})
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)
+    plan["parts"]["C2"].update({k: plan["parts"]["C1"][k] for k in ("x_mm", "y_mm")})
+    posed, _ = apply_placement_plan(raw, plan)
+    posed["parts"] += [{"ref": r, "value": "x", "footprint": "T:Chip"} for r in ("C3", "C4")]
+    got = build_pcb(posed, tmp_path / "b.kicad_pcb")
+    assert got["placement"]["auto_placed"]["stacked_refs"] == ["C3", "C4"]
+    assert got["ok"] is False and "C1/C2" in got["reason"]
 
 
 def test_parts_on_one_point_with_a_gap_between_are_no_stack(tmp_path):

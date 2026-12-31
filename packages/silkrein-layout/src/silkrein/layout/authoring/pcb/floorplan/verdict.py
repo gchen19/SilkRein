@@ -6,6 +6,8 @@ that box a placement of real shapes would be refused where KiCad accepts it.
 from __future__ import annotations
 
 import math
+from copy import copy
+from dataclasses import replace
 from functools import cached_property
 from itertools import combinations
 
@@ -197,6 +199,21 @@ class Placed:
         """How many pairs are not :meth:`apart`, and parts too near to a mounting hole."""
         near = sum(self._on_hole(ref, hole) > 0 for ref in self.part for hole in self.holes)
         return len(self.met) + near
+
+    def short_of_room(self, hole: float, fixed=()) -> frozenset:
+        """The refs and the numbers of the mounting holes where only a clearance of a hole wider
+        than ``hole`` is broken, and not between ``fixed`` ones."""
+        other = copy(self)
+        other.rules = replace(self.rules, hole=hole)
+        other.drilled = hole, self.rules.edge
+        pairs = [p for p in self.met if not set(p) <= set(fixed) and other.apart(*p)]
+        free = [r for r in self.part if r not in fixed]
+        holes = {
+            n
+            for n, one in enumerate(self.holes)
+            if any(self._on_hole(r, one) > 0 and not other._on_hole(r, one) for r in free)
+        }
+        return frozenset(r for p in pairs for r in p) | holes
 
     def collisions(self, pairs, known=()) -> list[dict]:
         """Those of ``pairs`` that are not apart, as the rows ``known`` of
