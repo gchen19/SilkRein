@@ -130,7 +130,7 @@ def _hoist_outline_fit(result: dict, pcb_result: dict) -> None:
     ``reason`` when pads were emitted off the board. (The warnings already ride
     in ``pcb_result["warnings"]``.) No requested outline ⇒ nothing is added. #901:
     ``features_on_board`` too, on a board with fiducials or mounting holes, and
-    ``silk_references`` where the spec asks for them to be arranged (#1153)."""
+    ``silk_references`` unless the spec leaves them to the library (#1153)."""
     for key in ("features_on_board", "silk_references"):
         if key in pcb_result:
             result[key] = pcb_result[key]

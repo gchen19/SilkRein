@@ -21,6 +21,8 @@ Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
    one antenna for 2.4 + 5 GHz is `synthesize_dual_band_antenna` (§2b);
    any other shape you can draw is `construct_antenna` (§2d): named lengths in,
    tuned board and what each length does out. A patch over ground is not covered.
+   To compare a solve with a measurement, draw the port where the measurement was
+   taken; on a ground far under a quarter wave expect the frequency to a few %, not the match (§2d).
    Between ceramics, `compare_ceramic_antennas` solves them on your ground (§2e).
 2. `openems_status` → `openems_antenna_setup_check` →
    `openems_synthesize_ifa(…, loss_tangent=0.02, copper_conductivity_s_per_m=5.8e7,

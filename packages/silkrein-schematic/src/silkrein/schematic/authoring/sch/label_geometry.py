@@ -685,8 +685,12 @@ def bboxes_for_power_symbol_rotations(
     body_length_mm: float = 4.0,
     body_width_mm: float = 2.6,
     lib_id: str = "",
+    with_name: bool = True,
 ) -> dict[int, tuple[float, float, float, float]]:
     """Render-footprint bboxes for a ``(symbol (lib_id "power:…"))`` block.
+
+    The name is taken to turn with the glyph, as ``emit_power_symbol`` writes it by
+    default. ``with_name=False`` leaves it out, for a caller that knows where it is drawn.
 
     Power symbols come in two visual flavors with OPPOSITE extent
     directions at the same nominal rotation:
@@ -740,7 +744,7 @@ def bboxes_for_power_symbol_rotations(
     # each claiming 5.524 mm = 0.89 mm cosmetic overlap that surfaced
     # the moment rotation was locked to {0, 180}).
     text_hidden = lib_id.endswith(":GND")
-    if text_hidden:
+    if text_hidden or not with_name:
         along = body_length_mm
         lateral = body_width_mm
     else:

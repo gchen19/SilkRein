@@ -26,8 +26,9 @@ Engines (``--engines``, comma-separated):
                 through ``KiCadRoutingToolsBackend``.
 * ``krt_pin_guarded``  same, with ``hole_clearance_guard`` on — the
                 ``engines`` arm ``krt_guarded`` (SR-1529).
-* ``krt_pin_rule`` / ``krt_pin_rule_guarded``  ``krt_pin`` with the board's hole
-                clearance written as a rule (#1018), and with that rule AND the guard.
+* ``krt_pin_no_rule``  ``krt_pin`` without the board's hole clearance written as a rule
+                (#1018), as every ``krt_pin`` row before 2026-12-30 was; ``krt_pin_rule`` asks
+                for the rule, which is the default; ``krt_pin_rule_guarded``: rule AND guard.
 * ``krt_dir``   KiCadRoutingTools at ``--krt-dir PATH`` driven directly —
                 flat (``route.py``) or ``py_router/`` (SR-522) layout; passes
                 ``--escalation board`` when the checkout speaks it, so the
@@ -632,6 +633,8 @@ def engine_table(a) -> dict:
         "krt_pin": lambda pre, routed, ctx: route_krt_backend(pre, routed, ctx, a.timeout),
         "krt_pin_guarded": lambda pre, routed, ctx: route_krt_backend(pre, routed, ctx, a.timeout,
                                                                       guard=True),
+        "krt_pin_no_rule": lambda pre, routed, ctx: route_krt_backend(pre, routed, ctx, a.timeout,
+                                                                      rule=False),
         "krt_pin_rule": lambda pre, routed, ctx: route_krt_backend(pre, routed, ctx, a.timeout,
                                                                    rule=True),
         "krt_pin_rule_guarded": lambda pre, routed, ctx: route_krt_backend(

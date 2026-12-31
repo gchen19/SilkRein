@@ -46,6 +46,7 @@ from silkrein.parts.footprints.generators import (
     wqfn_fcrlf33,
 )
 from silkrein.parts.footprints.kicad_builtin import KicadBuiltinBackend
+from silkrein.parts.footprints.land_patterns_adi import qfn18_udcf_05081617
 from silkrein.parts.footprints.land_patterns_ti import (
     vqfn20_rhl0020a,
     vqfn_hr9_rwl0009a,
@@ -145,6 +146,7 @@ __all__ = [
     "parse_jedec_row_range",
     "qfn",
     "qfn18_udcf",
+    "qfn18_udcf_05081617",
     "register_backend",
     "registered_backends",
     "run_drc",

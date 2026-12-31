@@ -2233,9 +2233,13 @@ router reported back.
   net is, over its full width, and hold the class clearance. It is as wide as the net class, at
   most the pad's narrower side, or else the board's minimum: `joined` gives each width, and a
   narrow one carries less than a spoke. In a crowded spot nothing fits and the pad stays in
-  `left`, with KiCad's error. The step runs only when the intent asks for it, and with engine
-  `best` only on the board that was picked: an arm whose only errors are starved pads can
-  already have lost to one with open nets, so name that engine to have the step on it.
+  `left`, with KiCad's error. An intent asks for the step on the finished route, and with
+  engine `best` it runs only on the board that was picked: an arm whose only errors are
+  starved pads can already have lost to one with open nets, so name that engine to have the
+  step on it. **A KRT finish gets it unasked (#1138)**, when starved pads are all that would
+  refuse it: `cooperative.pad_spokes` (`adoption.pad_spokes` of `cooperative_route`) names the
+  pads, and `pad_spokes: false` in the intent does not switch that off. `kept: false` there: the
+  tracks were not enough, and the board does not have them.
 - **`patch_route` routes the original board again.** Nothing of the round before is
   kept, so a round can be worse; `best` names the board to use.
 - **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
@@ -2411,10 +2415,11 @@ We adopted the direct-emit path. Much cleaner surface.
 - **`recommend_stackup` ranks, it does not decide, and it is only as wide as the catalog (SR-3112).** Candidates are the published entries of the fab behind `fab_profile`: a profile with none (`generic_2layer`, `jlcpcb_multilayer`, the HDI profiles — SR-2556) is refused, not guessed at. Blind spots: (1) **differential targets are solved per candidate since SR-2555** (`checks.impedance.differential_targets[]`; `not_evaluated` is kept and empty), but only the pair's cross-section is checked: `recommend_stackup` does not derive net classes, so it cannot say that the build will skip a `pair` whose nets are not classified as a differential class, and each target costs a candidate one pair width solve (about 2 s on a loaded box, SR-3148; candidates that share an outer layer share it); (2) **an inner-layer target on a 4-layer catalog entry is solved since SR-3037** (the stripline model now takes the 5:1 to 17:1 cavities; before, every one was refused `outside_model_range` and a 4-layer candidate could rank below a 6-layer one for a reason that was the model's) — what can still fail there is the width floor, e.g. 50 ohm on JLC04161H-1080 In1 needs 0.100 mm against a 0.127 mm floor; (3) **the escape check is `report_bga_escape`'s estimate** with its blind spots (through vias only), run on the spec with nothing placed; (4) **copper does not discriminate**: every transcribed entry is 1 oz outer / 0.5 oz inner, so the current check is reported, never ranked; (5) **the cost delta is the offline analytical model**, per layer count, and needs a board size the spec often does not have (`board_size_mm=`); a via-in-pad escape's extra process is named in the reason and not added to the price; (6) the plane assignment is `assign_planes`' (GND on In1, the dominant rail on In2), reported and not ranked. **The unset-`layers` warning** fires for an area array the built 2-layer board cannot escape that the same fab's higher layer count can, and for an impedance target on an inner layer — not for a board that is merely crowded on 2 layers. **The decision record** is two `text_variables` in the `.kicad_pro` (`KICAD_MCP_STACKUP_SOURCE`, `KICAD_MCP_STACKUP`), written only when the spec chose the stackup, so a default build's project file is unchanged; a project with no record is read from its layers (a profile default ⇒ `default`, anything else ⇒ `caller`, `source_recorded: false`), which cannot tell a caller who named the default from nobody choosing. The impedance table's `computed_z_ohm` is the order note's IPC-2141A reading, which differs from the width solve's model by 6-11 % on thin prepreg until SR-3037 lands.
 - **`recommend_stackup` refuses a solved width that is too wide to use: `above_practical_width` (#164).** The width solve has a floor and no ceiling, so 50 ohm on the 1.6 mm 2-layer stackup solved to 2.8 mm and the candidate read `met`. Each solved single-ended target now carries `width_ceiling_mm` / `width_ceiling_source`, and one wider than its ceiling is `feasible: false` with `required_width_mm` — a hard check not met, shaped like `below_width_floor`. The ceiling is the first of three the spec supports: (1) `widest_pad` — the widest land the net reaches, each land measured across its narrow side, from the spec's footprints (the narrowest land is in the reason but is not the bound: a 0.35 mm line necking into a 0.3 mm QFN land is ordinary routing); (2) `board_fraction` — 5 % of the board's short side, when no pad of the net resolves; (3) `default` — 1.5 mm, when the spec has no outline either. Blind spots: (a) it is a usability bound, not a physical one — a net that only reaches large lands (two pin headers, 1.7 mm) passes a 1.6 mm trace that may still not fit between its neighbours, and nothing here looks at pitch or at the room on the board; (b) **differential targets have no ceiling**; (c) the fraction and the default are stated constants (`WIDTH_CEILING_BOARD_FRACTION`, `WIDTH_CEILING_DEFAULT_MM`), not derived; (d) **only the recommender applies it** — `solve_impedance_widths` is unchanged, so the same solve called by a build (the default since #831) still returns 2.8 mm as `solved` on that 2-layer stackup, where the height solve that was the default before refused the board as thinner than the fab laminates. Since #969 the build says so in `warnings` (`authoring/wide_track.py`): a solved track more than 4 times the board's default track, the limit held between 0.8 and 1.5 mm, is named with the plane distance that forces it and what would narrow it; the nets of one solve share a line, a differential class is judged on each track's width without the gap, and a target that states `width_mm` is silent. It is a different line from the ceiling above: it reads no pad, so a track that is under it can still be wider than the pads it joins.
 - **What the default width solve leaves to the caller (#831).** (a) A target whose width is under the track floor is NOT met: the build is still `ok`, the net gets no impedance class or rule and routes at its ordinary class width, and a warning gives the width needed, the floor's own impedance and what would meet it. The floor is the board's own `min_track_width_mm`, which on the JLCPCB 4- and 6-layer profiles is a design default of 0.127 mm over a published 0.09 mm, so 60 ohm on JLC04161H-3313 F.Cu (0.102 mm) is refused until the spec lowers the rule; 75 ohm (0.051 mm) is beyond the fab. (b) A solved width that is narrower than the net's declared `current_a` needs is kept and warned about, not widened: one trace cannot be both. (c) A target with no `width_mm` gets no warning that its width differs from the Default class; read `controlled_impedance.targets[].width_mm`. (d) A width a connector or a recipe needs is known only as `width_mm`.
-- **References stay where the library drew them unless the spec says otherwise (#1153).** On a filled
-  board that is often a neighbour's pad or outline. `board.silk_references`: `"arrange"` prints each
-  where it can be read beside its own part, never moves a part, and names in `warnings` the ones with no
-  such place, which are left off; `"auto"` prints none where fewer than half fit; `"none"` prints none.
+- **A build moves the references to where they can be read, and leaves off those with no such place
+  (#1153).** The library's place is often a neighbour's pad or outline on a filled board.
+  `board.silk_references`: `"arrange"` prints each beside its own part, never moves a part, and names in
+  `warnings` the ones left off; `"auto"`, the default, does the same but prints none where fewer than half
+  fit; `"none"` prints none; `"library"` leaves each where its footprint has it, as builds did before.
   One left off is still on `F.Fab`, except on the few footprints that have no reference there (solder
   jumpers), which `silk_references["not_on_fab"]` names. It sees a body as its rectangle on `F.Fab`, so
   a round part takes more room than it has. Text over a via is allowed. Pin labels stay where they are
@@ -4078,6 +4083,11 @@ Method: `design/footprint_symbol_methodology_570.md`.
 - A height limit is only a drawing on `Cmts.User` and a warning. No DRC rule checks it.
 - `vqfn_rhl0020a` and `wqfn_fcrlf33` return TI's lands since #1114. A board made with an
   earlier `RHL0020A` or `WQFN-FCRLF-33` from them has pads up to 0.15 or 0.51 mm off.
+- `qfn18_udcf` (LT8640) returns Analog Devices' land since #1114, **turned a quarter turn**:
+  pin 1 is at the top of the left column, as the data sheet's pin configuration draws it,
+  where pins 1 to 6 ran along the bottom. A board that reuses a rotation saved for the earlier
+  land needs 90 degrees more, and its lands were up to 0.1 mm from the drawing's. The
+  drawing gives no mask opening and no paste windows; those follow the board's own rules.
 - `vqfn20_rhl0020a` has 0.185 mm between pad 21's fingers and pads 1, 10, 11 and 20, as TI
   draws it. A board with a 0.2 mm clearance gets four DRC errors there.
 - CERN's libraries (#827) have few recent parts: 6 of the 24 in `tests/datasets/live_parts`.
@@ -5298,8 +5308,16 @@ inside is one tuning reactance with a Q of 100. Record, with every miss:
   further gain", with the sensitivities to redraw from.
 - **Two layers, one port, one rectangular outline.** No patch over ground, no inner layers, no
   curved copper but as a polygon.
-- **No published trace antenna has been rebuilt with it.** It is checked against a second solver
-  only: `design/antenna_construction_1085_2026-12-29.md`.
+- **Two published antennas have been rebuilt with it: the frequency agreed on one and was 5.8 % low
+  on the other, and the match of the first failed.** On the gate, with nothing tuned, a TI 868 MHz
+  antenna at four lengths came within 2.1 % of its measured dip. It never reached -10 dB, where TI
+  measured -26 to -31 dB, and a millimetre of its arm was worth a third less than measured. The cause
+  is open; the measuring cable is one suspect. A 2.4 GHz antenna was 5.8 % low, and 16 to 36 % too
+  narrow at -10 dB by how its plot is read. Redrawn afterwards with the feed as TI measured it, it was
+  1.1 % low, which is not a judged result. Both are by one maker:
+  `design/antenna_published_1085_2026-12-30.md`.
+- **The board it writes declares a solder mask on the top face only.** The gate then coats that face
+  alone; a fab coats both. What the bottom coat moves has not been measured.
 
 ---
 
@@ -5816,16 +5834,21 @@ what it is.
   packs tighter: 57 on 0.25.0, 95 on 0.25.1, 96 on 0.25.2, all 0.175 mm or more where
   0.19 mm is asked. `hole_clearance_guard` removes every one, for 2 open nets on 0.25.2
   where the plain run has none. KRT does hold the same value written as a
-  `hole_clearance` rule in the `.kicad_dru`. `krt_options={"hole_clearance_rule": True}`
-  gives it that rule for the length of the run, in the rules file beside its own copy
-  (`autorouter/krt_hole_rule.py`, #1018); the caller's file and the shipped one do not
-  change. **It is off by default, so a KRT route still breaks the board's own hole
-  clearance.** On, solar_charger goes from 0 open and 96 hole errors to 2 open and none,
+  `hole_clearance` rule in the `.kicad_dru`. So a KRT route is given that rule for the
+  length of the run, in the rules file beside its own copy (`autorouter/krt_hole_rule.py`,
+  #1018); the caller's file and the shipped one do not change. **The price can be an open
+  net:** solar_charger goes from 0 open and 96 hole errors to 2 open and none,
   headstage-adapter from 8 and 163 to 10 and none; 73 of the 76 boards measured do not
-  change (`design/router_bench/2026-12-29-1018-krt-hole-rule.md`). No MCP tool takes the
-  option: there, write the rule into the board's `.kicad_dru`. Only `route.py` runs have
-  it, not the pair router, the plane steps or the routability probe. When KRT holds the
-  board's own value, `test_krt_hole_rule_1018.py` goes red and this note can go. The hole guard
+  change (`design/router_bench/2026-12-29-1018-krt-hole-rule.md`). A result says if the run
+  had it (`hole_clearance_rule`). `krt_options={"hole_clearance_rule": False}` turns it off,
+  in Python only: no MCP tool takes the option. It is also off beside
+  `hole_clearance_guard` and `relax_drc_settings`, on a board whose project ignores
+  `hole_clearance`, and in
+  `fanout_then_krt`, which has no `.kicad_dru` beside its board, and so in the fine-pitch
+  stage of `cooperative_route_netclass` (`gate` in its result). `explain_route` probes with
+  it. The pair router, the plane steps and `diagnose_routability` do not have it, so the last
+  can call a net routable that a KRT route leaves open. When KRT holds the board's own
+  value, `test_krt_hole_rule_1018.py` goes red and this note can go. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
 - **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no

@@ -54,7 +54,10 @@ class _Shape:
     def reaches(self, zone: Box, gap: float) -> bool:
         if self.half is None:
             return _apart(zone, (*self.a, *self.b)) < gap - 1e-9
-        return _line_to_box(self.a, self.b, zone) < gap + self.half - 1e-9
+        far = gap + self.half
+        return not _beyond(self.a, self.b, zone, far) and (
+            _line_to_box(self.a, self.b, zone) < far - 1e-9
+        )
 
     def near(self, t: Box, gap: float) -> bool:
         if self.area is None:
@@ -191,6 +194,17 @@ def _enters(a: Pt, b: Pt, t: Box) -> bool:
         k, m = sorted(((t[i] - a[i]) / d, (t[i + 2] - a[i]) / d))
         lo, hi = max(lo, k), min(hi, m)
     return lo <= hi
+
+
+def _beyond(a: Pt, b: Pt, t: Box, far: float) -> bool:
+    """Is the line wholly on one side of the box and ``far`` from it or more? Most lines are, and
+    this is a tenth of the work of :func:`_line_to_box`."""
+    return (
+        (a[0] - t[2] >= far and b[0] - t[2] >= far)
+        or (t[0] - a[0] >= far and t[0] - b[0] >= far)
+        or (a[1] - t[3] >= far and b[1] - t[3] >= far)
+        or (t[1] - a[1] >= far and t[1] - b[1] >= far)
+    )
 
 
 def _line_to_box(a: Pt, b: Pt, t: Box) -> float:
