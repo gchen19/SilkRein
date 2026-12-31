@@ -622,13 +622,40 @@ def _place_the_fields(kept: list, part) -> None:
             c.append([_sym("uuid"), f"property:{name}"])    # as in _name_the_part
 
 
-def _kicad_5_error(fp_id: str) -> FootprintResolutionError:
-    """The refusal of a footprint file whose first word is ``module`` (#1203)."""
-    msg = (f"library footprint {fp_id!r} is in the KiCad 5 format: its file starts with "
+def _kicad_5_error(fp_ids: Iterable[str]) -> FootprintResolutionError:
+    """The refusal of footprint files whose first word is ``module`` (#1203)."""
+    fp_ids = list(fp_ids)
+    many = len(fp_ids) > 1
+    msg = (f"library footprint{'s' if many else ''} {', '.join(map(repr, fp_ids))} "
+           f"{'are' if many else 'is'} in the KiCad 5 format: "
+           f"{'their files start' if many else 'its file starts'} with "
            "(module …) and a board needs (footprint …). KiCad 6 and later formats are "
            "accepted. Convert the library with `kicad-cli fp upgrade <library>.pretty`, "
            "or open the footprint in KiCad's Footprint Editor and save it.")
-    return FootprintResolutionError(fp_id, [], message=msg)
+    return FootprintResolutionError(fp_ids[0], [], message=msg)
+
+
+def kicad_5_footprint_error(parts) -> FootprintResolutionError | None:
+    """The one refusal for every part of ``parts`` whose registered library footprint is a
+    KiCad 5 ``(module …)`` file, ``None`` when there is none: what
+    :func:`emit_library_footprint` raises, from the catalog alone (#1250).
+
+    ``.parts`` holds the ``(ref, footprint)`` pairs."""
+    from silkrein.parts.authoring.pcb.footprint_catalog import (
+        FOOTPRINT_CATALOG,  # lazy: import cycle
+    )
+    held = {p.footprint: FOOTPRINT_CATALOG.get(p.footprint) or {} for p in parts}
+    old = {key: cat.get("library_fp_id", key) for key, cat in held.items()
+           if _MODULE_FILE.match(cat.get("library_source_text") or "")}
+    if not old:
+        return None
+    err = _kicad_5_error(dict.fromkeys(old.values()))
+    err.parts = list(dict.fromkeys(
+        (str(p.ref), str(p.footprint)) for p in parts if p.footprint in old))
+    return err
+
+
+_MODULE_FILE = re.compile(r"\s*\(\s*module\b")
 
 
 def emit_library_footprint(part, cat: dict, pad_net_assignments: dict,
@@ -644,7 +671,7 @@ def emit_library_footprint(part, cat: dict, pad_net_assignments: dict,
     """
     root = sexpr.loads(cat["library_source_text"])
     if sexpr.tag_of(root) == "module":
-        raise _kicad_5_error(cat.get("library_fp_id", part.footprint))
+        raise _kicad_5_error([cat.get("library_fp_id", part.footprint)])
     if sexpr.tag_of(root) != "footprint":
         raise FootprintResolutionError(
             cat.get("library_fp_id", part.footprint),
@@ -732,4 +759,5 @@ __all__ = [
     "register_th_alias",
     "build_catalog_entry",
     "emit_library_footprint",
+    "kicad_5_footprint_error",
 ]

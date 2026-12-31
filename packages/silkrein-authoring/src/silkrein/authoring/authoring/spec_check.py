@@ -83,6 +83,7 @@ RULES: dict[str, str] = {
     "netplan.rail_source_unknown": "warning",
     "netplan.rail_spelled_twice": "warning",
     "netplan.names_differ_by_case": "warning",
+    "parts.footprint_kicad_5": "error",
     "parts.symbol_not_found": "error",
     "parts.value_unreadable": "warning",
     "parts.value_wrong_unit": "warning",

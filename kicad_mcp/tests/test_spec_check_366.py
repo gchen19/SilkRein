@@ -251,9 +251,10 @@ SEEDED = {
 #: The polarity and pinout rules are seeded in ``test_build_checks_spec_rules``, the
 #: symbol rules in ``test_part_identity_366``, #854's in ``test_spec_check_supply_854``, the
 #: wiring rules in ``test_wiring_checks_868``, #403's (``schematic.*``) in
-#: ``test_spec_check_refusals_403``.
+#: ``test_spec_check_refusals_403``, #1250's in ``test_old_form_footprint_names_1203``.
 SEEDED_ELSEWHERE = {"sheets.auto_split", "motif.not_forecast",
-                    "parts.polarity_suspect", "parts.pinout_mismatch", *SYMBOL_RULES,
+                    "parts.polarity_suspect", "parts.pinout_mismatch",
+                    "parts.footprint_kicad_5", *SYMBOL_RULES,
                     *FAULTS, *WIRING_RULES,
                     *(r for r in RULES if r.startswith("schematic."))}
 

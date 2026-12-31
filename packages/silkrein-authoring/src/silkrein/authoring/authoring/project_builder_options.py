@@ -24,6 +24,7 @@ from silkrein.layout.authoring import pcb_writer
 from silkrein.layout.authoring.pcb_writer import (
     CircuitSpec,
 )
+from silkrein.parts.authoring.library_footprint import kicad_5_footprint_error
 
 if TYPE_CHECKING:
     # SR-601: both are named in build_project's string annotations below.
@@ -889,6 +890,8 @@ def _parse_and_gate(opts: _BuildOptions, spec) -> tuple[_BuildOptions, CircuitSp
     else:
         circuit = spec
     refuse_unknown_motifs(circuit)        # #365: a declared motif must be registered
+    if (old := kicad_5_footprint_error(circuit.parts)) is not None:   # #1250: no board of it
+        raise old
 
     # SR-968 — multi-unit symbol refusal gate. Runs BEFORE any file is written:
     # a spec that wires units the chosen engine cannot emit without bonding

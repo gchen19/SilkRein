@@ -141,6 +141,30 @@ def test_a_kicad_5_footprint_is_refused_with_the_way_out(tmp_path):
     assert "own:Kicad5" in str(err.value)
 
 
+# --- #1250: the refusal comes before the schematic search ---------------------------------------
+
+@pytest.mark.parametrize("how", [{}, {"schematic": False}, {"strict_footprints": False}])
+def test_a_build_on_a_kicad_5_footprint_writes_no_file(tmp_path, how):
+    spec = _spec(footprint="own:Kicad5")
+    spec["parts"][3]["footprint"] = "own:Kicad5"
+    with pytest.raises(lf.FootprintResolutionError, match=r"KiCad 5 format.*fp upgrade") as err:
+        build_project(spec, tmp_path / "out", project_name="old", **how)
+    assert err.value.parts == [("R2", "own:Kicad5"), ("R4", "own:Kicad5")]
+    assert not list(tmp_path.glob("out/**/*"))
+
+
+def test_check_spec_names_the_parts_on_a_kicad_5_footprint():
+    from silkrein.authoring.authoring.spec_check import check_spec
+    rule = "parts.footprint_kicad_5"
+    for schematic in (True, False):
+        got = check_spec(_spec(footprint="own:Kicad5"), schematic=schematic)
+        (hit,) = [f for f in got["findings"] if f["rule"] == rule]
+        assert got["ok"] is False and hit["severity"] == "error" and hit["refs"] == ["R2"]
+        assert "own:Kicad5" in hit["message"] and "fp upgrade" in hit["message"]
+    clean = check_spec(_spec())
+    assert rule not in clean["counts"]["by_rule"] and clean["ok"] is True
+
+
 # --- #1249: a property without a position is no text of the board --------------------------------
 
 _FIELDS = """
