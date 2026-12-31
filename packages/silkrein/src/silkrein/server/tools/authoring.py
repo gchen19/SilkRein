@@ -66,15 +66,15 @@ def build_pcb(
     place the footprint and never change the schematic; where absent, the board uses ``at_mm`` /
     ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins the sheet
     holds exactly (``schematic_pins``), or the build refuses. ``{"ref": "U1", ...,
-    "pcb_rotation_deg": 90}`` turns U1's footprint and leaves the sheet as it was.
+    "pcb_rotation_deg": 90}`` turns U1's footprint, not the sheet.
     ``place_board=True`` holds a part at its ``pcb_at_mm`` / ``pcb_rotation_deg`` and places the
     others round it; a layout recipe or ``<name>.constraints.json`` entry wins, and a pose not kept
     is in the warnings. ``place_board=False`` emits the positions as given. Unset, a part with its
     own position stays there. Parts stacked on one point go to the placer.
 
     ``placement``: ``"cascade"`` or ``"global"`` (shorter; may leave a net open).
-    ``placement_plan``: a ``plan_placement`` file, placer off. See ``placement["auto_placed"]``,
-    ``["decouplers_far"]`` (caps > 3 mm from their pin).
+    ``placement_plan``: a ``plan_placement`` file, placer off; judged unless ``place_board=False``.
+    See ``placement["auto_placed"]``, ``["decouplers_far"]`` (caps > 3 mm off).
 
     With ``board.size_mm`` / ``outline_polygon`` a pad off the board, or placed parts that overlap
     because they do not fit, make ``ok`` False though the file is written: read ``outline_fit``;
@@ -549,9 +549,9 @@ def build_project(
     **Board placement.**
     * ``place_board``: as above; a part with only ``pcb_rotation_deg`` keeps that rotation where the
       placer puts it. Stacked parts it placed: ``placement["auto_placed"]``.
-    * ``placement``: ``"cascade"`` (default, always clean) or ``"global"`` (force-directed: shorter;
-      may leave 1 net open on a large board).
-    * ``placement_plan``: a ``plan_placement`` file; its poses are emitted, placer off.
+    * ``placement``: ``"cascade"`` (default, always clean) or ``"global"`` (shorter; may
+      leave 1 net open on a large board).
+    * ``placement_plan``: ``plan_placement`` file, placer off, judged unless ``place_board=False``.
     * ``placement.legal`` is the verdict. For parts the placer may move it is stricter than KiCad:
       any overlap of their spacing envelope (pads + courtyard, grown 0.25 mm a side);
       ``placement.movable_overlaps`` ``{total, collisions, spacing_only, unjudged}`` says how many
