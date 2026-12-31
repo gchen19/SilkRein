@@ -32,10 +32,14 @@ CLEAR_MM = 0.5
 
 
 def drawn_by_rule(sch_path: Path | str) -> bool:
-    """Whether the rule layout drew this sheet, by the mark on its lock. A sheet without its lock
-    beside it (a copy, a hand-drawn sheet) counts as not."""
-    from .rule_bridge import read_mark
-    return (read_mark(sch_path) or {}).get("drawn_by") == "rule"
+    """Whether the rule layout drew this sheet: by the mark on its lock, else by its header, which
+    names ``compose_sheets`` (#1164: it draws each block by the rule layout and writes no lock). A
+    sheet with neither counts as not: a copy without its lock, a hand-drawn sheet, a composed page
+    that KiCad has saved again."""
+    from .rule_bridge import is_composed, read_mark
+    if mark := read_mark(sch_path):
+        return mark.get("drawn_by") == "rule"
+    return is_composed(sch_path)
 
 
 def _gap(point, bbox) -> float:

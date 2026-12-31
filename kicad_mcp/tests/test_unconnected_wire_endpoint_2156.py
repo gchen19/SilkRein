@@ -321,3 +321,32 @@ def test_ship_frame_lex_cost_does_not_price_a_stub(tmp_path, monkeypatch):
     assert lex is not None
     full = score_schematic(sch)
     assert full.lex_tuple()[1] - lex[1] == 2
+
+
+# --- #1164: a wire of a top page ends on the pin of a sheet box ---------------------
+
+
+def _box(n, x, pin_x):
+    """A sheet box, 20 x 20 mm at (``x``, 40), with one pin at (``pin_x``, 50.8)."""
+    return (f'(sheet (at {x} 40) (size 20 20) (uuid "00000000-0000-4000-8000-0000000005{n:02}")'
+            f' (property "Sheetname" "s{n}" (at {x} 39 0) (effects (font (size 1.27 1.27))))'
+            f' (property "Sheetfile" "s{n}.kicad_sch" (at {x} 61 0)'
+            ' (effects (font (size 1.27 1.27))))'
+            f' (pin "A" bidirectional (at {pin_x} 50.8 0)'
+            f' (uuid "00000000-0000-4000-8000-0000000006{n:02}")'
+            ' (effects (font (size 1.27 1.27)))))')
+
+
+@pytest.mark.parametrize(("start", "end", "loose"), [
+    (50.0, 80.0, []),
+    (51.27, 80.0, [51.27]),          # one grid step beside the pin
+    (51.27, 78.73, [51.27, 78.73]),
+])
+def test_a_wire_may_end_on_the_pin_of_a_sheet_box(tmp_path, start, end, loose):
+    sch = tmp_path / "top.kicad_sch"
+    sch.write_text('(kicad_sch (version 20250114) (generator "t") (paper "A4") (lib_symbols)'
+                   + _box(1, 30, 50.0) + _box(2, 80, 80.0)
+                   + f"(wire (pts (xy {start} 50.8) (xy {end} 50.8)) (stroke (width 0)"
+                     ' (type default)) (uuid "00000000-0000-4000-8000-000000000701")))')
+    found = [v for v in score_schematic(sch).hard if v.kind is _UWE]
+    assert sorted(v.location[0] for v in found) == loose
