@@ -314,8 +314,9 @@ def refine_region(
     re-orients the net labels and power glyphs whose anchors fall inside it to lower
     the honest legibility cost, holding the rest of the sheet fixed. Each rotation is
     gated on a real re-score: lethal/HARD never rise, the SOFT count never rises, and
-    the area-weighted legibility cost strictly drops — so it strictly cleans the
-    region or no-ops, and never regresses the floor. Rotation keeps every anchor on
+    the area-weighted legibility cost strictly drops. A supply or ground symbol is turned
+    only when a finding goes away with it, and its name goes along, level. The gate is
+    the production lens: check the eyeball lens too. Rotation keeps every anchor on
     its wire/pin, so connectivity is preserved on any sheet (including hand-edited
     ones); glyph *position* moves are a future extension.
 
@@ -345,6 +346,8 @@ _SYMBOL_EDIT_CONTRACT = """
   nothing is written and ``ok`` is False.
 * ``carried`` (labels and stubs that moved along), ``rerouted`` (wires redrawn),
   ``label_fallbacks`` (no clean route: the pin got a label instead of a wire; read it).
+* ``warnings``: LETHAL / HARD findings the edit adds (always the eyeball lens), and whether the
+  part's Reference / Value were placed anew because one landed on something.
 
 Also refused, nothing written: an unknown or ambiguous ref; a pin landing on another net.
 ``apply=False`` previews; ``out_path`` writes elsewhere. ``build_project`` keeps a PART's new

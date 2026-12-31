@@ -342,7 +342,9 @@ def test_the_scorer_and_the_diagnosis_have_it_lethal_by_default(tmp_path):
 
 def test_the_search_engine_never_asks_for_it():
     """Every product module that names the switch or the module. The scorer and the diagnosis hand
-    it through; the others read a finished sheet. A new name here must not decide a drawing."""
+    it through; the others read a finished sheet. A new name here must not decide a drawing:
+    ``schematic_edit_drawing`` (#1168) compares two sheets that differ in captions alone, so
+    their crossings are the same on both sides."""
     named = {p.name for p in product_files().values()
              if {"plain_crossing_soft", "plain_crossing"} & {
                  str(name).rpartition(".")[2]
@@ -352,6 +354,7 @@ def test_the_search_engine_never_asks_for_it():
                  if isinstance(name, str)}}
     assert named == {"plain_crossing.py", "boundary_score_api.py", "corpus_render.py",
                      "schematic_inspect.py", "schematic_edit_verify.py",
+                     "schematic_edit_drawing.py",
                      "schematic_rename_verify.py", "project_builder_stages.py"}
 
 
