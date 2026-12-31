@@ -40,7 +40,7 @@ def _prefs_on_sheet(prefs: dict, refs: set[str], away: set[str]) -> dict:
     if isinstance(groups := prefs.get("keep_together"), list):
         out["keep_together"] = kept = []
         for group in groups:
-            named = {str(r) for r in group} if isinstance(group, list) else set()
+            named = {str(r) for r in group} if isinstance(group, (list, tuple)) else set()
             if not named & away or named - refs:      # all here, or one the parse has to refuse
                 kept.append(group)
             elif len(here := [r for r in group if str(r) not in away]) > 1:

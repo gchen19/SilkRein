@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .mating_side import facing_warnings, is_terminal, mating_rotation
+from .mating_side import facing_warnings, is_terminal, mating_rotation, opening_of
 from .placer_constraints import _EDGE_OUTWARD, _edge_connector_constraints
 from .silk_labels import is_connector_class
 
@@ -36,7 +36,9 @@ def face_terminals(parts: list, by_ref: dict, rotations: dict, constraints, infe
     Changes ``parts``, ``by_ref`` and ``rotations``."""
     said = constraints.fixed if constraints is not None else {}
     for i, part in enumerate(parts):
-        if not is_terminal(part.footprint):
+        # only a listed family: a terminal's pins say nothing of its wire side, so the
+        # guess from pad offsets that serves other connectors could turn one inward
+        if not is_terminal(part.footprint) or opening_of(part.footprint) is None:
             continue
         edge = _edge_of(said.get(part.ref), is_connector(part, infer))
         rot = mating_rotation(part, _EDGE_OUTWARD[edge]) if edge else None
