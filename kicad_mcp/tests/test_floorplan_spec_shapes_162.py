@@ -780,7 +780,8 @@ def test_the_tools_judge_a_plan_file_somebody_has_edited(tool, tmp_path):
     assert built((12, 15))["ok"] is True
     for c2, pair in (((5.5, 5), "C1/C2"), ((20, 10), "C2/MH1")):
         got = built(c2)
-        assert got["ok"] is False and pair in json.dumps(got), got
+        assert got["ok"] is False and pair in got["reason"], got
+        assert "is not legal on" in got["reason"] and "does not fit" not in got["reason"]
     assert built((5.5, 5), place_board=False)["ok"] is True
 
 

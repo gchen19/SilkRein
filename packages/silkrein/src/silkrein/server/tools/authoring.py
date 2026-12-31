@@ -59,14 +59,14 @@ def build_pcb(
 ) -> dict:
     """Emit a ``.kicad_pcb`` from a circuit spec: footprints with pad nets, no tracks.
 
-    More on each argument: ``build_project``.
+    More: ``build_project``.
 
     **Where parts go.** ``at_mm`` / ``rotation_deg`` seed the place on a searched sheet; changing
     one can redraw the schematic, the slow part of a build. ``pcb_at_mm`` / ``pcb_rotation_deg``
     place the footprint and never change the schematic; where absent, the board uses ``at_mm`` /
     ``rotation_deg``. ``sch_at_mm`` / ``sch_rotation_deg`` pose only the symbol: pins the sheet
     holds exactly (``schematic_pins``), or the build refuses. ``{"ref": "U1", ...,
-    "pcb_rotation_deg": 90}`` turns U1's footprint, not the sheet.
+    "pcb_rotation_deg": 90}`` turns U1's footprint and leaves the sheet as it was.
     ``place_board=True`` holds a part at its ``pcb_at_mm`` / ``pcb_rotation_deg`` and places the
     others round it; a layout recipe or ``<name>.constraints.json`` entry wins, and a pose not kept
     is in the warnings. ``place_board=False`` emits the positions as given. Unset, a part with its

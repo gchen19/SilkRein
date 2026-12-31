@@ -354,7 +354,10 @@ def outline_fit_reason(fit: dict) -> str:
     if on:
         bits.append(f"{len(on)} part(s) on a mounting hole "
                     f"({_named([[r['ref'], r['hole']] for r in on])})")
-    return (f"placement does not fit the requested {x1 - x0:g} x {y1 - y0:g} mm outline: "
+    # #1207: a plan, or a part held on a hole, is not at fault for the size of the board
+    where = ("is not legal on" if not refs and ((on and not hits) or fit.get("as_planned"))
+             else "does not fit")
+    return (f"placement {where} the requested {x1 - x0:g} x {y1 - y0:g} mm outline: "
             + "; ".join(bits) + " — the files were written; see outline_fit and warnings")
 
 

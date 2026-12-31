@@ -108,6 +108,8 @@ def fail_plan(fit: dict, circuit, nets, shapes, warnings_out: list, report=None)
     ``report``: the placer's, when it ran; what it left on a hole has a warning."""
     if shapes is None or not circuit.by_shape:
         return
+    if report is None:
+        fit["as_planned"] = True
     _fail_overlaps(fit, circuit, nets, shapes, warnings_out)
     on = shapes.at_holes(touching=True)
     if on:

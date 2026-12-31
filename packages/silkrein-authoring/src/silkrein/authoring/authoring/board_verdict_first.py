@@ -39,7 +39,7 @@ from pathlib import Path
 
 # The warning an early refusal carries, and the key that marks it.
 BOARD_VERDICT_FIRST_WARNING = (
-    "BOARD VERDICT FIRST: the placement does not fit the requested outline, so "
+    "BOARD VERDICT FIRST: the placement does not fit the requested outline or is not legal, so "
     "the schematic was NOT drawn — the project file and the board were written and "
     "judged as a schematic=False build judges them. Fix the outline or the placement "
     "(see outline_fit) and build again; that build draws the schematic.")

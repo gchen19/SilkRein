@@ -24,7 +24,9 @@ caller anchor), ``placer`` (auto-placed).
 The plan is an OUTPUT of placement. It goes back in through the spec's own
 pose fields: :func:`apply_placement_plan` writes each planned pose into a copy
 of the spec as ``pcb_at_mm`` / ``pcb_rotation_deg`` / ``layer``, and that spec
-built with ``place_board=False`` emits the planned board. So plan → edit →
+built with ``place_board=False`` emits the planned board. For a plan of a
+``placement`` block leave ``place_board`` unset: the board is the same, and the
+build judges it (#1207), which ``False`` skips. So plan → edit →
 check → build round-trips without a second input format.
 """
 from __future__ import annotations
@@ -207,7 +209,8 @@ def apply_placement_plan(spec: dict, plan: dict) -> tuple[dict, dict]:
     """A copy of ``spec`` with every planned pose written into its parts as
     ``pcb_at_mm`` / ``pcb_rotation_deg`` / ``layer``, plus ``{applied,
     not_in_plan, not_in_spec}``. Build the returned spec with
-    ``place_board=False`` to emit exactly the planned board. A part the plan
+    ``place_board=False`` to emit exactly the planned board; after a ``placement``
+    block leave it unset, so that the build judges the plan too. A part the plan
     does not name keeps the pose the spec gave it and is listed — it is not
     placed silently."""
     out = copy.deepcopy(spec)
