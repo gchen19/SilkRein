@@ -176,6 +176,27 @@ def test_only_a_rule_drawn_sheet_has_it_soft(tmp_path, lens, drawn_by, tier):
     assert [v["tier"].lower() for v in region["violations"] if v["kind"] == CROSSING] == [tier]
 
 
+@pytest.mark.parametrize(("generator", "tier"), [
+    ("silkrein_compose", "soft"), ("eeschema", "lethal"), ("t", "lethal")])
+def test_a_composed_page_has_it_soft_by_its_header(tmp_path, generator, tier):
+    """#1164: ``compose_sheets`` draws by the rule layout and writes no lock."""
+    sch = _sheet(tmp_path, drawn_by=None)
+    sch.write_text(sch.read_text().replace('(generator "t")', f'(generator "{generator}")', 1))
+    assert _tier(sch) == tier
+    assert verify_summary.legibility(sch)["lethal"] == (tier == "lethal")
+
+
+def test_a_lock_that_names_the_search_engine_goes_before_the_header(tmp_path):
+    sch = _sheet(tmp_path, drawn_by="search")
+    sch.write_text(sch.read_text().replace('(generator "t")', '(generator "silkrein_compose")', 1))
+    assert _tier(sch) == "lethal"
+
+
+def test_the_name_of_the_generator_in_a_text_is_no_header(tmp_path):
+    sch = _sheet(tmp_path, _label(3, "silkrein_compose", 60.96, 50.8), drawn_by=None)
+    assert _tier(sch) == "lethal"
+
+
 _DOT = ('(junction (at 50.8 50.8) (diameter 0) (color 0 0 0 0)'
         ' (uuid "00000000-0000-4000-8000-000000000401"))\n')
 

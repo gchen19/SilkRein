@@ -171,6 +171,12 @@ def _register_symbol(
                 table = dict(table)
                 table[rot] = (min(_bx[0], _vbox[0]), min(_bx[1], _vbox[1]),
                               max(_bx[2], _vbox[2]), max(_bx[3], _vbox[3]))
+        if (across := _name_across_glyph(node, rot, lib_id)) is not None:      # #1164
+            _bx = _bboxes_for_power_symbol_rotations(
+                net_name, (px, py), lib_id=lib_id, with_name=False,
+                body_width_mm=_ROW_MM)[rot]
+            table = {**table, rot: (min(_bx[0], across[0]), min(_bx[1], across[1]),
+                                    max(_bx[2], across[2]), max(_bx[3], across[3]))}
         # KiCad renders the power-symbol body in the rotation
         # direction; pick the entry matching the file's rotation.
         ob = make_power_symbol_obstacle(
@@ -496,6 +502,38 @@ def _register_sheet_rectangle(
 #: hand-reference frame, not a lever on the emitter; it stays off until that
 #: decision is taken in its own lane.
 SCORE_DRAWN_POWER_VALUE = False
+
+
+#: Width of a supply glyph whose name lies in its row: one row of pins. The table's 2.6 mm, times
+#: the length of a name, overlapped the next row by a sliver; the arrows are 1.5 mm wide, the
+#: widest ground bar 2.54.
+_ROW_MM = 2.54
+
+
+def _name_across_glyph(node, symbol_rot: int, lib_id: str):
+    """The drawn box of a power symbol's name when the name does NOT turn with the glyph, as the
+    table takes it to; else ``None`` (#1164).
+
+    KiCad adds the angle of the field to that of the symbol. The search engine writes 0, so its
+    name turns with the glyph and the table is right. The rule layout writes 90 at a lying glyph
+    (``value_deg``), so the name reads level: the table then made a box as TALL as the name is long,
+    and supplies on neighbouring connector pins were called overlapping. ``GND`` and ``PWR_FLAG``
+    have no name in the table, so they keep its box."""
+    from .netclass_flags import _hidden
+
+    if lib_id.endswith((":GND", "PWR_FLAG")):
+        return None
+    for child in node[1:]:
+        if (isinstance(child, list) and len(child) >= 3 and tag_of(child) == "property"
+                and child[1] == "Value"):
+            at = _find_atom(child, "at")
+            try:
+                turned = at is not None and len(at) >= 4 and float(at[3]) % 180 == 90
+            except (TypeError, ValueError):
+                return None
+            return _power_value_text_bbox(node, symbol_rot) if turned and not _hidden(child) \
+                else None
+    return None
 
 
 def _power_value_text_bbox(node, symbol_rot: int):

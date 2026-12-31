@@ -111,6 +111,11 @@ def build_pool_from_sch(
             at_node = _find_atom(node, "at")
             if at_node is not None:
                 pool.add_junction(_xy(at_node))
+        elif head == "sheet":
+            # #1164 — the box itself is no obstacle here; its pins are places to end a wire.
+            pool.sheet_pins.extend(
+                _xy(at) for pin in node[1:] if isinstance(pin, list) and tag_of(pin) == "pin"
+                and (at := _find_atom(pin, "at")) is not None)
         elif head == "label":
             _register_label(node, pool, label_idx=label_idx, kind=Kind.LABEL)
             label_idx += 1

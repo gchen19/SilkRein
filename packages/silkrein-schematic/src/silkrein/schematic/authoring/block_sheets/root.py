@@ -16,6 +16,7 @@ from silkrein.core.sexpr import escape
 from ..sch.emit import emit_global_label, emit_wire_segment
 from ..sch.hierarchy import _build_root_sch, _emit_root_caption, _emit_root_sheet_block
 from ..sch.root_layout import PAPER_SIZES_MM, ROOT_MARGIN, ROW_GAP, box_size_for, order_sub_sheets
+from ..sch.rule_bridge import COMPOSED_BY
 from ..sch.uuids import deterministic_uuid
 from .page import pack
 from .wiring import natural
@@ -75,7 +76,7 @@ def named_root(path: Path, sheets: list, *, root_uuid: str, project: str, power=
         at = _grid(spot[0]) + box["left"], _grid(spot[1]) + 5.08
         lines += _named_sheet(box, at, page, root_uuid, project)
     path.write_text(
-        '(kicad_sch\n\t(version 20250114)\n\t(generator "silkrein_compose")\n'
+        f'(kicad_sch\n\t(version 20250114)\n\t(generator "{COMPOSED_BY}")\n'
         f'\t(generator_version "1.0")\n\t(uuid "{root_uuid}")\n\t(paper "{paper}")\n'
         f"{_title(project)}\t(lib_symbols)\n"
         + "\n".join(lines)
