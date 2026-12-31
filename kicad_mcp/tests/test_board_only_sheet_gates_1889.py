@@ -13,7 +13,7 @@ refusal with ``schematic=False``, and are pinned here:
 
 * a ``CircuitSpec`` input (nothing to rewrite — and a board-only build is the
   ONLY build that accepts one, SR-1729);
-* a dict whose multi-unit part is some other part's ``decouples`` target
+* a dict whose multi-unit part is some other part's bare ``decouples`` target
   (SR-1862 leaves it alone; the per-unit form is refused by ``parse_spec``, so
   the caller had no spelling that built);
 * a multi-unit part whose units span sheets (``_plan_sheets``' SR-229-v1 limit,

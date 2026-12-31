@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 import re
+from dataclasses import dataclass, field
 
 from silkrein.core.authoring.pcb.spec_model import PartSpec
 from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
@@ -89,13 +90,80 @@ def _silk_pin_label_selected(part: PartSpec, mode) -> bool:
     return is_connector_class(part)
 
 
+def _at_line(at: tuple[float, float], angle: float) -> str:
+    x, y = at
+    return f"(at {x:.4f} {y:.4f} {angle:g})" if angle else f"(at {x:.4f} {y:.4f})"
+
+
+def readable_angle(wdx: float, wdy: float) -> float:
+    """The text angle whose baseline runs along ``(wdx, wdy)`` on the board. The frame
+    is y-down, KiCad's angle is CCW-positive with 0 = reading left-to-right, so
+    angle = atan2(-wdy, wdx), normalised into the readable band (an upside-down /
+    top-to-bottom baseline is flipped 180°; centered justification makes the flip
+    position-preserving)."""
+    ang = math.degrees(math.atan2(-wdy, wdx)) % 360.0
+    if 90.0 < ang <= 270.0:
+        ang = (ang + 180.0) % 360.0
+    return round(ang, 2) + 0.0
+
+
+@dataclass(frozen=True)
+class PinLabel:
+    """One pin label as emitted, and what :mod:`.silk_label_places` needs to move it.
+    ``pad_at``, ``pad_half`` and ``out`` (the side it is set on) are in the footprint's
+    frame; ``pin``, ``pins`` (every pad's middle with the text beside it), ``at`` and
+    ``angle`` on the board."""
+    ref: str
+    pad: str
+    text: str
+    side: str                              # "F" / "B"
+    size_mm: float
+    uuid: str
+    pad_at: tuple[float, float]
+    pad_half: tuple[float, float]
+    out: tuple[float, float]
+    pin: tuple[float, float]
+    at: tuple[float, float]
+    angle: float
+    gap_mm: float = _PIN_LABEL_GAP_MM
+    pins: list = field(default_factory=list, repr=False)
+
+    def block(self) -> str:
+        justify = "\n\t\t\t(justify mirror)" if self.side == "B" else ""
+        return f"""\
+	(gr_text "{_escape(self.text)}"
+		{_at_line(self.at, self.angle)}
+		(layer "{self.side}.SilkS")
+		(uuid "{self.uuid}")
+		(effects
+			(font
+				(size {self.size_mm:g} {self.size_mm:g})
+				(thickness {_PIN_LABEL_TEXT_THICK_MM:g})
+			){justify}
+		)
+	)"""
+
+    def moved(self, block: str, at: tuple[float, float], angle: float) -> str:
+        """``block``, which is this label as emitted, at another place."""
+        return block.replace(f"\n\t\t{_at_line(self.at, self.angle)}\n",
+                             f"\n\t\t{_at_line(at, angle)}\n", 1)
+
+
 def _emit_pin_silk_labels(
     part: PartSpec, pad_nets: dict[str, tuple[int, str]],
     size_mm: float = _PIN_LABEL_TEXT_SIZE_MM,
 ) -> list[str]:
+    """The ``(gr_text …)`` blocks of :func:`pin_labels`."""
+    return [label.block() for label in pin_labels(part, pad_nets, size_mm)]
+
+
+def pin_labels(
+    part: PartSpec, pad_nets: dict[str, tuple[int, str]],
+    size_mm: float = _PIN_LABEL_TEXT_SIZE_MM,
+) -> list[PinLabel]:
     """Per-pad net-name silk labels for one footprint (SR-336 v1), ``size_mm`` tall.
 
-    One ``(gr_text …)`` on the part's silk layer per NETTED pad, carrying the
+    One label on the part's silk layer per NETTED pad, carrying the
     pad's net name (or the ``pin_labels`` override). Placement: just outside
     the pad, on the side pointing away from the footprint's pad centroid,
     snapped to the nearest footprint-local cardinal so labels line up along a
@@ -114,9 +182,9 @@ def _emit_pin_silk_labels(
     off its position (SR-3561 — at the position a label sat up to the whole
     offset into the copper, or that much further out).
 
-    v1 has no collision avoidance against other silk/pads (follow-up in
-    SR-336); the text is small and sits outside the pad ring, which is clean
-    for the connector/header case this ships for.
+    This looks at the pads alone, so the place may lie on the part's outline (a stock
+    pin header's does), under its body or off the board. ``build_pcb`` passes every
+    label on to :func:`.silk_label_places.place_pin_labels`, which moves those (#1155).
     """
     cat = catalog_entry(part)
     pads = cat["pads"]
@@ -129,10 +197,9 @@ def _emit_pin_silk_labels(
     is_column = all(abs(pos[0] - cx) < eps for (_n, pos, _s) in pads)
     is_row = not is_column and all(abs(pos[1] - cy) < eps for (_n, pos, _s) in pads)
     back = part.layer.startswith("B.")
-    layer = "B.SilkS" if back else "F.SilkS"
-    justify = "\n\t\t\t(justify mirror)" if back else ""
 
-    blocks: list[str] = []
+    labels: list[PinLabel] = []
+    pins: list = []
     # SR-3502: two pads of one number are two labels, so two uuids.
     seeds = _pad_uuid_seeds(f"{part.ref}:pinlabel", [p[0] for p in pads])
     # #192: the copper row's size too — a custom pad's is its land's box
@@ -140,6 +207,8 @@ def _emit_pin_silk_labels(
             pads, copper_pads(cat), seeds, strict=True):
         _net_id, net_name = pad_nets.get(pad_num, (0, ""))
         text = part.pin_labels.get(pad_num, net_name)
+        mx, my = _rotate2(sx, sy, brot)
+        pins.append(((bx + mx, by + my), text if net_name else ""))
         if not net_name or not text:
             continue  # un-netted pad — nothing meaningful to say
         if is_column:
@@ -161,32 +230,12 @@ def _emit_pin_silk_labels(
         lx, ly = sx + dx * dist, sy + dy * dist
         rx, ry = _rotate2(lx, ly, brot)
         wx, wy = bx + rx, by + ry
-        # World text angle: baseline along the outward direction. Board frame
-        # is y-down, KiCad text angle is CCW-positive with 0 = reading
-        # left-to-right — so angle = atan2(-wdy, wdx). Normalise into the
-        # readable band (flip any upside-down / top-to-bottom baseline 180°;
-        # centered justification makes the flip position-preserving).
-        wdx, wdy = _rotate2(dx, dy, brot)
-        ang = math.degrees(math.atan2(-wdy, wdx)) % 360.0
-        if 90.0 < ang <= 270.0:
-            ang = (ang + 180.0) % 360.0
-        ang = round(ang, 2) + 0.0
-        at_line = (f"(at {wx:.4f} {wy:.4f} {ang:g})" if ang
-                   else f"(at {wx:.4f} {wy:.4f})")
-        label_uuid = _deterministic_uuid(seed)
-        blocks.append(f"""\
-	(gr_text "{_escape(text)}"
-		{at_line}
-		(layer "{layer}")
-		(uuid "{label_uuid}")
-		(effects
-			(font
-				(size {size_mm:g} {size_mm:g})
-				(thickness {_PIN_LABEL_TEXT_THICK_MM:g})
-			){justify}
-		)
-	)""")
-    return blocks
+        labels.append(PinLabel(
+            ref=part.ref, pad=pad_num, text=text, side="B" if back else "F", size_mm=size_mm,
+            uuid=_deterministic_uuid(seed), pad_at=(sx, sy), pad_half=(pw / 2, ph / 2),
+            out=(dx, dy), pin=pins[-1][0], at=(wx, wy),
+            angle=readable_angle(*_rotate2(dx, dy, brot)), pins=pins))
+    return labels
 
 
 # --- Ref-des silk de-overlap (manufacturability floor) ----------------------

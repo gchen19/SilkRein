@@ -11,9 +11,11 @@ wires somewhere. Such a part is ``structure.part_in_no_net`` (a warning), and th
 says that it has no supply. Whether a listed part with nothing on it is a forgotten chip or
 a spare is not something the spec says.
 
-A pin meant to be open is declared in the part's ``no_connect``. Like ``node_without_pad``
-the gate answers to ``strict_net_merge``: ``False`` builds and warns,
-as a board-only build does. A rail nothing feeds
+A pin meant to be open is declared in the part's ``no_connect``. The gate has a switch of
+its own, ``strict_supply_pins`` (#1187): ``False`` builds and warns, as a board-only build
+does, and leaves the refusal of a merged or split net on. The sheet still draws a no-connect
+mark on a pin let through, as on every pin in no net, so ERC stays silent and the warning,
+the spec check and the command's exit code say it. A rail nothing feeds
 (``netplan.rail_without_source``) is not refused: what can feed a net is a judgement, and a
 block of a design is built without its supply on purpose.
 """
@@ -28,7 +30,7 @@ HINT = ("add the pin to its rail; if the datasheet lets it float, list it in the
 def check_supply_pins(opts, circuit, extra_lib_symbols) -> None:
     """Raise ``supply_pin_unwired`` naming every such pin. ``reuse_schematic=True`` may keep
     the caller's own sheet, which is never refused."""
-    if not opts.strict_net_merge or opts.reuse_schematic is True:
+    if not opts.strict_supply_pins or opts.reuse_schematic is True:
         return
     from silkrein.authoring.authoring.spec_check_supply import (
         SymbolPins,
@@ -42,6 +44,6 @@ def check_supply_pins(opts, circuit, extra_lib_symbols) -> None:
         said = " ".join(r["message"] for r in unwired_pins(sym, needed))
         raise SchematicBuildError(
             "supply_pin_unwired",
-            f"build_project: {said} Refusing before the "
-            "schematic search (strict_net_merge=True; pass False to build with a warning).",
+            f"build_project: {said} Refusing before the schematic search. "
+            "(strict_supply_pins=False builds with a warning and leaves the pin open.)",
             parts=needed, detail={"pins": needed}, hint=HINT)

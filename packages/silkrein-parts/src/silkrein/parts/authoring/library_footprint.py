@@ -42,7 +42,7 @@ from silkrein.core.pad_rect import trapezoid_bound
 from silkrein.parts.authoring.pcb import back_side as _back_side
 from silkrein.parts.authoring.pcb import board_frame as _board_frame
 from silkrein.parts.authoring.pcb import text_angle as _text_angle
-from silkrein.parts.authoring.pcb.pad_offsets import shape_offsets
+from silkrein.parts.authoring.pcb.pad_offsets import entry_pads, shape_offsets
 from silkrein.parts.footprints.parse import Footprint, parse_kicad_mod
 
 
@@ -203,9 +203,8 @@ def _pad_geometry(fp: Footprint) -> tuple[list, dict]:
     would render drills correctly — the verbatim path uses the raw text instead."""
     pads: list = []
     pad_meta: dict = {}
-    for p in fp.pads:
-        if not p.number:
-            continue  # mechanical / fiducial pad — not netlisted, no bbox weight
+    # a mechanical pad beside numbered ones is not netlisted and has no bbox weight
+    for p in entry_pads(fp.pads):
         # SR-3531: a trapezoid's box is the rectangle that holds its wide side
         # (``size`` itself for every other shape — the delta is then zero)
         w, h = trapezoid_bound(p.size_mm, p.rect_delta_mm)
@@ -274,6 +273,7 @@ def build_catalog_entry(fp_id: str, path: Path) -> dict:
         raise FootprintResolutionError(fp_id, [f"{path} (parsed but has no numbered pads)"])
     offsets = shape_offsets(fp.pads, pads)
     primitives = _custom_rows(fp)
+    held = entry_pads(fp.pads)
     return {
         "pads": pads,
         **({"pad_shape_offsets": offsets} if offsets else {}),
@@ -281,9 +281,9 @@ def build_catalog_entry(fp_id: str, path: Path) -> dict:
         "attr": fp.attr or "smd",
         "namespace": fp_id,
         "pad_meta": pad_meta,
-        "pad_shapes": {p.number: [p.shape, p.roundrect_rratio] for p in fp.pads if p.number},
-        "pad_angles": {p.number: p.rotation_deg % 360.0 for p in fp.pads
-                       if p.number and (p.rotation_deg % 90.0) != 0.0},
+        "pad_shapes": {p.number: [p.shape, p.roundrect_rratio] for p in held},
+        "pad_angles": {p.number: p.rotation_deg % 360.0 for p in held
+                       if (p.rotation_deg % 90.0) != 0.0},
         "library_fp_id": fp_id,
         "library_source_text": text,
     }
@@ -598,13 +598,64 @@ def _name_the_part(kept: list, part) -> list:
     return [*missing, *out]
 
 
-def _kicad_5_error(fp_id: str) -> FootprintResolutionError:
-    """The refusal of a footprint file whose first word is ``module`` (#1203)."""
-    msg = (f"library footprint {fp_id!r} is in the KiCad 5 format: its file starts with "
+#: A property KiCad itself writes as a name and a value alone: it is no text of the board.
+_NOT_A_TEXT = "ki_fp_filters"
+
+
+def _place_the_fields(kept: list, part) -> None:
+    """Give each property of ``kept`` that has no position one, in place, and hide it (#1249).
+
+    KiCad draws such a field at the part's origin, visible, on ``F.Fab``: the library's
+    ``(property "MPN" "…")`` was printed once per part. It is written as
+    :func:`_name_the_part` writes a missing name. A layer or ``(hide …)`` the file does
+    give stays."""
+    side = "B" if _back_side.is_back(part) else "F"
+    for c in kept:
+        if (sexpr.tag_of(c) != "property" or len(c) < 3 or sexpr.first(c, "at") is not None
+                or str(sexpr._sym(c[1]) or c[1]) == _NOT_A_TEXT):
+            continue
+        name = str(sexpr._sym(c[1]) or c[1])
+        given = {sexpr.tag_of(k) for k in c[3:] if isinstance(k, list)}
+        new = {"at": [0, 0], "layer": [f"{side}.Fab"], "hide": [_sym("yes")]}
+        c[3:3] = [[_sym(tag), *value] for tag, value in new.items() if tag not in given]
+        if given.isdisjoint(_UUID_TAGS):
+            c.append([_sym("uuid"), f"property:{name}"])    # as in _name_the_part
+
+
+def _kicad_5_error(fp_ids: Iterable[str]) -> FootprintResolutionError:
+    """The refusal of footprint files whose first word is ``module`` (#1203)."""
+    fp_ids = list(fp_ids)
+    many = len(fp_ids) > 1
+    msg = (f"library footprint{'s' if many else ''} {', '.join(map(repr, fp_ids))} "
+           f"{'are' if many else 'is'} in the KiCad 5 format: "
+           f"{'their files start' if many else 'its file starts'} with "
            "(module …) and a board needs (footprint …). KiCad 6 and later formats are "
            "accepted. Convert the library with `kicad-cli fp upgrade <library>.pretty`, "
            "or open the footprint in KiCad's Footprint Editor and save it.")
-    return FootprintResolutionError(fp_id, [], message=msg)
+    return FootprintResolutionError(fp_ids[0], [], message=msg)
+
+
+def kicad_5_footprint_error(parts) -> FootprintResolutionError | None:
+    """The one refusal for every part of ``parts`` whose registered library footprint is a
+    KiCad 5 ``(module …)`` file, ``None`` when there is none: what
+    :func:`emit_library_footprint` raises, from the catalog alone (#1250).
+
+    ``.parts`` holds the ``(ref, footprint)`` pairs."""
+    from silkrein.parts.authoring.pcb.footprint_catalog import (
+        FOOTPRINT_CATALOG,  # lazy: import cycle
+    )
+    held = {p.footprint: FOOTPRINT_CATALOG.get(p.footprint) or {} for p in parts}
+    old = {key: cat.get("library_fp_id", key) for key, cat in held.items()
+           if _MODULE_FILE.match(cat.get("library_source_text") or "")}
+    if not old:
+        return None
+    err = _kicad_5_error(dict.fromkeys(old.values()))
+    err.parts = list(dict.fromkeys(
+        (str(p.ref), str(p.footprint)) for p in parts if p.footprint in old))
+    return err
+
+
+_MODULE_FILE = re.compile(r"\s*\(\s*module\b")
 
 
 def emit_library_footprint(part, cat: dict, pad_net_assignments: dict,
@@ -620,7 +671,7 @@ def emit_library_footprint(part, cat: dict, pad_net_assignments: dict,
     """
     root = sexpr.loads(cat["library_source_text"])
     if sexpr.tag_of(root) == "module":
-        raise _kicad_5_error(cat.get("library_fp_id", part.footprint))
+        raise _kicad_5_error([cat.get("library_fp_id", part.footprint)])
     if sexpr.tag_of(root) != "footprint":
         raise FootprintResolutionError(
             cat.get("library_fp_id", part.footprint),
@@ -640,6 +691,7 @@ def emit_library_footprint(part, cat: dict, pad_net_assignments: dict,
             _flip_to_back(c)
 
     kept = _name_the_part(kept, part)
+    _place_the_fields(kept, part)
     # Inject per-pad nets in place.
     for c in kept:
         if not isinstance(c, list):
@@ -707,4 +759,5 @@ __all__ = [
     "register_th_alias",
     "build_catalog_entry",
     "emit_library_footprint",
+    "kicad_5_footprint_error",
 ]

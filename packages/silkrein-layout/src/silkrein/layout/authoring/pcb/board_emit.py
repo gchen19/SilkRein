@@ -59,12 +59,13 @@ from .sexpr_emit import (
     _emit_footprint,
     _escape,
 )
+from .silk_label_places import place_pin_labels
 from .silk_labels import (
     SILK_LABEL_PINS_ENUM,
-    _emit_pin_silk_labels,
     _resolve_ref_silk_offsets,
     _silk_pin_label_selected,
     pin_label_size_mm,
+    pin_labels,
 )
 from .silk_refs import raise_references, references_for
 from .stitching import (
@@ -222,8 +223,10 @@ def build_pcb(
     ``role == "connector"``), ``"all"`` labels every part. Falsy (default)
     emits none — but a per-part ``label_pins: true`` spec flag still labels
     that part. One small ``(gr_text …)`` per netted pad lands just outside the
-    pad on the side away from the footprint centroid; ``pin_labels`` overrides
-    the text per pad. The result carries ``silk_pin_labels`` (count emitted).
+    pad on the side away from the footprint centroid, or, where it could not be
+    read there, beside the part (#1155; one that fits nowhere is named in
+    ``warnings``); ``pin_labels`` overrides the text per pad. The result carries
+    ``silk_pin_labels`` (count emitted).
     """
     plan = _pcb_plan(
         spec, out_path, outline_margin_mm=outline_margin_mm, emit_outline=emit_outline,
@@ -274,7 +277,7 @@ def build_pcb(
         f"edge, not the tie pad: "
         f"{s['detail']}" for s in pour_skipped if s.get("reason") == "split-tie-not-isolated")
 
-    (silk_pin_label_count, board_keepout_areas, switcher_keepout_areas) = _pcb_footprint_lines(
+    (silk_pin_labels, board_keepout_areas, switcher_keepout_areas) = _pcb_footprint_lines(
         place_board=place_board, circuit=circuit, lines=lines, per_part_pad_nets=per_part_pad_nets,
         silk_label_pins=silk_label_pins, board=board, fiducial_sites=fiducial_sites,
         warnings_out=warnings_out, switcher_keepouts=switcher_keepouts,
@@ -284,6 +287,7 @@ def build_pcb(
     from silkrein.core.authoring.silk_stroke import hold_board_lines
     raise_references(lines, board)      # before the hold hides those too small for its stroke
     hold_board_lines(lines, board, warnings_out)      # #971
+    place_pin_labels(lines, silk_pin_labels, board, warnings_out)      # #1155
 
     lines.append(")")
 
@@ -296,7 +300,7 @@ def build_pcb(
     result = _pcb_result(
         out=out, circuit=circuit, emit_project=emit_project, pour_skipped=pour_skipped,
         stitch_report=stitch_report,
-        silk_pin_label_count=silk_pin_label_count, fiducial_sites=fiducial_sites,
+        silk_pin_label_count=len(silk_pin_labels), fiducial_sites=fiducial_sites,
         fiducials=fiducials, fiducial_report=fiducial_report, outline_bbox=outline_bbox,
         eff_margin=eff_margin, board=board, pour_power_planes=pour_power_planes,
         resolved_stackup=resolved_stackup, ci_report=ci_report,
@@ -696,14 +700,14 @@ def _pcb_footprint_lines(
     # ``silk_label_pins`` mode and/or a part's ``label_pins`` flag). Emitted as
     # board-level ``gr_text`` so the footprint blocks stay byte-identical; no
     # selected part ⇒ no blocks ⇒ byte-identical default output.
-    silk_pin_label_count = 0
+    silk_pin_labels: list = []      # each with the index of its block in ``lines``
     label_size = pin_label_size_mm(board)
     for part in circuit.parts:
         if not _silk_pin_label_selected(part, silk_label_pins):
             continue
-        blocks = _emit_pin_silk_labels(part, per_part_pad_nets[part.ref], label_size)
-        silk_pin_label_count += len(blocks)
-        lines.extend(blocks)
+        for label in pin_labels(part, per_part_pad_nets[part.ref], label_size):
+            silk_pin_labels.append((len(lines), label))
+            lines.append(label.block())
     if board is not None and board.mounting_holes:
         lines.extend(_emit_mounting_holes(board.mounting_holes))
         lines.extend(_emit_hole_keepout_zones(board.mounting_holes, board.layers))
@@ -744,7 +748,7 @@ def _pcb_footprint_lines(
             recipe_keepouts=recipe_keepouts, inner_escape_nets=inner_escape_nets)
         lines.extend(ko_zones)
     return (
-        silk_pin_label_count,
+        silk_pin_labels,
         board_keepout_areas,
         switcher_keepout_areas,
     )
@@ -1059,12 +1063,13 @@ def _pcb_net_tables(
 
 def placer_warnings(placement_report: dict) -> list[str]:
     """What the placer says of its own board: a far decoupler (SR-2564) and copper it
-    could not bring in from the board's edge (#120), and an edge too full for the
-    connectors pinned to it (#1170)."""
+    could not bring in from the board's edge (#120), an edge too full for the
+    connectors pinned to it (#1170) and a layout recipe it did without (#1169)."""
     from .placer_edge_guard import edge_warnings
+    from .recipe_fallback import dropped_warnings
     full = (placement_report.get("edge_seats") or {}).get("message")
-    return [*([full] if full else []), *far_warnings(placement_report),
-            *edge_warnings(placement_report)]
+    return [*dropped_warnings(placement_report), *([full] if full else []),
+            *far_warnings(placement_report), *edge_warnings(placement_report)]
 
 
 def _facing_warnings(circuit, constraints, placement_report: dict) -> list[str]:
@@ -1199,12 +1204,15 @@ def _pcb_place(
         # netlist-derived decouple pre-pass (SR-1230) inferred — and chaining
         # dropped it on the floor, so a caller of ``build_project`` could not
         # tell whether inference had fired at all.
-        if placer is not None:
-            _placement = _place_board(
-                circuit, config=placer, constraints=constraints)
-        else:
-            _placement = _place_board(
-                circuit, refine=refine, constraints=constraints)
+        from . import clearance_rules as _clr
+        from .outline_fit import with_no_connect_nets
+        from .recipe_fallback import place_with_recipe
+        _placement = place_with_recipe(      # #1169: when a recipe does not fit
+            _place_board, circuit, constraints, extra_constraints, config=placer,
+            refine=refine if placer is None else None,
+            nets=with_no_connect_nets(circuit.nets, no_connect_nets),
+            clearance=(clearance if clearance is not None
+                       else _clr.for_board(out_path, circuit, will_emit_project=emit_project)))
         placement_report = dict(_placement.report)
         # SR-2564: a decoupler that landed far from its pin is a warning.
         warnings_out.extend([*placer_warnings(placement_report),
@@ -1223,7 +1231,6 @@ def _pcb_place(
         from .outline_fit import (
             label_placement_notes,
             placement_legality,
-            with_no_connect_nets,
         )
         # SR-2448: judged against the nets the board will carry — a no-connect pad
         # a later parity sync names ``unconnected-(…)`` is a net to KiCad.
@@ -1231,7 +1238,6 @@ def _pcb_place(
         _outline = _requested_outline(_placement, getattr(circuit, "board", None))
         # SR-2031: pads of two nets closer than the board's clearance rule are a
         # KiCad ``clearance`` error; judge them at the rules DRC will use.
-        from . import clearance_rules as _clr
         _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
                   else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
         from .floorplan.verdict import by_shape

@@ -14,6 +14,15 @@ anchor, so it is connectivity-preserving on ANY ``.kicad_sch`` (including a
 hand-edited one), which is exactly the safety property a steerable edit needs. Glyph
 POSITION moves (with the stub wire following) are a documented follow-up.
 
+**A supply or ground symbol is turned only for a finding (#1167).** Down for ground and up
+for a supply is how a reader knows them, so a lower cost alone does not turn one: a LETHAL,
+HARD or SOFT finding has to go away with the turn. To turn one back to that pose, a cosmetic
+finding is reason enough. The visible name of a turned symbol goes with it, past the end of
+the glyph and level: KiCad draws a field at its own angle plus the symbol's, so an angle
+written alone would leave the name behind, on its side. The score of a turn is that of the
+sheet with the name there. A mirrored symbol is left as it is: the box model does not know
+which way it points.
+
 Mechanism: parse the file with ``sexpdata`` (round-trips — verified score-identical),
 mutate the ``(at x y rot)`` angle of in-region label/power nodes in place, and gate
 each change on a real serialize→``build_pool_from_sch``→score (lethal/HARD held, SOFT
@@ -23,6 +32,7 @@ strictly lowers the honest cost in-region or no-ops, and never regresses the flo
 """
 from __future__ import annotations
 
+import copy
 import tempfile
 from pathlib import Path
 from typing import Optional
@@ -32,7 +42,15 @@ from silkrein.core.sexpr import tag_of
 
 from .authoring.sch.boundary_score import Kind, score_pool
 from .authoring.sch.incremental_score import IncrementalScorer
+from .authoring.sch.label_geometry import (
+    POWER_VALUE_OFFSET_MM,
+    bboxes_for_power_symbol_rotations,
+    power_value_text_anchor,
+)
+from .authoring.sch.netclass_flags import _hidden
 from .authoring.sch.obstacle_pool_parser import build_pool_from_sch
+from .authoring.sch.obstacle_pool_parser_register import _boxes_with_name_across
+from .authoring.sch.text_layout import CHAR_WIDTH_RATIO
 from .authoring.sch_gd.layer0_invariants.legibility import (
     area_weighted_legibility_cost,
 )
@@ -54,11 +72,21 @@ def _sym_value(node) -> Optional[str]:
     return node.value() if isinstance(node, sexpdata.Symbol) else None
 
 
+def _child(node: list, tag: str) -> list | None:
+    return next((c for c in node if isinstance(c, list) and tag_of(c) == tag), None)
+
+
 def _at_node(node: list) -> Optional[list]:
     """The ``(at x y [rot])`` child of a label/symbol node, or None."""
-    for child in node:
-        if isinstance(child, list) and tag_of(child) == "at":
-            return child
+    return _child(node, "at")
+
+
+def _drawn_value(symbol_node: list) -> list | None:
+    """The Value property of a power symbol when KiCad draws it, else None."""
+    for c in symbol_node:
+        if (isinstance(c, list) and tag_of(c) == "property" and len(c) >= 3 and c[1] == "Value"
+                and isinstance(c[2], str)):
+            return c if _at_node(c) is not None and not _hidden(c) else None
     return None
 
 
@@ -88,8 +116,9 @@ def _label_text(label_node: list) -> str:
 def _collect_targets(tree: list, rect: _BBox) -> list[dict]:
     """In-region rotatable elements: net labels + power-symbol glyphs.
 
-    Returns dicts ``{at_node, kind, name, anchor}`` referencing the LIVE ``at``
-    node in ``tree`` (mutating ``at_node[3]`` rotates the element on dump)."""
+    Returns dicts ``{at, kind, name, anchor}`` referencing the LIVE ``at`` node in
+    ``tree`` (:func:`_turn` rotates the element on dump). A power symbol also has
+    ``lib_id``, ``node``, ``mirrored`` and, when its name is drawn, ``value``."""
     targets: list[dict] = []
 
     def walk(node):
@@ -111,7 +140,12 @@ def _collect_targets(tree: list, rect: _BBox) -> list[dict]:
                     x, y = float(at[1]), float(at[2])
                     if rect[0] <= x <= rect[2] and rect[1] <= y <= rect[3]:
                         targets.append({"at": at, "kind": "power_symbol",
-                                        "name": lib.split(":", 1)[1], "anchor": (x, y)})
+                                        "name": lib.split(":", 1)[1], "anchor": (x, y),
+                                        "lib_id": lib, "node": node,
+                                        "mirrored": _child(node, "mirror") is not None,
+                                        "value": (value := _drawn_value(node)),
+                                        "first": (int(_get_rotation(at)) % 360,
+                                                  copy.deepcopy(value))})
         for child in node:
             if isinstance(child, list):
                 walk(child)
@@ -137,6 +171,58 @@ def _get_rotation(at: list) -> float:
     return float(at[3]) if len(at) >= 4 else 0.0
 
 
+def _name_pose(tgt: dict, rot: int) -> list:
+    """``[x, y, angle]`` that draws the name of a power symbol at ``rot`` level and past the
+    end of the glyph, as far from it as the emitter puts it (``power_value_text_anchor``).
+    Beside a lying glyph that is measured to the near end of the text, not to its middle."""
+    text, effects = tgt["value"][2], _child(tgt["value"], "effects")
+    size = _child(_child(effects or [], "font") or [], "size")
+    height = float(size[2]) if size is not None and len(size) >= 3 else 1.27
+    lying = rot % 180 == 90
+    reach = POWER_VALUE_OFFSET_MM
+    if lying:
+        reach += (len(text) * CHAR_WIDTH_RATIO - 1.0) * height / 2.0
+    x, y = power_value_text_anchor(text, tgt["anchor"], rot, lib_id=tgt["lib_id"],
+                                   offset_mm=reach)
+    return [round(x, 4), round(y, 4), 90 if lying else 0]
+
+
+def _turn(tgt: dict, rot: float) -> None:
+    """Set the angle of a target in the tree, and take the drawn name of a power symbol along.
+    The angle the file came with brings the name back to where the file had it."""
+    _set_rotation(tgt["at"], rot)
+    value = tgt.get("value")
+    if value is None:
+        return
+    first_rot, first_value = tgt["first"]
+    value[:] = copy.deepcopy(first_value)
+    if int(rot) % 360 == first_rot:
+        return
+    _at_node(value)[1:] = _name_pose(tgt, int(rot))
+    effects = _child(value, "effects")
+    if effects is not None:                       # the emitter centres the name on its anchor
+        effects[:] = [c for c in effects if tag_of(c) != "justify"]
+
+
+def _boxes_by_angle(tgt: dict, ob) -> dict:
+    """The box of a target at each angle, as the parser will read the file :func:`_turn`
+    writes. The pool's own table is for a symbol that leaves its name behind."""
+    if tgt.get("value") is None:
+        return ob.bbox_at_rotation
+    here, boxes = int(_get_rotation(tgt["at"])), {}
+    text = tgt["value"][2]
+    for rot in map(int, _ROTS):
+        if rot == here % 360:
+            boxes[rot] = ob.bbox_at_rotation[rot]
+            continue
+        _turn(tgt, rot)
+        table = (_boxes_with_name_across(tgt["node"], text, tgt["anchor"], tgt["lib_id"])
+                 or bboxes_for_power_symbol_rotations(text, tgt["anchor"], lib_id=tgt["lib_id"]))
+        boxes[rot] = table[rot]
+    _turn(tgt, here)
+    return boxes
+
+
 def _score_tree(tree: list) -> tuple[tuple, float]:
     """Dump → parse → score the current tree. Returns (lex_tuple, honest cost)."""
     text = sexpdata.dumps(tree)
@@ -157,17 +243,28 @@ def _score_tree(tree: list) -> tuple[tuple, float]:
         Path(path).unlink(missing_ok=True)
 
 
+def _worth_turning(rot: float, lex: tuple, cur_lex: tuple) -> bool:
+    """Whether a finding goes away that is worth turning a power symbol to ``rot`` for
+    (#1167). At 0 ground points down and a supply up."""
+    tiers = 4 if rot == 0 else 3
+    return tuple(lex[:tiers]) < tuple(cur_lex[:tiers])
+
+
 def _greedy(targets, base_lex, base_cost, *, cur_rot, evaluate, commit, max_iters):
     """Shared greedy honest-cost descent over per-target rotation. The scoring
     oracle is injected (``evaluate``/``commit``/``cur_rot``) so the fast
     incremental path and the slow dump-reparse fallback share identical decision
     logic — gate: lethal/HARD held vs base, SOFT not risen vs current, cost
-    strictly drops. Returns ``(cur_lex, cur_cost, moves)``."""
+    strictly drops; a power symbol also needs a finding to go away (#1167).
+    Returns ``(cur_lex, cur_cost, moves)``."""
     cur_lex, cur_cost = base_lex, base_cost
     moves: list[dict] = []
     for _ in range(max_iters):
         improved = False
         for tgt in targets:
+            power = tgt["kind"] == "power_symbol"
+            if power and tgt["mirrored"]:
+                continue
             orig_rot = cur_rot(tgt)
             best = None  # (rot, lex, cost)
             for rot in _ROTS:
@@ -177,6 +274,8 @@ def _greedy(targets, base_lex, base_cost, *, cur_rot, evaluate, commit, max_iter
                 if ev is None:
                     continue
                 lex1, cost1 = ev
+                if power and not _worth_turning(rot, lex1, cur_lex):
+                    continue
                 if (lex1[0] <= base_lex[0] and lex1[1] <= base_lex[1]
                         and lex1[2] <= cur_lex[2] and cost1 < cur_cost - _EPS
                         and (best is None or cost1 < best[2] - _EPS)):
@@ -212,6 +311,7 @@ def _try_attach_obstacles(targets, pool) -> bool:
         if ob is None:
             return False
         tgt["_ob"] = ob
+        tgt["_boxes"] = _boxes_by_angle(tgt, ob)
     return True
 
 
@@ -230,8 +330,11 @@ def refine_region(
 
     ``(x0,y0)``–``(x1,y1)`` is the region rect in schematic mm (order-insensitive).
     Greedy honest-cost descent over rotation of each in-region label/power glyph,
-    gated lethal/HARD-held + SOFT-not-rising + cost-strictly-drops. With ``apply``
-    (default) the refined sheet is written to ``out_path`` (or back to ``sch_path``)
+    gated lethal/HARD-held + SOFT-not-rising + cost-strictly-drops; a power symbol is
+    turned only when a finding goes away with it (LETHAL / HARD / SOFT, or cosmetic when
+    it then points down as ground or up as a supply), and its drawn name goes along,
+    level. With ``apply`` (default) the refined sheet is written to ``out_path`` (or back
+    to ``sch_path``)
     only if at least one move was accepted; with ``apply=False`` nothing is written
     (preview). Returns ``{ok, before, after, delta_cost, n_moves, moves, region}``
     or ``{ok: False, error}``.
@@ -287,18 +390,18 @@ def refine_region(
 
             def _eval(tgt, rot):
                 ob = tgt["_ob"]
-                nb = ob.bbox_at_rotation.get(int(rot))
+                nb = tgt["_boxes"].get(int(rot))
                 if nb is None:
                     return None
                 return scorer.score_with_bbox(ob.uuid, tuple(nb))
 
             def _commit(tgt, rot):
                 ob = tgt["_ob"]
-                nb = tuple(ob.bbox_at_rotation[int(rot)])
+                nb = tuple(tgt["_boxes"][int(rot)])
                 object.__setattr__(ob, "bbox", nb)
                 object.__setattr__(ob, "rotation_deg", int(rot))
                 scorer.rebuild()
-                _set_rotation(tgt["at"], rot)
+                _turn(tgt, rot)
 
             cur_lex, cur_cost, moves = _greedy(
                 targets, base_lex, base_cost,
@@ -307,19 +410,18 @@ def refine_region(
             base_lex, base_cost = _score_tree(tree)
 
             def _eval_slow(tgt, rot):
-                at = tgt["at"]
-                orig = _get_rotation(at)
-                _set_rotation(at, rot)
+                orig = _get_rotation(tgt["at"])
+                _turn(tgt, rot)
                 try:
                     return _score_tree(tree)
                 finally:
-                    _set_rotation(at, orig)
+                    _turn(tgt, orig)
 
             cur_lex, cur_cost, moves = _greedy(
                 targets, base_lex, base_cost,
                 cur_rot=lambda t: _get_rotation(t["at"]),
                 evaluate=_eval_slow,
-                commit=lambda t, rot: _set_rotation(t["at"], rot),
+                commit=_turn,
                 max_iters=max_iters)
     else:
         base_lex, base_cost = _score_tree(tree)

@@ -15,17 +15,24 @@ overlap counts as parts that do not fit the outline, not as two locked parts col
 A connector whose spec names no edge is on the left one by default only. When that has no
 room, :func:`_relieve` sends it to the edge with the most room left (#1170). One that was
 told an edge is never moved off it.
+
+:func:`with_edge_connectors` says which parts the spec puts on an edge. An entry of another
+source that names no place for such a part adds to that and does not undo it (#1241).
 """
 from __future__ import annotations
 
 import warnings
 from dataclasses import replace
+from pathlib import Path
+
+from silkrein.core.constraints import Constraint, Constraints
 
 from . import footprint_geom as geom
 from .connector_edges import EDGES
 from .keepout_field import TOL_MM, KeepoutField, box_depth, depth_in, side_of
 from .placer_constraints import (
     UNNAMED_EDGE,
+    _edge_connector_constraints,
     _explicit_outline_rect,
     _orient_pads_outward,
     _resolve_constraints,
@@ -35,6 +42,36 @@ from .placer_keepouts import _Slider
 _EPS = 1e-6
 #: How far a part moves on at a time past what is in its way.
 _STEP_MM = 0.25
+
+
+def with_edge_connectors(circuit, constraints) -> Constraints | None:
+    """``constraints`` with the edge connectors of the spec (``edge``, ``role:
+    edge_connector``, ``placement_prefs.edge_connectors``) held to their edges.
+
+    An entry that places the part (a point, an edge, a region, another part's pin) wins over
+    the spec's edge. One that only turns it, as the spec's own ``pcb_rotation_deg`` becomes,
+    or that says nothing of its pose leaves it on that edge (#1241)."""
+    synth = _edge_connector_constraints(circuit)
+    if not synth:
+        return constraints
+    said = constraints.fixed if constraints is not None else {}
+    held = {ref: _on_its_edge(synth[ref], c) if ref in synth else c for ref, c in said.items()}
+    return Constraints(version=constraints.version if constraints is not None else 1,
+                       path=constraints.path if constraints is not None else Path(),
+                       fixed={**synth, **held})
+
+
+def _on_its_edge(own: Constraint, said: Constraint) -> Constraint:
+    """What holds an edge connector: ``said`` where that places it, else its ``own`` edge at the
+    rotation ``said`` gives. Its reason is then no longer :data:`UNNAMED_EDGE`: on another
+    edge it would be turned again, so :func:`_relieve` leaves it."""
+    if (said.edge is not None or said.region is not None or said.relative_to is not None
+            or (said.x_mm is not None and said.y_mm is not None)):
+        return said
+    if said.rotation_deg is None:
+        return replace(said, edge=own.edge, lock=True, rotation_deg=own.rotation_deg,
+                       reason=own.reason)
+    return replace(said, edge=own.edge, lock=True)
 
 
 def resolve_anchors(p, constraints, board, by_ref, rotations) -> tuple[dict, dict, dict]:

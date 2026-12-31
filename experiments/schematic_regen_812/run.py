@@ -28,7 +28,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 WALL_SECONDS = 1800
 SCORE_SECONDS = 1200
-GATES = ("strict_wire_on_pin", "strict_visual_short", "strict_wire_on_body", "strict_net_merge")
+GATES = ("strict_wire_on_pin", "strict_visual_short", "strict_wire_on_body", "strict_net_merge",
+         "strict_supply_pins")
 ARMS = {"shipped": {}, "relaxed": {"strict_footprints": False},
         "open": {"strict_footprints": False, "strict_isolation": False, **dict.fromkeys(GATES, False)}}
 #: Keys that would hand the original drawing to the pipeline.

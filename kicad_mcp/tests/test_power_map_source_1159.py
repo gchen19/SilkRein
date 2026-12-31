@@ -2,6 +2,8 @@
 or a fuse, and the fuse as the source of the input."""
 from __future__ import annotations
 
+import re
+
 import pytest
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.block_sheets import Circuit
@@ -26,7 +28,7 @@ def _needs_the_libraries():
 
 def _map(parts, nets):
     """``{supply: (its source as the map has it, how deep it is set in)}``."""
-    spec = written(parts, nets)
+    spec = written(re.sub(r"\n+", "\n", parts), nets)
     lines = power_map(Circuit(spec), {p["ref"]: "main" for p in spec["parts"]})[1:]
     out = {}
     for line in lines:
@@ -164,3 +166,119 @@ VSENSE: U1.3 R31.1
 GND: J1.2 U1.13 C1.2 R31.2
 """)
     assert not any("R31" in who for who, _deep in got.values())
+
+
+# --- #1252: a transistor or a switch between the input and the supply -------------------------
+
+_FET = "Q1 | AO3401A | Transistor_FET:AO3401A | Package_TO_SOT_SMD:SOT-23\n"
+_SWITCH = "SW1 | on | Switch:SW_SPST | Button_Switch_THT:SW_PUSH_6mm\n"
+#: ``(part, its pad at the input, its pad at the load)``: the input is on the source of a load
+#: switch, and on the drain of a transistor that guards against a reversed supply.
+PASSES = {
+    "load_switch": (_FET + "J4 | control | x2\nR1 | 100k\n", "Q1.2 R1.1", "Q1.3",
+                    "GATE: Q1.1 R1.2 J4.1\n", "J4.2"),
+    "reverse_polarity": (_FET + "R1 | 100k\n", "Q1.3", "Q1.2", "GATE: Q1.1 R1.1\n", "R1.2"),
+    "switch": (_SWITCH, "SW1.1", "SW1.2", "", ""),
+}
+
+
+def _passed(which, vbus, v5="+5V", load="J3.1", source="J1.1", more=""):
+    part, a, b, gate, gnd = PASSES[which]
+    got = _map(f"J1 | 5 V input | x2\nJ3 | Load | x3\n{part}{_LDO}{more}", f"""
+{vbus}: {source} {a}
+{v5}: {b} U1.1 U1.3 C1.1 {load}
++3V3: U1.5 C2.1 J3.2
+{gate}GND: J1.2 U1.2 C1.2 C2.2 J3.3 {gnd}
+""")
+    return {n: who for n, (who, _deep) in got.items()}, part.split()[0]
+
+
+@pytest.mark.parametrize("which", PASSES)
+def test_a_load_connector_is_no_source_behind_a_transistor_or_a_switch(which):
+    """As at a fuse: the names say nothing, so neither connector is called the input."""
+    assert _passed(which, "VBUS")[0] == {"VBUS": "", "+5V": "", "+3V3": "U1"}
+    assert _passed(which, "Net-(J1-Pin_1)")[0]["+5V"] == ""
+
+
+@pytest.mark.parametrize("which", PASSES)
+def test_a_transistor_or_a_switch_is_the_source_where_the_circuit_says_so(which):
+    got, ref = _passed(which, "VIN")
+    assert got == {"VIN": "J1", "+5V": ref, "+3V3": "U1"}
+    got, ref = _passed(which, "VBUS", load="")              # J1 is the only connector
+    assert got == {"VBUS": "J1", "+5V": ref, "+3V3": "U1"}
+    got, ref = _passed(which, "VBAT", source="BT1.1",
+                       more="BT1 | LiPo | Device:Battery_Cell | Battery:BatteryHolder_Keystone_"
+                            "1042_1x18650")
+    assert got == {"VBAT": "", "+5V": ref, "+3V3": "U1"}
+
+
+def test_a_fuse_in_front_of_the_transistor_changes_nothing():
+    got = _map(f"J1 | 5 V input | x2\nJ3 | Load | x3\n{F1[0]}\n{_FET}R1 | 100k{_LDO}", """
+VIN: J1.1 F1.1
+FUSED: F1.2 Q1.3
++5V: Q1.2 U1.1 U1.3 C1.1 J3.1
++3V3: U1.5 C2.1 J3.2
+GATE: Q1.1 R1.1
+GND: J1.2 U1.2 C1.2 C2.2 J3.3 R1.2
+""")
+    assert got["VIN"][0] == "J1" and got["+5V"][0] == "Q1"
+
+
+def test_a_transistor_that_switches_a_load_leaves_the_connector_the_source():
+    """To ground, as a relay driver; and to an output that a name calls one."""
+    got = _map(f"""J1 | in | x2\nJ2 | relay | x2\nJ3 | lamp | x2\nJ4 | control | x2\nR1 | 100k
+Q2 | 2N7002 | Transistor_FET:2N7002 | Package_TO_SOT_SMD:SOT-23\n{_FET}{_LDO}""", """
++5V: J1.1 U1.1 U1.3 C1.1 J2.1 Q1.2 R1.1
+LAMP_OUT: Q1.3 J3.1
+COIL: J2.2 Q2.3
++3V3: U1.5 C2.1
+ON: Q2.1 J4.1
+GATE: Q1.1 R1.2 J4.2
+GND: J1.2 J3.2 U1.2 C1.2 C2.2 Q2.2
+""")
+    assert got["+5V"][0] == "J1, J2" and got["+3V3"][0] == "U1"
+
+
+def test_a_transistor_around_a_regulator_does_not_feed_its_input():
+    got = _map(f"J1 | in | x2\nJ4 | control | x2\n{_FET}{_LDO}", """
++5V: J1.1 U1.1 U1.3 C1.1 Q1.2
++3V3: U1.5 C2.1 Q1.3
+GATE: Q1.1 J4.1
+GND: J1.2 J4.2 U1.2 C1.2 C2.2
+""")
+    assert got == {"+5V": ("J1", 0), "+3V3": ("U1", 1)}
+
+
+def test_a_supply_that_is_switched_off_names_the_switch_and_what_it_comes_out_of():
+    got = _map(f"J1 | in | x2\nJ3 | Load | x2\n{_SWITCH}{_LDO}", """
++5V: J1.1 U1.1 U1.3 C1.1
++3V3: U1.5 C2.1 SW1.1
++3V3_SENS: SW1.2 J3.1
+GND: J1.2 J3.2 U1.2 C1.2 C2.2
+""")
+    assert got == {"+5V": ("J1", 0), "+3V3": ("U1", 1), "+3V3_SENS": ("SW1", 2)}
+
+
+def test_a_bead_behind_the_supply_and_a_second_input_leave_its_connector_the_source():
+    """A bead alone is no switch, and ``VIN`` is an input though ``VCC`` has another one."""
+    bead = "FB1 | 600R | Device:FerriteBead | Inductor_SMD:L_0603_1608Metric\n"
+    got = _map(f"J1 | in | x2\nJ4 | control | x2\nC3 | 1uF\n{bead}{_LDO}"
+               "Q2 | AO3401A | Transistor_FET:AO3401A | Package_TO_SOT_SMD:SOT-23\n"
+               f"{_FET}", """
+VIN: J1.1 Q1.3
+VIN_AUX: J4.1 Q2.3
+VCC: Q1.2 Q2.2 U1.1 U1.3 C1.1
++3V3: U1.5 C2.1 FB1.1
+AVCC: FB1.2 C3.1
+GATE: Q1.1 Q2.1 J4.2
+GND: J1.2 U1.2 C1.2 C2.2 C3.2
+""")
+    assert got["VIN"][0] == "J1" and got["VCC"][0] == "Q1, Q2"
+    assert got["+3V3"][0] == "U1" and got["AVCC"][0] == "FB1"
+    got = _map(f"J3 | power | x2\nU2 | 24LC128 | Memory_EEPROM:24LC128 | "
+               f"Package_SO:SOIC-8_3.9x4.9mm_P1.27mm\nC1 | 1uF\nC2 | 1uF\n{bead}", """
++3V3: J3.1 U2.8 C1.1 FB1.1
+AVCC: FB1.2 C2.1
+GND: J3.2 U2.4 C1.2 C2.2
+""")
+    assert got == {"+3V3": ("J3", 0), "AVCC": ("FB1", 1)}
