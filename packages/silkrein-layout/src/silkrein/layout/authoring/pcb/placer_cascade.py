@@ -24,7 +24,7 @@ from .companion_infer import companion_report
 from .connector_edges import seat_connectors, settle_against_connectors
 from .crystal_seat import legalize_with_preseat, seat_oscillators
 from .decap_supply import guessed_pairs, unresolved, with_supply_pins
-from .edge_seats import resolve_anchors
+from .edge_seats import resolve_anchors, with_edge_connectors
 from .enclosure_side_first import SideFirst
 from .enclosure_side_first import as_placed as _as_placed
 from .pin_order import arrange_around_hub, fanout_rules, pin_order_wanted, ratsnest
@@ -58,7 +58,6 @@ from .placer_companions import (
 )
 from .placer_constraints import (
     _apply_keep_together,
-    _edge_connector_constraints,
     _explicit_outline_rect,
     _part_center_half,
     _placement_boxes,
@@ -583,20 +582,10 @@ class _CascadePass:
         # SR-337 M4: synthesize hard edge anchors for the spec's edge connectors
         # (per-part ``edge`` / ``role == "edge_connector"`` / ``placement_prefs.
         # edge_connectors``) and merge them UNDER any user/recipe constraints so an
-        # on-disk sidecar entry for the same ref still wins. Resolved by the same
+        # on-disk sidecar entry that places the same ref still wins. Resolved by the same
         # ``_resolve_constraints`` edge machinery below, so an edge connector needs
         # an explicit board outline (else that call raises with a clear message).
-        edge_synth = _edge_connector_constraints(circuit)
-        if edge_synth:
-            from pathlib import Path as _Path
-
-            from silkrein.core.constraints import Constraints as _Constraints
-            merged = dict(edge_synth)
-            if constraints is not None:
-                merged.update(constraints.fixed)  # user/recipe wins over synth
-            _path = constraints.path if constraints is not None else _Path(".")
-            _ver = constraints.version if constraints is not None else 1
-            constraints = _Constraints(version=_ver, path=_path, fixed=merged)
+        constraints = with_edge_connectors(circuit, constraints)
         # SR-3513: a part whose side is known now is packed as a back-side part.
         self.back_settled = pack_on_back(
             planned_back_refs(cfg, constraints, by_ref), parts, by_ref)
