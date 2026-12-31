@@ -403,7 +403,8 @@ keepout.
 
 `q` is null where the arm and the ground resonate together: the impedance then hardly turns over
 the band and no single Q describes it. Measured runs: `design/antenna_construction_1085_2026-12-29.md`.
-Two EMerge solves within about 0.2 % and 0.4 dB of each other are the same result: its mesh moves that much
+On one 2.4 GHz inverted-F, EMerge's mesh alone moved the dip by 0.2 % and the worst S11 by 0.4 dB
+at -14 dB, which is 0.01 in |Gamma| and so more dB on a deeper match
 (`design/antenna_redraw_1085_2026-12-31.md`). Do not tune for less.
 
 **Rebuilding a published antenna, or comparing with a measurement.** Two TI antennas were

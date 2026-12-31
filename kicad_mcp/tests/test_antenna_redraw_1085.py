@@ -38,9 +38,22 @@ def test_the_boards_have_one_laminate_and_one_via(tmp_path: Path) -> None:
         model = bench.board_model(pcb, port, f0_hz=bench.F0_HZ)
         (slab,), (via,) = model["dielectrics"], model["vias"]
         got[which] = [slab["eps_r"], slab["tan_delta"], *slab["z_mm"], via["r_mm"], *via["z_mm"],
-                      *(v - rim for v in via["at"])]
-    assert got["flush"] == pytest.approx(got["committed"])
-    assert got["rim"] == pytest.approx(got["committed"])
+                      *(v - rim for v in via["at"]),
+                      slab["x_mm"][1] - slab["x_mm"][0] - 2 * rim,
+                      slab["y_mm"][1] - slab["y_mm"][0] - rim]
+    for which in bench.RIMS:
+        assert got[which] == pytest.approx(got["committed"])
+
+
+def test_a_triangle_is_no_rectangle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pcb, port = bench.board("flush", tmp_path)
+    model = bench.board_model(pcb, port, f0_hz=bench.F0_HZ)
+    top = next(layer for layer in model["layers"] if layer["name"] == "F.Cu")["top"]
+    arm = max(top, key=lambda p: max(x for x, _y in p["outer"]))
+    del arm["outer"][2]
+    monkeypatch.setattr(bench, "board_model", lambda *_a, **_k: model)
+    with pytest.raises(ValueError, match="no rectangle"):
+        bench.copper(pcb, port, 0.001)
 
 
 def test_apart_is_the_area_only_one_covers() -> None:
@@ -62,12 +75,99 @@ def test_the_report_says_what_fails(tmp_path: Path, capsys: pytest.CaptureFixtur
     rows.write_text("".join(json.dumps(r) + "\n" for r in (
         {"board": "committed", "engine": "emerge", "ok": True, "dip_hz": 2.47e9, "worst_db": -14.0},
         {"board": "rim", "engine": "emerge", "ok": True, "dip_hz": 2.40e9, "worst_db": -13.0},
-        {"board": "flush", "engine": "openems", "ok": False, "error": "no port"})))
+        {"board": "flush", "engine": "openems", "ok": False, "error": "no port"},
+        {"board": "tuned", "engine": "t", "ok": False, "error": "no gain"},
+        {"board": "tuned", "engine": "t", "ok": True, "met": False, "from": 1, "to": 2,
+         "solves": 3, "bands": [{"dip_hz": 2.6e9, "worst_db": -4.0}]})))
     assert bench.main(["--rows", str(rows), "report"]) == 0
     out = capsys.readouterr().out
     assert "dip, %: -2.83, allowed 1.2: FAILS" in out
     assert "dB: +1.00, allowed 1.8: holds" in out
     assert "openems flush: REFUSED: no port" in out
+    assert "tuned: REFUSED: no gain" in out
+    assert "worst -4.0 dB, the bar is MISSED" in out
+
+
+def _gate(reasons: list[str]) -> dict:
+    return {"ok": True, "passed": not reasons, "reasons": reasons, "port": {},
+            "resonance": {"f_hz": 2.48e9}, "s11": {"in_band_max_db": -13.0, "f_min_hz": 2.4e9},
+            "mesh": {"estimated_cells": 7, "edges_off_line": {"count": 4}},
+            "engine_health": {"last_timestep": 9, "final_energy_db": -50.0, "verdict": "decayed"}}
+
+
+@pytest.mark.parametrize(("reasons", "code"), [
+    ([], 0), (["in-band |S11| -9 dB is over the bar"], 0),
+    (["rig failure: |S11| reaches +0.17 dB on a passive port"], 1)])
+def test_a_gate_run_is_kept_unless_it_is_void(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                              reasons: list[str], code: int) -> None:
+    from silkrein.em.openems import server
+    asked = {}
+
+    def gate(pcb: str, _ref: str, _f0: float, **kw: object) -> dict:
+        asked.update(kw, pcb=Path(pcb))
+        return _gate(reasons)
+
+    monkeypatch.setattr(server, "openems_antenna_gate", gate)
+    rows = tmp_path / "rows.jsonl"
+    assert bench.main(["--rows", str(rows), "solve", "--engine", "openems",
+                       "--boards", "committed"]) == code
+    row = json.loads(rows.read_text())
+    assert asked["port"] == bench.PORT["committed"]
+    assert Path(asked["sim_dir"]) != asked["pcb"].parent       # the gate empties it
+    if code:
+        assert not row["ok"]
+        assert "rig failure" in row["error"]
+    else:
+        assert (row["dip_hz"], row["worst_db"], row["edges_off_line"]) == (2.48e9, -13.0, 4)
+        assert row["reasons"] == reasons
+
+
+def test_nothing_is_solved_that_could_not_be_kept(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def never(*_a: object, **_k: object) -> dict:
+        pytest.fail("it solved")
+
+    monkeypatch.setitem(bench.ENGINES, "emerge", never)
+    monkeypatch.setattr(bench, "emerge_solve", never)
+    monkeypatch.setattr(bench, "construct_antenna", never)
+    for command in (["solve", "--engine", "emerge"], ["scatter"], ["tune"]):
+        with pytest.raises(FileNotFoundError):
+            bench.main(["--rows", str(tmp_path / "none" / "rows.jsonl"), *command])
+    assert bench.main(["--rows", str(tmp_path / "rows.jsonl"), "solve", "--engine", "emerge",
+                       "--boards", "committed, flush"]) == 2
+
+
+def test_the_tuner_starts_from_the_wrong_lengths(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def tuner(_pcb: str, _bands: list, *, drawing: dict, max_solves: int) -> dict:
+        got = {k: drawing["params"][k]["value"] for k in bench.WRONG}
+        assert got == bench.WRONG != {"arm": 18.1355, "tap": 4.2838}
+        assert max_solves > 0
+        return {"ok": True, "met": False, "stop_reason": "no further gain", "drawing": drawing,
+                "history": [1, 2], "bands": []}
+
+    monkeypatch.setattr(bench, "construct_antenna", tuner)
+    rows = tmp_path / "rows.jsonl"
+    assert bench.main(["--rows", str(rows), "tune"]) == 0
+    row = json.loads(rows.read_text())
+    assert (row["met"], row["stop_reason"], row["solves"]) == (False, "no further gain", 2)
+
+
+def test_the_scatter_changes_what_it_names(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen = []
+
+    def solver(model: dict, **_: object) -> dict:
+        seen.append((round(model["dielectrics"][0]["x_mm"][1], 4), round(model["bbox_mm"][3], 4),
+                     sum(len(layer["top"]) for layer in model["layers"])))
+        return {"ok": True}
+
+    monkeypatch.setattr(bench, "emerge_solve", solver)
+    monkeypatch.setattr(bench, "_reading", lambda *_a: {
+        "f_dip_hz": 2.47e9, "worst_in_band_db": -14.0,
+        "efficiency": {"radiation_efficiency": 0.9}})
+    assert bench.main(["--rows", str(tmp_path / "rows.jsonl"), "scatter"]) == 0
+    assert seen == [(35.001, 28.9812, 8), (35.002, 28.9822, 8), (35.0, 28.9802, 7)]
 
 
 def test_the_recorded_rows_hold_the_rule() -> None:
@@ -79,7 +179,7 @@ def test_the_recorded_rows_hold_the_rule() -> None:
             assert len(off) == figures
             assert all(abs(a) <= bar for a, bar in off.values()), (engine, which, off)
     gate = [r for r in rows if r["engine"] == "openems"]
-    assert len(gate) == 3
+    assert len(gate) == len(bench.BOARDS)
     assert all(r["passed"] and r["health"]["verdict"] == "decayed" for r in gate)
     # What the page calls EMerge's scatter: the committed board, changed in nothing that matters.
     same = [r for r in rows if r["engine"] == "emerge" and r["board"].startswith("committed")]
