@@ -426,7 +426,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             outline_fit_warnings,
             with_no_connect_nets,
         )
-        from .stacked_guard import fail_stacks
+        from .stacked_guard import fail_overlaps
         shapes = by_shape(circuit)
         nets = with_no_connect_nets(circuit.nets, no_connect_nets)
         outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon,
@@ -438,7 +438,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             apply_placement_verdict(outline_fit, placement_report.get("board_score"),
                                     circuit.parts, nets, shapes)
         if not as_given:
-            fail_stacks(outline_fit, circuit, nets, shapes)
+            fail_overlaps(outline_fit, circuit, nets, shapes, warnings_out)
         warnings_out.extend(outline_fit_warnings(outline_fit))
     return _BoardPlan(circuit, warnings_out, skipped_parts, pin_pad_report, place_board,
                       placement_report, net_entries, per_part_pad_nets, board, outline_bbox,

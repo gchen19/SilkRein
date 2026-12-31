@@ -35,7 +35,7 @@ one point that do not touch there, as their shapes say (a frame round a part).
 Those are no stack. Parts that do touch, as an edited plan can put them, stay as
 well, since the placer that would part them knows nothing of the block. They are
 in ``warnings``, and the build is not ``ok`` when they short or their courtyards
-overlap (#1207, :func:`fail_stacks`).
+overlap, as for any two parts of a plan (#1207, :func:`fail_overlaps`).
 
 Either way the caller is told which refs had no position and what was done.
 """
@@ -48,7 +48,7 @@ from silkrein.core.constraints import Constraint, Constraints
 from silkrein.core.unrun_check import mark
 
 from .emit_geom import _effective_pose
-from .outline_fit import _BUILD_FATAL, placement_collisions
+from .outline_fit import _BUILD_FATAL, _collisions_by_kind, placement_collisions
 
 # Two origins closer than this are the same point. The emitter prints poses at
 # 4 decimals, so anything tighter is indistinguishable in the file anyway.
@@ -98,21 +98,31 @@ def _meeting(circuit, stacks) -> list[list[str]]:
     return [[r for r in g if r in m] for g, m in zip(stacks, met, strict=True) if m]
 
 
-def fail_stacks(fit: dict, circuit, nets, shapes) -> None:
-    """#1207: parts of a plan that short or overlap on one point fail a build that did not ask for
-    its coordinates as they are (``place_board=False``): ``fit``, its ``outline_fit``, has them as
-    :func:`~.outline_fit.apply_placement_verdict` names what the placer could not part."""
+def fail_overlaps(fit: dict, circuit, nets, shapes, warnings_out: list) -> None:
+    """#1207: two parts of a plan that short or whose courtyards overlap, on one point or not, fail
+    a build that did not ask for its coordinates as they are (``place_board=False``): ``fit``, its
+    ``outline_fit``, has them as :func:`~.outline_fit.apply_placement_verdict` names what the
+    placer could not part. Those that are no stack, which has a warning, get one here."""
     if shapes is None or not circuit.by_shape:
         return
-    pairs = [list(p) for g in find_stacks(circuit.parts) for p in combinations(g, 2)]
+    had = fit.get("placement_collisions") or []
+    refs = fit.get("placement_overlap_refs") or []
+    told = {frozenset(p) for p in refs}
+    pairs = [list(p) for p in shapes.met if frozenset(p) not in told]
     hits = shapes.collisions(pairs, placement_collisions(circuit.parts, nets, pairs))
     hits = [h for h in hits if h["kind"] in _BUILD_FATAL]
-    if hits:       # next to those of the parts this build did place
-        had = fit.get("placement_collisions") or []
-        refs = fit.get("placement_overlap_refs") or []
-        fit.update(ok=False, severity="error", placement_collisions=had + hits,
-                   placement_courtyard_overlaps=len(refs) + len(hits),
-                   placement_overlap_refs=refs + [h["refs"] for h in hits])
+    if not hits:
+        return
+    fit.update(ok=False, severity="error", placement_collisions=had + hits,
+               placement_courtyard_overlaps=len(refs) + len(hits),
+               placement_overlap_refs=refs + [h["refs"] for h in hits])
+    stacks = [set(g) for g in find_stacks(circuit.parts)]
+    rest = [h for h in hits if not any(g.issuperset(h["refs"]) for g in stacks)]
+    if rest:
+        warnings_out.append(
+            f"{len(rest)} pair(s) of parts of the placement plan are in each other: "
+            f"{'; '.join(_collisions_by_kind(rest))}. They are where their pcb_at_mm puts them. "
+            "Correct the plan, or pass place_board=False to build it as it is.")
 
 
 def resolve_stacked_default(

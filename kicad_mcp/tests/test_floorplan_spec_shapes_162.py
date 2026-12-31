@@ -706,6 +706,23 @@ def test_parts_a_plan_was_edited_to_stack_fail_the_build(tmp_path):
     assert build_pcb(posed, tmp_path / "c.kicad_pcb", place_board=False)["ok"] is True
 
 
+@pytest.mark.parametrize("off, clear", [((0.5, 0), False), ((2.9, 0), False), ((3.1, 0), True)])
+def test_parts_a_plan_was_edited_to_overlap_fail_the_build(off, clear, tmp_path):
+    # C1 and C2 are 3 mm long, courtyard included
+    raw = spec({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1", "B": "C2.1"}, {})
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)
+    at = plan["parts"]["C1"] | {"x_mm": 15, "y_mm": 15, "rotation_deg": 0}
+    pose = {k: at[k] for k in ("x_mm", "y_mm", "rotation_deg")}
+    plan["parts"]["C1"].update(pose)
+    plan["parts"]["C2"].update(pose, x_mm=15 + off[0], y_mm=15 + off[1])
+    posed, _ = apply_placement_plan(raw, plan)
+    got = build_pcb(posed, tmp_path / "b.kicad_pcb")
+    assert got["ok"] is clear and ("C1/C2" in got.get("reason", "")) is not clear
+    assert any("in each other" in w for w in got.get("warnings", ())) is not clear
+    assert (between_parts(tmp_path / "b.kicad_pcb") == []) is clear
+    assert build_pcb(posed, tmp_path / "c.kicad_pcb", place_board=False)["ok"] is True
+
+
 def test_an_edited_plan_fails_also_when_new_parts_are_placed(tmp_path):
     raw = spec({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1", "B": "C2.1"}, {})
     plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)

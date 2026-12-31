@@ -83,7 +83,7 @@ seconds to about two minutes. The same spec gives the same board. The placer is 
 another `variant`; `place_by_rules` tries several and keeps the best. On a board with several large equal
 channels the variants differ most: the lowest `ratsnest_mm` and `crossings` are worth a look. A placement plan made from a block
 is checked against the block's rows again after you edit it.
-If the plan is edited so that two parts short or overlap on one point, the build is not `ok` and names them; `place_board=False` builds it as it is.
+If the plan is edited so that two parts short or their courtyards overlap, the build is not `ok` and names them; `place_board=False` builds it as it is.
 
 Say what the netlist cannot know. A bare contact, a window in the case or a finger beside a button is a
 keepout; without it the placer uses the space.
