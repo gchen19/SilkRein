@@ -134,6 +134,20 @@ def write_text(path: Path | str, text: str, encoding: str | None = None) -> None
     write_bytes(path, data)
 
 
+def write_outside_build(pcb_path: Path | str, path: Path, data: bytes) -> None:
+    """A tool writes ``path``, a rule file of ``pcb_path``, with bytes the next build makes
+    again from the spec (#1161). The record follows only when the file was still what the
+    last build left: an edit somebody made before that stays one the next build finds."""
+    record = read_record(pcb_path)
+    files = record.get("files")
+    ours = (isinstance(files, dict) and path.is_file()
+            and files.get(path.name) == sha256(path))
+    path.write_bytes(data)
+    if ours:
+        now = hashlib.sha256(data).hexdigest()
+        write_record(pcb_path, {**record, "files": {**files, path.name: now}})
+
+
 def edits_of_stopped_builds(record: dict, pcb_path: Path | str) -> list[dict]:
     """``edits_pending`` with paths again, but for a copy somebody removed since."""
     folder = Path(pcb_path).parent
