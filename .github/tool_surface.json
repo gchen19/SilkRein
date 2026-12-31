@@ -412,6 +412,7 @@
    "stitch_style": {"default": "grid", "type": "string"},
    "strict_footprints": {"default": true, "type": "boolean"},
    "strict_net_merge": {"anyOf": [{"type": "boolean"}, {"type": "null"}], "default": null},
+   "strict_supply_pins": {"default": true, "type": "boolean"},
    "strict_visual_short": {"anyOf": [{"type": "boolean"}, {"type": "null"}], "default": null},
    "strict_wire_on_body": {"anyOf": [{"type": "boolean"}, {"type": "null"}], "default": null},
    "strict_wire_on_pin": {"anyOf": [{"type": "boolean"}, {"type": "null"}], "default": null},

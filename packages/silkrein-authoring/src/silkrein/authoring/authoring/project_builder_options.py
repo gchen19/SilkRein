@@ -196,6 +196,10 @@ class _BuildOptions:
     legacy's defaults rather than sch_gd's. An explicit ``True``/``False`` always
     wins in both directions; the applied set is reported as ``strict_defaults``.
 
+    ``strict_supply_pins`` (#1187, default on) refuses a supply or ground pin in no net
+    before the search (#854, :mod:`.supply_pin_gate`). ``False`` builds with a warning and
+    touches no other gate. A pin meant to be open belongs in the part's ``no_connect``.
+
     Rebuild byte-stability: re-emitting the SAME spec on the SAME platform IS
     byte-stable, and is gated — ``tests/test_sch_gd_determinism.py`` compares two
     ``PYTHONHASHSEED=random`` SUBPROCESS emits for byte-identity plus wire-count
@@ -590,6 +594,7 @@ class _BuildOptions:
     strict_visual_short: bool | None = None
     strict_wire_on_body: bool | None = None
     strict_net_merge: bool | None = None
+    strict_supply_pins: bool = True
     strict_isolation: bool = True
     isolation_standard: str = "iec60601-1"
     place_board: bool | None = None  # None = not chosen (SR-1794 stacked guard)

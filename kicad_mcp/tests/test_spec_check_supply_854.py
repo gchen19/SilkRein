@@ -219,7 +219,7 @@ def test_a_footprint_with_too_few_pads_has_the_message_of_the_build(tmp_path):
 @needs_kicad
 def test_the_build_names_what_it_hides_and_verify_finds_the_open_pin(tmp_path):
     spec = sensor(cut("U1", "8"), join("+3.3V", ("U1", "6"), ("U1", "2")))
-    res = build_project(spec, tmp_path, project_name="t", strict_net_merge=False)
+    res = build_project(spec, tmp_path, project_name="t", strict_supply_pins=False)
     assert res["ok"] is True and res["schematic_erc"]["errors"] == 0      # what ERC sees
     assert {r["net"]: r["external_pin"] for r in res["pwr_flags"]} == {
         "+3.3V": None, "+3V3": "J1.1", "GND": "J1.2"}
@@ -246,6 +246,60 @@ def test_an_open_supply_pin_is_refused_before_the_search(tmp_path, monkeypatch):
     json.dumps(refusal_result(exc))
 
 
+def _short(monkeypatch) -> None:
+    """KiCad's netlist of the sheet with nets SDA and SCL as one."""
+    from silkrein.core.authoring import netlist_partition
+    real = netlist_partition._export_netlist
+
+    def bonded(sch):
+        nets = dict(real(sch))
+        both = [n for n, nodes in nets.items() if {("U1", "3"), ("U1", "4")} & set(nodes)]
+        assert len(both) == 2, nets
+        nets[both[0]] = set(nets[both[0]]) | set(nets.pop(both[1]))
+        return nets
+    monkeypatch.setattr(netlist_partition, "_export_netlist", bonded)
+
+
+def test_each_refusal_has_its_own_switch(tmp_path):
+    """#1187: the net-merge switch does not let an open supply pin through, and the message
+    offers the declaration, not that switch."""
+    with pytest.raises(SchematicBuildError) as info:
+        build_project(sensor(cut("U1", "8")), tmp_path, project_name="t",
+                      strict_net_merge=False)
+    exc = info.value
+    assert exc.code == "supply_pin_unwired" and "strict_net_merge" not in str(exc) + exc.hint
+    assert str(exc).index("no_connect") < str(exc).index("strict_supply_pins")
+
+
+@needs_kicad
+def test_an_open_supply_pin_let_through_leaves_the_merged_net_refusal_on(tmp_path, monkeypatch):
+    """#1187. The mark stays on the pin (ERC is silent), so the finding has to say it."""
+    spec = sensor(cut("U1", "8"))
+    res = build_project(spec, tmp_path / "a", project_name="t", strict_supply_pins=False)
+    assert res["ok"] is True and res["strict_defaults"]["strict_net_merge"] is True
+    assert res["netlist_partition"]["ok"] is True
+    assert res["spec_check"]["counts"]["by_severity"]["error"] == 1
+    assert any("supply_pin_unwired" in w for w in res["warnings"])
+    assert "(no_connect" in (tmp_path / "a" / "t.kicad_sch").read_text()
+    assert res["schematic_erc"]["errors"] == 0
+    _short(monkeypatch)
+    with pytest.raises(ValueError, match="merge"):
+        build_project(spec, tmp_path / "b", project_name="t", strict_supply_pins=False)
+
+
+def test_a_chip_in_no_net_at_all_is_a_warning_and_not_refused():
+    """#1187, the owner's decision of 31 Dec 2026: it stays a warning."""
+    from types import SimpleNamespace
+
+    from silkrein.authoring.authoring.supply_pin_gate import check_supply_pins
+    spec = sensor(cut("U1", *map(str, range(1, 9))))
+    rows = {f["rule"]: f["severity"] for f in _check(spec)["findings"]}
+    assert rows["structure.part_in_no_net"] == "warning"
+    assert "structure.supply_pin_unwired" not in rows
+    check_supply_pins(SimpleNamespace(strict_supply_pins=True, reuse_schematic="auto",
+                                      stock_library_root=None), parse_spec(spec), None)
+
+
 @pytest.mark.parametrize("spec", [
     sensor(cut("U1", "8"), put("U1", no_connect={"8": "fed by the other pin"})),
     FAULTS["netplan.rail_without_source"][0], FAULTS["structure.supply_pin_doubtful"][0],
@@ -254,7 +308,7 @@ def test_what_is_not_refused(spec):
     from types import SimpleNamespace
 
     from silkrein.authoring.authoring.supply_pin_gate import check_supply_pins
-    opts = SimpleNamespace(strict_net_merge=True, reuse_schematic="auto",
+    opts = SimpleNamespace(strict_supply_pins=True, reuse_schematic="auto",
                            stock_library_root=None)
     check_supply_pins(opts, parse_spec(spec), None)
 
