@@ -431,6 +431,26 @@ def test_drc_is_clean_on_a_starter(tmp_path):
     assert drc["violations"] == [] and drc["unconnected_items"] == []
 
 
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
+@pytest.mark.parametrize(("kind", "said"), [
+    ("ifa", []), ("loop", []),
+    # Nothing on these ties the ground pour to a pad: the ground is half of the antenna.
+    ("inverted_l", ["isolated_copper"]), ("element", ["isolated_copper"])])
+def test_what_drc_says_of_every_starter(tmp_path, kind, said):
+    from silkrein.authoring.project_file import ensure_project_file
+    pcb = tmp_path / "a.kicad_pcb"
+    write_kit_board(draw(starter(kind, [30, 50], 9.0, F0), F0), F0, pcb)
+    ensure_project_file(pcb, fab_profile="jlcpcb_2layer")
+    for refill in ([], ["--refill-zones"]):
+        subprocess.run(["kicad-cli", "pcb", "drc", *refill, "--format", "json", "--severity-all",
+                        "-o", str(tmp_path / "drc.json"), str(pcb)], check=True,
+                       capture_output=True)
+        drc = json.loads((tmp_path / "drc.json").read_text())
+        assert [v["type"] for v in drc["violations"]] == said
+        assert all(v["severity"] == "warning" for v in drc["violations"])
+        assert drc["unconnected_items"] == []
+
+
 # --- the tuner ---------------------------------------------------------------------------
 
 LIMITS = {"arm": {"min": 10.0, "max": 28.0}, "tap": {"min": 1.0, "max": 8.0}}

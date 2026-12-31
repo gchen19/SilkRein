@@ -37,9 +37,9 @@ fill), not the solvers: each is compared with itself. Whether solvers agree with
 
 `antenna_redraw_bench.py report` prints it from `antenna_redraw_1085/rows.jsonl`.
 
-**The copper.** 0.0000 mm2 apart on both layers, for every redrawn board. The laminate, the via's barrel and the port agree too. Two things
-differ and touch no result by more than the scatter below: the kit's via ring is 0.6 mm wide and the committed one 1.0, both inside other
-copper, and the committed file draws its ground up to the board's edge.
+**The copper.** 0.0000 mm2 apart on both layers, for every redrawn board. The laminate, the via's barrel and the port agree too. The kit's
+via ring is 0.6 mm wide and the committed one 1.0, both inside other copper, which adds nothing. The laminate beyond the ground is a
+real difference on `rim` and `default`, and is what moves them: by up to 0.54 % and 1.3 dB on EMerge, 0.25 % and 0.8 dB in the gate.
 
 | openEMS gate | committed | `flush` | `rim` | `default` | allowed |
 |---|---|---|---|---|---|

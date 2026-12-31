@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -43,6 +45,22 @@ def test_the_boards_have_one_laminate_and_one_via(tmp_path: Path) -> None:
                       slab["y_mm"][1] - slab["y_mm"][0] - rim]
     for which in bench.RIMS:
         assert got[which] == pytest.approx(got["committed"])
+
+
+def test_the_default_board_has_the_kits_own_margin() -> None:
+    from silkrein.em.openems.planar_antenna import resolve_substrate
+    assert bench.RIMS["default"] == resolve_substrate("fr4")["edge_mm"]
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
+def test_the_default_board_passes_drc_as_it_is_written(tmp_path: Path) -> None:
+    from silkrein.authoring.project_file import ensure_project_file
+    pcb, _port = bench.board("default", tmp_path)
+    ensure_project_file(pcb, fab_profile="jlcpcb_2layer")
+    subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "--severity-all",
+                    "-o", str(tmp_path / "drc.json"), str(pcb)], check=True, capture_output=True)
+    drc = json.loads((tmp_path / "drc.json").read_text())
+    assert drc["violations"] == drc["unconnected_items"] == []
 
 
 def test_a_triangle_is_no_rectangle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

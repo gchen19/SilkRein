@@ -5317,6 +5317,9 @@ inside is one tuning reactance with a Q of 100. Record, with every miss:
   cannot be told apart: a thousandth of a millimetre of laminate moves them that much.
 - **A drawing with `edge_mm` under 0.5 is cut back by KiCad's next refill** unless the project allows less, and
   the figures are of the board before that. Keep the default, or refill before the gate.
+- **DRC on an `inverted_l` or `element` starter gives one warning, `isolated_copper`,** because the bare
+  antenna board has no pad on its ground. It is no error. A ground via does not clear it; a pad of the ground net
+  does, as `ifa` and `loop` have.
 - **The board it writes declares a solder mask on the top face only.** The gate then coats that face
   alone; a fab coats both. What the bottom coat moves has not been measured.
 
