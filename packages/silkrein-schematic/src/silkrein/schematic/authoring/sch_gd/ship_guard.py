@@ -175,8 +175,10 @@ def shipped_prod_lex(spec, combo, res=None):
     HARD ``power_symbol_inside_body``. When SR-2863 was measured, tps61088's rescued
     ``{}`` drew GND 3.82 mm² inside C7: (0, 1, 3, 9) here, (0, 0, 2, 10) in the guard's
     lens. That glyph was a PWR_FLAG and has since moved out (#915, #1145), so tps61088
-    no longer shows the split. lm2662 does: its rescued ``{}`` reads (0, 2, 0, 3) here and
-    (0, 0, 0, 5) to the guard (``test_ship_guard_prod_veto_2863``)."""
+    no longer shows the split. lm2662 does, by another kind: its rescued ``{}`` reads
+    (0, 2, 0, 3) here and (0, 0, 0, 5) to the guard, the two HARDs being
+    ``label_on_connector_strip`` (``test_ship_guard_prod_veto_2863``). No recorded fixture
+    holds the ``power_symbol_inside_body`` form of the split in a real-lens test today."""
     import tempfile
     from pathlib import Path
     key = ("prod", *_key(spec, combo))
@@ -502,8 +504,9 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
 
     SR-2863: the same veto in the PRODUCTION lex (:func:`_worse_in_production`).
     The guard's ink-off lens prices an own-axis glyph inside a body as COSMETIC
-    where the production scorer charges a HARD, so its baseline read tps61088's
-    rescued ``{}`` (0, 0) while it ships ``power_symbol_inside_body``; on SR-2794's
+    where the production scorer charges a HARD, so when SR-2863 was measured its baseline
+    read tps61088's rescued ``{}`` (0, 0) while it shipped ``power_symbol_inside_body``
+    (it no longer does, #1145); on SR-2794's
     first head the guard then traded a pick at production (0, 0, 3, 6) for that
     sheet at (0, 1, 3, 9).
 

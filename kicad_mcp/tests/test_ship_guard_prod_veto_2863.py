@@ -5,16 +5,17 @@ The guard judges on ``diagnose(ink_overlaps=False)``, which prices a power
 glyph on its own net's pin axis as the COSMETIC ``structural_pin_label`` however
 deep inside the body it sits. The production scorer (``score_schematic`` at its
 defaults, ink ON since SR-1536) applies SR-1552's rule: 3 mm² or more of glyph
-inside the body is the HARD ``power_symbol_inside_body``. So on tps61088 the
-guard's baseline — ``{}`` as rescued, ``{derake_body_ride,
-power_glyph_avoid_pierce}`` — read (0, 0, 2, 10) while the sheet ships GND
+inside the body is the HARD ``power_symbol_inside_body``. So on tps61088, when this
+was measured, the guard's baseline — ``{}`` as rescued, ``{derake_body_ride,
+power_glyph_avoid_pierce}`` — read (0, 0, 2, 10) while the sheet shipped GND
 3.82 mm² inside C7, production (0, 1, 3, 9). On SR-2794's first head the guard
 refused a pick at production (0, 0, 3, 6) (one HARD in its own lens) and fell
 back to that sheet.
 
 The stub tests pin the veto's shape; the slow tests pin the real lens split on a
 recorded fixture. That was tps61088 until #1145; it is lm2662 now (see
-``_SPLIT_FIXTURE``).
+``_SPLIT_FIXTURE``), whose split is another kind, ``label_on_connector_strip``. The
+``power_symbol_inside_body`` form above is held by the stub tests alone.
 """
 from __future__ import annotations
 
