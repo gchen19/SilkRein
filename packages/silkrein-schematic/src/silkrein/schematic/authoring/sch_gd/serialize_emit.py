@@ -278,6 +278,7 @@ class _SerializePass:
         self.lines = None
         self._relocated: list = []      # SR-2179: keep-outs of flags moved along a net
         self._flag_wires: list = []     # #1111: the stubs drawn for those flags
+        self._flag_dots: set = set()    # #1239: the dots drawn where those flags join
         self._pin_tips = None
         self._field_boxes = None
         self._numbers_hidden = None
@@ -308,19 +309,23 @@ class _SerializePass:
             self._numbers_hidden = numbers_hidden_libs(self.lines)
         return self._numbers_hidden
 
-    def _needs_junction(self, net, p):
-        """A SR-2179 stub starting at ``p`` makes a junction there: it lands on a
-        wire's span (a T), or is the third wire end at the point (the rule
-        ``_junction_points_from`` applies to the routed wires)."""
+    def _needs_junction(self, net, p, *, stub=True):
+        """What a moved flag brings to ``p`` makes a junction there: its ``stub`` or, without
+        one, the flag itself. It does on a wire's span (a T), and where three things of the net
+        meet, two of them wires: a wire end, the rail glyph on the point (#1239), the flag."""
         def close(a):
             return abs(a[0] - p[0]) < 1e-3 and abs(a[1] - p[1]) < 1e-3
-        ends, tee = 1, False
+        ends, tee = int(stub), False
+        marks = int(not stub) + sum(
+            q.net == net and getattr(q, "lib", None) != "power:PWR_FLAG"
+            and close(_snap(q.sym_at if q.sym_at is not None else q.at))
+            for q in self.geometry.power_symbols)
         for a, b in self._net_segments(net):
             if close(a) or close(b):
                 ends += 1
             elif _on_segment(p, a, b, eps=1e-3):
                 tee = True
-        return tee or ends >= 3
+        return tee or (ends >= 2 and ends + marks >= 3)
 
     def _net_segments(self, net):
         """Every wire of ``net`` as WRITTEN (routed wires, power stubs, flag
@@ -733,19 +738,23 @@ class _SerializePass:
                         flag_pos, flag_rot, reloc_stub = self._place_flag(
                             carrier or ps, lib, rot if carrier is None
                             else int(carrier.rotation or 0), drawn)
-                    self._emit_flag_stub(ps.net, reloc_stub)
+                    self._emit_flag_joint(ps.net, reloc_stub, flag_pos, sym)
                     self._emit_flag(flags, ps, flag_pos, flag_rot)
         self._reslot_rail_values(rails, flags)
 
-    def _emit_flag_stub(self, net, stub):
-        """The wire a moved flag brings along (``[start, flag point]`` or empty)."""
-        if not stub:
+    def _emit_flag_joint(self, net, stub, flag_pos, anchor):
+        """The wire that a flag moved off ``anchor`` brings along (``[start, flag point]`` or
+        empty), and the dot where that wire, or the flag without one, joins the net."""
+        if stub:
+            self.lines.append(emit_wire_segment(
+                stub[0], stub[1], deterministic_uuid(f"flagreloc/{net}")))
+        elif flag_pos == anchor:
             return
-        self.lines.append(emit_wire_segment(
-            stub[0], stub[1], deterministic_uuid(f"flagreloc/{net}")))
-        if self._needs_junction(net, stub[0]):
+        at = stub[0] if stub else flag_pos
+        if self._needs_junction(net, at, stub=bool(stub)):
+            self._flag_dots.add((round(at[0], 3), round(at[1], 3)))
             self.lines.append(emit_junction(
-                stub[0], deterministic_uuid(f"flagrelocjunc/{net}")))
+                at, deterministic_uuid(f"flagrelocjunc/{net}")))
 
     def _place_flag(self, ps, lib, rot, geometry):
         """``(anchor, rotation, stub)`` of the driver flag that shares ``ps``'s glyph."""
@@ -767,13 +776,13 @@ class _SerializePass:
         if not self.flags_own_place or not shares_a_label(ps, sym, self.geometry):
             return sym, rot
         seeds = [_snap(q.at) for q in self.geometry.labels if q.net == ps.net]
-        sym, rot, stub = place_named_flag(
+        at, rot, stub = place_named_flag(
             ps, sym, rot, self.parts, self.catalog, self.geometry,
             points=self._node_points(ps, sym, seeds), moved=self._relocated,
             drawn=self._flag_wires, fields=self._part_field_boxes,
             hidden_numbers=self._hidden_numbers(), callouts=callout_boxes(self._callouts))
-        self._emit_flag_stub(ps.net, stub)
-        return sym, rot
+        self._emit_flag_joint(ps.net, stub, at, sym)
+        return at, rot
 
     def _emit_rail(self, rails, i, ps, lib, sym, rot, fallback_flag):
         """Write ``ps``'s glyph and remember where, for :meth:`_reslot_rail_values`."""
@@ -884,7 +893,8 @@ class _SerializePass:
         # the same node the wires now meet at. ``_wire_nets`` is kept index-parallel
         # to ``wire_ends`` above (both drop the degenerate zero-length segments).
         for i, jx in enumerate(_junction_points_from(wire_ends, _wire_nets)):
-            lines.append(emit_junction(_snap(jx), deterministic_uuid(f"junc/{i}")))
+            if jx not in self._flag_dots:
+                lines.append(emit_junction(_snap(jx), deterministic_uuid(f"junc/{i}")))
 
         # SR-3146: drawn buses (ship-only; none on any other frame).
         from .bus_run import emit_buses

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from dataclasses import replace
 
 import pytest
@@ -14,6 +15,7 @@ from silkrein.schematic.authoring.rule_layout import flags as rule_flags
 from silkrein.schematic.authoring.rule_layout.scene import Scene
 from silkrein.schematic.authoring.sch.bbox_touch import overlap_area
 from silkrein.schematic.authoring.sch.label_geometry import bboxes_for_power_symbol_rotations
+from silkrein.schematic.authoring.sch.symbol_catalog import SymbolCatalog
 from silkrein.schematic.authoring.sch_gd import serialize_emit
 from silkrein.schematic.authoring.sch_gd.flag_own_place import (
     REACH_MM,
@@ -24,6 +26,7 @@ from silkrein.schematic.authoring.sch_gd.flag_own_place import (
     shares_a_label,
 )
 from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, PowerSym, WireSeg
+from silkrein.schematic.authoring.sch_gd.serialize import serialize
 from silkrein.schematic.authoring.sch_gd.ship_guard import shipped_diag_lex
 from silkrein.schematic.authoring.sch_gd.verification import golden
 
@@ -233,8 +236,8 @@ def test_the_emitter_shows_each_flag_the_stubs_drawn_before_it(monkeypatch):
     assert [r[1] for r in runs[1:]] == [r[2] for r in runs[:-1]]
 
 
-#: Recorded before this change and not re-recorded with it: their project symbols are not here.
-_NOT_RERECORDED = {"bq25622", "ltm4644", "tps25810"}
+#: Its record did not move with this change, and its project symbol is not here.
+_NOT_RERECORDED = {"bq25622"}
 
 
 def test_no_recorded_sheet_has_a_flag_on_another_mark():
@@ -274,6 +277,46 @@ def test_no_recorded_sheet_has_a_flag_wire_on_another_wire():
     sheets = {p.name: p.read_text() for p in golden.GOLDEN_DIR.glob("*.canon.sch")}
     assert sum(FLAG in text and bool(WIRE.search(text)) for text in sheets.values()) > 60
     assert {n: got for n, text in sheets.items() if (got := _flag_wires_touched(text))} == {}
+
+
+DOT = re.compile(r"\(junction\s+\(at ([-\d.]+) ([-\d.]+)\)")
+
+
+def _dots(text):
+    """``(joints of two or more wire ends and a supply symbol or flag that have no dot, dots
+    drawn twice)`` of a sheet."""
+    ends = Counter((float(x), float(y)) for a, b, c, d in WIRE.findall(text)
+                   for x, y in ((a, b), (c, d)))
+    marks = {(float(x), float(y)) for _lib, x, y in SYMBOL.findall(text)}
+    dots = Counter((float(x), float(y)) for x, y in DOT.findall(text))
+    return (sorted(p for p, n in ends.items() if n >= 2 and p in marks and p not in dots),
+            sorted(p for p, n in dots.items() if n > 1))
+
+
+def test_no_recorded_sheet_joins_a_flag_without_a_dot():
+    """#1239: the dot was left out where the wire of a flag starts at a supply symbol, and
+    where a flag stands on a corner of its net."""
+    corner = """(wire (pts (xy 0 0) (xy 5.08 0))) (wire (pts (xy 5.08 0) (xy 5.08 5.08)))
+        (symbol (lib_id "power:PWR_FLAG") (at 5.08 0 90))"""
+    dot = "(junction (at 5.08 0))"
+    assert _dots(corner) == ([(5.08, 0.0)], [])
+    assert _dots(corner + dot) == ([], [])
+    assert _dots(corner + dot + dot) == ([], [(5.08, 0.0)])
+    sheets = {p.name: p.read_text() for p in golden.GOLDEN_DIR.rglob("*.canon.sch")}
+    assert sum(bool(DOT.search(text)) for text in sheets.values()) > 60
+    assert {n: got for n, text in sheets.items() if (got := _dots(text)) != ([], [])} == {}
+
+
+@pytest.mark.parametrize("at", [A, (A[0] + 5.08, A[1])], ids=["at the symbol", "on a corner"])
+def test_a_flag_that_joins_two_wires_brings_one_dot(monkeypatch, at):
+    """The two places of #1239, as the emitter writes them."""
+    ps, end = _rail(), (A[0] + 5.08, A[1])
+    up = (at[0], at[1] - 2.54)
+    got = (up, 0, [at, up]) if at == A else (end, 0, [])
+    monkeypatch.setattr(serialize_emit, "place_flag", lambda *a, **kw: got)
+    wires = [WireSeg(a=A, b=end, net="+3V3"), WireSeg(a=end, b=(end[0], end[1] + 5.08), net="+3V3")]
+    text = serialize(_geometry(wires, [ps]), {}, SymbolCatalog(), turn_stacked_flags=True)
+    assert [(float(x), float(y)) for x, y in DOT.findall(text)] == [at]
 
 
 # --- the rule layout --------------------------------------------------------------
