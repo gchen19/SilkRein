@@ -19,6 +19,7 @@ from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_ci
 from silkrein.layout.authoring.pcb.floorplan.spec_part import part_of
 from silkrein.layout.authoring.pcb.floorplan.verdict import Placed, by_shape
 from silkrein.layout.authoring.pcb.placement_board import read_placed_board
+from silkrein.layout.authoring.pcb.placement_check import check_placement
 from silkrein.layout.authoring.pcb.placement_plan import (
     apply_placement_plan,
     check_placement_plan,
@@ -158,6 +159,7 @@ def between_parts(board) -> list[str]:
     )
     kinds = {"courtyards_overlap", "shorting_items", "hole_clearance", "clearance"}
     kinds |= {"pth_inside_courtyard", "npth_inside_courtyard", "copper_edge_clearance"}
+    kinds.add("items_not_allowed")
     return [v["type"] for v in json.loads(out.read_text())["violations"] if v["type"] in kinds]
 
 
@@ -906,6 +908,52 @@ def test_parts_on_one_point_with_a_gap_between_are_no_stack(tmp_path):
     # nearer than the clearance, and still two parts side by side
     assert between_parts(tmp_path / "b.kicad_pcb") == ["clearance", "clearance"]
     assert not any("STACKED" in w for w in got.get("warnings", ()))
+    rules = plan["rules"]
+    assert rules["stacked"]["count"] == 0 and rules["collisions"]["count"] == 1
+
+
+KEEPOUT = {"name": "k", "footprints": "not_allowed"}
+SCREW_HEAD = {"diameter_mm": 3, "keepout_diameter_mm": 6}
+
+
+@pytest.mark.parametrize(
+    "board, clear",
+    [
+        ({"keepouts": [{**KEEPOUT, "rect_mm": [19, 14, 21, 16]}]}, False),
+        ({"keepouts": [{**KEEPOUT, "rect_mm": [1, 1, 3, 3]}]}, True),
+        ({"mounting_holes": [{"at_mm": [20, 15], **SCREW_HEAD}]}, False),
+        ({"mounting_holes": [{"at_mm": [20, 15], "diameter_mm": 3}]}, True),
+    ],
+)
+def test_a_rule_area_is_held_against_the_opening_of_a_shield_too(board, clear, tmp_path):
+    out = tmp_path / "b.kicad_pcb"
+    got = build_pcb(spec({"U1": "Shield"}, {"A": "U1.1"}, {"U1": (20, 15)}, board=board), out)
+    assert got["placement"]["legal"] is clear
+    assert (check_placement(out)["counts"]["footprints_in_keepout"] == 0) is clear
+    assert (between_parts(out) == []) is clear
+
+
+@pytest.mark.parametrize(
+    "part, x, found",
+    [
+        ("Chip", 20, {}),
+        ("Lead", 20, {}),
+        ("Chip", 25, {"courtyard_overlaps": 1}),
+        ("Lead", 26, {"courtyard_overlaps": 1, "pth_in_courtyard": 1}),
+    ],
+)
+def test_check_placement_takes_a_shield_for_a_frame(part, x, found, tmp_path):
+    out, at = tmp_path / "b.kicad_pcb", {"U1": (20, 15), "C1": (x, 18)}
+    raw = spec({"U1": "Shield", "C1": part}, {"A": "U1.1", "B": "C1.1"}, {}, (40, 30))
+    raw.pop("placement")
+    for row in raw["parts"]:
+        row["pcb_at_mm"] = at[row["ref"]]
+    build_pcb(raw, out, place_board=False)
+    counts = check_placement(out)["counts"]
+    names = ("courtyard_overlaps", "pth_in_courtyard")
+    assert {n: counts[n] for n in names if counts[n]} == found
+    kicad = {"courtyards_overlap": "courtyard_overlaps", "pth_inside_courtyard": "pth_in_courtyard"}
+    assert {kicad[k] for k in between_parts(out)} == set(found)
 
 
 def test_a_catalog_part_is_the_box_it_is_written_with():

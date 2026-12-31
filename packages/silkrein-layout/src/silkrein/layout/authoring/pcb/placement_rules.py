@@ -38,12 +38,11 @@ the emitted board stays the authority on legality.
 from __future__ import annotations
 
 import math
-from itertools import combinations
 
 from . import footprint_geom as geom
 from .decap_distance import DECOUPLER_FAR_MM, decoupler_distance_rows
 from .emit_geom import _effective_pose
-from .stacked_guard import find_stacks
+from .stacked_guard import find_stacks, touching
 
 #: a crystal's longer pad-to-pin leg past this is a warning. Calibrated on the
 #: SR-1792 A/B corpus (#370): 31 agent placements of a 3225 crystal at a QFN
@@ -420,8 +419,8 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     nets = list(circuit.nets)
     positions, rotations = _poses(parts)
     rules: dict[str, dict] = {}
-    stacks = [{"refs": g, "at": [_r(v) for v in positions[g[0]]]} for g in find_stacks(parts)
-              if shapes is None or any(not shapes.apart(*p) for p in combinations(g, 2))]
+    stacks = [{"refs": g, "at": [_r(v) for v in positions[g[0]]]}
+              for g in touching(find_stacks(parts), shapes)]
     rules["stacked"] = _rule("error", stacks)
     collisions, spacing = _overlaps(parts, nets, positions, rotations, clearance, shapes)
     rules["collisions"] = _rule("error", collisions)
