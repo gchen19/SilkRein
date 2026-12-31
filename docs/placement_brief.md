@@ -46,6 +46,10 @@ spec names no edge is on the left one while that has room, else on `any`. Connec
 about go to an edge; name one in `regions` or `fixed` to have it elsewhere. They leave the edge where one of
 your rules cannot be kept there or no edge has room.
 
+A mounting hole that is a part (`MountingHole:…`) and that you say nothing about goes to a corner of the board, two of them to
+opposite ones, or as near to it as there is room; `result["placement"]["corner_holes"]` names those that are there. Where the
+board does not work out with them in the corners they are placed like the other parts.
+
 **What cannot hold is refused before anything is placed**, with every reason in one message: a key
 no entry has (`why` and keys that start with `_` are free), an unknown part or pad, two fixed parts that KiCad would report (courtyards or copper of two nets in each other, a courtyard on a hole), a region, a board or an edge too small for its parts, two
 fixed parts further apart than their `near` limit, a fixed part in a keepout.

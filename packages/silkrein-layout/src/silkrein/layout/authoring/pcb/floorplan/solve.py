@@ -18,6 +18,7 @@ from .brief import EDGES, MET_MM, Brief, corners_at
 from .cost import Forbidden, State, isolation
 from .edges import RASTER, Edge
 from .intents import SMALL_PINS, is_crystal
+from .mounting import is_mounting_hole, to_corners
 from .problem import edge_turns, facing_unknown, turns_over
 from .tidy import line_up
 
@@ -57,7 +58,9 @@ class Annealer:
         variant=0,
         edge_parts="connectors",
         hold=(),
+        corners=False,
     ):
+        """``corners``: the mounting holes nobody said anything about go there first."""
         self.s = State(problem, brief, declared, weights, hold)
         self.rng = random.Random(1000 + variant)
         self.problem, self.brief = problem, brief
@@ -71,12 +74,14 @@ class Annealer:
         self.edge: dict[int, tuple[str, ...]] = {
             s.index[r]: EDGES if e == "any" else (e,) for r, e in brief.edges.items()
         }
+        #: The mounting holes that stand in a corner, :mod:`.mounting`: the search moves none
+        self.corners: set[int] = self._corners() if corners else set()
         #: parts on an edge only because connectors usually are: a rule may take them off it
         self.wish: set[int] = set()
         if edge_parts == "connectors":
             told = {r for row in brief.regions for r in row["refs"]}
             for i, p in enumerate(problem.parts):
-                loose = i not in held and p.ref not in told
+                loose = i not in held and i not in self.corners and p.ref not in told
                 asked = i in self.edge
                 plug = p.connector or (p.prefix in CONNECTORS and not is_crystal(p))
                 if loose and plug and not asked:
@@ -97,7 +102,11 @@ class Annealer:
                 elif i in self.wish:
                     del self.edge[i]
                     self.wish.discard(i)
-        self.inner = [i for i in range(s.n) if i not in held and i not in self.edge]
+        self.inner = [
+            i
+            for i in range(s.n)
+            if i not in held and i not in self.edge and i not in self.corners
+        ]
         self.free = sorted([*self.inner, *self.edge])
         self.groups = self._groups()
         grouped = {i for g in self.groups for i in g.members}
@@ -113,6 +122,12 @@ class Annealer:
         self.choices = roles + len(self.single) + len(self.loose_edge)
         self.share = roles / max(self.choices, 1)
 
+    def _corners(self) -> set[int]:
+        s = self.s
+        told = {i for ids, _, _ in s.rules for i in ids} | s.held | self.edge.keys()
+        holes = {i for i, p in enumerate(s.parts) if i not in told and is_mounting_hole(p)}
+        return to_corners(s, holes)
+
     def _groups(self) -> list[channels.Group]:
         """The equal channels whose parts are all free to move. One with a part the brief has a
         word on is left to that; so is one with several edge parts, or with different edges."""
@@ -121,7 +136,8 @@ class Annealer:
         for found in channels.find_channels(s.nl, s.links):
             rows = [[s.index[r] for r in ch] for ch in found]
             here = {i for ch in rows for i in ch}
-            if here & s.held or here & named or any(s.parts[i].side != "F" for i in here):
+            stuck = here & s.held or here & self.corners
+            if stuck or here & named or any(s.parts[i].side != "F" for i in here):
                 continue
             on_edge = [[i for i in ch if i in self.edge] for ch in rows]
             asked = {tuple(self.edge[i]) for ch in on_edge for i in ch}
@@ -580,12 +596,13 @@ class Annealer:
         return max(over, math.sqrt(off) if off > ON_BOARD_MM2 else 0.0)
 
     def _let_go(self, why) -> bool:
-        """Take off the edge the connectors that are there by habit and for which it does not
-        work out: they are parts like any other from here."""
-        gone = sorted(i for i in self.wish if why(i))
+        """Take off the edge the connectors that are there by habit, and out of the corners the
+        mounting holes, for which it does not work out: they are parts like any other from here."""
+        gone = sorted(i for i in self.wish | self.corners if why(i))
         for i in gone:
-            del self.edge[i]
+            self.edge.pop(i, None)
             self.wish.discard(i)
+            self.corners.discard(i)
         self.inner = sorted([*self.inner, *gone])
         self.groups = [g for g in self.groups if not set(g.members) & set(gone)]
         grouped = {i for g in self.groups for i in g.members}
@@ -617,7 +634,7 @@ class Annealer:
             self._anneal(moves // 4 * (push + 1), T_START / (10, 5, 2)[push])
             self._repair()
         bad = {r for a, b, _ in self.s.overlaps() for r in (a, b)} | set(self.s.off_board())
-        if self._let_go(lambda i: self.s.parts[i].ref in bad):
+        if self._let_go(lambda i: i in self.corners or self.s.parts[i].ref in bad):
             # no edge has room for it, and by now everything is packed round it: start again
             self.s.w.update(weights)
             self.run(moves)
@@ -830,12 +847,14 @@ def solve(
             variant=variant + again * 1000,
             edge_parts=edge_parts,
             hold=hold,
+            corners=edge_parts == "connectors" and not warm,
         )
         moves = moves or 1200 * max(run.choices, 10)
         run.run(moves, warm=warm)
         faults = len(run.s.overlaps()) + len(run.s.off_board())
         faults += sum(not row["met"] for row in run.rows(hold))
-        got = faults, round(run.s.total(), 2)
+        # a start that gave the corners up is cheaper, for nothing is in its way
+        got = faults, -len(run.corners), round(run.s.total(), 2)
         if best is None or got < best[0]:
             best = got, run
         if not run.free:
@@ -860,6 +879,7 @@ def solve(
         "variant": variant,
         "lined_up": lined_up,
         "edge_parts": {s.parts[i].ref: run._where(i)[0] for i in sorted(run.edge)},
+        "corner_holes": sorted(s.parts[i].ref for i in run.corners),
         "channels": [
             {
                 "parts": [[s.parts[i].ref for i in ch] for ch in g.channels],
