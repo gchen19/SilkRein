@@ -12,8 +12,9 @@ power_glyph_avoid_pierce}`` — read (0, 0, 2, 10) while the sheet ships GND
 refused a pick at production (0, 0, 3, 6) (one HARD in its own lens) and fell
 back to that sheet.
 
-The stub tests pin the veto's shape; the slow test pins the real lens split on
-the fixture.
+The stub tests pin the veto's shape; the slow tests pin the real lens split on a
+recorded fixture. That was tps61088 until #1145; it is lm2662 now (see
+``_SPLIT_FIXTURE``).
 """
 from __future__ import annotations
 
@@ -121,14 +122,29 @@ def test_guard_fires_records_the_picks_production_lex(monkeypatch):
     assert ship_guard.PICK_PROD_LEX[ship_guard._key({}, {"p": True})] == (0, 0, 3, 6)
 
 
-@pytest.mark.slow
-def test_tps61088_rescued_default_ships_a_production_hard_the_guard_lens_misses():
-    """The real split, measured: the guard's lens reads rescued ``{}`` clean on
-    HARD while the production lens the veto consults counts the GND glyph
-    drawn inside C7. If the guard's lens ever learns the kind, the veto becomes
-    redundant here — re-measure SR-2863 then, do not delete the veto blind."""
+#: The fixture of the two real-lens tests. They stood on tps61088 until #1145: its split was
+#: a PWR_FLAG drawn inside C7, which #915 moved out, so its rescued default now reads no HARD
+#: in either lens. Of the 97 recorded fixtures that build without vendor symbols, four still
+#: show a rescued default that is worse in production than the guard reads it: lm2662,
+#: signal_chain_3block, tps546c23 and tps546c25. lm2662 is the smallest (4 parts, a second).
+_SPLIT_FIXTURE = "lm2662"
+
+
+def _recorded_pick(fixture):
+    import json
+
     from kicad_mcp.authoring.sch_gd.verification import golden as G
-    spec = G.load_spec("tps61088")
+    return G.load_spec(fixture), json.loads(
+        (G.GOLDEN_DIR / f"{fixture}.combo.json").read_text())["combo"]
+
+
+@pytest.mark.slow
+def test_a_rescued_default_ships_a_production_hard_the_guard_lens_misses():
+    """The real split, measured: the guard's lens reads rescued ``{}`` clean on HARD while
+    the production lens the veto consults counts two (``label_on_connector_strip``, on
+    lm2662). If the guard's lens ever learns the kind, the veto becomes redundant here:
+    re-measure SR-2863 then, do not delete the veto blind."""
+    spec, _pick = _recorded_pick(_SPLIT_FIXTURE)
     combo, res, _ = ship_guard._post_rescue(spec, {})
     guard = ship_guard.shipped_diag_lex(spec, combo, res)
     prod = ship_guard.shipped_prod_lex(spec, combo)
@@ -136,29 +152,55 @@ def test_tps61088_rescued_default_ships_a_production_hard_the_guard_lens_misses(
     assert prod[:2] > guard[:2], (combo, guard, prod)
 
 
-@pytest.mark.slow
-def test_tps61088_guard_does_not_fall_back_to_a_production_hard(monkeypatch):
-    """SR-2794's first head, re-staged on the recorded pick: give the pick's
-    shipped sheet the one HARD the guard's lens filed on that head (the rest of
-    every lens is measured for real). The guard fires, and ``{}`` as rescued is
-    its only fallback. That sheet ships ``power_symbol_inside_body`` — production
-    (0, 1, ...) against the pick's (0, 0, ...) — so the pick must ship. On main
-    the fallback was taken."""
-    from kicad_mcp.authoring.sch_gd.verification import golden as G
-    spec = G.load_spec("tps61088")
-    pick = {"align_decaps": True, "decap_anchor": True, "derake_body_ride": True}
+def _staged_fallback(monkeypatch, *, production_veto):
+    """Give the recorded pick's shipped sheet one HARD in the guard's lens, so the guard
+    fires and ``{}`` as rescued is its only fallback. The ink veto is switched off: on
+    lm2662 it refuses that fallback too, and would hide a production veto that did not
+    work."""
+    spec, pick = _recorded_pick(_SPLIT_FIXTURE)
     real = ship_guard.shipped_diag_lex
 
     def staged(spec_, combo, res=None):
         v = real(spec_, combo, res)
-        if v is not None and dict(combo) == pick:
-            return (v[0], v[1] + 1, *v[2:])
-        return v
+        return (v[0], v[1] + 1, *v[2:]) if v is not None and combo else v
 
     monkeypatch.setattr(ship_guard, "shipped_diag_lex", staged)
+    monkeypatch.setattr(ship_guard, "shipped_ink_lex", lambda spec_, c, res=None: None)
+    if not production_veto:
+        monkeypatch.setattr(ship_guard, "shipped_prod_lex", lambda spec_, c, res=None: None)
     assert ship_guard.guard_fires(spec, pick)
     base = ({}, None, 0.0, (0, 0, 0, 0))
     chosen = (dict(pick), None, 0.0, (0, 0, 0, 0))
     out = ship_guard.guarded_fallback(spec, chosen, [base, chosen], base,
                                       family=lambda t: (0,))
+    return out, chosen, base
+
+
+@pytest.mark.slow
+def test_the_guard_does_not_fall_back_to_a_production_hard(monkeypatch):
+    """SR-2794's first head, re-staged on a recorded pick. The fallback ships two production
+    HARDs against the pick's none, so the pick must ship. On main the fallback was taken."""
+    out, chosen, _base = _staged_fallback(monkeypatch, production_veto=True)
     assert out is chosen, sorted(out[0])
+
+
+@pytest.mark.slow
+def test_without_the_production_veto_the_same_staging_falls_back(monkeypatch):
+    """The control: with the production lens unread the guard takes the fallback. So the
+    test above is held by that veto and by nothing else."""
+    out, _chosen, base = _staged_fallback(monkeypatch, production_veto=False)
+    assert out is base, sorted(out[0])
+
+
+@pytest.mark.slow
+def test_tps61088_rescued_default_has_no_hard_in_either_lens():
+    """What became of the fixture these tests stood on: since #915 its rescued default reads
+    (0, 0, ...) to the guard and in production. If a HARD comes back in one lens only, this
+    says so before anybody wonders why the guard's verdicts on it changed."""
+    from kicad_mcp.authoring.sch_gd.verification import golden as G
+    spec = G.load_spec("tps61088")
+    combo, res, _ = ship_guard._post_rescue(spec, {})
+    guard = ship_guard.shipped_diag_lex(spec, combo, res)
+    prod = ship_guard.shipped_prod_lex(spec, combo)
+    assert guard is not None and prod is not None
+    assert (guard[:2], prod[:2]) == ((0, 0), (0, 0)), (combo, guard, prod)
