@@ -10,6 +10,7 @@ construction kit adds: its file, its port, its laminate. The rule and the result
     antenna_redraw_bench.py copper                          # no solver
     antenna_redraw_bench.py solve --engine emerge           # antenna_estimate, minutes
     antenna_redraw_bench.py solve --engine openems          # the gate, 20 min a board
+    antenna_redraw_bench.py scatter                         # what 0.001 mm does to EMerge
     antenna_redraw_bench.py report
 
 One solve at a time on a machine.
@@ -26,7 +27,14 @@ from itertools import pairwise
 from pathlib import Path
 
 import kicad_mcp  # noqa: F401  (puts the silkrein packages on the path)
-from silkrein.em.openems.antenna_estimate import BENCH, antenna_estimate, board_model
+from silkrein.em.openems.antenna_estimate import (
+    BENCH,
+    _reading,
+    _request,
+    antenna_estimate,
+    board_model,
+    emerge_solve,
+)
 from silkrein.em.openems.antenna_kit_tool import construct_antenna
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -113,15 +121,15 @@ def by_emerge(pcb: Path, port: dict) -> dict:
 
 
 def by_openems(pcb: Path, port: dict) -> dict:
-    """The gate, at its own settings and the port it finds on the board itself."""
+    """The gate at its own settings."""
     from silkrein.em.openems.server import openems_antenna_gate
-    r = openems_antenna_gate(str(pcb), "AE1", F0_HZ, band_hz=BAND_HZ, s11_max_db=BAR_DB,
-                             sim_dir=str(pcb.parent / "sim"))
+    r = openems_antenna_gate(str(pcb), "AE1", F0_HZ, port=port, band_hz=BAND_HZ,
+                             s11_max_db=BAR_DB, sim_dir=str(pcb.parent / "sim"))
     if not r.get("ok") or not r.get("s11"):
         return {"ok": False, "error": str(r.get("error") or r.get("reasons"))}
     health = r["engine_health"]
     return {"ok": True, "dip_hz": r["resonance"]["f_hz"], "worst_db": r["s11"]["in_band_max_db"],
-            "passed": r["passed"], "port": r["port"], "asked_port": port,
+            "passed": r["passed"], "s11": r["s11"], "port": r["port"],
             "cells": r["mesh"]["estimated_cells"],
             "health": {k: health[k] for k in ("last_timestep", "final_energy_db", "verdict")}}
 
@@ -143,6 +151,41 @@ def solve(args: argparse.Namespace) -> int:
             out.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)
     return int(bool(failed))
+
+
+def scatter(args: argparse.Namespace) -> int:
+    """How far EMerge's own mesh moves the committed board: its laminate grown by a thousandth of
+    a millimetre or two, and the via's ring left out, which lies inside other copper."""
+    def grown(model: dict, by: float) -> None:
+        slab = model["dielectrics"][0]
+        slab["x_mm"], slab["y_mm"] = ([v[0], v[1] + by] for v in (slab["x_mm"], slab["y_mm"]))
+        box = model["bbox_mm"]
+        model["bbox_mm"] = [*box[:2], box[2] + by, box[3] + by]
+
+    def ringless(model: dict) -> None:
+        for layer in model["layers"]:
+            layer["top"] = [p for p in layer["top"] if len(p["outer"]) == 4]
+
+    changes = {"laminate + 0.001 mm": lambda m: grown(m, 0.001),
+               "laminate + 0.002 mm": lambda m: grown(m, 0.002), "no via ring": ringless}
+    with tempfile.TemporaryDirectory(prefix="redraw_") as tmp:
+        pcb, port = board("committed", Path(tmp))
+        req = _request(pcb, "AE1", F0_HZ, BAND_HZ, BAR_DB, port, 900.0)
+        for what, change in changes.items():
+            model = board_model(pcb, port, f0_hz=F0_HZ)
+            change(model)
+            sweep = emerge_solve(model, f0_hz=F0_HZ, mesh="fast", timeout_s=900)
+            if not sweep.get("ok"):
+                print(f"{what}: {sweep.get('error')}", file=sys.stderr)
+                return 1
+            r = _reading(sweep, req["elements"], req, None)
+            row = {"board": f"committed, {what}", "engine": "emerge", "ok": True,
+                   "dip_hz": r["f_dip_hz"], "worst_db": r["worst_in_band_db"],
+                   "efficiency": r["efficiency"]["radiation_efficiency"]}
+            with args.rows.open("a") as out:
+                out.write(json.dumps(row) + "\n")
+            print(json.dumps(row), flush=True)
+    return 0
 
 
 def misses(first: dict, again: dict) -> dict[str, tuple[float, float]]:
@@ -180,9 +223,11 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("solve")
     s.add_argument("--engine", required=True, choices=sorted(ENGINES))
     s.add_argument("--boards", default=",".join(BOARDS), help="comma separated; default all")
+    sub.add_parser("scatter")
     sub.add_parser("report")
     args = ap.parse_args(argv)
-    return {"copper": compare_copper, "solve": solve, "report": report}[args.command](args)
+    return {"copper": compare_copper, "solve": solve, "scatter": scatter,
+            "report": report}[args.command](args)
 
 
 if __name__ == "__main__":

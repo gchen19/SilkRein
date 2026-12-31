@@ -1,0 +1,3 @@
+{"board": "committed", "engine": "emerge", "seconds": 54, "ok": true, "dip_hz": 2475934500.0, "worst_db": -13.65, "efficiency": 0.932, "class": "trace", "z_at_f0_ohm": [40.54, -2.59]}
+{"board": "flush", "engine": "emerge", "seconds": 32, "ok": true, "dip_hz": 2473062500.0, "worst_db": -14.04, "efficiency": 0.93, "class": "trace", "z_at_f0_ohm": [41.2, -2.95]}
+{"board": "rim", "engine": "emerge", "seconds": 33, "ok": true, "dip_hz": 2466167500.0, "worst_db": -14.61, "efficiency": 0.934, "class": "trace", "z_at_f0_ohm": [42.0, -4.21]}
