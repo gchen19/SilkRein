@@ -295,7 +295,8 @@ def recover(args: argparse.Namespace) -> int:
         print(got["error"], file=sys.stderr)
         return 1
     row = {"antenna": args.antenna, "case": args.case, "engine": JUDGED, "label": args.label,
-           **({"settings": ran["settings"]} if ran.get("settings") else {}), **summary(got)}
+           **({"settings": ran["settings"]} if ran.get("settings") else {}),
+           **({} if ran else {"provenance": "command line"}), **summary(got)}
     with args.rows.open("a") as out:
         out.write(json.dumps(row) + "\n")
     print(json.dumps({k: v for k, v in row.items() if k != "mhz_re_im_ohm"}))

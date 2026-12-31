@@ -1,0 +1,32 @@
+{
+ "name": "BLE inverted-F, redrawn",
+ "note": "The copper of kicad_mcp/tests/fixtures/openems_2442/ble_ifa.kicad_pcb, which openems_synthesize_ifa wrote. rim is the laminate left round the ground; the committed board has none.",
+ "board_mm": [35.7, 29.3302],
+ "substrate": {"material": "FR4", "eps_r": 4.4, "loss_tangent": 0.02, "thickness_mm": 1.6,
+               "copper_mm": 0.035, "edge_mm": 0.35, "coverlay": null},
+ "params": {
+  "rim": 0.35,
+  "g": "rim+20",
+  "w": 1.0,
+  "s": "rim+1",
+  "height": 6.9802,
+  "arm": {"value": 18.1355, "min": 12, "max": 24},
+  "tap": {"value": 4.2838, "min": 2.5, "max": 9},
+  "f": "s+w/2+tap",
+  "line": 2.949273,
+  "yp": "g-10"
+ },
+ "copper": [
+  {"role": "ground", "layer": "B.Cu", "rect": ["rim", "rim", "rim+35", "g"]},
+  {"role": "ground", "layer": "F.Cu", "rect": ["s", "g-1", "s+w", "g"]},
+  {"role": "pad", "net": "ground", "layer": "F.Cu", "rect": ["s", "g", "s+w", "g+1"]},
+  {"role": "pad", "net": "feed", "layer": "F.Cu", "rect": ["f-w/2", "g", "f+w/2", "g+1"]},
+  {"role": "feed", "layer": "F.Cu", "rect": ["f-line/2", "yp", "f+line/2", "g"]},
+  {"role": "radiator", "layer": "F.Cu", "rect": ["s", "g+1", "s+w", "g+1+height"]},
+  {"role": "radiator", "layer": "F.Cu", "rect": ["f-w/2", "g+1", "f+w/2", "g+1+height"]},
+  {"role": "radiator", "layer": "F.Cu", "rect": ["s", "g+height", "s+arm", "g+1+height"]}
+ ],
+ "vias": [{"at": ["s+w/2", "g-0.5"], "net": "ground"}],
+ "port": {"at": ["f", "yp"], "width_mm": "line", "axis": "x"},
+ "keepout": [0, "g", "W", "L"]
+}
