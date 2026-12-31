@@ -142,7 +142,7 @@ def place_default(
     """``(circuit, placement, warnings)``: the board by the floorplan where it is the default, else
     by the cascade. ``others`` are :func:`~.placer_cascade.place_board`'s other options. The circuit
     comes back as the one that was placed: :meth:`BoardPlacement.apply_to` it."""
-    from .placer_cascade import place_board
+    from .board_placer import place_board
 
     if config is None or config is CASCADE:  # any other config says itself whether to refine
         others["refine"] = refine

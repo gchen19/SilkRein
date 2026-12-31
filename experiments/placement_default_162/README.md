@@ -86,7 +86,7 @@ latest rows count. `main` was merged once more after that (#1207): every board w
 | vias | 1,889 | 1,217 |
 | wire length before routing, mm | 25,486 | 14,531 |
 | crossings before routing | 4,924 | 930 |
-| capacitors far from their pin, of 190 | 229 | 16 |
+| capacitors far from the pin they serve | 229 | 16 |
 
 A pair is won when one judge prefers a side and the other does not prefer the other side; `split` is one vote each.
 Sign test: p = 0.001 over the fresh boards, p = 0.001 over the new ones. All 40 votes on identical pairs, over all
@@ -98,10 +98,12 @@ runs, were ties.
   `daq_node_100x80` went from won to split and `rs485_node` from won to lost.
 - **`daq_mcu` is lost clearly**, both times: the floorplan packs the controller into a corner of a large board and
   brings both headers to it, where the cascade puts them on opposite edges with the controller between them.
-- **Over the fresh boards alone the routes are level**: 3 connections open against 2, 2 errors against 3, 19 clean boards against 18.
-  Alone they would miss rule 3 by that one connection; the rule was set for the fresh and the new boards together. The gain in open connections
-  comes from the new boards, most of it from `n11_level_shifter`; without that board it is 9 against 9 (errors 2 against 11, clean
-  boards 29 against 24).
+- **Over the fresh boards alone the routes are level**: 3 connections open against 2, 2 errors against 3, 19
+  clean boards against 18. Alone they would miss rule 3 by that one connection; the rule was set for the fresh
+  and the new boards together. The gain in open connections comes from the new boards, most of it from
+  `n11_level_shifter`: 27 of the cascade's 36. That route was cut off by the clock both times, so it is
+  unresolved, not a loss of the cascade. Without the board it is 9 against 9 (errors 2 against 11, clean boards
+  29 against 24).
 - Not clean with the floorplan: `n09_c3_sensor`, `c_mcu_decoupling_congestion` and `c_tps65263`. The last one
   routes clean from the cascade.
 - `daq_node_80x55` and `daq_power` have longer wires with the floorplan (1,602 to 1,789 mm, 195 to 298 mm).
@@ -112,7 +114,8 @@ runs, were ties.
 
 ### Files
 
-`boards.py` picks the boards, `new/` holds the twelve new circuits, `compare.py` places both arms, `pairs.py` draws
-the blind pairs, `route.py` routes, `total.py` adds the routes up. In `data/`: `placed_1` and `routed_1` are the first candidate; `placed_2`,
-`routed_2` and `routed_2_again` the second; `*_merged` after the merge; `*_final` the final code, with
-`routed_final_again` its second routes; `votes.json` every vote of every run with its reasons.
+`boards.py` picks the boards, `new/` holds the twelve new circuits, `compare.py` places both arms, `pairs.py`
+draws the blind pairs, `route.py` routes, `total.py` adds the routes up. In `data/`: `placed_1` and `routed_1`
+are the first candidate; `placed_2`, `routed_2` and `routed_2_again` the second; `*_merged` after the merge;
+`*_final` the final code, with `routed_final_again` its second routes; `votes.json` every vote of every run with
+its reasons.

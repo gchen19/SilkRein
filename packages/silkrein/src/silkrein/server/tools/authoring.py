@@ -661,7 +661,7 @@ def build_project(
     * ``place_considerations`` (default off, preferred): optimise for the datasheet's written rules,
       as ``grade_layout_considerations`` scores them. ``place_intent`` (default on for recipes):
       resemble its figure. ``layout_recipes.placement_mode`` says which ran; ``"cascade"`` =
-      neither, as when no recipe matched. ``place_by_rules`` tries several floorplans.
+      neither (then ``placement.placer``). ``place_by_rules`` tries several floorplans.
     * ``wide_net_vias``: joins a recipe's inner-layer net with vias. ``return_vias``: a GND via at
       each ``gnd_stitch`` cap; ``None`` = only where GND is poured on one layer.
     * ``thermal_via_field=True``: stamps the recipe's via field under the exposed pad; off, a
