@@ -143,11 +143,20 @@ def by_openems(board: Path, entry: dict, work: str, **options: object) -> dict:
                        if k in ("last_timestep", "final_energy_db", "verdict", "healthy")}}
 
 
-def by_record(sim_dir: Path, entry: dict) -> dict:
+def by_record(sim_dir: Path, entry: dict, ring_down_db: float = RING_DOWN_DB) -> dict:
     """A gate run that was stopped, read from the port signals it had written: the same sums
-    openEMS makes of them. Its log says how far the energy had fallen. Like the gate it refuses
-    a record that reflects more than it was sent: one cut off while it still swings does."""
-    from silkrein.em.openems.run_health import ONE_PORT_PASSIVITY_MAX_DB
+    openEMS makes of them. Like the gate it refuses a run whose log shows copper that was left
+    out, a source still sending or an energy that does not fall, and a record that reflects more
+    than it was sent, as one cut off while it still swings does."""
+    from silkrein.em.openems.health import parse_engine_log
+    from silkrein.em.openems.run_health import ONE_PORT_PASSIVITY_MAX_DB, engine_misses
+    log = parse_engine_log((sim_dir / "openems_engine.log").read_text(),
+                           end_criteria=10 ** (ring_down_db / 10))
+    why = engine_misses(log, refuse_no_evidence=True)
+    if log["dropped_primitives"]:
+        why.append(f"openEMS left out {log['dropped_primitives']}")
+    if why:
+        return {"ok": False, "error": "; ".join(why)}
     f0 = sum(entry["band_hz"]) / 2
     f = np.linspace(0.55 * f0, 1.45 * f0, 701)
 
@@ -160,11 +169,10 @@ def by_record(sim_dir: Path, entry: dict) -> dict:
     s11 = (z - 50) / (z + 50)
     if (top := 20 * np.log10(np.abs(s11).max())) > ONE_PORT_PASSIVITY_MAX_DB:
         return {"ok": False, "error": f"|S11| reaches {top:+.2f} dB on a passive port"}
-    last = re.findall(r"Timestep:\s+(\d+).*\((-\s*[\d.]+)dB\)",
-                      (sim_dir / "openems_engine.log").read_text())[-1]
     return {"ok": True, "freq_hz": f, "s11": s11, "solver": "openEMS",
-            "health": {"stopped_at_step": int(last[0]),
-                       "final_energy_db": float(last[1].replace(" ", ""))}}
+            "health": {"stopped_at_step": log["last_timestep"],
+                       **{k: log[k] for k in ("final_energy_db", "verdict", "healthy",
+                                              "dropped_primitives")}}}
 
 
 def by_quick(board: Path, entry: dict, bodies: list | None = None) -> dict:
@@ -281,7 +289,8 @@ def recover(args: argparse.Namespace) -> int:
             return 2
     else:
         print(f"no {told.name}: what the run was is taken from the command line", file=sys.stderr)
-    got = by_record(args.sim_dir, entry)
+    got = by_record(args.sim_dir, entry,
+                    (ran.get("settings") or {}).get("ring_down_db", RING_DOWN_DB))
     if not got["ok"]:
         print(got["error"], file=sys.stderr)
         return 1

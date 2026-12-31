@@ -98,6 +98,13 @@ def test_the_trend_is_a_slope() -> None:
     assert bench.trend([(1, 911.0), (3, 899.0), (9, 863.0)]) == pytest.approx(-6.0)
 
 
+def _log(*, step: int = 4000, tail: str = "5e-17 (-42.70dB)", said: str = "") -> str:
+    return (f"{said}Excitation signal length is: 1000 timesteps (1e-09s)\n"
+            "[@ 1m] Timestep:   1242 || Speed: 9 MC/s || Energy: ~9e-13 (- 0.00dB)\n"
+            "[@ 2m] Timestep:   2484 || Speed: 9 MC/s || Energy: ~5e-15 (-22.00dB)\n"
+            f"[@ 3m] Timestep:   {step} || Speed: 9 MC/s || Energy: ~{tail}\n")
+
+
 def _record(at: Path, *, passive: bool = True) -> None:
     """The port signals of 25 ohm and 5 nH in series, or of 25 ohm that turn negative."""
     t = np.linspace(0, 40e-9, 40001)
@@ -106,9 +113,7 @@ def _record(at: Path, *, passive: bool = True) -> None:
     u = 25 * i + (5e-9 * np.gradient(i, t) if passive else turn)
     for name, v in (("port_ut_1", u), ("port_it_1", -i)):
         np.savetxt(at / name, np.column_stack([t, v]), header="t v", comments="% ")
-    (at / "openems_engine.log").write_text(
-        "[@ 1m] Timestep:   1242 || Speed: 9 MC/s || Energy: ~5e-13 (- 0.00dB)\n"
-        "[@ 2m] Timestep:   2484 || Speed: 9 MC/s || Energy: ~5e-17 (-42.70dB)\n")
+    (at / "openems_engine.log").write_text(_log())
 
 
 def test_a_stopped_run_is_read_from_its_port_record(tmp_path: Path) -> None:
@@ -118,10 +123,25 @@ def test_a_stopped_run_is_read_from_its_port_record(tmp_path: Path) -> None:
     k = int(np.argmin(abs(got["freq_hz"] - 866.5e6)))
     z = 50 * (1 + got["s11"][k]) / (1 - got["s11"][k])
     assert z == pytest.approx(25 + 27.2j, abs=0.2)
-    assert got["health"] == {"stopped_at_step": 2484, "final_energy_db": -42.7}
+    assert got["health"] == {"stopped_at_step": 4000, "final_energy_db": -42.7,
+                             "verdict": "ringing", "healthy": True, "dropped_primitives": []}
     # a resistance that turns negative over 1.1 GHz gives power back: the gate would refuse it
     _record(tmp_path, passive=False)
     assert "passive port" in bench.by_record(tmp_path, entry)["error"]
+
+
+@pytest.mark.parametrize(("log", "why"), [
+    (_log(said="Warning: Unused primitive (type: Box) detected in property: metal_ANT!\n"),
+     "left out"),
+    (_log(step=2700), "nothing was measured"),                # under three lengths of the pulse
+    (_log(tail="9e-13 (- 0.00dB)"), "peak"),
+    ("", "unparsed")])
+def test_a_stopped_run_the_gate_would_refuse_is_refused(tmp_path: Path, log: str, why: str) -> None:
+    _record(tmp_path)
+    (tmp_path / "openems_engine.log").write_text(log)
+    got = bench.by_record(tmp_path, DOC["antennas"]["dn023"])
+    assert not got["ok"]
+    assert why in got["error"]
 
 
 @pytest.mark.parametrize("keep", [False, True])

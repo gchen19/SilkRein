@@ -203,7 +203,9 @@ So the two DN023 rows that were kept may be 0.6 MHz or so low and half a decibel
 its feed corrected was stopped at -32 dB too, a little earlier; the first drawing moved by another 7 MHz down
 from that step, and grew 7 MHz wider, so it may too. None of this turns a verdict. Do not shorten the gate's ring-down to save time on a board that rings.
 
-A run stopped by the job's time limit is read by `antenna_published_bench.py recover`. On the 1 mm case,
+A run stopped by the job's time limit is read by `antenna_published_bench.py recover`. It asks of the log what
+the gate asks: that no copper was left out, that the source had ended well before the run did, and that the
+energy fell. Both judged rows that came this way pass. On the 1 mm case,
 whose run the gate finished, that gives the gate's own figures to the last digit.
 
 The quick openEMS engine of `antenna_estimate` was started on DN023 and not run to a result. It had 1.79 million
