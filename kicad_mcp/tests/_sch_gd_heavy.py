@@ -49,10 +49,10 @@ artefact above — its registry sweep is 5 s).
 
 SR-2622 adds a third shard, ``heavy-large-tier``: the three ``_tier: large``
 fixtures' default ``build_project`` (``tests/test_large_tier_default_build.py``),
-up to ~2 h each. The ``_mcu_display`` row is the one exception to "chosen by measured
-wall": it is a whole-board build of 47 parts, a ``slow`` row that is not in this ledger
-runs NIGHTLY, and an unmeasured 2 h row in nightly is the SR-940 failure again. It
-carries ``UNMEASURED`` instead of a wall until the first measured run replaces it.
+up to ~2 h each. They are whole-board builds and stay weekly together, also the two that
+take less than the line above. A new one is listed here before it is measured, with
+``UNMEASURED`` instead of a wall: a ``slow`` row that is not in this ledger runs NIGHTLY,
+and an unmeasured 2 h row in nightly is the SR-940 failure again.
 
 To promote or demote a row: edit ``HEAVY`` from a measured run, never to make a
 lane fit. ``weekly-heavy.yml`` reads the shard names from here.
@@ -132,12 +132,9 @@ HEAVY: dict[str, tuple[str, str]] = {
     "tests/test_large_tier_default_build.py::test_default_build_is_not_refused[solar_charger_full]":
         (_C, "6907 s (SR-2745 branch, 11-15); 7543 s busy box, ~14000 s busier (SR-2621)"),
     "tests/test_large_tier_default_build.py::test_default_build_is_not_refused[solar_charger_pd]":
-        (_C, "756-883 s (#1116, 12-29)"),
-    # NOT a measured wall: the fixture has not been built on the current default.
-    # It is listed so it runs weekly rather than drifts into nightly's slow tier.
-    # Replace the string from the first measured run.
+        (_C, "576-883 s (#1116, 12-29; #1209, 12-30)"),
     "tests/test_large_tier_default_build.py::test_default_build_is_not_refused[solar_mcu_display]":
-        (_C, UNMEASURED),
+        (_C, "1021 s (#1209, 12-30)"),
     # --- SR-3576 / SR-3463: the sch_gd pipeline-pass ceiling on two paid-panel chains.
     # A work count, so it is weekly by design rather than by a measured overrun.
     # respin #0's ceiling re-recorded 68 -> 139 by #205 (the drawn-line crossing
