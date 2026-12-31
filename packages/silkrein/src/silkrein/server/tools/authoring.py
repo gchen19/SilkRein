@@ -165,6 +165,7 @@ def render_pcb(
     per_layer: bool = False,
     pour_alpha: float | None = None,
     track_check: bool = False,
+    layers: str | None = None,
 ) -> dict:
     """Render a ``.kicad_pcb`` to PNG for visual inspection.
 
@@ -185,10 +186,14 @@ def render_pcb(
     and a routed board looks unrouted. ``track_check=True`` adds ``track_visibility: {visible_px,
     reference_px, fraction}`` — how much of the routing the composite shows relative to a plot with
     no pours (``fraction`` near 1 ⇒ nothing hidden).
+
+    ``layers`` (comma-separated, a later one on top) picks the composite's layers. By default the
+    ``F.Fab`` part values are drawn over the silkscreen references:
+    ``"F.Cu,F.Mask,F.SilkS,Edge.Cuts"`` leaves them out.
     """
     return rendering.render_pcb(pcb_path, out_png, dpi=dpi, crop=crop,
                                 per_layer=per_layer, pour_alpha=pour_alpha,
-                                track_check=track_check)
+                                track_check=track_check, layers=layers)
 
 
 @mcp.tool()
