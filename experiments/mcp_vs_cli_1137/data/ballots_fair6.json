@@ -1,0 +1,111 @@
+[
+ {
+  "order": "p",
+  "model": "opus",
+  "prefer": "A",
+  "strength": "slight",
+  "reason": "A keeps each function connected by wires inside a titled, boxed block. The crystal and load caps, reset button and pull-up, and decoupling are drawn at the ATmega. The sense resistors and the fault LED with its pull-up are drawn at the DRV8833. A reader can follow these without hunting for labels. B breaks the same circuits into label-only islands (crystal, reset, AISEN/BISEN resistors, fault, decoupling). B does draw the motor outputs properly as wires to J2/J3, where A uses power-arrow symbols for them. B also fits on one page with clear headings, so A's lead is small.",
+  "defects_A": [
+   "Motor outputs MOTA_1/MOTA_2/MOTB_1/MOTB_2 are drawn as power-supply arrows at U2 and again at J2/J3. They look like supply rails, and the main output path is not wired although the connectors are in the same block.",
+   "The MOTA_1 arrow at U2 pin 2 points up while the other three outputs point right. Its text sits tight under the FAULT pin 8 wire. J2 and J3 show the same mix of up and left arrows.",
+   "The first page is only an empty sheet box with a list and a 'power map'. It adds a page with no circuit for a one-sheet design, and it lists the motor outputs as supplies.",
+   "The GND symbols and PWR_FLAG diamonds carry no name text, so the flags on VMOT, GND and VINT are unexplained marks.",
+   "The nFAULT wire from U2 pin 8 takes a long jog right and up to R6/D2, then ends in a label placed far from the driver.",
+   "Page space is uneven: large blank areas lie under the supply block, under the ISP/UART block and at lower right, while the text is small.",
+   "Reference and value text is tight in places: C8/C9/Y1 around the crystal, and U2/DRV8833PWP against the VINT pin.",
+   "No mounting holes are shown, although the brief asks for four."
+  ],
+  "defects_B": [
+   "The sense resistors R5/R6 are separate islands joined only by AISEN/BISEN labels, below U1 instead of at pins 3 and 6. The bridge current path to ground cannot be followed by wire.",
+   "The crystal Y1 with C12/C13 is a separate island left of the MCU, joined by XTAL1/XTAL2 labels, while the XTAL pins are on the right side of U2.",
+   "The reset circuit R1/SW1 is another label-only island, far from U2 pin 29.",
+   "The fault LED D2 and pull-up R3 are detached from U1 pin 8 and joined only by the nFAULT label.",
+   "The decoupling caps C8, C9 and C10 are three separate +5V/GND stubs away from U2's VCC/AVCC pins. Only the heading ties them to the MCU.",
+   "There are no frames around the blocks. The small islands (decoupling, crystal, reset, ISP, UART) are scattered around the MCU, and the power LED R2/D1 floats without a heading.",
+   "The J3 pin order is flipped relative to J2 (2 above 1), and the output wires fold around each other between U1 and the connectors.",
+   "U2's VCC/AVCC tie is cramped: the short link runs over the pin 18 number at the top of the symbol."
+  ],
+  "vote": "mcp"
+ },
+ {
+  "order": "q",
+  "model": "sonnet",
+  "prefer": "A",
+  "strength": "slight",
+  "reason": "A shows the motor driver, the point of the board, correctly and at a glance: the outputs are wired straight to the J2 and J3 terminals with net names, on a single titled page with useful notes such as the 1 A chop limit. B wires the MCU area much better (crystal, reset and decoupling at the pins) and boxes its functions. However, it draws the motor outputs as power-supply symbols, so the bridge-to-motor path reads as supply rails and has to be matched by name. It also adds a nearly empty root page whose power map repeats that error.",
+  "defects_A": [
+   "Crystal Y1 with C12 and C13 sits in a separate block, tied to U2 pins 7 and 8 only by the XTAL1 and XTAL2 labels, so the oscillator loop cannot be seen.",
+   "Current sense resistors R5 and R6 are detached from U1 AISEN and BISEN (pins 3 and 6) and linked only by labels, which hides the high-current path.",
+   "MCU decoupling caps C8, C9 and C10 float as three isolated +5V/GND stubs away from U2 VCC and AVCC, with no indication of which pin each serves.",
+   "Reset (R1, SW1), ISP, UART and the fault LED (R3, R4, D2) are all label-connected islands, so nFAULT and RESET must be hunted across the page.",
+   "The VINT node (U1 pin 14, C5) has a PWR_FLAG but no net name, so it looks like an unnamed supply.",
+   "C4, the VCP cap, hangs far to the left of U1 with its own VM symbol and a long wire into pin 11.",
+   "Uneven layout: empty area top right, small blocks scattered with no frames, and the PWR LED (D1, R2) floating apart from the regulator."
+  ],
+  "defects_B": [
+   "Motor outputs MOTA_1, MOTA_2, MOTB_1 and MOTB_2 are drawn as power symbols (up and sideways arrows) at U2 pins 2, 4, 5 and 7 and at J2 and J3. They read as supply rails, and the drive path to the motors is not drawn.",
+   "Page B1 is a nearly empty root sheet with one blank box, and its power map lists the four motor outputs as supplies 'from U2, out of VINT or VMOT', which is misleading noise.",
+   "VINT, the internal regulator pin with C13, is also drawn as a supply rail symbol with a flag, inviting other use.",
+   "Page layout is wasteful: large blank area at lower right and inside the H-bridge box, while J2 and J3 float detached from U2.",
+   "GND symbols have no text and the PWR_FLAG diamonds are unlabelled, leaving unexplained diamond shapes at J1, the regulator ground and VINT.",
+   "The nFAULT wire takes a long dog-leg from pin 8 to the LED and pull-up, and the lead to D2 is crowded by the LED arrows.",
+   "Little annotation: no current-limit value or sense-resistor note, only the single C11 placement remark.",
+   "Small, tight texts around Y1, C8, C9 and the J1 and J5 references make the values harder to read."
+  ],
+  "vote": "cli"
+ },
+ {
+  "order": "q",
+  "model": "opus",
+  "prefer": "A",
+  "strength": "slight",
+  "reason": "A puts the whole design on one page under clear headings. It draws the main path, DRV8833 outputs to the motor terminals, as real wires with net names. B draws the four motor outputs as power-rail arrows pointing in mixed directions, with no wire to J2/J3, so bridge outputs read as supplies. B also adds a nearly empty cover page with a confusing power map. B is better in several local areas: the crystal, reset, decoupling, sense resistors and fault LED are wired directly to their ICs inside framed blocks, while A splits these into small label-connected islands. That keeps the preference slight.",
+  "defects_A": [
+   "Sense resistors R5/R6 are a separate island joined to U1 pins 3/6 only by AISEN/BISEN labels, although they belong to the bridge current path and there is room to wire them",
+   "Crystal Y1 with C12/C13 is drawn far to the left of U2 and joined by XTAL1/XTAL2 labels, while the pins are on the right side of the MCU",
+   "Reset circuit R1/SW1 is a separate island on the left, tied to U2 pin 29 on the right only by a label",
+   "Fault pull-up R3 and LED R4/D2 are detached from U1 pin 8 and linked only by the nFAULT label",
+   "Decouplers C8-C10 stand as three separate +5V/GND stubs away from U2's VCC/AVCC pins",
+   "No-connect crosses on U2 (PB0, PC0-PC5, PD3, PD7, ADC6/7) sit tight on the pins and touch the pin numbers; the VCC/AVCC tie is cramped against pin number 18",
+   "J3 is drawn with pin 2 above pin 1, opposite to J2, which is easy to misread",
+   "Blocks have headings but no frames, and spacing is uneven: power LED R2/D1 floats without a title and there are large empty areas at upper right and lower right"
+  ],
+  "defects_B": [
+   "Motor outputs MOTA_1/2 and MOTB_1/2 are drawn as power symbols at U2 pins 2/4/7/5 and at J2/J3, so bridge outputs look like supply rails",
+   "No wires run from U2 to motor terminals J2/J3 although they share a block with clear space between them; the main current path must be followed by name",
+   "The motor arrows point in mixed directions (MOTA_1 and MOTB_1 up, the others sideways), and MOTA_1 is squeezed under the FAULT wire at U2 pin 8",
+   "The first page is only an empty box for a single child sheet, so it adds a page without showing any circuit",
+   "The power map on the cover lists motor outputs as supplies 'out of VINT or VMOT', which is confusing and misleading",
+   "The nFAULT wire from U2 pin 8 takes a long dogleg up to R6/D2, and the label sits at the far end away from the driver",
+   "Ground and PWR_FLAG symbols carry no text, so the bare diamonds on VMOT, GND and VINT are unexplained",
+   "Page use is uneven: large empty area at lower right and much blank space inside the MCU and DRV8833 frames; the four mounting holes are not shown"
+  ],
+  "vote": "cli"
+ },
+ {
+  "order": "p",
+  "model": "sonnet",
+  "prefer": "B",
+  "strength": "clear",
+  "reason": "B is one self-contained page with titled functional groups, and its motor outputs run as named wires (AOUT1/2, BOUT1/2) straight to J2 and J3, so the main power path reads at once. A draws the motor outputs as supply-style arrow symbols, which makes switching outputs look like power rails and breaks the driver-to-connector flow. A also adds an almost empty root page whose 'power map' repeats that mistake. A is better at wiring the crystal, reset, sense resistors and fault LED locally, but that does not make up for this.",
+  "defects_A": [
+   "A2, DRV8833 box: MOTA_1/2 and MOTB_1/2 are drawn as power symbols and arrows at U2 and again at J2/J3. There is no wire from driver to motor terminals, the outputs look like supply rails, and pins 1 and 2 use different arrow styles and orientations.",
+   "A1: the root page is just an empty sheet rectangle and text for a single sub-sheet. Its 'Power map' lists the four motor outputs as supplies 'from U2, out of VINT or VMOT', which is confusing and misleading.",
+   "A2: the page layout is poorly used. The three boxes have large empty interiors, the lower right of the page is blank, and the driver sits far from the supply and MCU.",
+   "A2: the PWR_FLAG symbols are bare diamonds with no text (J1 input, ground rail, VINT), so they look like stray shapes or test points.",
+   "A2, DRV8833 box: the nFAULT wire takes a long dog-leg up to R6/D2, and D2's emission arrows collide with that wire.",
+   "A2, DRV8833 box: sense resistors R3/R4 sit far left on long wires with no AISEN/BISEN net names and no note on the current limit. C12 is placed away with its own VMOT symbol.",
+   "A2: the mounting holes required by the brief do not appear on the schematic."
+  ],
+  "defects_B": [
+   "Sense resistors R5/R6 are detached from U1 and linked only by AISEN/BISEN labels, so the current path through the bridge has to be traced by name.",
+   "The fault LED and pull-up (R3, R4, D2) are a separate island joined to U1 pin 8 only by the nFAULT label.",
+   "The crystal and reset circuits are detached from U2 and reached only through XTAL1/XTAL2 and RESET labels.",
+   "MCU decoupling C8-C10 floats as three separate caps, each with its own +5V and GND symbol, with nothing tying them to particular U2 pins.",
+   "The power LED (R2, D1) floats to the right of the regulator instead of hanging on the +5V rail.",
+   "No frames around the groups and uneven heading sizes. The layout reads as scattered blocks, and the first title works as a page title although it only covers the supply.",
+   "J3 pins are ordered 2 above 1, unlike J2, to suit the routing of BOUT1/BOUT2."
+  ],
+  "vote": "cli"
+ }
+]

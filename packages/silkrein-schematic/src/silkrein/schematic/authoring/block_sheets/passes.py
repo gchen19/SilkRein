@@ -106,7 +106,6 @@ _UNCHECKED = {symbols_off_wires, small_first, said_once, ends_off, captions_apar
 def finished(d, facts: Facts) -> tuple:
     """``(a finished copy of the drawing, {what was done: how often})``."""
     d, done = copied(d), collections.Counter()
-    d.pins_kept = {}
     for step in _TIDY:
         _sound(step, d, done)
     for step in (

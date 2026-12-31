@@ -46,11 +46,13 @@ def _hull(bs):
     ]
 
 
-def regions(d, spec):
+def regions(d, spec, said=()):
     """One dashed, titled outline per group of two or more parts. An outline holds its own parts
     and texts, no other part, and its sides keep off every text, glyph and parallel wire. Groups
-    that would overlap are reported, not outlined."""
+    that would overlap are reported, not outlined. ``said``: ``[(text, parts)]`` of the author's
+    notes; one of the layout's own begins with the part it is about."""
     failed = []
+    of = {" ".join(t.split()): set(refs) for t, refs in said}
     for secs in _sections(spec):
         own, _find = _owners(d, {r: g for g, rs in secs.items() for r in rs})
         cap = {
@@ -76,14 +78,8 @@ def regions(d, spec):
                 if ends[label[0]] and ends[label[0]] <= set(rs):
                     items[g].append(d.label_box(*label))
         for t, at in d.notes:
-            g = next(
-                (
-                    g
-                    for g, rs in secs.items()
-                    if re.match(r"[A-Za-z]+\w*", t)[0].split("-")[0] in rs
-                ),
-                None,
-            )
+            mine = of.get(" ".join(t.split())) or {re.match(r"\w*", t)[0]}
+            g = next((g for g, rs in secs.items() if mine <= set(rs)), None)
             if g:
                 items[g].append(d.note_box(t, at))
         soft = [b for bs in items.values() for b in bs] + [d.label_box(*q) for q in d.labels]

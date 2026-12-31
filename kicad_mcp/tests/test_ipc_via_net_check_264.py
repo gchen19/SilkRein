@@ -10,9 +10,6 @@ import re
 import shutil
 
 import pytest
-
-pytest.importorskip("kipy")
-
 from silkrein.core import ipc
 from silkrein.core.cli import KiCadCli
 

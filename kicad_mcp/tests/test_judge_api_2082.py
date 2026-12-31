@@ -169,8 +169,10 @@ def test_a_batch_submitted_by_a_killed_run_is_collected_not_rebought(batch_dir):
 
 
 def test_batch_price_and_unknown_model():
-    # batches bill at half list price: 1M in + 1M out on Opus 5.5 = (4 + 20) / 2
-    assert judge_api.usd("claude-opus-5-5", 1_000_000, 1_000_000) == pytest.approx(12.0)
+    # batches bill at half list price: 1M in + 1M out on Opus 5.5 and 5.6 = (4 + 20) / 2
+    for opus in ("claude-opus-5-5", "claude-opus-5-6"):
+        assert judge_api.usd(opus, 1_000_000, 1_000_000) == pytest.approx(12.0)
+    assert judge_api.parse_judges(judge_api.DEFAULT_JUDGES)["j1"] == "claude-opus-5-6"
     with pytest.raises(SystemExit, match="no price"):
         judge_api.parse_judges("j1=claude-unknown-9")
 

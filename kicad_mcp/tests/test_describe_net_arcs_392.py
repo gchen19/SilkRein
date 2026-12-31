@@ -10,9 +10,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
-
-pytest.importorskip("kipy")
-
 from kipy.board_types import ArcTrack, BoardLayer, Net, Track, Via
 from kipy.geometry import Vector2
 from silkrein.core import ipc, queries

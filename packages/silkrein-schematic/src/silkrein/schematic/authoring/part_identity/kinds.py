@@ -174,8 +174,8 @@ def says_led(symbol_name: str, value: str, footprint: str) -> bool:
 #: What a footprint is made for, matched on ``LIBRARY:NAME`` in capitals; the first wins.
 _FOOTPRINTS = [(re.compile(rx), kind) for rx, kind in (
     ((r"^(CONNECTOR|TERMINALBLOCK)[^:]*:|:.*(PIN_?(HEADER|SOCKET)|(^|[^A-Z])CONN|TERMINAL_?BLOCK"
-      r"|DSUB|D-SUB|RJ\d\d|IDC|USB_|BARREL_?JACK|JST|MOLEX|PHOENIX|HIROSE|SAMTEC|SMA_|U\.?FL"
-      r"|HDR|TAG-CONNECT|CARD_?SLOT|SOCKET_STRIP)"), "connector"),
+      r"|DSUB|D-SUB|RJ\d\d|IDC|USB_|TYPE-?C[-_]|BARREL_?JACK|JST|MOLEX|PHOENIX|HIROSE|SAMTEC"
+      r"|SMA_|U\.?FL|HDR|TAG-CONNECT|CARD_?SLOT|SOCKET_STRIP)"), "connector"),
     (r"^CAPACITOR_TANTALUM|:(CP_|CP$|C_ELEC|TANTALUM)", "polarized_capacitor"),
     (r"^OSCILLATOR:|:OSCILLATOR", "ic"), (r":CRYSTAL|:RESONATOR", "crystal"), (r":SW_", "switch"),
     (r":R_ARRAY", "resistor_array"),
@@ -195,8 +195,8 @@ _PREFIX = {"R": "resistor", "C": "capacitor", "L": "inductor", "D": "diode", "Q"
            "F": "fuse", "Y": "crystal", "XTAL": "crystal", "SW": "switch", "S": "switch",
            "K": "relay", "BT": "battery", "LED": "led", "J": "connector", "P": "connector",
            "JP": "connector", "CN": "connector", "CON": "connector", "X": "connector",
-           "TB": "connector", "TP": "test_point", "H": "mechanical", "FID": "mechanical",
-           "MH": "mechanical", "CR": "diode", "ZD": "diode"}
+           "TB": "connector", "USB": "connector", "TP": "test_point", "H": "mechanical",
+           "FID": "mechanical", "MH": "mechanical", "CR": "diode", "ZD": "diode"}
 
 
 def reference_kind(ref: str) -> str | None:

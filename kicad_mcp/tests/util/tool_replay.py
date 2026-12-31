@@ -16,7 +16,11 @@ break, and the tests of each check hold its figures.
 
 :func:`problems` compares two digests. New fields and new list items are allowed. A field,
 a type or a call that is gone, and a verdict that moved, are not. The server sees no 3D
-models and no ``gerbonara``, installed or not, so every machine records the same. After a
+models and no ``gerbonara``, installed or not, so every machine records the same.
+
+The same calls are then typed as ``silkrein TOOL --flag value``, one process each (#1188):
+:func:`command_problems` holds the exit code and the first word against
+``silkrein_command.json``, and the command's full result against the tool's record. After a
 change that is meant, from ``kicad_mcp/``::
 
     .venv/bin/python -m tests.util.tool_replay          # rewrites goldens/tool_replay/
@@ -30,10 +34,12 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import NamedTuple
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -235,6 +241,11 @@ def _fill(value, names: dict):
     return value
 
 
+def _project_names(project: Path) -> dict:
+    return {name: str(next(project.glob(f"*{ext}"))) for name, ext in (
+        (PCB, ".kicad_pcb"), (SCH, ".kicad_sch"), (PRO, ".kicad_pro"))}
+
+
 def _files(folder: Path) -> dict[str, bytes]:
     """The project's files, without kicad-cli's own window settings."""
     return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*"))
@@ -260,8 +271,7 @@ def _environment(home: Path) -> dict[str, str]:
 async def _replay(board: str, tmp: Path) -> dict[str, dict]:
     project = tmp / board
     shutil.copytree(SEEDS / board / "project", project)
-    names: dict = {name: str(next(project.glob(f"*{ext}"))) for name, ext in (
-        (PCB, ".kicad_pcb"), (SCH, ".kicad_sch"), (PRO, ".kicad_pro"))}
+    names = _project_names(project)
     server = StdioServerParameters(command=sys.executable, args=["-m", "kicad_mcp.server"],
                                    env=_environment(tmp), cwd=str(tmp))
     out = {}
@@ -306,6 +316,105 @@ def golden(board: str) -> Path:
     return GOLDENS / f"{board}.json"
 
 
+# --- the same calls through the ``silkrein`` command (#1188) -----------------------
+
+COMMAND = "from kicad_mcp.command import main; main()"
+COMMAND_GOLDEN = GOLDENS / "silkrein_command.json"
+COMMANDS_AT_ONCE = 4
+
+
+class Answer(NamedTuple):
+    """What one ``silkrein TOOL ...`` gave: ``said`` is the exit code and the first word."""
+
+    said: str
+    result: object
+
+
+def silkrein(words: list[str], home: Path) -> subprocess.CompletedProcess[str]:
+    """The command, in a process and a folder of its own."""
+    return subprocess.run([sys.executable, "-c", COMMAND, *words], cwd=home,
+                          env=_environment(home) | {"TMPDIR": str(home)}, input="",
+                          capture_output=True, text=True, timeout=CALL_TIMEOUT_S, check=False)
+
+
+def _words(tool: str, args: dict, home: Path) -> list[str]:
+    """The call as a person types it: every argument by its flag, a structure from a file."""
+    words = [tool]
+    for key, value in args.items():
+        word = str(value)
+        if isinstance(value, dict | list):
+            path = home / f"{key}.json"
+            path.write_text(json.dumps(value), encoding="utf-8")
+            word = f"@{path}"
+        words += [f"--{key}", word]
+    return words
+
+
+def type_call(board: str, call: str, tmp: Path, *more: str,
+              spec: dict | None = None) -> subprocess.CompletedProcess[str]:
+    """One recorded call as a command, on a fresh copy of the board; ``more`` are the
+    command's own options."""
+    home = Path(tempfile.mkdtemp(prefix=f"{board}_{call}_", dir=tmp))
+    shutil.copytree(SEEDS / board / "project", home / board)
+    names = _project_names(home / board) | {SPEC: spec}
+    tool, args = next((t, a) for c, t, a in CALLS[board] if c == call)
+    return silkrein([*_words(tool, _fill(args, names), home), *more], home)
+
+
+def read_answer(done: subprocess.CompletedProcess[str]) -> Answer:
+    """Reads the output the way ``docs/command_line.md`` describes it. A command that did not
+    run says so on stderr and leaves stdout empty."""
+    lines = done.stdout.splitlines()
+    result = None
+    try:
+        if lines and lines[-1].startswith("full result: "):
+            full = Path(lines[-1].removeprefix("full result: "))
+            result = json.loads(full.read_text(encoding="utf-8"))
+        elif len(lines) > 1:
+            result = json.loads(lines[1])
+    except (OSError, ValueError) as exc:
+        msg = f"cannot read the answer: {exc}\n{done.stdout[:500]}\n{done.stderr[-2000:]}"
+        raise RuntimeError(msg) from exc
+    stopped = re.search(r"^(REFUSED|FAILED):", done.stderr, re.MULTILINE)
+    word = lines[0].partition(":")[0] if lines else stopped[1] if stopped else "(no word)"
+    return Answer(f"{done.returncode} {word}", result)
+
+
+def command_replay(board: str, tmp: Path) -> dict[str, Answer]:
+    """``{call: answer}`` for one board, a few commands at a time."""
+    calls = [c for c, _, _ in CALLS[board] if c != "schematic_to_spec"]
+    first = read_answer(type_call(board, "schematic_to_spec", tmp))
+    spec = first.result["spec"]
+    with ThreadPoolExecutor(COMMANDS_AT_ONCE) as pool:
+        answers = pool.map(lambda c: read_answer(type_call(board, c, tmp, spec=spec)), calls)
+        return {"schematic_to_spec": first} | dict(zip(calls, answers, strict=True))
+
+
+def command_problems(want: dict[str, str], tools: dict[str, dict],
+                     got: dict[str, Answer]) -> list[str]:
+    """``want``: the recorded codes and words. ``tools``: what the MCP tools are recorded to
+    answer, which is what the command hands on, compared by :func:`problems`, so figures and
+    prose are not held here either; a refusal has no full result to compare."""
+    out = [f"{c}: not called any more" for c in want.keys() - got.keys()]
+    for call, (said, result) in got.items():
+        if call not in want:
+            out.append(f"{call}: not recorded yet")
+        elif said != want[call]:
+            out.append(f"{call}: the command ended {want[call]!r}, now {said!r}")
+        if tools.get(call, {}).get("outcome") == "ok":
+            # The replay above keeps a list of words as one text.
+            words = isinstance(result, list) and result and all(
+                isinstance(v, str) for v in result)
+            now = digest(" ".join(result) if words else result)
+            out += [f"{p} (the command; the tool is recorded so)"
+                    for p in problems({call: tools[call]}, {call: now})]
+    return out
+
+
+def recorded_commands() -> dict[str, dict[str, str]]:
+    return json.loads(COMMAND_GOLDEN.read_text(encoding="utf-8"))
+
+
 def main() -> None:
     GOLDENS.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="tool_replay_") as td, ThreadPoolExecutor() as pool:
@@ -316,6 +425,16 @@ def main() -> None:
                     print(f"  {board}: {line}")
             path.write_text(json.dumps(got, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             print(f"wrote {path.relative_to(PKG_DIR)}: {len(got)} calls")
+        said = {}
+        for board in CALLS:
+            answers = command_replay(board, Path(td))
+            tools = json.loads(golden(board).read_text(encoding="utf-8"))
+            before = recorded_commands().get(board, {}) if COMMAND_GOLDEN.is_file() else {}
+            for line in command_problems(before, tools, answers):
+                print(f"  {board}: {line}")
+            said[board] = {call: answer.said for call, answer in answers.items()}
+        COMMAND_GOLDEN.write_text(json.dumps(said, indent=1) + "\n", encoding="utf-8")
+        print(f"wrote {COMMAND_GOLDEN.relative_to(PKG_DIR)}")
 
 
 if __name__ == "__main__":

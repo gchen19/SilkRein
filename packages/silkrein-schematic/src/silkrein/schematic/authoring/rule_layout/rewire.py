@@ -18,6 +18,7 @@ from collections import defaultdict
 
 from .board_names import name_board_nets
 from .buses import BUS_MIN, no_member
+from .by_name import of_connectors
 from .captions import captions, text_faults
 from .connectivity import netcheck
 from .counts import crossing, metrics
@@ -35,20 +36,23 @@ from .values import natural
 CROSSED = 2  # other wires that the new wires of one bundle may cross together
 STRAIGHT = 3  # and a wire straight from pin to pin alone
 LONG = 90  # grid steps it may be long
+SHORT = 30  # and in the place of a name that spares the reader a wire
 MORE = 60  # and by so much it may cost more than the straight way
 BESIDE = 6  # wires that one may cross whose bundle is wired without it, however long it is
 _HARD = ("body_overlap", "wire_on_foreign_pin", "wire_through_body", "glyph_on_body")
 
 
-def wire_named(d, m):
+def wire_named(d, m, short=frozenset()):
     """Wire what the names on the sheet join where a wire costs little; the nets that are in one
-    piece now."""
+    piece now. The nets of ``short`` have their names for the reader's sake (:mod:`.digital`): only
+    a short wire that crosses nothing takes their place."""
     done = set()
     for nets, beside in _bundles(d, m):
         trial = _copy(d)
-        if not _all_joined(trial, nets, beside):
+        told = short & set(nets)
+        if not _all_joined(trial, nets, beside) or not all(_is_short(trial, n) for n in told):
             trial = _copy(d)
-            wired = [_pulled(trial, m, n) | _facing(trial, n) for n in nets]
+            wired = [_pulled(trial, m, n) | (n not in told and _facing(trial, n)) for n in nets]
             if not any(wired):
                 continue
         if _settled(trial, m, nets) and not _worse(d, trial):
@@ -120,10 +124,11 @@ def named_bundles(d, m):
 
 def _bundles(d, m):
     """``[(nets that names alone join, is most of their bundle wired?)]``, those between the
-    same parts together, a single net first."""
+    same parts together, a single net first. The turn of a chain is always worth its wire."""
     named, wired = defaultdict(list), defaultdict(int)
     loose = joined_by_name(d, m)
     stay = m.at_pins | {n for _pair, ns in named_bundles(d, m) for n in ns}
+    stay |= of_connectors(m)
     for n in sorted({n for n in d.net_of.values() if m.c(n) == "S"} - stay):
         ends = frozenset(r for r, _p in m.nodes_of[n] if r in m.dev)
         if n in loose:
@@ -131,7 +136,8 @@ def _bundles(d, m):
         else:
             wired[ends] += 1
     order = sorted(named, key=lambda k: (len(named[k]), named[k]))
-    return [(named[k], len(k) > 1 and wired[k] > len(named[k])) for k in order]
+    return [(named[k], (len(k) > 1 and wired[k] > len(named[k])) or m.reading.folds >= {*named[k]})
+            for k in order]  # fmt: skip
 
 
 def _pins(d, net):
@@ -174,6 +180,12 @@ def _joined(d, net, beside):
             return False
         d.wire(net, *way)
     return True
+
+
+def _is_short(d, net):
+    """Is the wire of the net short, and does it cross no other?"""
+    long = sum(_apart(a, b) for n, a, b in d.wires if n == net)
+    return long <= SHORT * G and not _crossed(d, net)
 
 
 def _pulled(d, m, net):

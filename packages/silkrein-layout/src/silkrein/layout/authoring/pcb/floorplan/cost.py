@@ -18,10 +18,12 @@ import numpy as np
 
 from ..footprint_geom import _rotate2
 from ..placement_board import _strip
-from .brief import MET_MM, corners, corners_at, keepout_name, way_out
+from .brief import MET_MM, corners, corners_at, keepout_name, standing
+from .drawn import Shape, gap, rect
 from .edges import RASTER, Edge, Map
 from .intents import Netlist, all_links, is_chip, net_weights, noisy_and_quiet
 from .problem import COURTYARD_MM, GAP_MM
+from .shapes import covered, turned
 
 W = {
     "overlap": 40.0,
@@ -141,6 +143,7 @@ class State:
         self.bars = _Shapes([[p.bars] if p.bars else [] for p in self.parts])
         self.bars_behind = _Shapes([[p.bars_behind] if p.bars_behind else [] for p in self.parts])
         self.bounds = _Shapes([p.bounds for p in self.parts])
+        self.bounds_behind = _Shapes([p.bounds_behind for p in self.parts])
         self.copper = _Shapes([p.copper for p in self.parts])
         self.kinds = (
             self.solids,
@@ -148,11 +151,14 @@ class State:
             self.bars,
             self.bars_behind,
             self.bounds,
+            self.bounds_behind,
             self.copper,
         )
         self.barred = any(p.bars or p.bars_behind for p in self.parts)
         # a courtyard on the back of a front part: two of those meet there as well
-        self.backed = any(_sticks_out(p.tails, p.box) for p in self.parts)
+        self.backed = any(
+            covered([*p.solids, *p.tails]) > covered(p.solids) + 1e-3 for p in self.parts
+        )
         keep = [corners(_there(k["rect_mm"], problem)) for k in brief.keepouts]
         sides = {s: Forbidden(problem, keep, s) for s in sorted({p.side for p in self.parts})}
         self.forbidden = [sides[p.side] for p in self.parts]
@@ -207,8 +213,8 @@ class State:
 
     def _turn(self, i: int, rot: float) -> tuple:
         """Pad offsets, box, lane offsets, and the shapes on this side, on the other, barred to
-        others here, barred to them there, to be on the board and of copper, of part ``i`` at
-        ``rot``, kept."""
+        others here, barred to them there, to be on the board on either side and of copper, of
+        part ``i`` at ``rot``, kept."""
         rot = round(rot % 360, 3)
         got = self.turns[i].get(rot)
         if got is None:
@@ -304,7 +310,7 @@ class State:
             for ref in row["refs"]:
                 i = self.index[ref]
                 self.rules.append(
-                    ({i}, f"region: {ref}", lambda i=i, r=r: _outside(self.rects[i], r))
+                    ({i}, f"region: {ref}", lambda i=i, r=r: _outside(self._box(i), r))
                 )
         for key, field, sign in (("near", "max_mm", 1), ("apart", "min_mm", -1)):
             for row in getattr(self.brief, key):
@@ -446,7 +452,7 @@ class State:
         if self.edge.area((x0 + x, y0 + y, x1 + x, y1 + y)):
             off += self.edge.off(self.copper.of(i))
         if self.lands_on[i] is not None and self.parts[i].tails:
-            off += sum(map(self.lands_on[i].area, self.tails.of(i).tolist()))
+            off += sum(map(self.lands_on[i].area, self.bounds_behind.of(i).tolist()))
         return off
 
     def _bodies(self, ids) -> float:
@@ -517,9 +523,24 @@ class State:
     def _local(self, ids) -> float:
         return self._bodies(ids) + self._lanes(ids) + self._links_cost(ids) + self._rules_cost(ids)
 
-    def try_move(self, poses: dict[int, tuple[float, float, float]], limit: float = math.inf):
+    def cost_of(self, ids) -> float:
+        """The share of the cost that moving the parts ``ids`` can change."""
+        nets = sorted({k for i in ids for k in self.of_part[i]})
+        cost = self._local(ids) + sum(self.net_w[k] * self.net_len[k] for k in nets)
+        if nets:
+            rows = np.concatenate([np.arange(self.slot0[k], self.slot0[k + 1]) for k in nets])
+            cost += self.w["crossing"] * _half(self.cross[rows], rows)
+        return cost
+
+    def try_move(
+        self,
+        poses: dict[int, tuple[float, float, float]],
+        limit: float = math.inf,
+        before: float | None = None,
+    ):
         """Apply ``{part: (x, y, rot)}``; returns ``(change in cost, undo)``. A move that is
-        already worse than ``limit`` part-way through is undone: ``(inf, None)``."""
+        already worse than ``limit`` part-way through is undone: ``(inf, None)``. ``before``: the
+        parts' :meth:`cost_of`, when many moves from one place are tried."""
         ids = sorted(poses)
         nets = sorted({k for i in ids for k in self.of_part[i]})
         rows = (
@@ -529,12 +550,9 @@ class State:
         )
         old_poses = [(i, self.at[i].copy(), self.rot[i]) for i in ids]
         old_lens = [self.net_len[k] for k in nets]
-        before = self._local(ids) + sum(
-            self.net_w[k] * v for k, v in zip(nets, old_lens, strict=True)
-        )
-        if nets:
-            old_rows = self.cross[rows]
-            before += self.w["crossing"] * _half(old_rows, rows)
+        if before is None:
+            before = self.cost_of(ids)
+        old_rows = self.cross[rows] if nets else None
         for i in ids:
             x, y, rot = poses[i]
             # a part that is held is where it was put, not at the nearest 0.01 mm
@@ -619,10 +637,10 @@ class State:
                 if j not in but:
                     free &= self.apart(i, rot, xs, ys, j)
             x, y = xs[free], ys[free]
-            _solids, tails, *_bars, bounds, copper = self._turn(i, rot)[3:]
+            _solids, _tails, *_bars, bounds, behind, copper = self._turn(i, rot)[3:]
             off = sum(self.forbidden[i].areas(x, y, r) for r in bounds.tolist())
             if self.lands_on[i] is not None and self.parts[i].tails:
-                off = off + sum(self.lands_on[i].areas(x, y, r) for r in tails.tolist())
+                off = off + sum(self.lands_on[i].areas(x, y, r) for r in behind.tolist())
             good = off <= 0.03
             good[good] = self.edge.clear(x[good], y[good], copper)
             far = np.hypot(x[good] - self.at[i, 0], y[good] - self.at[i, 1]).round(3)
@@ -637,27 +655,35 @@ class State:
             for mm in [fn()]
         ]
 
-    def _outlines(self, i):
-        """The corners of all that part ``i`` takes of its own side, turned as it is."""
+    def _box(self, i):
+        """The box of part ``i``; of a fixed one, without the room a part to be placed gets."""
+        p = self.parts[i]
+        if p.drawn is None or p.ref not in self.brief.fixed:
+            return self.rects[i]
+        return p.drawn.box_at((*self.at[i].tolist(), self.rot[i]))
+
+    def _outlines(self, i) -> list[Shape]:
+        """All that part ``i`` takes of its own side, turned as it is."""
         p, at, rot = self.parts[i], self.at[i].tolist(), self.rot[i]
-        if p.solids == [p.box]:
-            return [corners_at(p, at, rot, p.ref in self.brief.fixed)]
-        return [corners_at(replace(p, box=one), at, rot) for one in p.solids]
+        if p.ref in self.brief.fixed:
+            return standing(p, (*at, rot))
+        return [Shape(corners_at(replace(p, box=one), at, rot)) for one in p.bounds]
 
     def keepout_rows(self, but=()) -> list[dict]:
         """One row for each keepout of the brief; ``but`` names parts taken as they are."""
         out = []
         for row in self.brief.keepouts:
-            there = corners(_there(row["rect_mm"], self.problem))
+            there = rect(_there(row["rect_mm"], self.problem))
             deep = max(
                 (
-                    way_out(one, there)
+                    -gap(one, there)
                     for i, p in enumerate(self.parts)
                     if p.ref not in but
                     for one in self._outlines(i)
                 ),
                 default=0.0,
             )
+            deep = max(deep, 0.0)
             out.append(
                 {
                     "constraint": keepout_name(row),
@@ -696,19 +722,8 @@ class _Shapes:
         return np.maximum.reduceat(deep, self.start) if self.many else deep
 
 
-def _sticks_out(rects, box) -> bool:
-    return any(
-        r[0] < box[0] - 1e-6 or r[1] < box[1] - 1e-6 or r[2] > box[2] + 1e-6 or r[3] > box[3] + 1e-6
-        for r in rects
-    )
-
-
 def _turned(box, rot: float):
-    x0, y0, x1, y1 = box
-    c = [_rotate2(x, y, rot) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
-    return np.round(
-        [min(a for a, _ in c), min(b for _, b in c), max(a for a, _ in c), max(b for _, b in c)], 4
-    )
+    return np.array(turned(box, rot))
 
 
 def _into(boxes, box):

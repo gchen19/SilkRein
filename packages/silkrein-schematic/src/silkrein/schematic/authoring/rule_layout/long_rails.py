@@ -23,13 +23,17 @@ _MOST = 8  # cuts of one net
 def split_long_rails(d, m, scene, worse, long=LONG) -> bool:
     """Take the long wires between groups out, the longest first. ``worse(d)`` gives numbers of
     which none may rise. True when one went."""
-    done = False
+    done, marks = False, None  # what ``worse`` says of the sheet as it is
     for net in sorted({n for n, *_ in d.powers if m.c(n) in ("P", "G")}):
         rail = net, m.below(net)
         for _ in range(_MOST):
-            if not any(_cut(d, scene, rail, run, worse) for run in _long_runs(d, net, long)):
+            runs = _long_runs(d, net, long)
+            if runs and marks is None:
+                marks = worse(d)
+            now = next((n for r in runs if (n := _cut(d, scene, rail, r, (worse, marks)))), None)
+            if now is None:
                 break
-            done = True
+            done, marks = True, now
     return done
 
 
@@ -45,11 +49,12 @@ def _long_runs(d, net, long):
     return [p for size, p in sorted(sized, key=lambda t: (-t[0], t[1])) if size >= long]
 
 
-def _cut(d, scene, rail, run, worse):
+def _cut(d, scene, rail, run, marks):
     """Take one run out and see that each side has a symbol; as it was where that fails.
-    ``rail``: the net, and whether it is a supply under ground."""
-    net = rail[0]
-    was, joined, save = worse(d), netcheck(d), (list(d.wires), list(d.powers))
+    ``rail``: the net, and whether it is a supply under ground. ``marks``: the function that says
+    what speaks against the sheet, and what it says now. Gives what it says then, or ``None``."""
+    net, (worse, was) = rail[0], marks
+    joined, save = netcheck(d), (list(d.wires), list(d.powers))
     gone = {frozenset(w) for w in itertools.pairwise(run)}
     kept = [w for p in wire_paths(d, net) for w in itertools.pairwise(p)
             if frozenset(w) not in gone]  # fmt: skip
@@ -59,9 +64,9 @@ def _cut(d, scene, rail, run, worse):
     if run[-1] not in sides[0] and _symbols(d, scene, rail, sides) and not idle(d, net):
         now = worse(d)
         if netcheck(d) <= joined and all(a <= b for a, b in zip(now, was, strict=True)):
-            return True
+            return now
     d.wires, d.powers = save
-    return False
+    return None
 
 
 def _reach(wires, start):

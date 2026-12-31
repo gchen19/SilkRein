@@ -41,7 +41,9 @@ the catalog pad rects rotated by :func:`emit_geom._rotate2`, and
 """
 from __future__ import annotations
 
+import numpy as np
 from silkrein.core.authoring.outline_shape import distance_to_polygon, point_in_polygon
+from silkrein.core.drc_track_shorts import seg_seg_distance
 from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
 from silkrein.parts.authoring.pcb.pad_offsets import copper_pads
 
@@ -110,6 +112,23 @@ def _boundary_enters(poly, rect) -> bool:
     return False
 
 
+def rect_in_polygon(rect, poly) -> bool:
+    """Is all of the upright ``rect`` in ``poly``? One that lies along a side of it is."""
+    x0, y0, x1, y1 = rect
+    return (all(_point_in_polygon(x, y, poly) for x, y in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)))
+            and not _boundary_enters(poly, rect))
+
+
+def room_in_polygon(points, room_mm: float, poly) -> bool:
+    """Is the convex shape ``points`` in ``poly`` with ``room_mm`` (more than 0) to spare all
+    round? So is a disc asked for, by its centre and radius (#1120)."""
+    mine, edge = (np.stack([p, np.roll(p, -1, axis=0)], axis=1)
+                  for p in (np.asarray(points, float), np.asarray(poly, float)))
+    a, b = np.repeat(mine, len(edge), axis=0), np.tile(edge, (len(mine), 1, 1))
+    near = seg_seg_distance(a[:, 0], a[:, 1], b[:, 0], b[:, 1]).min()
+    return bool(near >= room_mm - _TOL_MM) and _point_in_polygon(*points[0], poly)
+
+
 def _overhang(rect, outline) -> dict[str, float]:
     """How far ``rect`` pokes past each side of the ``outline`` rect (mm, > tol only)."""
     x0, y0, x1, y1 = rect
@@ -139,7 +158,8 @@ def _pad_rect_world(pad, at, rot, copper=None):
     return (min(xs), min(ys), max(xs), max(ys)), (at[0] + cx, at[1] + cy)
 
 
-def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=()) -> dict:
+def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=(),
+                      shapes=None) -> dict:
     """Compare every part's pads and courtyard with a requested board outline.
 
     ``outline_rect`` is ``(x0, y0, x1, y1)`` — the ``size_mm`` box, or a
@@ -153,7 +173,8 @@ def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=()) -> 
     into with its centre on the board is ``pad_over_edge``. The bbox overhang is what the
     ``*_mm`` numbers report, so a polygon-only finding has empty ``sides``.
     ``cutouts`` are the polygons of the holes milled through the board (#705): a pad
-    or courtyard over one is off the board in the same way.
+    or courtyard over one is off the board in the same way. ``shapes`` as in
+    :func:`.board_score.score_board`.
 
     Returns::
 
@@ -174,6 +195,8 @@ def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=()) -> 
     outline = (min(ox0, ox1), min(oy0, oy1), max(ox0, ox1), max(oy0, oy1))
     poly = [(float(x), float(y)) for x, y in outline_polygon] if outline_polygon else None
     edges = [p for p in (poly, *cutouts) if p]
+    x0, y0, x1, y1 = outline
+    walls = edges if poly else [*edges, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]]
 
     def _inside(x: float, y: float) -> bool:
         if not (outline[0] - _TOL_MM <= x <= outline[2] + _TOL_MM
@@ -215,9 +238,13 @@ def check_outline_fit(parts, outline_rect, outline_polygon=None, cutouts=()) -> 
             for s, v in _overhang(rect, outline).items():
                 sides[s] = max(sides.get(s, 0.0), v)
                 pad_reach = max(pad_reach, v)
-        crt = geom.courtyard_rect_world(part, at=(bx, by), rot_deg=rot)
+        if shapes is not None:
+            off, over = map(list.__add__, (off, over), shapes.art_over(part.ref, _inside, walls))
+        crt = (geom.courtyard_rect_world(part, at=(bx, by), rot_deg=rot) if shapes is None
+               else shapes.box(part.ref))
         crt_over = _overhang(crt, outline)
-        crt_out = bool(crt_over) or not _rect_inside(crt)
+        crt_out = bool(crt_over) or not (
+            _rect_inside(crt) if shapes is None else shapes.on_board(part.ref, _inside, walls))
         if not (off or over or crt_out):
             continue
         for s, v in crt_over.items():
@@ -599,7 +626,8 @@ def unjudged_courtyard_pairs(parts, pairs) -> list[list[str]]:
     return out
 
 
-def apply_placement_verdict(fit: dict, board_score: dict | None, parts, nets) -> None:
+def apply_placement_verdict(fit: dict, board_score: dict | None, parts, nets,
+                            shapes=None) -> None:
     """SR-1914 — fold the placer's verdict into a requested outline's ``fit``.
 
     Call ONLY for a board this build placed: ``board_score`` is that
@@ -638,14 +666,16 @@ def apply_placement_verdict(fit: dict, board_score: dict | None, parts, nets) ->
     if not overlaps:
         return
     fit["placement_overlap_refs"] = [list(v["refs"]) for v in overlaps]
-    hits = [h for h in placement_collisions(parts, nets, fit["placement_overlap_refs"])
-            if h["kind"] in _BUILD_FATAL]
+    hits = placement_collisions(parts, nets, fit["placement_overlap_refs"])
+    if shapes is not None:
+        hits = shapes.collisions(fit["placement_overlap_refs"], hits)
+    hits = [h for h in hits if h["kind"] in _BUILD_FATAL]
     fit["placement_collisions"] = hits
     if hits:
         fit["severity"] = "error"
 
 
-def _locked_overlap_verdict(score, parts, nets, clearance=None) -> dict:
+def _locked_overlap_verdict(score, parts, nets, clearance=None, shapes=None) -> dict:
     """SR-1968 — KiCad's verdict on the ``locked_overlap`` pairs.
 
     ``score_board`` hoists an overlap between two user-locked parts out of
@@ -659,20 +689,20 @@ def _locked_overlap_verdict(score, parts, nets, clearance=None) -> dict:
     among the envelope overlaps judged here."""
     return _overlap_verdict(
         [list(v.refs) for v in score.constraint_violations if v.kind == "locked_overlap"],
-        parts, nets, clearance)
+        parts, nets, clearance, shapes)
 
 
-def _movable_overlap_verdict(score, parts, nets, clearance=None) -> dict:
+def _movable_overlap_verdict(score, parts, nets, clearance=None, shapes=None) -> dict:
     """SR-1995 — the same reading of ``courtyard_overlaps``: the pairs with at
     least one part the placer was free to move. They are judged on the same
     spacing envelope, so the same mix; unlike a locked pair, every one of them
     counts against ``legal`` whatever KiCad makes of it — the label says which
     it is, it does not change the verdict."""
     return _overlap_verdict([list(v.refs) for v in score.courtyard_overlaps], parts, nets,
-                            clearance)
+                            clearance, shapes)
 
 
-def _contact_verdict(score, parts, nets, clearance=None) -> dict:
+def _contact_verdict(score, parts, nets, clearance=None, shapes=None) -> dict:
     """#377 — KiCad's verdict on the score's ``courtyard_contacts``: same-side
     pairs whose spacing envelopes overlap by a positive area at or under
     ``board_score.OVERLAP_EPS_MM2``, so in neither overlap tier. KiCad's
@@ -680,21 +710,30 @@ def _contact_verdict(score, parts, nets, clearance=None) -> dict:
     and two courtyards 0.01 mm deep along a 0.8 mm edge overlap by 0.008 mm²:
     a DRC error the score never listed. Locked or not, a pair here is judged
     the way KiCad would; one whose envelopes merely touch has no area and is
-    not a contact (touching courtyards are legal)."""
-    return _overlap_verdict([list(p) for p in getattr(score, "courtyard_contacts", ())],
-                            parts, nets, clearance)
+    not a contact (touching courtyards are legal). ``shapes`` (#162) knows every pair
+    KiCad would report: one the score lists nowhere is judged here too."""
+    pairs = [list(p) for p in getattr(score, "courtyard_contacts", ())]
+    if shapes is not None:
+        listed = {frozenset(v.refs) for v in (*score.courtyard_overlaps,
+                                              *score.constraint_violations)}
+        listed.update(map(frozenset, pairs))
+        pairs += [list(p) for p in shapes.met if frozenset(p) not in listed]
+    return _overlap_verdict(pairs, parts, nets, clearance, shapes)
 
 
-def _contact_collision_warning(hits: list[dict], unjudged: list, locked_refs=()) -> str:
+def _contact_collision_warning(hits: list[dict], unjudged: list, locked_refs=(),
+                               shapes=None) -> str:
     locked = set(locked_refs or ())
     pinned = [h["refs"] for h in hits if all(r in locked for r in h["refs"])]
     out = []
     if hits:
         out.append(
-            f"PLACEMENT IS NOT LEGAL — {len(hits)} pair(s) of parts collide where their "
-            "spacing envelopes overlap by under 0.01 mm² — too little for the placer's "
-            "score to list, enough for KiCad (courtyards_overlap fires from 0.01 mm "
-            "deep): " + "; ".join(_collisions_by_kind(hits))
+            f"PLACEMENT IS NOT LEGAL — {len(hits)} pair(s) of parts collide "
+            + ("as KiCad DRC compares them, at the clearances of this board: "
+               if shapes is not None else
+               "where their spacing envelopes overlap by under 0.01 mm² — too little for the "
+               "placer's score to list, enough for KiCad (courtyards_overlap fires from "
+               "0.01 mm deep): ") + "; ".join(_collisions_by_kind(hits))
             + (f". Both parts are LOCKED in {_named(pinned)} — move one anchor"
                if pinned else "") + ".")
     if unjudged:
@@ -706,10 +745,13 @@ def _contact_collision_warning(hits: list[dict], unjudged: list, locked_refs=())
     return " ".join(out)
 
 
-def _overlap_verdict(pairs, parts, nets, clearance=None) -> dict:
+def _overlap_verdict(pairs, parts, nets, clearance=None, shapes=None) -> dict:
     hits = placement_collisions(parts, nets, pairs, clearance) if pairs else []
+    if shapes is not None:      # #162: it knows each courtyard, hole and piece of copper
+        hits = shapes.collisions(pairs, hits)
     hit_kind = {frozenset(h["refs"]): h["kind"] for h in hits}
-    unjudged = [p for p in (unjudged_courtyard_pairs(parts, pairs) if pairs else [])
+    unjudged = [p for p in (unjudged_courtyard_pairs(parts, pairs)
+                            if pairs and shapes is None else [])
                 if frozenset(p) not in hit_kind]
     kicad = {frozenset(p): "spacing_only" for p in pairs}
     kicad.update({frozenset(p): "unjudged" for p in unjudged})
@@ -746,7 +788,7 @@ def _movable_overlap_sentence(verdict: dict) -> str:
                   "placement.board_score carries `kicad`.")
 
 
-def _locked_off_board_verdict(score, parts, outline, locked_refs=()) -> dict:
+def _locked_off_board_verdict(score, parts, outline, locked_refs=(), shapes=None) -> dict:
     """SR-1994 — the emitter's reading of the ``locked_off_board`` notes.
 
     ``score_board`` hoists a user-locked part that leaves the outline out of
@@ -780,7 +822,7 @@ def _locked_off_board_verdict(score, parts, outline, locked_refs=()) -> dict:
     rect, polygon, *cutouts = outline
     asked = set(refs) | set(locked_refs or ())
     fit = check_outline_fit([p for p in parts if p.ref in asked], rect, polygon,
-                            *cutouts)
+                            *cutouts, shapes=shapes)
     rows = [{k: r[k] for k in ("ref", "at_mm", "finding", "pads_off_board",
                                "pads_over_edge", "sides")} for r in fit["parts"]]
     finding = dict.fromkeys(refs, "on_edge")
@@ -840,7 +882,7 @@ def _named(pairs) -> str:
 
 def placement_legality(score, *, outline_requested: bool,
                        parts=None, nets=None, outline=None,
-                       locked_refs=(), clearance=None) -> tuple[dict, list[str]]:
+                       locked_refs=(), clearance=None, shapes=None) -> tuple[dict, list[str]]:
     """The placer's own physical verdict, for the result and for ``warnings``.
 
     ``score`` is the placement's :class:`~.board_score.BoardScore`. Only the
@@ -911,14 +953,14 @@ def placement_legality(score, *, outline_requested: bool,
             "courtyard_overlaps": len(overlaps), "off_board_parts": len(off)}
     warnings: list[str] = []
     if parts is not None:
-        locked = _locked_overlap_verdict(score, parts, nets, clearance)
+        locked = _locked_overlap_verdict(score, parts, nets, clearance, shapes)
         hits, unjudged = locked["collisions"], locked["unjudged"]
         info["courtyard_overlaps"] += len(hits)
         info["legal"] = info["legal"] and not (hits or unjudged)
         info["locked_overlaps"] = _split(locked)
         # SR-1995: reported, not judged — ``legal`` / ``courtyard_overlaps`` keep
         # the envelope verdict for these.
-        movable = _movable_overlap_verdict(score, parts, nets, clearance)
+        movable = _movable_overlap_verdict(score, parts, nets, clearance, shapes)
         info["movable_overlaps"] = _split(movable)
         info["locked_collisions"] = hits
         if unjudged:
@@ -931,7 +973,7 @@ def placement_legality(score, *, outline_requested: bool,
                 f"parts have overlapping spacing envelopes and a courtyard this check "
                 f"cannot compare (not axis-aligned): {_named(unjudged)}. Run "
                 "`kicad-cli pcb drc` (or check_placement) for KiCad's verdict.")
-        contact = _contact_verdict(score, parts, nets, clearance)            # #377
+        contact = _contact_verdict(score, parts, nets, clearance, shapes)            # #377
         c_hits, c_unj = contact["collisions"], contact["unjudged"]
         if c_hits or c_unj:
             info["courtyard_overlaps"] += len(c_hits)
@@ -939,8 +981,9 @@ def placement_legality(score, *, outline_requested: bool,
             info["contact_collisions"] = c_hits
             if c_unj:
                 info["contact_unjudged"] = c_unj
-            warnings.append(_contact_collision_warning(c_hits, c_unj, locked_refs))
-        off_locked = _locked_off_board_verdict(score, parts, outline, locked_refs)["parts"]
+            warnings.append(_contact_collision_warning(c_hits, c_unj, locked_refs, shapes))
+        off_locked = _locked_off_board_verdict(
+            score, parts, outline, locked_refs, shapes)["parts"]
         copper = [r for r in off_locked if r["finding"] in _LOCKED_COPPER_OFF]
         n_of = {f: sum(r["finding"] == f for r in off_locked)
                 for f in ("pad_off_board", "pad_over_edge", "courtyard_over_edge")}
@@ -980,7 +1023,7 @@ def placement_legality(score, *, outline_requested: bool,
 
 
 def label_placement_notes(board_score: dict, score, parts, nets, outline=None,
-                          clearance=None) -> dict:
+                          clearance=None, shapes=None) -> dict:
     """SR-1968 — ``board_score`` (a ``BoardScore.to_dict()``) with every
     ``locked_overlap`` note carrying ``kicad``: ``"courtyards_overlap"`` /
     ``"pads_short"`` / ``"pads_clearance"`` (KiCad DRC reports it — as
@@ -1002,9 +1045,9 @@ def label_placement_notes(board_score: dict, score, parts, nets, outline=None,
     moved) carrying the same ``kicad`` label. There it is a label only: the
     note counts against ``legal`` whichever it is.
     Mutates and returns ``board_score``."""
-    kicad = _locked_overlap_verdict(score, parts, nets, clearance)["kicad"]
-    finding = _locked_off_board_verdict(score, parts, outline)["finding"]
-    movable = _movable_overlap_verdict(score, parts, nets, clearance)["kicad"]
+    kicad = _locked_overlap_verdict(score, parts, nets, clearance, shapes)["kicad"]
+    finding = _locked_off_board_verdict(score, parts, outline, shapes=shapes)["finding"]
+    movable = _movable_overlap_verdict(score, parts, nets, clearance, shapes)["kicad"]
     for row in board_score["violations"]["courtyard_overlaps"]:
         row["kicad"] = movable.get(frozenset(row["refs"]), "spacing_only")
     for row in board_score["violations"]["constraint_violations"]:
@@ -1017,7 +1060,7 @@ def label_placement_notes(board_score: dict, score, parts, nets, outline=None,
 
 def outline_verdict_for_placement(result: dict, score, parts, nets,
                                   outline_polygon=None, locked_refs=(),
-                                  clearance=None, cutouts=()) -> dict:
+                                  clearance=None, cutouts=(), shapes=None) -> dict:
     """SR-1914 — the same verdict for a caller that placed the board itself and
     then emitted it (the MCP ``place_board`` tool): ``result`` is that emit's
     ``build_pcb`` result, ``score`` the placement's ``BoardScore``, ``parts`` /
@@ -1035,12 +1078,12 @@ def outline_verdict_for_placement(result: dict, score, parts, nets,
         score, outline_requested=fit is not None, parts=parts, nets=nets,
         outline=None if fit is None else (tuple(fit["outline_mm"]), outline_polygon,
                                             cutouts),
-        locked_refs=locked_refs, clearance=clearance)
+        locked_refs=locked_refs, clearance=clearance, shapes=shapes)
     if warn:
         result["warnings"] = [*result.get("warnings", []), *warn]
     if fit is None:
         return info
-    apply_placement_verdict(fit, score.to_dict(), parts, nets)
+    apply_placement_verdict(fit, score.to_dict(), parts, nets, shapes)
     result["outline_ok"] = fit["ok"]
     if fit["severity"] == "error":
         result["ok"] = False

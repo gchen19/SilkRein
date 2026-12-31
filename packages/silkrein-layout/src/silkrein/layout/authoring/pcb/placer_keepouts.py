@@ -507,7 +507,7 @@ def unresolved_warning(rows) -> str | None:
     return " ".join(said) or None
 
 
-def placed_intrusions(circuit) -> list[dict]:
+def placed_intrusions(circuit, shapes=None) -> list[dict]:
     """The intrusions of a PLACED circuit (each part at its ``pcb_at_mm`` /
     ``at_mm``, rotation and layer), whichever path placed it."""
     parts = list(circuit.parts)
@@ -518,16 +518,16 @@ def placed_intrusions(circuit) -> list[dict]:
         {p.ref: p for p in parts},
         {p.ref: (getattr(p, "pcb_at_mm", None) or p.at_mm) for p in parts},
         {p.ref: (p.rotation_deg if getattr(p, "pcb_rotation_deg", None) is None
-                 else p.pcb_rotation_deg) for p in parts})
+                 else p.pcb_rotation_deg) for p in parts}, shapes=shapes)
 
 
-def placement_keepout_verdict(report: dict, circuit) -> list[str]:
+def placement_keepout_verdict(report: dict, circuit, shapes=None) -> list[str]:
     """Fold the placed circuit's intrusions into a placement report: with any,
     ``footprints_in_keepout`` lists them and ``legal`` is False. Returns the
     warning to raise (empty when the placement is clear, and ``report`` is
     then untouched)."""
     # past the outline is ``placement_legality``'s verdict: a locked connector may overhang
-    rows = [r for r in placed_intrusions(circuit) if r.get("kind") != OUTLINE]
+    rows = [r for r in placed_intrusions(circuit, shapes) if r.get("kind") != OUTLINE]
     if not rows:
         return []
     report["footprints_in_keepout"] = rows
@@ -535,12 +535,12 @@ def placement_keepout_verdict(report: dict, circuit) -> list[str]:
     return [unresolved_warning(rows)]
 
 
-def emit_keepout_verdict(report: dict, circuit, warnings_out: list) -> bool:
+def emit_keepout_verdict(report: dict, circuit, warnings_out: list, shapes=None) -> bool:
     """``build_pcb``'s call: fold the placed circuit's intrusions into its
     placement ``report`` (:func:`placement_keepout_verdict`, warnings appended
     to ``warnings_out``), and say whether the board carries an area of its own
     that bars footprints — fixed coordinates a recentre must not move away from.
     A mounting hole moves with the parts, so it pins nothing."""
-    warnings_out.extend(placement_keepout_verdict(report, circuit))
+    warnings_out.extend(placement_keepout_verdict(report, circuit, shapes))
     own = keepout_field([], getattr(circuit, "board", None))
     return own is not None and any(ob.kind == AREA for ob in own.fixed)

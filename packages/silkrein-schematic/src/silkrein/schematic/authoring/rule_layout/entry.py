@@ -19,11 +19,11 @@ from .rules import Rule, check_rules
 from .search import Stop
 from .sheet import Drawing
 
-#: How large a sheet ``auto`` gives to this layout. One it declines costs its time on top of the
-#: search engine's. Measured on 43 specs of 16 to 24 parts, one build each, three at a time on four
-#: cores: all 14 of 16 to 18 parts passed every check, in 18 to 81 s. Of the 29 larger ones, one was
-#: declined after 96 s, and in five a wire ran over the name of a supply symbol.
-MAX_PARTS = 18
+#: How large a sheet ``auto`` gives to this layout: the owner's decision. Of ten sheets with 16 to
+#: 25 parts, drawn by lot, the owner accepted six at first and all ten after three rounds of rules,
+#: which were made from those same sheets (``experiments/part_limit_1006/RESULTS.md``). One that
+#: the layout declines costs its time on top of the search engine's.
+MAX_PARTS = 25
 MAX_SECONDS = 120.0
 
 
@@ -138,6 +138,7 @@ def draw(
 def _result(got, start, known) -> Result:
     """The drawing with what the checks say of it, however late it is."""
     d, model, trace = got
+    known = {**known, "renamed": model.reading.renamed}  # signals may have got a name since
     with clock.limit(start, None):
         found = _found(d, model, trace)
     report = Report(

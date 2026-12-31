@@ -39,7 +39,8 @@ def plan_antenna(board_mm: list, bands: list, antenna_depth_mm: float,
     ``options``: trace antennas and catalog ceramics that fit the strip, best first, each with
     the ``call`` that builds or solves it. ``ruled_out``: the others, with the reason.
 
-    An estimate, NOT a verdict: ``method_error`` says how wrong it has been, as factors. It
+    An estimate, NOT a verdict: ``method_error`` says how wrong it has been, as factors, on the
+    boards that could be matched; ``unmatched_left_out`` more could not and are not in it. It
     knows nothing of a housing, a battery or a hand; they move the band and take power. For an
     antenna at an edge of a two-layer board; a patch over ground is not covered.
     """

@@ -3,7 +3,7 @@
 Since #183 a custom pad's primitives reach the board, but the pad-on-pad test
 (:mod:`pad_clash`), the placer's envelope and pad box (:mod:`footprint_geom`),
 the stitching-via pad boxes and the net-class fit read the catalog entry's
-``pads`` row — the ANCHOR, 5 µm on the VQFN-HR-10 comb pad 8 (2.1 x 0.97 mm of
+``pads`` row — the ANCHOR, a 0.4 mm disc on the VQFN-HR-10 comb pad 8 (0.96 x 2.1 mm of
 copper). A neighbour's pad could sit on the comb with no refusal.
 
 The oracle for the shape is the board reader itself: the emitted board, read
@@ -20,7 +20,12 @@ from pathlib import Path
 import pytest
 from silkrein.core.pad_copper import iter_file_pad_copper
 from silkrein.layout.authoring.pcb import footprint_geom, pad_clash, stitching
-from silkrein.layout.authoring.pcb.pad_pieces import Pieces, box_pieces, pieces_gap
+from silkrein.layout.authoring.pcb.pad_pieces import (
+    Pieces,
+    box_pieces,
+    pieces_from_shapes,
+    pieces_gap,
+)
 from silkrein.parts.authoring.library_footprint import build_catalog_entry
 from silkrein.parts.authoring.pcb.custom_pad import KEY
 from silkrein.parts.authoring.pcb.pad_offsets import copper_pads, pad_angle
@@ -61,13 +66,12 @@ def lib(tmp_path, monkeypatch):
 @pytest.fixture
 def comb(tmp_path):
     """The VQFN-HR-10 (tps56a37) entry the bundled generator draws: pad 8 is
-    a 5 µm anchor under a 16-point comb polygon. Its drawn boxes are taken off,
+    a 0.4 mm anchor under a 16-point comb polygon. Its drawn boxes are taken off,
     so the envelope is the pads alone (the courtyard would hide the question)."""
-
-    from kicad_mcp.footprints import generators as G
+    from silkrein.parts.footprints.land_patterns_ti import vqfn_hr10_rpa0010a
 
     mod = tmp_path / "VQFN-HR-10_RPA.kicad_mod"
-    G.vqfn_hr10_rpa().write(mod)
+    vqfn_hr10_rpa0010a().write(mod)
     entry, _ = footprint_to_catalog_entry(parse_kicad_mod(mod))
     for key in ("courtyard_bbox", "body_bbox", "fab_source_text"):
         entry.pop(key, None)
@@ -105,10 +109,10 @@ def _shape(part, name):
 
 def test_a_neighbour_on_the_comb_is_refused(comb):
     """A probe pad 0.8 mm along the comb from its anchor: shared copper. On the
-    anchor alone (main before #192) the two were 0.7 mm APART."""
+    anchor alone (main before #192) the two were 0.55 mm APART."""
     (_n, (ax, ay), _s), _box = _comb_pad8(comb)
     parts = _parts([("U1", "Comb192", (50.0, 50.0), 0.0, "F"),
-                    ("P1", "Probe192", (50.0 + ax + 0.8, 50.0 + ay), 0.0, "F")])
+                    ("P1", "Probe192", (50.0 + ax, 50.0 + ay + 0.8), 0.0, "F")])
     u8, p1 = _shape(parts["U1"], "8"), _shape(parts["P1"], "1")
     assert isinstance(u8[0], Pieces)
     assert pad_clash.pad_contact(u8, p1) == pad_clash.INTERPENETRATING
@@ -118,7 +122,7 @@ def test_a_neighbour_on_the_comb_is_refused(comb):
 def test_the_comb_turns_with_its_footprint(comb, rot):
     """The same probe, carried round the footprint origin with it."""
     (_n, (ax, ay), _s), _box = _comb_pad8(comb)
-    off = footprint_geom._rotate2(ax + 0.8, ay, rot)
+    off = footprint_geom._rotate2(ax, ay + 0.8, rot)
     parts = _parts([("U1", "Comb192", (50.0, 50.0), rot, "F"),
                     ("P1", "Probe192", (50.0 + off[0], 50.0 + off[1]), 0.0, "F")])
     assert pad_clash.pad_contact(_shape(parts["U1"], "8"),
@@ -169,6 +173,22 @@ def test_pieces_gap_of_two_boxes_matches_the_box_arithmetic():
 
 
 # --- the board reader is the oracle ------------------------------------------
+
+
+@pytest.mark.parametrize("turn", [0.0, 30.0, 90.0])
+@pytest.mark.parametrize(
+    ("half", "gap"), [((0.0, 0.0), 98.5), ((0.0, 1.0), 98.5), ((1.0, 1.0), 97.5)],
+    ids=["round", "oval", "box"])
+def test_a_custom_pad_is_as_far_from_a_round_pad_as_it_is(half, gap, turn):
+    """#1194: a round pad's core is one point, which read as a polygon that holds every point."""
+    land = pieces_from_shapes([("polygon", ([(0, 0), (1, 0), (0, 1)],))], lambda x, y: (x, y))
+    core = pad_clash.core_box(100.0, 0.0, *half, 0.0)
+    got = pad_clash.pad_gap((land, 0.0), (core, 0.5))
+    assert got == pytest.approx(gap)
+    there = pad_clash.core_box(0.2, 0.2, *half, turn)
+    assert pad_clash.pad_contact((land, 0.0), (there, 0.5)) == pad_clash.INTERPENETRATING
+    away = pad_clash.core_box(100.0, 0.0, *half, turn)
+    assert pad_clash.pad_contact((land, 0.0), (away, 0.5)) == pad_clash.APART
 
 
 def _board_pads(path: Path) -> dict:
@@ -234,8 +254,8 @@ def test_the_library_entry_carries_the_catalog_rows(lib):
 
 def test_copper_pads_is_the_union_box(comb):
     (_n, _pos, size), (_m, centre, box) = _comb_pad8(comb)
-    assert size == (0.005, 0.005)
-    assert box == pytest.approx((2.09997, 0.970077), abs=1e-4)
+    assert size == (0.4, 0.4)
+    assert box == pytest.approx((0.955, 2.1), abs=1e-6)
     _k, got_centre, got_box = next(r for r in copper_pads(comb) if r[0] == "8")
     assert got_box == pytest.approx(box, abs=1e-9)
     assert got_centre == pytest.approx(centre, abs=1e-9)
@@ -280,11 +300,11 @@ def test_stitching_and_netclass_boxes_are_the_union_box(comb):
 
 
 def test_the_net_neck_is_not_the_anchor(comb):
-    """SR-546's neck default (the narrowest pad on the net) read the 5 µm anchor."""
+    """SR-546's neck default (the narrowest pad on the net) read the anchor (0.4 mm here)."""
     from silkrein.layout.authoring.net_settings import _pad_neck_resolver
 
     spec = {"parts": [{"ref": "U1", "value": "X", "footprint": "Comb192",
                        "pcb_at_mm": [50.0, 50.0]}],
             "nets": [{"name": "SW", "nodes": [["U1", "8"]]}]}
     neck = _pad_neck_resolver(parse_spec(spec))("SW")
-    assert neck == pytest.approx(0.970077, abs=1e-4)
+    assert neck == pytest.approx(0.955, abs=1e-6)

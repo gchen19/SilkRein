@@ -66,6 +66,7 @@ from .silk_labels import (
     _silk_pin_label_selected,
     pin_label_size_mm,
 )
+from .silk_refs import raise_references, references_for
 from .stitching import (
     _STITCH_VIA_DRILL_MM,
     _STITCH_VIA_SIZE_MM,
@@ -281,14 +282,16 @@ def build_pcb(
     )
 
     from silkrein.core.authoring.silk_stroke import hold_board_lines
+    raise_references(lines, board)      # before the hold hides those too small for its stroke
     hold_board_lines(lines, board, warnings_out)      # #971
 
     lines.append(")")
 
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    write_text(out, "\n".join(lines) + "\n")
-    features = _features_report(out, board, fiducial_sites, warnings_out)
+    text, silk_references = references_for(board, "\n".join(lines) + "\n", warnings_out)
+    write_text(out, text)
+    features = {**silk_references, **_features_report(out, board, fiducial_sites, warnings_out)}
 
     result = _pcb_result(
         out=out, circuit=circuit, emit_project=emit_project, pour_skipped=pour_skipped,
@@ -415,21 +418,23 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
     outline_fit = None
     if board is not None and (board.size_mm is not None
                               or board.outline_polygon is not None):
+        from .floorplan.verdict import by_shape
         from .outline_fit import (
             apply_placement_verdict,
             check_outline_fit,
             outline_fit_warnings,
             with_no_connect_nets,
         )
+        shapes = by_shape(circuit)
         outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon,
-                                        [c.polygon for c in board.cutouts])
+                                        [c.polygon for c in board.cutouts], shapes)
         if placement_report is not None:
             # The legalizer keeps every movable part inside a requested outline,
             # so parts that do not fit come back stacked, not off the board.
             # SR-1914: on a board THIS build placed, that is not ``ok``.
             apply_placement_verdict(outline_fit, placement_report.get("board_score"),
                                     circuit.parts,
-                                    with_no_connect_nets(circuit.nets, no_connect_nets))
+                                    with_no_connect_nets(circuit.nets, no_connect_nets), shapes)
         warnings_out.extend(outline_fit_warnings(outline_fit))
     return _BoardPlan(circuit, warnings_out, skipped_parts, pin_pad_report, place_board,
                       placement_report, net_entries, per_part_pad_nets, board, outline_bbox,
@@ -1085,6 +1090,15 @@ def _hpwl_before_after(placement_report: dict, score) -> dict:
     return out
 
 
+def _requested_outline(placement, board) -> tuple | None:
+    """SR-1994: the outline the score was taken against, for the locked parts it found off the
+    board: ``(rect, polygon, cutouts)``. ``None`` when the spec asks for none: only a requested
+    one can be left."""
+    if board is None or (board.size_mm is None and board.outline_polygon is None):
+        return None
+    return placement.outline_bbox, board.outline_polygon, [c.polygon for c in board.cutouts]
+
+
 def _pcb_place(
     *,
     place_board,
@@ -1200,23 +1214,20 @@ def _pcb_place(
         # SR-2448: judged against the nets the board will carry — a no-connect pad
         # a later parity sync names ``unconnected-(…)`` is a net to KiCad.
         _nets = with_no_connect_nets(circuit.nets, no_connect_nets)
-        _pb = getattr(circuit, "board", None)
-        _asked = _pb is not None and (
-            _pb.size_mm is not None or _pb.outline_polygon is not None)
-        # SR-1994: the outline the score was taken against, for the locked parts
-        # it found off the board — only a requested one can be left.
-        _outline = (_placement.outline_bbox, _pb.outline_polygon,
-                    [c.polygon for c in _pb.cutouts]) if _asked else None
+        _outline = _requested_outline(_placement, getattr(circuit, "board", None))
         # SR-2031: pads of two nets closer than the board's clearance rule are a
         # KiCad ``clearance`` error; judge them at the rules DRC will use.
         from . import clearance_rules as _clr
         _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
                   else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
+        from .floorplan.verdict import by_shape
+        from .placer_keepouts import emit_keepout_verdict
+        _shapes = by_shape(circuit, _rules)
         _legal, _legal_warn = placement_legality(
-            _placement.score, outline_requested=_asked,
+            _placement.score, outline_requested=_outline is not None,
             parts=circuit.parts, nets=_nets, outline=_outline,
             locked_refs=_placement.report.get("locked_anchors") or (),
-            clearance=_rules)
+            clearance=_rules, shapes=_shapes)
         # #162: nor is it legal with a part the floorplan left off the board
         placement_report.update(
             _legal, legal=_legal["legal"] and not placement_report.get("off_board"))
@@ -1226,10 +1237,9 @@ def _pcb_place(
         # board-level such area is emitted where the spec put it and the placer
         # kept parts out of it there: a recentre (below) would move the parts and
         # not the area, so it pins the coordinates like an explicit outline.
-        from .placer_keepouts import emit_keepout_verdict
-        _area_pinned = emit_keepout_verdict(placement_report, circuit, warnings_out)
+        _area_pinned = emit_keepout_verdict(placement_report, circuit, warnings_out, _shapes)
         label_placement_notes(placement_report["board_score"], _placement.score,
-                              circuit.parts, _nets, _outline, _rules)
+                              circuit.parts, _nets, _outline, _rules, _shapes)
         # Centre the placer's floorplan on the sheet (default on) — the cascade
         # lands the board near the top-left origin, which plots badly. A rigid
         # translation preserves all relative geometry. Skip when the board

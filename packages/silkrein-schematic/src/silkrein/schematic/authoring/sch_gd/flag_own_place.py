@@ -22,6 +22,7 @@ from dataclasses import replace
 from itertools import chain
 
 from ..sch.power_symbols import power_symbol_for
+from .ir import WireSeg
 from .pwr_flag_unstack import (
     _RELOCATE_ROTS,
     _STUB_DIRS,
@@ -183,28 +184,50 @@ def own_place(ps, sc: dict, sym, points, moved, geometry, *, named=False):
     return None
 
 
+def _with_drawn(geometry, drawn):
+    """``geometry`` with the stubs already drawn for other flags of the sheet as wires of
+    their nets. They are written straight to the file, so nothing else shows them here."""
+    return replace(geometry, wires=[*geometry.wires, *drawn]) if drawn else geometry
+
+
+def _keep(ps, hit, moved, drawn):
+    """Book the place ``hit`` for ``ps``'s flag, for the flags after it: ``(point, rotation,
+    stub)``."""
+    p, r, box, stub = hit
+    moved.append(box)
+    _keep_stub(ps, stub, drawn)
+    return p, r, stub
+
+
+def _keep_stub(ps, stub, drawn):
+    if stub:
+        drawn.append(WireSeg(a=stub[0], b=stub[1], net=ps.net))
+
+
 def place_flag(ps, glyph_lib: str, sym, glyph_rot: int, parts: dict, catalog, geometry, *,
-               points=(), moved: list, fields=None, hidden_numbers=frozenset(),
+               points=(), moved: list, drawn: list, fields=None, hidden_numbers=frozenset(),
                callouts=()):
     """``(anchor, rotation, stub)`` of the driver flag of rail glyph ``ps`` at ``sym``: a place
     of its own, and only when there is none the shared anchor, as
     :func:`.pwr_flag_unstack.place_coincident_flag` turns or moves it there. ``moved`` (grown
-    in place) and ``fields`` are that function's ``taken`` and ``fields``; ``hidden_numbers``
-    are the symbols whose pin numbers the sheet hides, ``callouts`` the :func:`callout_boxes`."""
+    in place) and ``fields`` are that function's ``taken`` and ``fields``; ``drawn`` (grown in
+    place too) holds the stubs of the flags placed before, a later flag's obstacles with
+    their nets; ``hidden_numbers`` are the symbols whose pin numbers the sheet hides,
+    ``callouts`` the :func:`callout_boxes`."""
     from ..sch.label_geometry import bboxes_for_power_symbol_rotations
 
+    geometry = _with_drawn(geometry, drawn)
     sc = _scene(ps, glyph_lib, sym, glyph_rot, parts, catalog, geometry)
     sc["texts"] = _texts(sc, parts, catalog, geometry, fields, hidden_numbers)
     sc["boxes"] = [*sc["boxes"], *callouts]
     hit = own_place(ps, sc, sym, points, moved, geometry)
     if hit is not None:
-        p, r, box, stub = hit
-        moved.append(box)
-        return p, r, stub
+        return _keep(ps, hit, moved, drawn)
     p, r, stub = place_coincident_flag(ps, glyph_lib, sym, glyph_rot, parts, catalog,
                                        geometry, points=points, taken=moved, fields=fields)
     if p == sym:
         moved.append(bboxes_for_power_symbol_rotations(ps.net, p, lib_id=PWR_FLAG)[r])
+    _keep_stub(ps, stub, drawn)
     return p, r, stub
 
 
@@ -232,10 +255,11 @@ def shares_a_label(ps, sym, geometry) -> bool:
 
 
 def place_named_flag(ps, sym, rot: int, parts: dict, catalog, geometry, *,
-                     points=(), moved: list, fields=None, hidden_numbers=frozenset(),
+                     points=(), moved: list, drawn: list, fields=None, hidden_numbers=frozenset(),
                      callouts=()):
     """:func:`place_flag` for a flag at ``sym`` that :func:`shares_a_label`; with no place of
     its own it stays as it is."""
+    geometry = _with_drawn(geometry, drawn)
     sc = _scene(ps, PWR_FLAG, sym, rot, parts, catalog, geometry)
     sc["anchor_boxes"] = sc["anchor_boxes"][1:]     # the first is the flag that is leaving
     sc["texts"] = _texts(sc, parts, catalog, geometry, fields, hidden_numbers)
@@ -243,6 +267,4 @@ def place_named_flag(ps, sym, rot: int, parts: dict, catalog, geometry, *,
     hit = own_place(ps, sc, sym, points, moved, geometry, named=True)
     if hit is None:
         return sym, rot, []
-    p, r, box, stub = hit
-    moved.append(box)
-    return p, r, stub
+    return _keep(ps, hit, moved, drawn)

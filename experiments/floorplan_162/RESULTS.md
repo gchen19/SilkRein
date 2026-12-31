@@ -136,8 +136,8 @@ others make room; a board that does not come out legal gets one fresh start; sma
 of a rule. The default placer is untouched.
 
 What changed for a **saved board only**, which is what these sets are: a part is the shape of its courtyard and pads, and its
-leads count on the other side. **A spec's part is still one box**, on the front. So the legal placements above are not a
-measure of specs: a crowded one has less room to its parts than these boards had.
+leads count on the other side. A spec's part was still one box, on the front, so the legal placements above are not a
+measure of specs. The next section is.
 
 How to read the numbers:
 
@@ -153,6 +153,52 @@ How to read the numbers:
   survey of the section above.
 
 Rows: `data/unseen2_rows.jsonl`, `data/unseen3_placed.jsonl`, `data/unseen4_placed.jsonl` (`floorplan_main` is "before").
+
+## Parts of a spec in the shape they have (2026-12-30)
+
+A spec with a `placement` block took each part as one box, with room for its reference text. Now a part from a library is
+placed, and judged after the build, by what its footprint draws: courtyards of either side, holes, and copper with its
+clearance. To measure it, 35 of the boards above were written as specs: the author's outline, parts and nets, the connectors,
+holes and unconnected parts `fixed` where the author has them, all others free. "Legal" is no KiCad error of the placement
+beyond those of the author's own. "Before" is `37fbb879`, "now" `c0dc7d14`.
+
+| | development, before | now | **held out, before** | **now** |
+|---|---|---|---|---|
+| boards | 22 | 22 | **13** | **13** |
+| built | 19 | 21 | **13** | **13** |
+| legal | 18 | 20 | **12** | **13** |
+| its own verdict is KiCad's, of those built | 16 | 21 | **11** | **13** |
+| ratsnest, boards built by both | 22.5 m | 21.4 m | **11.8 m** | **11.9 m** |
+| seconds, all boards | 1046 | 1792 | **1166** | **1040** |
+
+The 13 were set aside before anything was measured and placed once, with the code frozen, old and new side by side.
+
+- **Most of these boards were legal before.** What the boxes did was to refuse boards that people have built (h25, h34), to call
+  legal boards not legal (h51, h55, h78, h89), and to miss a part that has holes outside its courtyard (h33; h05, which it
+  reported).
+- **Connections are not clearly shorter**: on the held-out boards the ratsnest is shorter on 7, longer on 5, and the same in
+  sum; on the development set shorter on 13 of 19.
+- **h33 is not legal yet, says so now, and takes 14 minutes instead of 3.** It is most of the added time on the development set,
+  whose two columns were not timed under the same load.
+- h53 is refused by both: its module does not fit the board it hangs over.
+- The saved boards of the fourth set above are as legal as before, 22 of 23, at the same cost on 21. h77 is 0.9% lower. **h86 is
+  20% higher** (679, was 567) since a slot without plating gets its 0.5 mm. The old placement still passes at its old cost, so the search
+  missed it. Over six starts h86 costs 573 to 816, mean 706; before 556 to 843, mean 662.
+- None of these placements was routed.
+
+The faults that later reviews found were corrected after that, up to `8e8069dd`, and all 35 boards were placed again with that code: the
+same ratsnest, verdict and KiCad result on each, or the same refusal, so the table stands. They did so once more after
+`main` was merged in. For the held-out set that was its fourth run. Parts on the back are now judged in their shape too; the placer itself uses the front only.
+
+Random pairs of footprints at the limit of a clearance were held against KiCad's checker with the final code, on one side and on
+two: 3374 poses, 2 where KiCad reported something and this did not, both of one pair with a hole that sticks out of its own pad. Where it reported
+more than KiCad it was mostly by 0.03 mm or less, once by 0.39 mm.
+
+What it still does not see: copper text; a hole clearance the project file sets (0.25 mm is used); a circle of 5 mm radius by up to
+0.02 mm; copper of a *fixed* part nearer than 0.5 mm to the edge, which stays `legal`, as it did before. A courtyard that is
+not closed, and a round pad near a slanted edge, count as their box.
+
+Rows: `data/spec_shapes_rows.jsonl`.
 
 ## What a user has to say
 

@@ -680,7 +680,7 @@ class _BuildOptions:
     # The MCP tool passes True. A rebuild keeps the last good bundle until the end.
     board_first: bool = False
     # #366: which engine draws a single sheet (:mod:`.sheet_layout`). "auto": the rule layout
-    # for up to 18 parts when nothing the user fixed would be lost, else the search engine.
+    # for up to 25 parts when nothing the user fixed would be lost, else the search engine.
     # "rule": the rule layout on a sheet of any size and over legacy ``at_mm`` seeds.
     # "search": always the search engine, as does ``engine="sch_gd"`` under "auto". A
     # rule-drawn sheet that misses one check is dropped for the search engine's;
@@ -903,6 +903,8 @@ def _parse_and_gate(opts: _BuildOptions, spec) -> tuple[_BuildOptions, CircuitSp
         check_no_connect_pins(opts, circuit, extra_lib_symbols)     # #620
         from silkrein.authoring.authoring.pad_binding_gate import check_nodes_have_pads
         check_nodes_have_pads(opts, circuit, extra_lib_symbols)     # #693
+        from silkrein.authoring.authoring.supply_pin_gate import check_supply_pins
+        check_supply_pins(opts, circuit, extra_lib_symbols)         # #854
 
     # SR-749 / SR-750 — electrical-safety isolation. Runs on EVERY build (it is
     # inert on a spec with no domain tags) and BEFORE any file is written, so

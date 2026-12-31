@@ -1,0 +1,70 @@
+312 runs; missing none; left out none
+
+Unseen boards, mean of each router
+
+| own board | plain: open, kept, errors, score | hard: open, kept, errors, score | pairs: open, kept, errors, score | both: open, kept, errors, score |
+|---|---|---|---|---|
+| own1 | x09: 0.022, 0.712, 0.011, 0.035 | x19: 0.024, 0.870, 0.008, 0.033 | x23: 0.037, 0.657, 0.008, 0.048 | x03: 0.033, 0.811, 0.020, 0.055 |
+| own2 | x21: 0.120, 0.724, 0.017, 0.139 | x07: 0.036, 0.765, 0.017, 0.056 | x02: 0.149, 0.780, 0.013, 0.165 | x24: 0.022, 0.798, 0.015, 0.038 |
+| own3 | x22: 0.018, 0.803, 0.019, 0.039 | x16: 0.023, 0.715, 0.038, 0.064 | x05: 0.023, 0.794, 0.021, 0.045 | x12: 0.053, 0.673, 0.016, 0.072 |
+| own4 | x10: 0.028, 0.845, 0.010, 0.039 | x13: 0.112, 0.638, 0.016, 0.132 | x14: 0.099, 0.800, 0.015, 0.116 | x15: 0.051, 0.672, 0.022, 0.078 |
+| own5 | x11: 0.260, 0.537, 0.004, 0.270 | x06: 0.014, 0.975, 0.022, 0.036 | x08: 0.178, 0.652, 0.017, 0.199 | x18: 0.016, 0.724, 0.021, 0.041 |
+| own6 | x20: 0.010, 0.803, 0.011, 0.023 | x01: 0.006, 0.743, 0.011, 0.021 | x17: 0.009, 0.836, 0.013, 0.024 | x04: 0.017, 0.791, 0.019, 0.038 |
+| mean | 0.076, 0.737, 0.012, 0.091 | 0.036, 0.784, 0.018, 0.057 | 0.083, 0.753, 0.015, 0.100 | 0.032, 0.745, 0.019, 0.054 |
+
+hard   open       without 0.080, change -0.046 [-0.120, +0.020], p 0.1167, 12 pairs, 7 down 5 up   <- the named figure
+       not shown
+hard   kept       without 0.745, change +0.019 [-0.097, +0.155], p 0.7368, 12 pairs, 6 down 6 up
+hard   new_errors without 0.013, change +0.005 [-0.000, +0.011], p 0.0288, 12 pairs, 2 down 10 up
+hard   score      without 0.095, change -0.040 [-0.112, +0.027], p 0.1729, 12 pairs, 7 down 5 up
+
+pairs  kept       without 0.761, change -0.012 [-0.081, +0.045], p 0.7251, 12 pairs, 6 down 6 up   <- the named figure
+       not shown
+pairs  open       without 0.056, change +0.001 [-0.029, +0.029], p 0.9170, 12 pairs, 4 down 8 up
+pairs  new_errors without 0.015, change +0.001 [-0.005, +0.007], p 0.6079, 12 pairs, 5 down 7 up
+pairs  score      without 0.074, change +0.003 [-0.025, +0.030], p 0.8228, 12 pairs, 3 down 9 up
+
+Each unseen board: open / new errors / pairs not kept, mean of the six routers
+
+| board | connections, pairs | plain | hard | pairs | both |
+|---|---|---|---|---|---|
+| far01 | 706, 27 | 0.8 / 0.3 / 0.0 | 0.3 / 1.8 / 1.2 | 0.8 / 0.0 / 0.5 | 6.2 / 2.5 / 1.8 |
+| far02 | 454, 19 | 1.0 / 2.5 / 2.0 | 1.7 / 4.0 / 6.3 | 2.0 / 6.8 / 3.5 | 6.2 / 4.2 / 6.0 |
+| far03 | 879, 14 | 173.0 / 0.7 / 6.8 | 167.0 / 0.2 / 5.7 | 452.5 / 0.0 / 8.7 | 45.7 / 3.2 / 5.7 |
+| far04 | 353, 11 | 0.2 / 0.5 / 0.2 | 0.7 / 0.2 / 0.3 | 0.7 / 0.5 / 0.2 | 0.5 / 0.0 / 0.2 |
+| far05 | 377, 10 | 0.2 / 5.5 / 0.0 | 1.3 / 3.8 / 0.2 | 1.2 / 4.2 / 0.0 | 0.8 / 4.5 / 0.3 |
+| far06 | 226, 7 | 37.8 / 2.7 / 1.2 | 0.0 / 6.5 / 0.3 | 0.2 / 6.0 / 0.2 | 0.0 / 12.8 / 0.2 |
+| far07 | 201, 4 | 35.0 / 4.3 / 1.0 | 2.2 / 9.8 / 0.5 | 2.8 / 4.8 / 0.5 | 4.5 / 10.2 / 0.5 |
+| far08 | 777, 3 | 71.8 / 6.8 / 2.5 | 71.0 / 16.3 / 2.2 | 262.8 / 5.8 / 3.0 | 79.5 / 4.0 / 3.0 |
+| far09 | 936, 5 | 194.2 / 39.7 / 2.2 | 56.3 / 44.3 / 1.3 | 27.3 / 35.3 / 1.2 | 84.3 / 31.3 / 2.0 |
+| far10 | 264, 2 | 8.2 / 0.5 / 0.7 | 4.3 / 0.0 / 0.3 | 6.3 / 0.2 / 0.5 | 8.2 / 0.0 / 0.3 |
+| far11 | 744, 0 | 4.3 / 3.7 / 0.0 | 4.8 / 7.5 / 0.0 | 10.5 / 4.8 / 0.0 | 4.8 / 7.8 / 0.0 |
+| far12 | 519, 0 | 19.2 / 15.2 / 0.0 | 22.8 / 22.2 / 0.0 | 24.0 / 22.8 / 0.0 | 28.7 / 20.5 / 0.0 |
+
+Own board: open / new errors / pairs not kept
+
+| board | plain | hard | pairs | both |
+|---|---|---|---|---|
+| own1 | 0 / 0 / 0 of 13 | 0 / 0 / 0 of 13 | 0 / 0 / 0 of 13 | 0 / 0 / 0 of 13 |
+| own2 | 0 / 0 / 0 of 16 | 0 / 3 / 0 of 16 | 0 / 0 / 0 of 16 | 0 / 0 / 0 of 16 |
+| own3 | 1 / 0 / 0 of 48 | 4 / 0 / 6 of 48 | 0 / 0 / 0 of 48 | 0 / 0 / 0 of 48 |
+| own4 | 0 / 0 / 0 of 14 | 0 / 0 / 0 of 14 | 0 / 0 / 0 of 14 | 0 / 0 / 0 of 14 |
+| own5 | 0 / 0 / 0 of 6 | 0 / 0 / 0 of 6 | 0 / 0 / 0 of 6 | 0 / 0 / 0 of 6 |
+| own6 | 0 / 0 / 0 of 4 | 0 / 0 / 0 of 4 | 0 / 0 / 0 of 4 | 0 / 0 / 0 of 4 |
+
+4 runs that crashed, were killed or left nothing usable: x08 on far08, x11 on far06, x11 on far07, x11 on far09
+
+Without the three agents that saw other agents' command lines (x01, x14, x17):
+| mean | 0.076, 0.737, 0.012, 0.091 | 0.042, 0.793, 0.020, 0.064 | 0.097, 0.721, 0.015, 0.114 | 0.032, 0.745, 0.019, 0.054 |
+
+hard   open       without 0.093, change -0.056 [-0.163, +0.038], p 0.1719, 9 pairs, 5 down 4 up   <- the named figure
+       not shown
+hard   kept       without 0.723, change +0.052 [-0.103, +0.239], p 0.4688, 9 pairs, 3 down 6 up
+hard   new_errors without 0.013, change +0.006 [-0.002, +0.015], p 0.0898, 9 pairs, 2 down 7 up
+hard   score      without 0.109, change -0.050 [-0.158, +0.045], p 0.1992, 9 pairs, 5 down 4 up
+
+pairs  kept       without 0.749, change -0.020 [-0.120, +0.068], p 0.6523, 9 pairs, 5 down 4 up   <- the named figure
+       not shown
+pairs  open       without 0.070, change -0.007 [-0.047, +0.023], p 0.5938, 9 pairs, 3 down 6 up
+pairs  new_errors without 0.017, change +0.000 [-0.010, +0.009], p 0.9766, 9 pairs, 5 down 4 up
+pairs  score      without 0.089, change -0.007 [-0.040, +0.018], p 0.5625, 9 pairs, 3 down 6 up

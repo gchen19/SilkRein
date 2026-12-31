@@ -10,6 +10,7 @@ from silkrein.core.authoring.sch.net_roles import rail_role
 
 from ..part_identity.kinds import TRANSISTORS
 from ..part_identity.rails import is_below_ground, is_ground_name
+from .copies import blocks, chains
 from .elements import GND_H, RAIL_H, TwoPin
 from .equal_boxes import settle
 from .flow import directions
@@ -20,12 +21,13 @@ from .notes import memos
 from .oscillator import oscillators
 from .oscillator_figure import drawable
 from .own_taps import own_taps
+from .pin_parts import between_pins
 from .poses import turns
 from .pulls import cut_off
 from .rail_names import is_known_supply, is_supply_name
 from .sheet import Drawing
 from .sides import plan_sides
-from .split_nets import halves
+from .split_nets import halves, real
 from .values import AMPLIFIERS, CHIPS, PASSIVE2, PLUGS, letter, value_num
 
 FILTER_OHMS = 47.0  # a resistor in a supply line up to this value filters; above, it is a load
@@ -46,7 +48,7 @@ class Model:
         self.taps = own_taps(spec["nets"], reading.role)
         spec = halves(spec, self.boxes, reading.kinds, self.taps)
         self.kept = kept or {}
-        spec["nets"] = cut_off(spec["nets"], self.kept)
+        spec["nets"] = cut_off(cut_off(spec["nets"], self.kept), self._railed(spec["nets"]))
         self.spec = copy.deepcopy(spec)
         self.d = d = Drawing(copy.deepcopy(spec), kinds=reading.kinds)
         self.nodes_of = {n["name"]: [(r, str(p)) for r, p in n["nodes"]] for n in spec["nets"]}
@@ -80,6 +82,8 @@ class Model:
                     self.types[q.net].add(q.type)
         self.sent = self._sent()
         self.cls = {n: self._class(n, nn) for n, nn in self.nodes_of.items()}
+        shared = {n for n, on in self.nodes_of.items() if reading.bare & {*on}}
+        self.cls |= dict.fromkeys([n for n in self.cls if n in shared | {*map(real, shared)}], "P")
         for n in [n for n, c in self.cls.items() if c == "P" and self._is_signal(n)]:
             self.cls[n] = "S"
         self.neg = {n for n, c in self.cls.items() if c == "P" and self.below(n)}
@@ -88,10 +92,19 @@ class Model:
         self.flow = directions(self)
         self.strays = {}  # (chip, pad) -> why the pin is not on its usual side
         self.plan = {r: plan_sides(self, r) for r in self.strip}
+        self.chains = chains(self)
         self.settled = settle(self)  # the boxes whose pin order is not the search's to change
         self.memo = memos(d, self.source)
         self._branches()
         build_nodes(self)
+        self.block = blocks(self)
+        self.between = between_pins(self)
+
+    def _railed(self, nets):
+        """``{supply: its pins}`` that a rail may join, of the supplies with pins it must not."""
+        bare = self.reading.bare
+        on = {n["name"]: [(r, str(p)) for r, p in n["nodes"]] for n in nets}
+        return {n: [q for q in pins if q not in bare] for n, pins in on.items() if bare & {*pins}}
 
     def half_ground(self, n):
         """Half the width of the name at a ground symbol, with daylight to the wire beside it: 0

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -214,6 +215,33 @@ def test_an_option_is_named_when_the_pour_fails_too(tmp_path, monkeypatch):
     _patch_run(monkeypatch, [], stdout="ERROR: something\n", returncode=1)
     out = _pour(tmp_path, _backend(tmp_path), **_IDLE)
     assert not out["ok"] and out["options_not_used"] == list(_IDLE)
+
+
+def _time_out(monkeypatch):
+    def run(cmd, **kw):         # bytes even with text=True, as the real one has them
+        raise subprocess.TimeoutExpired(cmd, kw["timeout"], output=b"pouring GND\n", stderr=b"")
+    monkeypatch.setattr(r.subprocess, "run", run)
+
+
+def test_an_option_is_named_when_the_pour_times_out(tmp_path, monkeypatch):
+    """#1113: the list was made after KRT returned, so a timeout named nothing."""
+    _time_out(monkeypatch)
+    b = _backend(tmp_path)
+    out = _pour(tmp_path, b, timeout_s=7.0, **_IDLE)
+    assert not out["ok"] and "timed out after 7.0s" in out["reason"]
+    assert "pouring GND" in out["backend_result"]["log"]
+    assert out["options_not_used"] == list(_IDLE)
+    assert "max_rip_nets" in out["warnings"][0] and "power_nets" in out["warnings"][1]
+    plain = _pour(tmp_path, b, timeout_s=7.0)
+    assert not plain["ok"] and "options_not_used" not in plain and "warnings" not in plain
+
+
+def test_a_call_refused_before_krt_runs_gives_only_its_reason(tmp_path, monkeypatch):
+    calls: list = []
+    _patch_run(monkeypatch, calls)
+    out = _pour(tmp_path, _backend(tmp_path), rip_blocker_nets=["SIG*"], **_IDLE)
+    assert not out["ok"] and "cannot be served" in out["reason"] and calls == []
+    assert "options_not_used" not in out and "warnings" not in out
 
 
 def test_an_older_krt_that_routes_with_power_nets_is_not_said_to_ignore_them(

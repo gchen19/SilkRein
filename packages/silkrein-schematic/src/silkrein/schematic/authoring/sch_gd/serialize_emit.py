@@ -39,7 +39,7 @@ from .flag_own_place import (
 )
 from .glyph_reface import repair_glyph_drawn_into_own_body
 from .ir import Geometry
-from .pwr_flag_unstack import _on_segment
+from .pwr_flag_unstack import _on_segment, place_coincident_flag
 from .serialize_annotations import (
     _annotation_overrides,
     _repair_ship_annotation_overlaps,
@@ -70,6 +70,7 @@ from .serialize_grid import (
     _snap,
     snap_wire_ends,
 )
+from .unplaced_notes import in_lines, off_page, places
 
 _CONN_LIB_RE = _re.compile(r"^Connector_Generic:Conn_\d+x\d+$")
 
@@ -121,7 +122,7 @@ def _hide_pin_numbers_in_blocks(blocks: list, libs: set) -> list:
 
 
 def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
-                           geometry=None, title_bboxes=()) -> list:
+                           geometry=None, title_bboxes=(), wires=()) -> list:
     """SR-685: emit the spec's free-text ``annotations`` as ``(text …)`` /
     ``(text_box …)`` blocks, in the FINAL (post-centering) coordinate frame.
 
@@ -187,9 +188,8 @@ def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
 
     # Obstacle set, all in the emitted frame. Bodies carry no pin extent — a
     # caption grazing a 2.54 mm pin stub is fine, and legacy allows it too.
-    obstacles: list[tuple[float, float, float, float]] = [
-        bb for ref, p in parts.items() if (bb := _body(ref, p)) is not None
-    ]
+    bodies = {ref: bb for ref, p in parts.items() if (bb := _body(ref, p)) is not None}
+    obstacles: list[tuple[float, float, float, float]] = list(bodies.values())
     if geometry is not None:
         try:
             obstacles += [_pwr_glyph_bbox(ps) for ps in geometry.power_symbols]
@@ -199,21 +199,36 @@ def _spec_annotation_lines(annotations, parts: dict, catalog, paper: str,
     obstacles += list(title_bboxes or ())
 
     pw, ph = _PAGE_DIMS.get(paper, _PAGE_DIMS["A4"])
-    out: list = []
+    anns = [in_lines(ann, (pw, ph)) for ann in anns]
+    at: dict[int, tuple[float, float]] = {}
     for i, ann in enumerate(anns):
+        if ann.at_mm is None:
+            continue
         anchor = (float(ann.at_mm[0]), float(ann.at_mm[1]), float(ann.rotation_deg))
         explicit = (None if ann.style == "note"
                     else (float(ann.size_mm[0]), float(ann.size_mm[1])))
-        shifted = collision_shift_annotation(
+        at[i] = collision_shift_annotation(
             ann.text, anchor, obstacles,
             font_size_mm=float(ann.font_size_mm),
             explicit_size_mm=explicit,
         )
-        if not (0.0 <= shifted[0] <= pw and 0.0 <= shifted[1] <= ph):
+    if len(at) < len(anns):  # #1006: the ones that name no place, off everything there is
+        ends = [*wires, *((w.a, w.b) for w in getattr(geometry, "wires", ()))]
+        lines = [(min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1]))
+                 for a, b in ends]
+        named = [(real_ref_of(parts[r], catalog) or parts[r].ref, b) for r, b in bodies.items()]
+        at |= places(anns, named, [*obstacles, *lines], at, (pw, ph))
+
+    out: list = []
+    for i, ann in enumerate(anns):
+        shifted = at[i]
+        if not (0.0 <= shifted[0] <= pw and 0.0 <= shifted[1] <= ph) or (
+                ann.at_mm is None and off_page(ann, shifted, (pw, ph))):
             warnings.warn(
                 f"annotation {i} ({ann.text[:40]!r}) anchors at {shifted} which is "
                 f"outside the {paper} page ({pw} x {ph} mm) — it will not render. "
-                f"Annotation at_mm is a page-absolute coordinate.",
+                + ("Annotation at_mm is a page-absolute coordinate." if ann.at_mm else
+                   "There is no room for it on the page: give it an at_mm."),
                 stacklevel=2,
             )
         out.append(emit_annotation(ann, i, anchor_override=shifted))
@@ -237,7 +252,7 @@ class _SerializePass:
                  emit_sheet_instances_block, skip_pwr_flag_for, net_intent,
                  omit_invented_titles=False, collapse_point_wires=False,
                  turn_stacked_flags=False, turn_flags_off_own_pin=False,
-                 subsystem_titles=None, strip_caption_repair=False):
+                 subsystem_titles=None, strip_caption_repair=False, flags_own_place=True):
         self.geometry, self.parts, self.catalog = geometry, parts, catalog
         self.metadata, self.annotations, self.paper = metadata, annotations, paper
         self.sheet_uuid, self.instance_project = sheet_uuid, instance_project
@@ -249,6 +264,7 @@ class _SerializePass:
         self.omit_invented_titles = omit_invented_titles
         self.collapse_point_wires = collapse_point_wires
         self.turn_stacked_flags = turn_stacked_flags
+        self.flags_own_place = turn_stacked_flags and flags_own_place
         self.turn_flags_off_own_pin = turn_flags_off_own_pin
         self.strip_caption_repair = strip_caption_repair      # #443
         self.subsystem_titles = dict(subsystem_titles or {})   # #406: cluster ``title``s
@@ -261,6 +277,7 @@ class _SerializePass:
         self.ann_overrides = None
         self.lines = None
         self._relocated: list = []      # SR-2179: keep-outs of flags moved along a net
+        self._flag_wires: list = []     # #1111: the stubs drawn for those flags
         self._pin_tips = None
         self._field_boxes = None
         self._numbers_hidden = None
@@ -689,7 +706,7 @@ class _SerializePass:
                 # auto-connect). Fall back to coincident when nothing cleared, so a
                 # dense board is never regressed.
                 # A flag handed to another glyph of the net rides that glyph's anchor.
-                carrier, drawn = (ridden_glyph(ps, geometry) if self.turn_stacked_flags
+                carrier, drawn = (ridden_glyph(ps, geometry) if self.flags_own_place
                                   else (None, geometry))
                 if ps.flag_at is not None and carrier is None:
                     flag_pos = _snap(ps.flag_at)
@@ -733,23 +750,28 @@ class _SerializePass:
     def _place_flag(self, ps, lib, rot, geometry):
         """``(anchor, rotation, stub)`` of the driver flag that shares ``ps``'s glyph."""
         sym = _snap(ps.sym_at if ps.sym_at is not None else ps.at)
+        if not self.flags_own_place:
+            return place_coincident_flag(
+                ps, lib, sym, rot, self.parts, self.catalog, geometry,
+                points=self._node_points(ps, sym), taken=self._relocated,
+                fields=self._part_field_boxes)
         return place_flag(
             ps, getattr(ps, "lib", None) or lib, sym, rot, self.parts, self.catalog, geometry,
             points=self._node_points(ps, sym), moved=self._relocated,
-            fields=self._part_field_boxes, hidden_numbers=self._hidden_numbers(),
-            callouts=callout_boxes(self._callouts))
+            drawn=self._flag_wires, fields=self._part_field_boxes,
+            hidden_numbers=self._hidden_numbers(), callouts=callout_boxes(self._callouts))
 
     def _flag_off_label(self, ps, sym, rot):
         """#915: ``(anchor, rotation)`` for a flag that is its net's only symbol, off the
         label that names the net (ship frame only)."""
-        if not self.turn_stacked_flags or not shares_a_label(ps, sym, self.geometry):
+        if not self.flags_own_place or not shares_a_label(ps, sym, self.geometry):
             return sym, rot
         seeds = [_snap(q.at) for q in self.geometry.labels if q.net == ps.net]
         sym, rot, stub = place_named_flag(
             ps, sym, rot, self.parts, self.catalog, self.geometry,
             points=self._node_points(ps, sym, seeds), moved=self._relocated,
-            fields=self._part_field_boxes, hidden_numbers=self._hidden_numbers(),
-            callouts=callout_boxes(self._callouts))
+            drawn=self._flag_wires, fields=self._part_field_boxes,
+            hidden_numbers=self._hidden_numbers(), callouts=callout_boxes(self._callouts))
         self._emit_flag_stub(ps.net, stub)
         return sym, rot
 
@@ -914,6 +936,7 @@ def serialize(
     turn_stacked_flags: bool = False,
     turn_flags_off_own_pin: bool = False,
     strip_caption_repair: bool = False,
+    flags_own_place: bool = True,
     frame_out: dict | None = None,
     subsystem_titles: dict | None = None,
 ) -> str:
@@ -1072,6 +1095,9 @@ def serialize(
     label there) — solar_charger_pd +1 LETHAL, a reshuffled lmr33630 and a
     mcu_quad_decoupling ``{}`` build with a new inter-net glyph overlap.
 
+    ``flags_own_place=False`` (#1145) leaves out the first of these, the place of its own:
+    ``side_comb`` plans on that sheet, where the flag still takes its room at the mark.
+
     ``turn_flags_off_own_pin`` (default OFF, SR-2314): a stubless glyph whose DRAWN
     body points back along its own pin (an op-amp's ``V+``/``V-`` PWR_FLAG,
     rotated by the GND table its net would get) is turned to point along
@@ -1109,7 +1135,8 @@ def serialize(
                         turn_stacked_flags=turn_stacked_flags,
                         turn_flags_off_own_pin=turn_flags_off_own_pin,
                         subsystem_titles=subsystem_titles,
-                        strip_caption_repair=strip_caption_repair)
+                        strip_caption_repair=strip_caption_repair,
+                        flags_own_place=flags_own_place)
     p.prepare()
     if frame_out is not None:
         frame_out["translation"] = p.page_translation

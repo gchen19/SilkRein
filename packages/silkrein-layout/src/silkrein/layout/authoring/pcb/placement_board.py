@@ -175,6 +175,8 @@ class BoardPart:
     drawn_copper_local: Rect | None = None
     # The same on the other side of the board.
     copper_behind_local: Rect | None = None
+    # The shapes of either: ``(layer, polygon or line, half width round it)``.
+    copper_art_local: list = field(default_factory=list)
 
     @property
     def courtyard_method(self) -> str:
@@ -524,8 +526,6 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
     crt_uuids: list[str] = []
     crt_nodes: list = []
     body: list[tuple[float, float]] = []
-    copper: list[tuple[float, float]] = []
-    back: list[tuple[float, float]] = []
     for node in fp:
         if not isinstance(node, list):
             continue
@@ -546,9 +546,13 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
         elif tag in _DRAWN and any(ly.endswith((".Fab", ".SilkS")) for ly in _layer_names(node)):
             body.extend(_graphic_points(node))
         elif tag in _DRAWN and any(ly.endswith(".Cu") for ly in _layer_names(node)):
-            behind = f"{'F' if part.side == 'B' else 'B'}.Cu"
-            (back if _layer_names(node) == [behind] else copper).extend(_graphic_points(node))
+            part.copper_art_local += [(ly, *p) for ly in _layer_names(node) if ly.endswith(".Cu")
+                                      for p in _art_strokes(node)]
     part.body_local = _bbox(body) if body else None
+    behind = f"{'F' if part.side == 'B' else 'B'}.Cu"
+    back, copper = ([(x + d, y + d) for ly, p, half in part.copper_art_local
+                     if (ly == behind) is there for x, y in p for d in (-half, half)]
+                    for there in (True, False))
     part.drawn_copper_local = _bbox(copper) if copper else None
     part.copper_behind_local = _bbox(back) if back else None
     if crt:
@@ -568,6 +572,12 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
     if not part.through_hole:
         part.through_hole = any(p.kind == "thru_hole" for p in part.pads)
     return part
+
+
+def read_footprint(source: str) -> BoardPart:
+    """A library footprint (the text of its ``.kicad_mod``) as a placed part is read, at the
+    origin and not turned."""
+    return _read_part(sexpr.loads(source), {}, {}, "")
 
 
 def _is_emitted_envelope(ref: str, crt_uuids: list[str]) -> bool:
@@ -622,12 +632,13 @@ def _read_outline(root) -> tuple[Rect | None, list | None]:
 
 
 def _read_edges(root) -> tuple[Rect | None, list | None, list]:
-    """``(box, polygon, cutouts)``: :func:`_read_outline`, and for an outline drawn as
-    more than one graphic, or as one curve, the shape they close into (#705, #1117)."""
+    """``(box, polygon, cutouts)``: :func:`_read_outline`, and for an outline that is not one
+    ``gr_poly`` of straight sides the shape its graphics close into (#705), one circle or
+    curve too (#1120)."""
     box, polygon = _read_outline(root)
     drawn = [n for n in root if isinstance(n, list) and (sexpr.tag_of(n) or "").startswith("gr_")
              and "Edge.Cuts" in _layer_names(n)]
-    if len(drawn) < 2 and not any(sexpr.tag_of(n) == "gr_curve" for n in drawn):
+    if polygon is not None and not any(map(_poly_arc_points, drawn)):
         return box, polygon, []
     return (box, *read_shape(drawn))
 
@@ -721,7 +732,7 @@ def _text_box(node) -> list[tuple[float, float]]:
     return [(x + a, y + b) for a, b in (_rotate2(flip * u, v, turn) for u, v in box)]
 
 
-_DRAWN_ON_BOARD = ("gr_text", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly")
+_DRAWN_ON_BOARD = ("gr_text", "gr_line", "gr_rect", "gr_arc", "gr_circle", "gr_poly", "gr_curve")
 
 
 def _strip(a, b, half: float) -> list[tuple[float, float]]:
@@ -746,11 +757,23 @@ def _read_copper_art(root) -> list[tuple[str, list[tuple[float, float]]]]:
     return out
 
 
+def _art_strokes(node) -> list[tuple[list[tuple[float, float]], float]]:
+    """The copper of a drawn shape: polygons and lines, each with the half width round it."""
+    stroke = _number(sexpr.first(node, "stroke") or [], "width")
+    half = max(stroke or _number(node, "width") or 0.0, 0.0) / 2
+    paths = drawn_paths([node])
+    if str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none"):
+        return [(path, half) for path in paths]
+    return [([a, b], max(half, 0.05)) for path in paths for a, b in pairwise(path)]
+
+
 def _art_shapes(node, tag: str) -> list[list[tuple[float, float]]]:
     if tag == "gr_text":
         return [_text_box(node)]
     shapes = drawn_paths([node])
-    if str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none"):
+    filled = str(sexpr.value_of(node, "fill", "no")).strip('"') not in ("no", "none")
+    # KiCad fills these only: of a line, an arc or a curve it plots the stroke (#1121, #1143)
+    if filled and tag in ("gr_rect", "gr_circle", "gr_poly"):
         return shapes
     stroke = _number(sexpr.first(node, "stroke") or [], "width")
     half = max(stroke or _number(node, "width") or 0.0, 0.1) / 2

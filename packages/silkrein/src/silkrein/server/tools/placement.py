@@ -188,7 +188,7 @@ def place_to_match_datasheet(
     | ``None`` ⇒ the recipe's). ``hard=True`` hard-pins the anchors (tightest, but
     can collide — soft is the overlap-free default).
 
-    Returns the ``build_project`` result plus:
+    Returns the ``build_project`` result (a refusal as it is, without the keys below) plus:
 
     * ``placement_mode`` — ``"intent_ref"`` | ``"datasheet_ref"`` | ``"side_hint"``:
       what actually drove the anchors for the primary bound IC
@@ -206,9 +206,15 @@ def place_to_match_datasheet(
     )
 
     kw = {"extra_lib_symbols": extra_lib_symbols} if extra_lib_symbols else {}
-    res = _build_project(spec, out_dir, project_name=project_name,
-                         place_board=True, layout_recipes=[recipe],
-                         layout_recipes_hard=hard, **kw)
+    from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
+    from silkrein.authoring.authoring.sch_refusals import refusal_result
+    from silkrein.core.sch_build_error import SchematicBuildError
+    try:
+        res = _build_project(spec, out_dir, project_name=project_name,
+                             place_board=True, layout_recipes=[recipe],
+                             layout_recipes_hard=hard, **kw)
+    except (EmitBlockRefusal, SchematicBuildError) as exc:    # an answer, not a crash
+        return refusal_result(exc)
     pcb = (res.get("files") or {}).get("pcb")
     if not pcb:
         return res
@@ -407,6 +413,10 @@ def place_board(
     constraints = load_constraints(constraints_path_for(out_path))
     result = _place(circuit, config=cfg, refine=refine if cfg is None else None,
                     constraints=constraints)
+    # a pose of the spec the placer did not keep, as build_pcb names it
+    from silkrein.layout.authoring.pcb.pose_override import note_overridden_poses
+    _unkept: list[str] = []
+    note_overridden_poses(circuit.parts, result, result.report, _unkept)
     placed = result.apply_to(circuit)
     res = _build_pcb(placed, out_path)
     out = {
@@ -429,29 +439,31 @@ def place_board(
     # rules ``kicad-cli pcb drc`` will use — the project file the emit wrote
     # (or found) beside the board.
     from silkrein.layout.authoring.pcb import clearance_rules as _clr
+    from silkrein.layout.authoring.pcb.floorplan.verdict import by_shape
     from silkrein.layout.authoring.pcb.outline_fit import (
         label_placement_notes,
         outline_verdict_for_placement,
     )
     _rules = _clr.for_board(res["path"], placed)
+    _shapes = by_shape(placed, _rules)       # #162: placed by its real shapes
     _poly = placed.board.outline_polygon if placed.board is not None else None
     _holes = [c.polygon for c in placed.board.cutouts] if placed.board is not None else []
     out["legality"] = outline_verdict_for_placement(
         res, result.score, placed.parts, placed.nets, _poly,
-        result.report.get("locked_anchors") or (), clearance=_rules, cutouts=_holes)
+        result.report.get("locked_anchors") or (), clearance=_rules, cutouts=_holes, shapes=_shapes)
     if result.report.get("off_board"):       # #162: as build_pcb judges it
         out["legality"]["legal"] = False
     _fit = res.get("outline_fit")
     label_placement_notes(
         out["board_score"], result.score, placed.parts, placed.nets,
-        None if _fit is None else (tuple(_fit["outline_mm"]), _poly, _holes), _rules)
+        None if _fit is None else (tuple(_fit["outline_mm"]), _poly, _holes), _rules, _shapes)
     # SR-3528: a part left in a rule area that bars footprints is not legal.
     from silkrein.layout.authoring.pcb.placer_keepouts import placement_keepout_verdict
-    _in_area = placement_keepout_verdict(out["legality"], placed)
+    _in_area = placement_keepout_verdict(out["legality"], placed, _shapes)
     # #120: copper the placer could not bring in from the board's edge is said too.
     from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
     from silkrein.layout.authoring.pcb.placer_edge_guard import edge_warnings
-    _said = [*brief_warnings(result.report), *(_in_area or ()),       # #162, SR-3528
+    _said = [*_unkept, *brief_warnings(result.report), *(_in_area or ()),      # #162, SR-3528
              *edge_warnings(result.report)]
     if _said:
         res["warnings"] = [*res.get("warnings", []), *_said]

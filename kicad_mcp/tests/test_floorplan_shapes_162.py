@@ -747,3 +747,51 @@ def test_solve_lines_up_and_stays_legal():
     got = solve(problem(*parts), moves=4000)
     assert got.legal and got.report["lined_up"] >= 4
     assert got.positions == solve(problem(*parts), moves=4000).positions
+
+
+#: bulges from x = 15 to x = 26.25, over the hollow between its ends
+BULGE = ((15, 5), (30, 12), (30, 18), (15, 25))
+#: ends where it began, round about (20, 12)
+LOOP = ((20, 24), (0, 0), (40, 0), (20, 24))
+
+
+@pytest.mark.parametrize("fill", ["", "(fill no)", "(fill yes)"])
+@pytest.mark.parametrize(
+    ("points", "at", "layer", "off"),
+    [
+        (((20, 8), (20, 12), (20, 18), (20, 22)), (21, 15), "F.Cu", True),  # as a line is
+        (BULGE, (26.25, 15), "F.Cu", True),
+        (BULGE, (23, 9.5), "F.Cu", True),
+        (BULGE, (29, 15), "F.Cu", False),  # beside it
+        (BULGE, (26.25, 15), "B.Cu", False),  # on the other side
+        (BULGE, (18, 15), "F.Cu", False),  # in the hollow, which KiCad never fills
+        (LOOP, (20, 6), "F.Cu", True),
+        (LOOP, (20, 12), "F.Cu", False),
+    ],
+)
+def test_a_curve_in_copper_is_kept_clear(tmp_path, points, at, layer, off, fill):
+    """Like a line of its width (#1121)."""
+    art = curve(*points, layer="F.Cu")[:-1] + fill + ")"
+    body = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
+    p = saved(tmp_path, footprint("C1", at, body, layer), art)
+    assert bool(State(p, Brief()).off_board()) == off
+
+
+@pytest.mark.parametrize(
+    ("tag", "body", "on", "inside", "fills"),
+    [
+        ("gr_line", "(start 20 5) (end 20 25)", (21, 15), (25, 15), False),
+        ("gr_arc", "(start 15 3) (mid 27 15) (end 15 27)", (27, 15), (20, 15), False),
+        ("gr_rect", "(start 10 5) (end 30 25)", (30, 15), (20, 15), True),
+        ("gr_circle", "(center 20 15) (end 30 15)", (30, 15), (20, 15), True),
+        ("gr_poly", "(pts (xy 10 5) (xy 30 5) (xy 30 25) (xy 10 25))", (30, 15), (20, 15), True),
+    ],
+)
+def test_only_what_kicad_fills_is_an_area_in_copper(tmp_path, tag, body, on, inside, fills):
+    """Of a line and an arc it plots the stroke, whatever their fill says (#1143)."""
+    part = pad(1, -1, A) + pad(2, 1, B) + yard((2, 1))
+    for fill in ("", "(fill no)", "(fill yes)"):
+        art = drawn(tag, body, "F.Cu")[:-1] + fill + ")"
+        for at, off in ((on, True), (inside, fills and fill == "(fill yes)")):
+            p = saved(tmp_path, footprint("C1", at, part), art)
+            assert bool(State(p, Brief()).off_board()) == off, (at, fill)

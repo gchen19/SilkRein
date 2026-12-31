@@ -97,6 +97,8 @@ def strip_band(ground_mm: list, depth_mm: float, f_hz: float, bar_db: float) -> 
 
 
 def band_error() -> dict[str, Any]:
-    """How far the average of the others was off for each board, as factors on the bandwidth."""
+    """How far the average of the others was off for each board, as factors on the bandwidth,
+    and what that does not count: the boards no match brings to -10 dB, and those that held the
+    bar with parts to an end of their sweep, whose band is a lower bound."""
     doc = _doc()
-    return {k: doc[k] for k in ("boards", "left_out_factor")}
+    return {k: doc[k] for k in ("boards", "left_out_factor", "unmatched_left_out", "cut_boards")}

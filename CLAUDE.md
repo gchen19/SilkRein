@@ -55,7 +55,7 @@ steps run every time, in order**:
    identical spec, a `board`-block change or a `pcb_at_mm` / `pcb_rotation_deg`
    change is reused.
    **Which engine draws the sheet (#366).** `sheet_layout="auto"`, the default, draws a
-   single sheet of up to 18 parts by the owner's drafting rules
+   single sheet of up to 25 parts by the owner's drafting rules
    (`experiments/rule_layout/OWNER_RULES.md`) when the spec, the options and the lock fix
    no pose on it; every other sheet, and any rule-drawn one that misses a check, is
    sch_gd's. `"search"` always takes sch_gd, `"rule"` also draws over legacy `at_mm` and
@@ -106,7 +106,9 @@ steps run every time, in order**:
    `checked` on every `ok` result.
    Since #693 so does a spec node whose pin has no pad on its footprint
    (`node_without_pad`, before the search; `nodes_without_pad` in the report):
-   give the part a `pin_map`. Pins stacked on a wired pin (a module's hidden GND
+   give the part a `pin_map`. So does a supply pin in no net (`supply_pin_unwired`, #854):
+   wire it, or list it in the part's `no_connect: {pin: why}`. A part in no net at all is not
+   refused: it builds with a "has no supply" warning. Pins stacked on a wired pin (a module's hidden GND
    pins) get its net on the board, as in KiCad's netlist.
    Since SR-1974 the same report also compares the schematic's net NAMES
    with the names on the board's pads: a `renamed` entry (what

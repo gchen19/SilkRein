@@ -107,6 +107,7 @@ RULES: dict[str, str] = {
 #: The ``SchematicBuildError`` code of the older rules whose defect the build refuses (#403).
 BUILD_CODES = {"structure.no_connect_pin": "no_connect_pin",
                "structure.node_without_pad": "node_without_pad",
+               "structure.supply_pin_unwired": "supply_pin_unwired",
                "structure.multi_unit_sheet_conflict": "sheet_plan"}
 
 #: The rules about the drawing alone, which say nothing of a build that draws no sheet.

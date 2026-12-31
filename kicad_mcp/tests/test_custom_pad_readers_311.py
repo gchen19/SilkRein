@@ -1,6 +1,6 @@
 """#311 — the board readers #310 left on a ``custom`` pad's anchor read its copper.
 
-A custom pad's ``(size …)`` is only its ANCHOR (5 µm on the VQFN-HR-10 comb
+A custom pad's ``(size …)`` is only its ANCHOR (0.4 mm on the VQFN-HR-10 comb
 pad 8). These readers took it, or could not take the shape at all: the stencil
 area ratio, the DFT probe disc, the openEMS pad drawing, the mask openings, the
 anchor canon's connectivity, the regex readers (hot-loop stubs, ground-truth
@@ -165,7 +165,7 @@ def _off_copper(cu: PadCopper, gap: float) -> tuple[float, float]:
 def test_stencil_grades_the_real_aperture(footprints, tmp_path, path, rot, side):
     """Every custom pad's area ratio is its copper's area over its perimeter
     times the foil, and its aspect ratio the largest inscribed disc over the
-    foil — not the anchor's (5 µm on the VQFN) nor the box's."""
+    foil — not the anchor's (0.4 mm on the VQFN) nor the box's."""
     board = _build(tmp_path, footprints[path], rot, side)
     pads = _custom(board)
     assert pads
@@ -230,7 +230,9 @@ def test_dft_probe_is_the_largest_disc_in_the_copper(footprints, tmp_path, path,
     for num, (_pad, cu) in _custom(board).items():
         p = pts[num]
         r = p.diameter_mm / 2.0
-        assert r > cu.rect.w / 2.0 + 0.04, num             # not the anchor
+        # Not the anchor. The VQFN's disc touches the bar's far edge and both corners of
+        # a finger's root: r = (0.4² + 0.125²) / 0.8 = 0.2195 round a 0.2 anchor.
+        assert r > cu.rect.w / 2.0 + (0.015 if path == "vqfn" else 0.04), num
         assert _disc_inside(cu, *p.at_mm, r - 1e-4), num
         if rot != 33.0:
             continue

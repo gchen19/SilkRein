@@ -23,9 +23,10 @@ from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import clock, cost, draw, layout, search, sheet_text
 from silkrein.schematic.authoring.rule_layout.builder import Builder
 from silkrein.schematic.authoring.rule_layout.connectivity import netcheck
-from silkrein.schematic.authoring.rule_layout.cost import _many_tracks, _track_pair
+from silkrein.schematic.authoring.rule_layout.cost import ONE_ROW, _many_tracks, _track_pair
 from silkrein.schematic.authoring.rule_layout.grid import G
 from silkrein.schematic.authoring.rule_layout.model import Model
+from silkrein.schematic.authoring.rule_layout.page_rows import clear_of
 from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.search import DEADLINE, REQUESTED, Stop, improve
 from silkrein.schematic.authoring.rule_layout.solver import Solver, _Rows
@@ -461,7 +462,7 @@ def test_no_signal_runs_through_the_symbol_of_a_pin(tmp_path, monkeypatch, net, 
     _faultless(result, spec, tmp_path)
     assert not result.report.faults.get("wire_on_glyph")
     assert not result.report.joined_by_name
-    monkeypatch.setattr(layout, "wire_named", lambda _d, _m: set())
+    monkeypatch.setattr(layout, "wire_named", lambda _d, _m, _short: set())
     result = draw(spec, max_evals=300)
     _faultless(result, spec, tmp_path)
     assert not result.report.faults.get("wire_on_glyph")
@@ -568,7 +569,7 @@ def test_many_capacitors_of_one_rail_stay_in_one_bank(tmp_path, count, banked):
 
 
 def test_a_neighbour_keeps_clear_of_the_outer_wires_of_a_group():
-    clear = functools.partial(layout._clear_of, [(0, 0, 20, 30), (20, 10, 28, 20)])
+    clear = functools.partial(clear_of, [(0, 0, 20, 30), (20, 10, 28, 20)])
     assert clear(25, [(0, 21, 0, 40)]) == 25  # beside the box, below the wires
     assert clear(25, [(0, 5, 0, 15)]) == 29  # level with the wires
     assert clear(28, [(0, 5, 0, 15)]) == 29  # its name would end on the wire
@@ -592,8 +593,13 @@ def test_the_price_of_many_tracks_is_that_of_every_pair(loops):
                 for a, b in itertools.permutations(nets, 2)}
         order = sorted(nets, key=lambda a, c=price, ns=nets: sum(c[a, b] - c[b, a]
                                                                 for b in ns if b != a))
-        assert _many_tracks(info, nets, loops) == (
-            sum(price[q] for q in itertools.combinations(order, 2)), tuple(order))
+        rough = sum(price[q] for q in itertools.combinations(order, 2))
+        assert _many_tracks(info, nets, loops) == (rough, tuple(order))
+        more, tracks = _many_tracks(info, nets, loops, apart=True)
+        assert sorted(tracks) == sorted(nets)
+        assert more == sum(price[q] for q in itertools.combinations(tracks, 2))
+        # two wires may be on one row: another order is taken where it costs less (#1006)
+        assert tracks == tuple(order) or more < rough >= ONE_ROW
 
 
 def test_what_never_changes_is_priced_once(monkeypatch):
@@ -612,3 +618,35 @@ def test_what_never_changes_is_priced_once(monkeypatch):
     assert weights
     assert len(orders) == len(set(orders))
     assert len(weights) == len(set(weights))
+
+
+def test_a_right_sheet_stays_when_the_time_ends_in_a_try_for_its_texts(monkeypatch):
+    """Its faults were counted once more at the end, which needs time as well (review of #1123)."""
+    one, tries = layout._Tries._one, []
+
+    def _one(self, *args):
+        tries.append(self.again)
+        if len(tries) > 1:
+            monkeypatch.setattr(clock, "check", _late)
+            monkeypatch.setattr(layout, "metrics", _late)
+            raise clock.OutOfTimeError
+        bad, _faults, d, m = one(self, *args)
+        return bad, {"text_on_body": ["R1"], "counts": {}}, d, m
+
+    monkeypatch.setattr(layout._Tries, "_one", _one)
+    assert draw(_filters(), max_seconds=600).drawing is not None
+    assert tries == [0, 1]
+
+
+def _late(*_args):
+    raise clock.OutOfTimeError
+
+
+def test_what_makes_a_sheet_nicer_has_a_share_of_the_time_and_ends_on_request():
+    assert clock.share_of_rest(0.5) == float("inf")
+    with clock.limit(time.monotonic(), 60):
+        assert 30 < clock.share_of_rest(0.5) - time.monotonic() < 40
+        assert not layout._enough(Stop())()
+        assert layout._enough(Stop(asked=lambda: True))()
+    with clock.limit(time.monotonic() - 100, 60):
+        assert layout._enough(Stop())()

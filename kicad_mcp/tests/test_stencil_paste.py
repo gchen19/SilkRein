@@ -23,6 +23,7 @@ parses ``pcb_writer._emit_zone`` output with the detector's own reader.
 from __future__ import annotations
 
 import math
+import shutil
 from pathlib import Path
 
 import pytest
@@ -35,6 +36,7 @@ from kicad_mcp.authoring.board_spec import (
 )
 from kicad_mcp.authoring.pcb.assembly_review import validate_against_fab
 from kicad_mcp.authoring.pcb_writer import _emit_zone, build_pcb, parse_spec
+from kicad_mcp.cli import KiCadCli
 
 # KiCad's stock 0402 land (the emitter's own ``_PASSIVE_FAMILIES`` entry):
 # 0.54 x 0.64 mm pads on a 1.06 mm pitch.
@@ -79,13 +81,13 @@ def _pad(number: str, dx: float, dy: float, w: float, h: float, net: str, *,
 
 def _footprint(ref: str, x: float, y: float, *pads: str,
                rot: float = 0.0, attr: str = "smd",
-               lib: str = "kicad_mcp:R_0402") -> str:
+               lib: str = "kicad_mcp:R_0402", extra: str = "") -> str:
     at = f"(at {x} {y} {rot})" if rot else f"(at {x} {y})"
     return "\n".join([
         f'\t(footprint "{lib}"',
         '\t\t(layer "F.Cu")',
         f"\t\t{at}",
-        f"\t\t(attr {attr})",
+        f"\t\t(attr {attr}){extra}",
         f'\t\t(property "Reference" "{ref}" (at 0 -1 0) (layer "F.SilkS"))',
         *pads,
         "\t)",
@@ -94,7 +96,7 @@ def _footprint(ref: str, x: float, y: float, *pads: str,
 
 def _chip_0402(ref: str, x: float, y: float, *, net1: str, net2: str,
                paste1: bool = True, paste2: bool = True,
-               extra1: str = "", extra2: str = "") -> str:
+               extra1: str = "", extra2: str = "", extra: str = "") -> str:
     half = _P0402_PITCH / 2.0
     full = '"F.Cu" "F.Paste" "F.Mask"'
     bare = '"F.Cu" "F.Mask"'
@@ -104,6 +106,7 @@ def _chip_0402(ref: str, x: float, y: float, *, net1: str, net2: str,
              layers=full if paste1 else bare, extra=extra1),
         _pad("2", half, 0.0, _P0402_W, _P0402_H, net2,
              layers=full if paste2 else bare, extra=extra2),
+        extra=extra,
     )
 
 
@@ -210,6 +213,205 @@ def test_pad_zone_connect_override_also_clears_it(tmp_path: Path):
     )
     assert _of_kind(stencil.review_stencil_paste(pcb),
                     "tombstone_thermal_imbalance") == []
+
+
+def _pad_joined(kind: str, layers: str, extra: str = "") -> str:
+    drill = " (drill 1)" if "thru_hole" in kind else ""
+    return (f'\t\t(pad "1" {kind} rect (at 0 0) (size 2 2){drill} '
+            f'(layers {layers}) (net 1 "GND"){extra})')
+
+
+# (kind, layers, how KiCad 10 joins it under ``thru_hole_only``) (#1139)
+_THRU_HOLE_ONLY = {
+    "SMD": ("smd", '"F.Cu" "F.Paste" "F.Mask"', "solid"),
+    "SMD_ALL": ("smd", '"*.Cu" "F.Mask"', "solid"),
+    "CONN": ("connect", '"F.Cu" "F.Mask"', "solid"),
+    "NPTH": ("np_thru_hole", '"*.Cu" "*.Mask"', "solid"),
+    "PTH": ("thru_hole", '"*.Cu" "*.Mask"', "thermal"),
+    "PTH_F_B": ("thru_hole", '"F.Cu" "B.Cu" "*.Mask"', "thermal"),
+}
+
+
+@pytest.fixture(params=["zone", "pad_in_solid_zone", "pad_in_thermal_zone"])
+def thru_hole_only_board(request, tmp_path: Path) -> Path:
+    """Six kinds of 2 mm pad in one GND pour. The parameter says who asks for
+    ``thru_hole_only``: the zone, or each pad in a solid or a relieved zone."""
+    by_zone = request.param == "zone"
+    zone = _zone("GND", "F.Cu", (0.0, 0.0, 70.0, 30.0),
+                 thermal=request.param == "pad_in_thermal_zone")
+    if by_zone:
+        zone = zone.replace("connect_pads yes", "connect_pads thru_hole_only")
+    extra = "" if by_zone else " (zone_connect 3)"
+    return _pcb(tmp_path, *(
+        _footprint(ref, 10.0 * i, 15.0, _pad_joined(kind, layers, extra))
+        for i, (ref, (kind, layers, _)) in enumerate(_THRU_HOLE_ONLY.items(), start=1)), zone)
+
+
+def test_thru_hole_only_is_solid_on_all_but_plated_pads(thru_hole_only_board: Path):
+    assert _ties_read(thru_hole_only_board) == {
+        ref: how for ref, (_, _, how) in _THRU_HOLE_ONLY.items()}
+
+
+_needs_kicad = pytest.mark.skipif(shutil.which("kicad-cli") is None,
+                                  reason="kicad-cli not on PATH")
+
+
+def _ties_read(pcb: Path) -> dict[str, str]:
+    """How the review reads the tie of each footprint's (2 mm) pad."""
+    board = stencil._parse_board(pcb)
+    return {fp.ref: stencil._pad_thermal(fp.pads[0], board).tie.removeprefix("plane_")
+            for fp in board.footprints}
+
+
+def _ties_drawn(pcb: Path) -> dict[str, str | float]:
+    """The same from KiCad's own fill of the board's one pour: how much of a
+    ring in the middle of the 0.5 mm relief gap is copper. KiCad saves the file
+    in its own words, so :func:`_ties_read` has to come first."""
+    pcb.with_suffix(".kicad_pro").write_text("{}")
+    KiCadCli().refill_zones(pcb)
+    polygons = [
+        [(float(xy[1]), float(xy[2])) for xy in sexpr.find_all(sexpr.first(fill, "pts"), "xy")]
+        for zone in sexpr.find_all(sexpr.load(pcb), "zone")
+        for fill in sexpr.find_all(zone, "filled_polygon")]
+    assert polygons, "KiCad drew no fill"
+    side = [-1.25 + 2.5 * k / 100 for k in range(100)]
+    ring = [xy for s in side for xy in ((s, -1.25), (1.25, s), (-s, 1.25), (-1.25, -s))]
+    drawn = {}
+    for fp in stencil._parse_board(pcb).footprints:
+        cx, cy = fp.pads[0].world_at
+        copper = sum(any(stencil._point_in_polygon(poly, cx + x, cy + y) for poly in polygons)
+                     for x, y in ring) / len(ring)
+        # with no tie the corners of the ring lie outside the 0.3 mm clearance: 7 %
+        drawn[fp.ref] = ("solid" if copper > 0.95 else "thermal" if 0.1 < copper < 0.5
+                         else "isolated" if copper < 0.1 else copper)
+    return drawn
+
+
+@_needs_kicad
+def test_kicad_fills_thru_hole_only_the_same_way(thru_hole_only_board: Path):
+    """The table above against KiCad's own fill."""
+    assert _ties_drawn(thru_hole_only_board) == {
+        ref: how for ref, (_, _, how) in _THRU_HOLE_ONLY.items()}
+
+
+@pytest.mark.parametrize("own", [False, True], ids=["zone_mode", "pad_mode"])
+def test_tombstone_flagged_in_a_thru_hole_only_pour(tmp_path: Path, own: bool):
+    """#1139: the SMD end of a 0402 is a solid tie there, so it is a heatsink."""
+    half = _P0402_PITCH / 2.0
+    zone = _zone("GND", "F.Cu", (0.0, 0.0, 40.0, 30.0), thermal=own)
+    if not own:
+        zone = zone.replace("connect_pads yes", "connect_pads thru_hole_only")
+    pcb = _pcb(
+        tmp_path,
+        _chip_0402("R1", 20.0, 15.0, net1="GND", net2="SIG",
+                   extra1=" (zone_connect 3)" if own else ""),
+        zone,
+        _segment((20.0 + half, 15.0), (30.0, 15.0), 0.2, "SIG"),
+    )
+    found = _of_kind(stencil.review_stencil_paste(pcb), "tombstone_thermal_imbalance")
+    assert len(found) == 1
+    assert found[0]["detail"]["heavy_tie"] == "plane_solid"
+
+
+# --- #1141: the tie of a pad, read as KiCad 10 fills it ---------------------
+
+_SMD, _PTH = ("smd", '"F.Cu" "F.Paste" "F.Mask"'), ("thru_hole", '"*.Cu" "*.Mask"')
+
+
+def _no_connect_pads(zone: str) -> str:
+    return "\n".join(ln for ln in zone.splitlines() if "(connect_pads" not in ln)
+
+
+def _tie_board(tmp_path: Path, zone: str, pads: dict[str, tuple]) -> Path:
+    """One 2 mm pad per footprint in one pour, on four copper layers. ``pads``:
+    ref -> ((kind, layers), the footprint's zone_connect, the pad's own)."""
+    def said(n: int | None) -> str:
+        return "" if n is None else f" (zone_connect {n})"
+    pcb = _pcb(tmp_path, *(
+        _footprint(ref, 10.0 * i, 15.0, _pad_joined(*pad, said(own)), extra=said(of_fp))
+        for i, (ref, (pad, of_fp, own)) in enumerate(pads.items(), start=1)), zone)
+    pcb.write_text(pcb.read_text().replace(
+        '\t\t(31 "B.Cu" signal)', '\t\t(1 "In1.Cu" signal)\n\t\t(2 "In2.Cu" signal)\n'
+        '\t\t(31 "B.Cu" signal)'))
+    return pcb
+
+
+def _f_and_b(kind: str) -> tuple:
+    return ((kind, '"F&B.Cu" "*.Mask"'), None, None)
+
+
+_POUR = (0.0, 0.0, 100.0, 30.0)
+_FP_CONNECT = {
+    "NONE": (_SMD, 0, None), "RELIEF": (_SMD, 1, None), "SOLID": (_SMD, 2, None),
+    "THO_SMD": (_SMD, 3, None), "THO_PTH": (_PTH, 3, None),
+    "PAD_SOLID": (_SMD, 1, 2), "PAD_RELIEF": (_SMD, 2, 1), "PAD_NONE": (_SMD, 2, 0),
+}
+_FP_TIES = {
+    "NONE": "isolated", "RELIEF": "thermal", "SOLID": "solid",
+    "THO_SMD": "solid", "THO_PTH": "thermal",
+    "PAD_SOLID": "solid", "PAD_RELIEF": "thermal", "PAD_NONE": "isolated",
+}
+_OUTER = {"SMD": _f_and_b("smd"), "CONN": _f_and_b("connect"),
+          "PTH": _f_and_b("thru_hole"), "NPTH": _f_and_b("np_thru_hole")}
+_INNER = {ref: _OUTER[ref] for ref in ("PTH", "NPTH")}
+
+# name -> (the pour, the pads, how KiCad 10 joins each)
+_TIE_CASES = {
+    "zone_without_connect_pads": (
+        _no_connect_pads(_zone("GND", "F.Cu", _POUR, thermal=True)),
+        {"SMD": (_SMD, None, None), "PTH": (_PTH, None, None), "PAD_SOLID": (_SMD, None, 2)},
+        {"SMD": "thermal", "PTH": "thermal", "PAD_SOLID": "solid"}),
+    "footprint_in_thermal_zone": (
+        _zone("GND", "F.Cu", _POUR, thermal=True), _FP_CONNECT, _FP_TIES),
+    "footprint_in_solid_zone": (
+        _zone("GND", "F.Cu", _POUR, thermal=False), _FP_CONNECT, _FP_TIES),
+    **{f"f_and_b_pads_{layer}": (
+        _zone("GND", layer, _POUR, thermal=True), pads, dict.fromkeys(pads, "thermal"))
+       for layer, pads in (("F.Cu", _OUTER), ("B.Cu", _OUTER), ("In1.Cu", _INNER))},
+}
+
+
+@pytest.mark.parametrize("case", _TIE_CASES)
+def test_pad_ties_are_read_as_kicad_fills_them(tmp_path: Path, case: str):
+    zone, pads, ties = _TIE_CASES[case]
+    assert _ties_read(_tie_board(tmp_path, zone, pads)) == ties
+
+
+@_needs_kicad
+@pytest.mark.parametrize("case", _TIE_CASES)
+def test_kicad_fills_the_pad_ties_the_same_way(tmp_path: Path, case: str):
+    """The expected ties above are KiCad's own."""
+    zone, pads, ties = _TIE_CASES[case]
+    assert _ties_drawn(_tie_board(tmp_path, zone, pads)) == ties
+
+
+@pytest.mark.parametrize(("said", "thermal", "of_fp", "flagged"), [
+    (False, True, "", False),
+    (True, True, " (zone_connect 2)", True),
+    (True, False, " (zone_connect 1)", False),
+], ids=["no_connect_pads", "solid_footprint", "relieved_footprint"])
+def test_tombstone_follows_the_tie_kicad_draws(
+        tmp_path: Path, said: bool, thermal: bool, of_fp: str, flagged: bool):
+    """A 0402 with one end in the pour and the other on a 0.2 mm trace."""
+    zone = _zone("GND", "F.Cu", (0.0, 0.0, 40.0, 30.0), thermal=thermal)
+    pcb = _pcb(
+        tmp_path,
+        _chip_0402("R1", 20.0, 15.0, net1="GND", net2="SIG", extra=of_fp),
+        zone if said else _no_connect_pads(zone),
+        _segment((20.0 + _P0402_PITCH / 2.0, 15.0), (30.0, 15.0), 0.2, "SIG"),
+    )
+    found = _of_kind(stencil.review_stencil_paste(pcb), "tombstone_thermal_imbalance")
+    assert len(found) == flagged
+
+
+@pytest.mark.parametrize(("kind", "layer", "width"), [
+    ("smd", "F.Cu", 0.4), ("smd", "B.Cu", 0.4), ("smd", "In1.Cu", 0.0),
+    ("thru_hole", "In1.Cu", 0.4),
+])
+def test_a_track_lands_on_an_f_and_b_pad(tmp_path: Path, kind: str, layer: str, width: float):
+    track = _segment((10.0, 15.0), (30.0, 15.0), 0.4, "GND", layer)
+    board = stencil._parse_board(_tie_board(tmp_path, track, {"J1": _f_and_b(kind)}))
+    assert stencil._max_track_width(board.footprints[0].pads[0], board) == width
 
 
 def test_wide_trace_on_the_light_end_clears_it(tmp_path: Path):

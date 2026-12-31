@@ -34,6 +34,7 @@ Either way the caller is told which refs had no position and what was done.
 """
 from __future__ import annotations
 
+from itertools import combinations
 from pathlib import Path
 
 from silkrein.core.constraints import Constraint, Constraints
@@ -78,6 +79,17 @@ def _ref_list(refs: list[str]) -> str:
     return ", ".join(refs[:_MAX_REFS_IN_WARNING]) + f", … (+{more} more)"
 
 
+def _meeting(circuit, stacks) -> list[list[str]]:
+    """#162: the parts of the ``stacks`` that meet another one there, where the real shapes are
+    known; else all."""
+    from .floorplan.verdict import by_shape
+    shapes = by_shape(circuit) if stacks else None
+    if shapes is None:
+        return stacks
+    met = [{r for p in combinations(g, 2) if not shapes.apart(*p) for r in p} for g in stacks]
+    return [[r for r in g if r in m] for g, m in zip(stacks, met, strict=True) if m]
+
+
 def resolve_stacked_default(
     circuit,
     *,
@@ -108,6 +120,18 @@ def resolve_stacked_default(
             "the spec's placement block was not used: place_board=False was passed. Omit "
             "place_board (or pass True) to have the board placed by it.")
     stacks = find_stacks(circuit.parts)
+    if stacks and (circuit.by_shape or circuit.placement is not None):
+        # #162: the block may put two parts on one point; what is posed is not placed again
+        posed = {p.ref for p in circuit.parts if p.pcb_at_mm is not None}
+        made = _meeting(circuit, [g for g in stacks if posed.issuperset(g)])
+        stacks = [g for g in stacks if not posed.issuperset(g)]
+        if place_board is False:
+            stacks += made
+        elif made:
+            refs = [r for g in made for r in g]
+            warnings_out.append(
+                f"{len(refs)} part(s) are STACKED on one point and touch there: "
+                f"{_ref_list(refs)}. They are where their pcb_at_mm puts them.")
     if not stacks:
         return place_board, extra_constraints, None
 
@@ -193,7 +217,7 @@ def place_stacked(place_fn, info: dict, *, circuit, warnings_out: list,
         # SR-3354: the placer refuses a circuit with a ValueError; anything else is a defect
         warnings_out += mark(info, exc, expected=(ValueError,), what="board placer")
         return {"auto_placed": info}, circuit, False
-    left = find_stacks(placed.parts)
+    left = _meeting(placed, find_stacks(placed.parts))
     info["residual_stacked_refs"] = [r for g in left for r in g]
     if left:
         warnings_out.append(

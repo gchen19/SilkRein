@@ -25,6 +25,10 @@ ink-changed does not separate a defect a reader sees from a nudge nobody sees (S
 Use it only for a study that is about whole-layout change. --no-salience-floor is kept as the explicit
 form of the default.
 
+--panel-width N (#1006): a side wider than this is reduced to it (default 1500). A sheet of 16 parts or
+more is 2000-3500 px wide at 150 dpi, and at 1500 its texts cannot be read; give a width no sheet
+reaches, and judge with judge_api.py --tiles, which sends full-size crops with the reduced pair.
+
 --controls K is capped at the fixture count (one control per fixture, one arm each). With
 --controls-both-arms the shortfall is drawn from the (fixture, arm) sides not used yet, so a
 two-fixture set can carry four controls; off by default so earlier seeds reproduce their keys.
@@ -37,7 +41,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from compose import pair_image  # noqa: E402
+from compose import MAXW, pair_image  # noqa: E402
 import pcb_stimulus  # noqa: E402
 import salience  # noqa: E402
 
@@ -74,6 +78,7 @@ def main(argv=None):
                     f"(bare flag = {salience.FLOOR}; off by default, SR-3598)")
     ap.add_argument("--no-salience-floor", dest="salience_floor", action="store_const", const=None,
                     help="judge every pair, however small its difference (the default)")
+    ap.add_argument("--panel-width", type=int, default=MAXW, help="schematic pairs: widest side, in px")
     ap.add_argument("arms", nargs=2, metavar="NAME=DIR")
     a = ap.parse_args(argv)
     from PIL import Image
@@ -125,8 +130,8 @@ def main(argv=None):
                 pcb_stimulus.save_png(pair_image(L, R, True), bdir / f"{pid}.png", pcb_stimulus.pair_meta(ml, mr))
                 pcb_stimulus.save_png(pair_image(R, L, True), bdir / f"{pid}_m.png", pcb_stimulus.pair_meta(mr, ml))
             else:
-                pair_image(L, R, False).save(bdir / f"{pid}.png")
-                pair_image(R, L, False).save(bdir / f"{pid}_m.png")
+                pair_image(L, R, False, a.panel_width).save(bdir / f"{pid}.png")
+                pair_image(R, L, False, a.panel_width).save(bdir / f"{pid}_m.png")
             manifest[pid] = a.modality
             key[pid] = {"batch": bi, "fixture": f, "modality": a.modality, "left": left, "right": right,
                         "control": left == right}
@@ -139,7 +144,8 @@ def main(argv=None):
         bdir = Path(a.out, "below_salience")
         bdir.mkdir(parents=True, exist_ok=True)
         with Image.open(Path(arms[left], f"{f}.png")) as L, Image.open(Path(arms[right], f"{f}.png")) as R:
-            pair_image(L.convert("RGB"), R.convert("RGB"), False).save(bdir / f"{pid}.png")
+            pair_image(L.convert("RGB"), R.convert("RGB"), False, a.panel_width).save(
+                bdir / f"{pid}.png")
         key[pid] = {"batch": None, "fixture": f, "modality": a.modality, "left": left, "right": right,
                     "control": False, "below_salience": True, "salience_floor": a.salience_floor, "salience": m}
     if below:

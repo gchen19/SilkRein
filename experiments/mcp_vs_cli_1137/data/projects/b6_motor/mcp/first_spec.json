@@ -1,0 +1,1009 @@
+{
+ "parts": [
+  {
+   "ref": "J1",
+   "value": "6-10V",
+   "symbol": "Connector:Screw_Terminal_01x02",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "edge": "left",
+   "role": "edge_connector",
+   "sheet": "main"
+  },
+  {
+   "ref": "C1",
+   "value": "470u/25V",
+   "symbol": "Device:C_Polarized",
+   "footprint": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm",
+   "sheet": "main"
+  },
+  {
+   "ref": "U3",
+   "value": "AMS1117-5.0",
+   "symbol": "Regulator_Linear:AMS1117-5.0",
+   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+   "sheet": "main"
+  },
+  {
+   "ref": "C2",
+   "value": "10u/25V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "decouples": "U3.3",
+   "sheet": "main"
+  },
+  {
+   "ref": "C3",
+   "value": "22u/10V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "decouples": "U3.2",
+   "sheet": "main"
+  },
+  {
+   "ref": "D1",
+   "value": "PWR",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "R1",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0805_2012Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "U1",
+   "value": "ATmega328P-A",
+   "symbol": "MCU_Microchip_ATmega:ATmega328P-A",
+   "footprint": "Package_QFP:TQFP-32_7x7mm_P0.8mm",
+   "sheet": "main",
+   "no_connect": {
+    "1": "spare GPIO",
+    "11": "spare GPIO",
+    "12": "spare GPIO",
+    "19": "spare GPIO",
+    "22": "spare GPIO",
+    "23": "spare GPIO",
+    "24": "spare GPIO",
+    "25": "spare GPIO",
+    "26": "spare GPIO",
+    "27": "spare GPIO",
+    "28": "spare GPIO"
+   }
+  },
+  {
+   "ref": "C4",
+   "value": "100n",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "decouples": "U1.4",
+   "sheet": "main"
+  },
+  {
+   "ref": "C5",
+   "value": "100n",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "decouples": "U1.6",
+   "sheet": "main"
+  },
+  {
+   "ref": "C6",
+   "value": "100n",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "decouples": "U1.18",
+   "sheet": "main"
+  },
+  {
+   "ref": "C7",
+   "value": "100n",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "decouples": "U1.20",
+   "sheet": "main"
+  },
+  {
+   "ref": "Y1",
+   "value": "16MHz",
+   "symbol": "Device:Crystal_GND24",
+   "footprint": "Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm",
+   "sheet": "main"
+  },
+  {
+   "ref": "C8",
+   "value": "22p",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "C9",
+   "value": "22p",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0805_2012Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "SW1",
+   "value": "RESET",
+   "symbol": "Switch:SW_Push",
+   "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+   "sheet": "main"
+  },
+  {
+   "ref": "J4",
+   "value": "ISP",
+   "symbol": "Connector:AVR-ISP-6",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical",
+   "sheet": "main"
+  },
+  {
+   "ref": "J5",
+   "value": "UART",
+   "symbol": "Connector_Generic:Conn_01x04",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
+   "edge": "bottom",
+   "role": "edge_connector",
+   "sheet": "main"
+  },
+  {
+   "ref": "U2",
+   "value": "DRV8833PWP",
+   "symbol": "Driver_Motor:DRV8833PWP",
+   "footprint": "Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask2.46x2.31mm_ThermalVias",
+   "sheet": "main"
+  },
+  {
+   "ref": "C10",
+   "value": "10u/25V",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "decouples": "U2.12",
+   "sheet": "main"
+  },
+  {
+   "ref": "C11",
+   "value": "100n",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "decouples": "U2.12",
+   "sheet": "main"
+  },
+  {
+   "ref": "C12",
+   "value": "10n",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "C13",
+   "value": "2.2u",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "decouples": "U2.14",
+   "sheet": "main"
+  },
+  {
+   "ref": "R3",
+   "value": "0.2 1%",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_1206_3216Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "R4",
+   "value": "0.2 1%",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_1206_3216Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "D2",
+   "value": "FAULT",
+   "symbol": "Device:LED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "R5",
+   "value": "1k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0805_2012Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "R6",
+   "value": "10k",
+   "symbol": "Device:R",
+   "footprint": "Resistor_SMD:R_0805_2012Metric",
+   "sheet": "main"
+  },
+  {
+   "ref": "J2",
+   "value": "MOTOR A",
+   "symbol": "Connector:Screw_Terminal_01x02",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "edge": "right",
+   "role": "edge_connector",
+   "sheet": "main"
+  },
+  {
+   "ref": "J3",
+   "value": "MOTOR B",
+   "symbol": "Connector:Screw_Terminal_01x02",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+   "edge": "right",
+   "role": "edge_connector",
+   "sheet": "main"
+  }
+ ],
+ "nets": [
+  {
+   "name": "VMOT",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "U3",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "U2",
+     "12"
+    ],
+    [
+     "C10",
+     "1"
+    ],
+    [
+     "C11",
+     "1"
+    ],
+    [
+     "C12",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "U3",
+     "1"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "U1",
+     "21"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "J4",
+     "6"
+    ],
+    [
+     "J5",
+     "4"
+    ],
+    [
+     "U2",
+     "13"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "C11",
+     "2"
+    ],
+    [
+     "C13",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "U2",
+     "17"
+    ]
+   ]
+  },
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "U3",
+     "2"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "J4",
+     "2"
+    ],
+    [
+     "J5",
+     "1"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "R6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PWR_LED",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "AREF",
+   "nodes": [
+    [
+     "U1",
+     "20"
+    ],
+    [
+     "C7",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XTAL1",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "Y1",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "XTAL2",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "Y1",
+     "3"
+    ],
+    [
+     "C9",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RESET",
+   "nodes": [
+    [
+     "U1",
+     "29"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "SW1",
+     "1"
+    ],
+    [
+     "J4",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "MISO",
+   "nodes": [
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "J4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SCK",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "J4",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "MOSI",
+   "nodes": [
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "J4",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "RXD",
+   "nodes": [
+    [
+     "U1",
+     "30"
+    ],
+    [
+     "J5",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "TXD",
+   "nodes": [
+    [
+     "U1",
+     "31"
+    ],
+    [
+     "J5",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "AIN1",
+   "nodes": [
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "U2",
+     "16"
+    ]
+   ]
+  },
+  {
+   "name": "AIN2",
+   "nodes": [
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "U2",
+     "15"
+    ]
+   ]
+  },
+  {
+   "name": "BIN1",
+   "nodes": [
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "U2",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "BIN2",
+   "nodes": [
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "U2",
+     "10"
+    ]
+   ]
+  },
+  {
+   "name": "nSLEEP",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "nFAULT",
+   "nodes": [
+    [
+     "U1",
+     "32"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "D2",
+     "1"
+    ],
+    [
+     "R6",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "FLT_LED",
+   "nodes": [
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "D2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "VCP",
+   "nodes": [
+    [
+     "U2",
+     "11"
+    ],
+    [
+     "C12",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VINT",
+   "nodes": [
+    [
+     "U2",
+     "14"
+    ],
+    [
+     "C13",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AOUT1",
+   "nodes": [
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "J2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "AOUT2",
+   "nodes": [
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "J2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "BOUT1",
+   "nodes": [
+    [
+     "U2",
+     "7"
+    ],
+    [
+     "J3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BOUT2",
+   "nodes": [
+    [
+     "U2",
+     "5"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "AISEN",
+   "nodes": [
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BISEN",
+   "nodes": [
+    [
+     "U2",
+     "6"
+    ],
+    [
+     "R4",
+     "1"
+    ]
+   ]
+  }
+ ],
+ "sheets": [
+  {
+   "name": "main",
+   "title": "Dual DC motor driver"
+  }
+ ],
+ "clusters": [
+  {
+   "name": "pwr",
+   "title": "Motor supply and 5 V regulator",
+   "parts": [
+    "J1",
+    "C1",
+    "C2",
+    "U3",
+    "C3",
+    "R1",
+    "D1"
+   ]
+  },
+  {
+   "name": "mcu",
+   "title": "ATmega328P, crystal and reset",
+   "parts": [
+    "U1",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "Y1",
+    "C8",
+    "C9",
+    "R2",
+    "SW1"
+   ]
+  },
+  {
+   "name": "io",
+   "title": "ISP and UART",
+   "parts": [
+    "J4",
+    "J5"
+   ]
+  },
+  {
+   "name": "drv",
+   "title": "DRV8833 dual H-bridge",
+   "parts": [
+    "U2",
+    "C10",
+    "C11",
+    "C12",
+    "C13",
+    "R3",
+    "R4",
+    "R5",
+    "D2",
+    "R6",
+    "J2",
+    "J3"
+   ]
+  }
+ ],
+ "board": {
+  "layers": 2,
+  "size_mm": [
+   65,
+   45
+  ],
+  "mounting_holes": [
+   {
+    "at_mm": [
+     3.5,
+     3.5
+    ],
+    "diameter_mm": 3.2,
+    "keepout_diameter_mm": 6.4
+   },
+   {
+    "at_mm": [
+     3.5,
+     41.5
+    ],
+    "diameter_mm": 3.2,
+    "keepout_diameter_mm": 6.4
+   },
+   {
+    "at_mm": [
+     61.5,
+     3.5
+    ],
+    "diameter_mm": 3.2,
+    "keepout_diameter_mm": 6.4
+   },
+   {
+    "at_mm": [
+     61.5,
+     41.5
+    ],
+    "diameter_mm": 3.2,
+    "keepout_diameter_mm": 6.4
+   }
+  ]
+ },
+ "placement": {
+  "edges": {
+   "J1": "left",
+   "J2": "right",
+   "J3": "right",
+   "J5": "bottom"
+  },
+  "near": [
+   {
+    "a": "Y1",
+    "b": "U1.7",
+    "max_mm": 5
+   },
+   {
+    "a": "C8",
+    "b": "Y1.1",
+    "max_mm": 3
+   },
+   {
+    "a": "C9",
+    "b": "Y1.3",
+    "max_mm": 3
+   },
+   {
+    "a": "C11",
+    "b": "U2.12",
+    "max_mm": 3
+   },
+   {
+    "a": "C10",
+    "b": "U2.12",
+    "max_mm": 6
+   },
+   {
+    "a": "C12",
+    "b": "U2.11",
+    "max_mm": 3
+   },
+   {
+    "a": "C13",
+    "b": "U2.14",
+    "max_mm": 3
+   },
+   {
+    "a": "R3",
+    "b": "U2.3",
+    "max_mm": 5
+   },
+   {
+    "a": "R4",
+    "b": "U2.6",
+    "max_mm": 5
+   },
+   {
+    "a": "C4",
+    "b": "U1.4",
+    "max_mm": 3
+   },
+   {
+    "a": "C5",
+    "b": "U1.6",
+    "max_mm": 3
+   },
+   {
+    "a": "C6",
+    "b": "U1.18",
+    "max_mm": 3
+   },
+   {
+    "a": "C7",
+    "b": "U1.20",
+    "max_mm": 3
+   }
+  ],
+  "apart": [
+   {
+    "a": "Y1",
+    "b": "U2",
+    "min_mm": 15
+   },
+   {
+    "a": "Y1",
+    "b": "J2",
+    "min_mm": 20
+   },
+   {
+    "a": "Y1",
+    "b": "J3",
+    "min_mm": 20
+   }
+  ]
+ }
+}
