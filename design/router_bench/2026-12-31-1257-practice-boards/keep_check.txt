@@ -1,0 +1,6 @@
+c07        further off: 0 errors of 250 [] | nearer: 248 errors of 250, none at ['CON1.2', 'CON1.3']
+c12        further off: 0 errors of 250 [] | nearer: 210 errors of 250, none at ['C10.1', 'C10.2', 'P3.SHLD', 'P3.SHLD', 'P3.SHLD', 'P3.SHLD']
+c15        further off: 0 errors of 108 [] | nearer: 109 errors of 109, none at []
+c17        further off: 0 errors of 21 [] | nearer: 22 errors of 22, none at []
+c19        further off: 0 errors of 62 [] | nearer: 62 errors of 62, none at []
+c25        further off: 0 errors of 36 [] | nearer: 4 errors of 36, none at ['Q3.3', 'L2.1', 'L2.2', 'D5.1', 'D5.2', 'D4.1']
