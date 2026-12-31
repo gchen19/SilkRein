@@ -1,8 +1,8 @@
 """#1244: ``verify`` names a net class pattern that matches no net, as a note.
 
 What a pattern matches is KiCad's own answer, measured on kicad-cli 10.0.9 with a rule per
-class (``A.hasNetclass``): the whole name, letter case included, as a wildcard or a regular
-expression; a ``{A B}`` list is one pattern per member.
+class (``A.hasNetclass``): the whole name, letter case and ``{slash}`` included, as a wildcard or
+a regular expression; ``D[0..3]`` and ``{A B}`` are one pattern per member.
 """
 from __future__ import annotations
 
@@ -30,13 +30,18 @@ def project(tmp_path):
         settings["classes"].append({**settings["classes"][0], "name": "Mine"})
         settings["netclass_patterns"] += [{"pattern": p, "netclass": "Mine"} for p in patterns]
         pro.write_text(json.dumps(doc))
-        return out / "mcu_blink.kicad_pcb"
+        pcb = out / "mcu_blink.kicad_pcb"
+        pcb.write_text(pcb.read_text().replace('"LED_A"', '"LED1"')
+                       .replace('"NRST"', '"NC{slash}X"'))
+        return pcb
     return make
 
 
-HELD = ("SWDIO", "SWD*", "*WDIO", "SWDI?", "SWD.*", "SWDI[O]", "(SWDIO|SWCLK)", "^SWDIO$")
-DEAD = ("NOSUCHNET", "swdio", "swd*", "WDI", "SWD", "/SWDIO", "*NOPE*")
-UNREAD = ("{SWDIO SWCLK}", "D[0..3]", "(?i)swdio", "SWDI[[:alpha:]]")
+HELD = ("SWDIO", "SWD*", "*WDIO", "SWDI?", "SWD.*", "SWDI[O]", "(SWDIO|SWCLK)", "^SWDIO$",
+        "LED[0..3]", "LED[3..0]", "NC{slash}X", "NC*X")
+DEAD = ("NOSUCHNET", "swdio", "swd*", "WDI", "SWD", "/SWDIO", "*NOPE*", "LED[2..3]",
+        "NC/X")
+UNREAD = ("{SWDIO SWCLK}", "(?i)swdio", "SWDI[[:alpha:]]")
 
 
 def test_a_pattern_is_matched_as_kicad_matches_it(project):
@@ -46,7 +51,7 @@ def test_a_pattern_is_matched_as_kicad_matches_it(project):
     assert got["netclass_not_checked"] == list(UNREAD)
     note = got["netclass_note"]
     assert "'NOSUCHNET' (class Mine)" in note and "did you mean 'SWDIO'" in note
-    assert "4 more" in note and "not checked: '{SWDIO SWCLK}'" in note
+    assert "6 more" in note and "not checked: '{SWDIO SWCLK}'" in note
 
 
 def test_a_project_whose_patterns_all_hold_says_nothing(project):

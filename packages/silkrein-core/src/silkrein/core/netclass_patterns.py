@@ -4,10 +4,10 @@ KiCad says nothing about one, and the class it assigns then holds no net through
 wildcard may match nothing on purpose, so this is a note and never a failure.
 
 What a pattern matches, measured on kicad-cli 10.0.9 with one rule per class: the whole net
-name, letter case included, either as a wildcard (``*``, ``?``) or as a regular expression.
-``{A B}`` stands for each of its members, and KiCad's regular expressions know more than
-Python's. Such a pattern, and a bus (``D[0..7]``), is given as not checked unless it matches
-as it stands.
+name as the board file has it, letter case and ``{slash}`` included, either as a wildcard
+(``*``, ``?``) or as a regular expression. A bus ``D[0..7]`` stands for its members, and so
+does ``{A B}``. That list, and what KiCad's regular expressions know and Python's do not, is
+given as not checked unless it matches as it stands.
 """
 from __future__ import annotations
 
@@ -18,17 +18,26 @@ from pathlib import Path
 from .analysis.net_lookup import suggest_nets
 
 _NET = re.compile(r'\(net\s+(?:(?:\d+\s+)?"((?:[^"\\]|\\.)*)"|\d+\s+([^\s()"]+))\s*\)')
-_NOT_READ = re.compile(r"\{(?!slash\})|\[\d+\.\.\d+\]|\(\?|\[\[?:")
+_NOT_READ = re.compile(r"\{(?!slash\})|\(\?|\[\[?:")
+_BUS = re.compile(r"([^\[\]]*)\[(\d+)\.\.(\d+)\]([^\[\]]*)")
 # How many patterns the note names.
 _SAMPLE = 3
 
 
-def _slashes(name: str) -> str:
-    return name.replace("{slash}", "/")
+def _in_bus(pattern: str, nets: set[str]) -> bool:
+    bus = _BUS.fullmatch(pattern)
+    if not bus:
+        return False
+    head, a, b, tail = bus.groups()
+    member = re.compile(re.escape(head) + r"(0|[1-9]\d*)" + re.escape(tail))
+    low, high = sorted((int(a), int(b)))
+    return any(low <= int(m[1]) <= high for m in map(member.fullmatch, nets) if m)
 
 
 def _matches(pattern: str, nets: set[str]) -> bool:
-    """Does ``pattern`` hold one of ``nets`` (both with plain slashes)?"""
+    """Does ``pattern`` hold one of ``nets``?"""
+    if _in_bus(pattern, nets):
+        return True
     wildcard = re.escape(pattern).replace(r"\*", ".*").replace(r"\?", ".")
     readings = [wildcard] if _NOT_READ.search(pattern) else [wildcard, pattern]
     for reading in readings:
@@ -73,9 +82,9 @@ def unmatched_patterns(pcb: Path | str) -> dict:
     rows = _rows(pro)
     if not rows:
         return {}
-    nets = {_slashes(unescape(a or b)) for a, b in _NET.findall(
+    nets = {unescape(a or b) for a, b in _NET.findall(
         pcb.read_text(encoding="utf-8", errors="replace"))} - {""}
-    left = [(p, c) for p, c in dict.fromkeys(rows) if not _matches(_slashes(p), nets)]
+    left = [(p, c) for p, c in dict.fromkeys(rows) if not _matches(p, nets)]
     dead = [(p, c) for p, c in left if not _NOT_READ.search(p)]
     unread = [p for p, _c in left if _NOT_READ.search(p)]
     out: dict = {}
