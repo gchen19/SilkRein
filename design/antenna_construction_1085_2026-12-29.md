@@ -129,6 +129,9 @@ Two boards at one frequency, so they show that the drawing, the file and the por
 by both solvers. They are not a measure of the error over other shapes. The LTE element and the
 902-928 MHz board have not been through the gate.
 
+The committed 2.4 GHz inverted-F, drawn again with the kit, gives the committed board's result on
+both solvers: `antenna_redraw_1085_2026-12-31.md`.
+
 ## What review found
 
 Two rounds of adversarial review ran on the code. The first found 43 defects, all reproduced:

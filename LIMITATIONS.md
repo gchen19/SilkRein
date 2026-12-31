@@ -5311,6 +5311,10 @@ inside is one tuning reactance with a Q of 100. Record, with every miss:
   narrow at -10 dB by how its plot is read. Redrawn afterwards with the feed as TI measured it, it was
   1.1 % low, which is not a judged result. Both are by one maker:
   `design/antenna_published_1085_2026-12-30.md`.
+- **One committed antenna has been drawn again with it and solves the same.** The 2.4 GHz inverted-F of
+  `openems_synthesize_ifa`: 0.00 % and 0.1 dB apart on the gate. That shows the file is right, not the solvers:
+  `design/antenna_redraw_1085_2026-12-31.md`. Two EMerge solves of it within about 0.2 % and 0.4 dB of each other
+  cannot be told apart: a thousandth of a millimetre of laminate moves them that much.
 - **The board it writes declares a solder mask on the top face only.** The gate then coats that face
   alone; a fab coats both. What the bottom coat moves has not been measured.
 

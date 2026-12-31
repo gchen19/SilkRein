@@ -238,6 +238,11 @@ def report(args: argparse.Namespace) -> int:
                 for what, (off, bar) in misses(mine["committed"], r).items():
                     print(f"    {what}: {off:+.2f}, allowed {bar}: "
                           f"{'holds' if abs(off) <= bar else 'FAILS'}")
+    for r in rows:
+        if r["board"] == "tuned" and r["ok"]:
+            print(f"tuned from {r['from']} to {r['to']} in {r['solves']} solves: "
+                  f"dip {r['bands'][0]['dip_hz'] / 1e6:.1f} MHz, "
+                  f"worst {r['bands'][0]['worst_db']} dB")
     return 0
 
 

@@ -68,3 +68,29 @@ def test_the_report_says_what_fails(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert "dip, %: -2.83, allowed 1.2: FAILS" in out
     assert "dB: +1.00, allowed 1.8: holds" in out
     assert "openems flush: REFUSED: no port" in out
+
+
+def test_the_recorded_rows_hold_the_rule() -> None:
+    rows = [json.loads(line) for line in (bench.HOME / "rows.jsonl").read_text().splitlines()]
+    for engine, figures in (("emerge", 3), ("openems", 2)):
+        mine = {r["board"]: r for r in rows if r["engine"] == engine}
+        for which in bench.RIMS:
+            off = bench.misses(mine["committed"], mine[which])
+            assert len(off) == figures
+            assert all(abs(a) <= bar for a, bar in off.values()), (engine, which, off)
+    gate = [r for r in rows if r["engine"] == "openems"]
+    assert len(gate) == 3
+    assert all(r["passed"] and r["health"]["verdict"] == "decayed" for r in gate)
+    # What the page calls EMerge's scatter: the committed board, changed in nothing that matters.
+    same = [r for r in rows if r["engine"] == "emerge" and r["board"].startswith("committed")]
+    assert len(same) == 4
+    dips, worst = [r["dip_hz"] for r in same], [r["worst_db"] for r in same]
+    assert 100 * (max(dips) / min(dips) - 1) == pytest.approx(0.2, abs=0.02)
+    assert max(worst) - min(worst) == pytest.approx(0.42, abs=0.005)
+    (tuned,) = [r for r in rows if r["board"] == "tuned"]
+    assert tuned["met"]
+    assert tuned["bands"][0]["worst_db"] <= mine_rim(rows) + 1.8
+
+
+def mine_rim(rows: list[dict]) -> float:
+    return next(r["worst_db"] for r in rows if (r["board"], r["engine"]) == ("rim", "emerge"))
