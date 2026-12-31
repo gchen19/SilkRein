@@ -28,9 +28,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from silkrein.core.authoring.board_record import write_text
-from silkrein.core.authoring.board_spec import get_fab_profile
+from silkrein.core.authoring.board_spec import FabProfile, get_fab_profile
 from silkrein.core.authoring.fab_capabilities import is_stated
-from silkrein.core.authoring.silk_references import ARRANGE, AUTO, LIBRARY, MODES, NONE
+from silkrein.core.authoring.silk_references import ARRANGE, AUTO, DEFAULT, LIBRARY, MODES, NONE
 from silkrein.core.authoring.silk_stroke import min_text_height_mm
 from silkrein.core.npth_layers import _block_end
 
@@ -337,12 +337,20 @@ def arrange_references(
     return _rewrite(text, board.parts, moved, off), report
 
 
+def _asked(board) -> tuple[str, FabProfile]:
+    """What to do with the references of ``board``, and whose limits hold; ``None`` is a spec with
+    no board block, which has the defaults."""
+    mode = getattr(board, "silk_references", DEFAULT)
+    return mode, get_fab_profile(getattr(board, "fab_profile", None))
+
+
 def raise_references(lines: list[str], board) -> None:
     """Make every reference on the silkscreen at least as high as the fab prints, in the emitted
     blocks of ``board`` and in place, where the build is to arrange them."""
-    if getattr(board, "silk_references", LIBRARY) == LIBRARY:
+    mode, fab = _asked(board)
+    if mode == LIBRARY:
         return
-    least = min_text_height_mm(get_fab_profile(board.fab_profile))
+    least = min_text_height_mm(fab)
     for i, emitted in enumerate(lines):
         block = emitted
         for start, end in reversed(list(_references(block))):
@@ -357,10 +365,9 @@ def raise_references(lines: list[str], board) -> None:
 def references_for(board, text: str, warnings: list) -> tuple[str, dict]:
     """What a build does with the references: ``(board file, what to add to its result)``. Appends
     to ``warnings`` which references the silkscreen does not show for want of a place."""
-    mode = getattr(board, "silk_references", LIBRARY)
+    mode, fab = _asked(board)
     if mode == LIBRARY:
         return text, {}
-    fab = get_fab_profile(board.fab_profile)
     gap = fab.min_silk_clearance_mm if is_stated(fab, "min_silk_clearance_mm") else _GAP
     text, report = arrange_references(text, mode, min_height_mm=min_text_height_mm(fab), gap_mm=gap)
     warnings += _warnings(report)

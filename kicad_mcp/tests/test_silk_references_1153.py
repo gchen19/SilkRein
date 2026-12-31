@@ -576,6 +576,17 @@ def test_a_build_without_the_key_arranges_the_references(tmp_path):
     assert files["none"] == files["auto"] != files["library"]
 
 
+def test_a_spec_with_no_board_block_has_the_same_default(tmp_path):
+    """Review of #1208: it kept the library's places, and nothing said so."""
+    spec = _spec()
+    del spec["board"]
+    said = build_pcb(spec, tmp_path / "a.kicad_pcb", place_board=False)["silk_references"]
+    assert said["mode"] == "auto" and said["moved"]
+    spec["board"] = {}
+    empty = build_pcb(spec, tmp_path / "b.kicad_pcb", place_board=False)
+    assert empty["silk_references"] == said
+
+
 @needs_cli
 def test_a_built_board_has_no_row_with_a_reference(tmp_path):
     """KiCad's own check, with the one for text on pads that a project switches off."""
