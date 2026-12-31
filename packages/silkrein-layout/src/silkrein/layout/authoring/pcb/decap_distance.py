@@ -109,6 +109,16 @@ def split_snapped(snapped, rows: dict[str, dict], bound_mm: float = DECOUPLER_FA
     return [r for r in snapped if r not in far], far
 
 
+def reseat_as_shipped(report: dict, rows: dict[str, dict]) -> None:
+    """Give each cap of ``report["decoupler_reseat"]`` the distance it ends at (``rows``,
+    :func:`decoupler_distance_rows` on the final poses): a pass after the
+    re-seat may have moved it or its part (#1251)."""
+    done = report.get("decoupler_reseat") or {}
+    for ref, row in (*(done.get("reseated") or {}).items(), *(done.get("blocked") or {}).items()):
+        if ref in rows:
+            row.update((key, rows[ref][key]) for key in ("to", "distance_mm"))
+
+
 def far_warning(far: dict[str, dict], bound_mm: float = DECOUPLER_FAR_MM) -> str | None:
     if not far:
         return None

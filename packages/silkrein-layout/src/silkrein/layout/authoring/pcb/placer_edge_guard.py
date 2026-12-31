@@ -65,6 +65,26 @@ def _side_shape(a, b) -> tuple:
             -math.degrees(math.atan2(dy, dx))), 0.0
 
 
+def _bare_rows(entry: dict) -> list[bool]:
+    """Per catalog pad: is it a hole without copper? KiCad holds an unplated hole to no
+    edge rule, but the ring round one is copper like any other (#1253).
+
+    ``pad_meta`` has one record a number and one size of a slot, so a pad that shares its
+    number with one of another size, and a slot, count as copper."""
+    meta = entry.get("pad_meta") or {}
+    sizes: dict[str, set] = {}
+    for num, _at, size in entry["pads"]:
+        sizes.setdefault(str(num), set()).add(tuple(size))
+
+    def bare(num, size) -> bool:
+        hole = meta.get(str(num)) or meta.get(num) or {}
+        if hole.get("pad_type") != "np_thru_hole" or len(sizes[str(num)]) > 1:
+            return False
+        return (min(size) == max(size) <= (hole.get("drill_mm") or 0.0) + _TOL_MM
+                or not any(str(layer).endswith(".Cu") for layer in hole.get("layers") or ["*.Cu"]))
+    return [bare(num, size) for num, _at, size in entry["pads"]]
+
+
 class _EdgeGuard:
     """State for one :func:`clear_the_edge` run. ``p`` is the ``_CascadePass``."""
 
@@ -95,11 +115,7 @@ class _EdgeGuard:
             self.by_ref[ref], at=pos or self.p.positions[ref], rot_deg=self.rot(ref))
 
     def _bare(self, ref) -> list[bool]:
-        """Per catalog pad: is it a hole without copper?"""
-        entry = catalog_entry(self.by_ref[ref])
-        meta = entry.get("pad_meta") or {}
-        return [(meta.get(str(num)) or meta.get(num) or {}).get("type") == "np_thru_hole"
-                for num, _at, _size in entry["pads"]]
+        return _bare_rows(catalog_entry(self.by_ref[ref]))
 
     def copper(self, ref):
         """The boxes round the part's pads that carry copper."""
@@ -251,7 +267,8 @@ class _EdgeGuard:
             "rule_mm": RULE_MM,
             "moved": {r: [round(dx, 4), round(dy, 4)] for r, (dx, dy) in sorted(moved.items())},
             "cleared": sorted(set(before) - set(left)),
-            "unresolved": [{"ref": r, "copper_to_edge_mm": round(g, 4),
+            "unresolved": [{"ref": r,
+                            "copper_to_edge_mm": round(g, 4) if math.isfinite(g) else None,
                             "why": "locked" if r in self.pinned else "no_legal_pose"}
                            for r, g in sorted(left.items(), key=lambda x: (x[1], x[0]))]}
 
@@ -259,7 +276,8 @@ class _EdgeGuard:
 def clear_the_edge(p) -> None:
     """The cascade's call, after every pass that can move a part. ``p.edge_clearance`` is
     set when something was too near the edge: ``{"rule_mm", "moved": {ref: [dx, dy]},
-    "cleared": [refs], "unresolved": [{"ref", "copper_to_edge_mm", "why"}]}``."""
+    "cleared": [refs], "unresolved": [{"ref", "copper_to_edge_mm", "why"}]}``;
+    ``copper_to_edge_mm`` is None for a part without copper, whose courtyard is over the edge."""
     if p.expl is not None:
         p.edge_clearance = _EdgeGuard(p).run()
 
@@ -279,5 +297,7 @@ def edge_warnings(placement_report: dict) -> list[str]:
             "board more room.")]
 
 
-def _distance(gap: float) -> str:
+def _distance(gap: float | None) -> str:
+    if gap is None:
+        return "no copper, courtyard over the edge"
     return f"copper {gap:g} mm from the edge" if gap >= 0 else f"copper {-gap:g} mm past the edge"

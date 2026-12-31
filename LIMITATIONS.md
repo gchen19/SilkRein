@@ -2701,7 +2701,9 @@ We adopted the direct-emit path. Much cleaner surface.
   the hub pin its non-rail net reaches; `placement.function_groups`) and
   `reseat_decouplers: true` (a far cap moved to the nearest legal pose inside
   the bound, or `placement.decoupler_reseat.blocked` names what is in the way;
-  nothing else is moved to make room, and a cap is never seated inside the
+  nothing else is moved to make room, a cap is never seated on a mounting hole or in
+  a rule area that bars footprints (#1251; where one takes the last seat inside the
+  bound, the cap goes to the nearest one past it), and never inside the
   escape ring the pin-order seating kept round its hub, so a ringed hub's caps
   stay far and are reported blocked by the ring, #221; nor in the lane in
   front of another pin, 1.5 mm outward from a perimeter pad of a part with
