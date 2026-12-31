@@ -88,7 +88,6 @@ _KNOWN: frozenset[tuple[str, str, tuple[float, float]]] = frozenset({
     ("tps59124", "PGOOD1", (148.59, 143.51)),
     ("tps59124", "PGOOD1", (148.59, 146.05)),
     ("tps59124", "TRIP2", (102.87, 110.49)),
-    ("tps61088", "VOUT", (163.83, 115.57)),
 })
 
 #: The ``good_placement`` sheets that carry the kind, and how many crossings.
