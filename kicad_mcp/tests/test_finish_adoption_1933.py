@@ -285,22 +285,32 @@ def test_other_errors_go_back_first_and_a_starved_pad_blames_nothing(tmp_path):
     {"checked": True, "joined": []},
     {"checked": True, "joined": [{"pad": "J2.1"}]},
     {"checked": False, "reason": "no time", "joined": []}], ids=["none fits", "not all", "no time"])
-def test_a_finish_the_spokes_do_not_save_is_rolled_back_as_without_them(tmp_path, did):
-    """From the board before the spokes, or the rollback of GND would take those out too."""
+@pytest.mark.parametrize("others", [0, 1, 2])
+def test_a_finish_the_spokes_do_not_save_is_rolled_back_as_without_them(tmp_path, did, others):
+    """From its start: with other errors too, those had used up the rounds the pad needs."""
+    clean_a = err("annular_width", "Via [GND] on F.Cu - B.Cu", 2, 14)
+    in_turn = [(EDGE, VBUS_EDGE), (clean_a, CLEAN_A)][:others]
+
+    class Grades:
+        """Each error while its copper is there; of the others KiCad names one at a time."""
+        def __getitem__(self, name: str) -> dict:
+            text = (tmp_path / name).read_text()
+            now = [e for e, copper in in_turn if copper[-1] in text][:1]
+            gone = sum(copper[-1] not in text for copper in (CLEAN_A, BAD_B, VBUS_EDGE))
+            return rep(now + [STARVED] * (BAD_B[-1] in text), 1 + gone)
+
     def add(pcb_file: Path) -> dict:
         text = pcb_file.read_text().rstrip()[:-1]
         pcb_file.write_text(text + krt_seg("GND", 90, 90, 91, 90) + ")")
         return dict(did)
-    grades = {"x.finished.kicad_pcb": rep([STARVED], 1), "x.finished.cl1.kicad_pcb": rep([], 2)}
-    plain, p, _ = _judge(tmp_path, grades)
+
+    plain, p, _ = _judge(tmp_path, Grades())
     text = plain.read_text()
-    adopt, s, seen = _judge(
-        tmp_path, grades | {"x.finished.spokes.kicad_pcb": rep([STARVED], 1)}, spokes=add)
-    assert adopt.name == "x.finished.cl1.kicad_pcb" and adopt.read_text() == text
-    assert [c["net"] for c in s["rolled_back_closures"]] == ["GND"]
-    assert s["rolled_back_closures"] == p["rolled_back_closures"]
+    adopt, s, seen = _judge(tmp_path, Grades(), spokes=add)
+    assert adopt.read_text() == text and BAD_B[-1] not in text and CLEAN_C[-1] in text
+    assert s.pop("pad_spokes").get("kept") == (False if did["joined"] else None)
+    assert s == p
     assert ("x.finished.spokes.kicad_pcb" in seen) == bool(did["joined"])
-    assert s["pad_spokes"].get("kept") == (False if did["joined"] else None)
 
 
 def test_a_caller_without_spokes_rolls_back_as_before(tmp_path):
@@ -326,8 +336,8 @@ def test_the_spokes_step_stays_inside_the_routes_budget(monkeypatch):
 def test_no_spokes_for_a_finish_that_routes_no_more(tmp_path):
     ran: list = []
     adopt, s, _ = _judge(tmp_path, {
-        f"x.finished{k}.kicad_pcb": rep([STARVED], 5) for k in ("", ".cl1", ".cl2", ".rb1")},
-        spokes=_spokes(True, ran))
+        f"x.finished{k}.kicad_pcb": rep([STARVED], 5)
+        for k in ("", ".again.cl1", ".again.cl2", ".again.rb1")}, spokes=_spokes(True, ran))
     assert adopt is None and ran == [] and "pad_spokes" not in s
 
 
