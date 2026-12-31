@@ -39,6 +39,8 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
+from silkrein.core.authoring.board_record import rewrite_bytes
+from silkrein.core.authoring.sheet_record import left_by_tools
 from silkrein.core.drc import carry_project
 
 from . import footprint_attrs as fa
@@ -504,6 +506,17 @@ def _check_arguments(pcb_path: Path, sch_path: Path, out_pcb, in_place: bool) ->
         raise SyncRefused("no_schematic", [], msg)
 
 
+def _drawn_by_tools(sch_path: Path) -> bool:
+    """Whether every sheet is as its tool left it (#1162). Then a build and this sync give the
+    board again, and the next build need not keep a copy of it. After an edit of a sheet the
+    board carries that edit, and the spec does not have it: the board stays one to back up."""
+    try:
+        sheets = [sch_path.parent / rel for rel in _sheet_files(sch_path)]
+    except (SyncRefused, OSError):
+        return False
+    return left_by_tools(sch_path, sheets)
+
+
 def sync_board_file(pcb_path: Path | str, sch_path: Path | str | None = None, *,
                     out_pcb: Path | str | None = None, in_place: bool = False,
                     verify: bool = True) -> dict:
@@ -523,6 +536,7 @@ def sync_board_file(pcb_path: Path | str, sch_path: Path | str | None = None, *,
     base = {"pcb_path": str(pcb_path), "sch_path": str(sch_path)}
     try:
         _check_arguments(pcb_path, sch_path, out_pcb, in_place)
+        again = in_place and _drawn_by_tools(sch_path)      # asked before the sheets are read
         try:
             netlist = read_netlist(sps.export_netlist(sch_path))
         except RuntimeError as e:
@@ -546,7 +560,7 @@ def sync_board_file(pcb_path: Path | str, sch_path: Path | str | None = None, *,
     if target is not None:
         if target != pcb_path or new is not old:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(new.encode("utf-8"))
+            (rewrite_bytes if again else Path.write_bytes)(target, new.encode("utf-8"))
         out["written"] = str(target)
         # SR-3263: a synced copy written elsewhere keeps the input's project.
         out["pro_out"] = carry_project(target, pcb_path)["project"]

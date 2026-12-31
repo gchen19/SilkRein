@@ -16,6 +16,9 @@ record of a build that has not finished:
 A hash proves the bytes and nothing else: a file somebody edited after the stop has another
 one. A write is noted only inside :func:`board_writes`, and not when somebody else changed
 the file since this build last wrote it, because their change may be in the new bytes.
+
+A tool that rewrites a board file after the build uses :func:`rewrite_bytes`, under the same
+rule (#1162).
 """
 from __future__ import annotations
 
@@ -132,6 +135,31 @@ def write_text(path: Path | str, text: str, encoding: str | None = None) -> None
         out.flush()
         data = raw.getvalue()
     write_bytes(path, data)
+
+
+def rewrite_bytes(path: Path | str, data: bytes) -> None:
+    """Write a board file outside a build, and keep the record true: the next build then does
+    not take the new bytes for an edit by hand. Only when the file was as the record has it. One
+    that somebody edited stays an edit, since their work is in the new bytes too.
+
+    Only for a tool whose work a build and the same tool make again (the list of sheets in the
+    ``.kicad_pro``, the net names of the sheets). Never for one that adds work of its own, such
+    as a router: that board must be backed up."""
+    path = Path(path)
+    record, name = read_record(path), path.name
+    files = record.get("files") if isinstance(record.get("files"), dict) else {}
+    known = {files.get(name), *pending_hashes(record, name)}
+    ours = bool(record) and (not path.is_file() or sha256(path) in known)
+    path.write_bytes(data)
+    if not ours:
+        return
+    new = hashlib.sha256(data).hexdigest()
+    if files:
+        write_record(path, {**record, "files": {**files, name: new}})
+    else:                                        # only a build that did not finish wrote it
+        pending = record.get(FILES)
+        write_record(path, {**record, FILES: {
+            **(pending if isinstance(pending, dict) else {}), name: [new]}})
 
 
 def edits_of_stopped_builds(record: dict, pcb_path: Path | str) -> list[dict]:
