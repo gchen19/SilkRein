@@ -28,6 +28,7 @@ from .board_spec_model import (
 )
 from .board_spec_stackup import (
     _OZ_COPPER_MM,
+    copper_layer_names,
 )
 from .board_spec_validate import (
     validate_against_fab,
@@ -47,7 +48,36 @@ _MAX_COPPER_LAYERS = 32
 _KEEPOUT_FLAG_NAMES = ("tracks", "vias", "pads", "copperpour", "footprints")
 
 
-def _parse_keepout(i: int, raw: dict) -> Keepout:
+#: The spellings of "every copper layer" a keep-out may use.
+_ALL_COPPER = ("all_copper", "*.Cu", "all")
+
+
+def _keepout_layers(where: str, value, board_layers: int) -> str:
+    """#1199: the copper layers of a keep-out, one comma-separated text whichever way the
+    spec gives them (text or a list). A name the board does not have is refused: the zone
+    would be on a layer that does not exist, and bar nothing."""
+    if value is None or value == "":
+        return "all_copper"
+    if isinstance(value, str):
+        names = [n for n in map(str.strip, value.split(",")) if n]
+    else:
+        listed = value if isinstance(value, (list, tuple)) else [value]
+        names = [n.strip() if isinstance(n, str) else n for n in listed]
+    if not names:
+        msg = f"{where}.layers names no layer; leave it out for every copper layer"
+        raise ValueError(msg)
+    copper = copper_layer_names(board_layers)
+    unknown = [n for n in names if n not in copper and n not in _ALL_COPPER]
+    if unknown:
+        msg = (f"{where}.layers: {', '.join(map(repr, unknown))} is no copper layer of this "
+               f"{board_layers}-layer board ({', '.join(copper)}, or 'all_copper')")
+        raise ValueError(msg)
+    if any(n in _ALL_COPPER for n in names):
+        return "all_copper"
+    return ",".join(dict.fromkeys(names))
+
+
+def _parse_keepout(i: int, raw: dict, board_layers: int) -> Keepout:
     if not isinstance(raw, dict):
         raise ValueError(f"board.keepouts[{i}] must be a dict")
     if "name" not in raw or "rect_mm" not in raw:
@@ -76,7 +106,8 @@ def _parse_keepout(i: int, raw: dict) -> Keepout:
     return Keepout(
         name=str(raw["name"]),
         rect_mm=(min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)),
-        layers=str(raw.get("layers", "all_copper")),
+        layers=_keepout_layers(f"board.keepouts[{i}] ({str(raw['name'])!r})",
+                               raw.get("layers"), board_layers),
         allow_nets=[str(n) for n in allow],
         **flags,
     )
@@ -313,7 +344,7 @@ def parse_board_spec(raw: dict, *, validate_fab: bool = True) -> BoardSpec:
     ko_raw = raw.get("keepouts") or []
     if not isinstance(ko_raw, list):
         raise ValueError("board.keepouts must be a list")
-    keepouts = [_parse_keepout(i, k) for i, k in enumerate(ko_raw)]
+    keepouts = [_parse_keepout(i, k, layers) for i, k in enumerate(ko_raw)]
 
     stack_raw = raw.get("stackup")
     stackup: Optional[list[StackupLayer]] = None
