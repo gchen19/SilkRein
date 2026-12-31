@@ -211,10 +211,11 @@ def test_the_corpus_no_clause_population_is_what_it_was_measured_to_be():
     # to fail to parse and so contributed nothing; it adds 24 clauses.
     # 1708/16 -> 1706/18 (SR-1808): SR-1780 redrew that reference from its spec, and
     # two of the redrawn property captions carry no justify clause.
-    # 18 -> 24 (#1164): no caption changed. The names of the six lying VDD symbols of
+    # 18 -> 42 (#1164): no caption changed. The names of the six lying VDD symbols of
     # mcu_quad_decoupling's hand reference are drawn level, so their boxes are now read
-    # from the text too; KiCad centres them, as it does a caption.
-    assert seen == {"clause": 1706, "none": 24}, seen
+    # from the text too, once for each of the four angles of the symbol; KiCad centres
+    # them, as it does a caption.
+    assert seen == {"clause": 1706, "none": 42}, seen
 
 
 # --- against KiCad's own ink ------------------------------------------------

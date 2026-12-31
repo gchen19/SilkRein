@@ -171,12 +171,7 @@ def _register_symbol(
                 table = dict(table)
                 table[rot] = (min(_bx[0], _vbox[0]), min(_bx[1], _vbox[1]),
                               max(_bx[2], _vbox[2]), max(_bx[3], _vbox[3]))
-        if (across := _name_across_glyph(node, rot, lib_id)) is not None:      # #1164
-            _bx = _bboxes_for_power_symbol_rotations(
-                net_name, (px, py), lib_id=lib_id, with_name=False,
-                body_width_mm=_ROW_MM)[rot]
-            table = {**table, rot: (min(_bx[0], across[0]), min(_bx[1], across[1]),
-                                    max(_bx[2], across[2]), max(_bx[3], across[3]))}
+        table = _boxes_with_name_across(node, net_name, (px, py), lib_id) or table      # #1164
         # KiCad renders the power-symbol body in the rotation
         # direction; pick the entry matching the file's rotation.
         ob = make_power_symbol_obstacle(
@@ -510,9 +505,9 @@ SCORE_DRAWN_POWER_VALUE = False
 _ROW_MM = 2.54
 
 
-def _name_across_glyph(node, symbol_rot: int, lib_id: str):
-    """The drawn box of a power symbol's name when the name does NOT turn with the glyph, as the
-    table takes it to; else ``None`` (#1164).
+def _name_across_glyph(node, lib_id: str) -> bool:
+    """Whether a power symbol's name is drawn, and does NOT turn with the glyph as the table takes
+    it to (#1164).
 
     KiCad adds the angle of the field to that of the symbol. The search engine writes 0, so its
     name turns with the glyph and the table is right. The rule layout writes 90 at a lying glyph
@@ -522,7 +517,7 @@ def _name_across_glyph(node, symbol_rot: int, lib_id: str):
     from .netclass_flags import _hidden
 
     if lib_id.endswith((":GND", "PWR_FLAG")):
-        return None
+        return False
     for child in node[1:]:
         if (isinstance(child, list) and len(child) >= 3 and tag_of(child) == "property"
                 and child[1] == "Value"):
@@ -530,10 +525,27 @@ def _name_across_glyph(node, symbol_rot: int, lib_id: str):
             try:
                 turned = at is not None and len(at) >= 4 and float(at[3]) % 180 == 90
             except (TypeError, ValueError):
-                return None
-            return _power_value_text_bbox(node, symbol_rot) if turned and not _hidden(child) \
-                else None
-    return None
+                return False
+            return turned and not _hidden(child)
+    return False
+
+
+def _boxes_with_name_across(node, net_name: str, anchor, lib_id: str) -> dict | None:
+    """The table of a power symbol whose name does not turn with the glyph: at each angle the
+    symbol can take, the glyph and the name as KiCad would draw it there. All four, for
+    ``refine_region`` picks an angle by this table and writes only the angle of the symbol.
+    ``None`` when the table of the net's name is right."""
+    if not _name_across_glyph(node, lib_id):
+        return None
+    glyphs = _bboxes_for_power_symbol_rotations(
+        net_name, anchor, lib_id=lib_id, with_name=False, body_width_mm=_ROW_MM)
+    boxes = {}
+    for rot, glyph in glyphs.items():
+        if (name := _power_value_text_bbox(node, rot)) is None:
+            return None
+        boxes[rot] = (min(glyph[0], name[0]), min(glyph[1], name[1]),
+                      max(glyph[2], name[2]), max(glyph[3], name[3]))
+    return boxes
 
 
 def _power_value_text_bbox(node, symbol_rot: int):

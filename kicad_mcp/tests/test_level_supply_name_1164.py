@@ -7,11 +7,13 @@ on neighbouring connector pins were called overlapping.
 
 * level names one pin apart touch nothing; what does touch is still found;
 * the box covers what KiCad draws;
+* ``refine_region`` tries other angles by the boxes that the written file then has;
 * a name that turns with its glyph, a hidden one and ``GND`` keep the box of the table.
 """
 from __future__ import annotations
 
 import pytest
+from silkrein.schematic import schematic_refine
 from silkrein.schematic.authoring.sch import power_symbols
 from silkrein.schematic.authoring.sch.boundary_score import score_schematic
 from silkrein.schematic.authoring.sch.label_geometry import bboxes_for_power_symbol_rotations
@@ -86,6 +88,33 @@ def test_the_box_holds_the_arrow_and_the_level_name(tmp_path, rot):
     # ... and is lower than the arrow is wide
     assert y0 == pytest.approx(Y - PITCH / 2)
     assert y1 == pytest.approx(Y + PITCH / 2)
+
+
+@pytest.mark.parametrize("rot", [90, 270])
+@pytest.mark.parametrize("to", [0, 90, 180, 270])
+def test_the_box_of_another_angle_is_that_of_the_turned_symbol(tmp_path, rot, to):
+    """``refine_region`` writes only the angle of the symbol; the name keeps its place."""
+    sch = _sheet(tmp_path, _supply(1, "+VSYS", Y, rot=rot))
+    glyph, = build_pool_from_sch(sch).iter_kind(Kind.POWER_SYMBOL)
+    here = f"(at {X:.4f} {Y:.4f} {rot})"
+    assert sch.read_text().count(here) == 1
+    sch.write_text(sch.read_text().replace(here, f"(at {X:.4f} {Y:.4f} {to})"))
+    assert glyph.bbox_at_rotation[to] == pytest.approx(_box(sch))
+
+
+def test_refine_region_reports_the_score_of_the_file_it_writes(tmp_path, monkeypatch):
+    """The quick way of ``refine_region`` and the one that reads the sheet again agree."""
+    reports = {}
+    for way in ("quick", "slow"):
+        (tmp_path / way).mkdir()
+        sch = _sheet(tmp_path / way, _supply(1, "+VSYS", Y - 1.27, x=X + 5.08),
+                     _supply(2, "+5V", Y, rot=0, deg=0))
+        if way == "slow":
+            monkeypatch.setattr(schematic_refine, "_try_attach_obstacles", lambda *_a: False)
+        got = schematic_refine.refine_region(str(sch), X - 10, Y - 10, X + 10, Y + 10)
+        reports[way] = got["moves"], got["before"], got["after"], sch.read_bytes()
+        assert got["n_moves"], "or this shows nothing"
+    assert reports["quick"] == reports["slow"]
 
 
 @pytest.mark.parametrize(("net", "lib", "deg", "more"), [
