@@ -217,6 +217,8 @@ def resolve_stacked_default(
             "pass True) to have them placed, or give every part at_mm / "
             "pcb_at_mm.")
         return place_board, extra_constraints, None
+    planned = _planned(circuit)            # #1207: one that shares its point with the unposed stays
+    stacked = [r for r in stacked if r not in planned]
     stacked_set = set(stacked)
     held: list[str] = []
     anchors: dict[str, Constraint] = {}
@@ -236,7 +238,7 @@ def resolve_stacked_default(
             # A recipe-compiled anchor is more specific than "where the spec
             # happened to put it" — it wins for the same ref.
             merged.update(extra_constraints.fixed)
-            merged.update({r: anchors[r] for r in _planned(circuit) & anchors.keys()})
+            merged.update({r: anchors[r] for r in planned})
         extra_constraints = Constraints(
             version=extra_constraints.version if extra_constraints is not None else 1,
             path=(extra_constraints.path if extra_constraints is not None

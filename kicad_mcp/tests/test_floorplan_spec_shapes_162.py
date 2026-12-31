@@ -787,26 +787,30 @@ def test_the_tools_judge_a_plan_file_somebody_has_edited(tool, tmp_path):
 
 @pytest.mark.parametrize(
     "entry",
-    [{"edge": "left"}, {"region": [0, 0, 8, 8]}, {"rotation_deg": 90}, {"x_mm": 8, "y_mm": 9}],
+    [{}, {"edge": "left"}, {"region": [0, 0, 8, 8]}, {"rotation_deg": 90}, {"x_mm": 8, "y_mm": 9}],
 )
-def test_a_planned_part_stays_when_others_are_placed(entry, tmp_path):
+@pytest.mark.parametrize("at, others", [((30, 20), 2), ((100, 50), 1), ((100, 50), 2)])
+def test_a_planned_part_stays_when_others_are_placed(entry, at, others, tmp_path):
+    """``(100, 50)`` is where a part without a position is."""
     from silkrein.core.constraints import constraints_path_for
     from silkrein.server.tools import authoring
     from silkrein.server.tools import placement_plan as plans
 
     nets, out = {"A": "C1.1", "B": "C2.1"}, tmp_path / "b.kicad_pcb"
-    path = plans.plan_placement(spec({"C1": "Chip", "C2": "Chip"}, nets, {}), str(out))["path"]
+    first = spec({"C1": "Chip", "C2": "Chip"}, nets, {}, (130, 80))
+    path = plans.plan_placement(first, str(out))["path"]
     plan = json.loads(pathlib.Path(path).read_text())
-    for ref, x in {"C1": 30, "C2": 20}.items():
-        plan["parts"][ref].update(x_mm=x, y_mm=20, rotation_deg=0)
+    for ref, (x, y) in {"C1": at, "C2": (20, 20)}.items():
+        plan["parts"][ref].update(x_mm=x, y_mm=y, rotation_deg=0)
     pathlib.Path(path).write_text(json.dumps(plan))
     fixed = [{"ref": "C1", **entry}]
     constraints_path_for(out).write_text(json.dumps({"version": 1, "fixed": fixed}))
-    more = spec(dict.fromkeys(("C1", "C2", "C8", "C9"), "Chip"), nets, {})
+    new = ("C8", "C9")[:others]
+    more = spec(dict.fromkeys(("C1", "C2", *new), "Chip"), nets, {}, (130, 80))
     assert authoring.build_pcb(more, str(out), placement_plan=path)["ok"] is True
     got = {p.ref: (*p.at, p.rot) for p in read_placed_board(out).parts.values()}
-    assert got["C1"] == (30, 20, 0) and got["C2"] == (20, 20, 0)
-    assert got["C8"] != got["C9"]
+    assert got["C1"] == (*at, 0) and got["C2"] == (20, 20, 0)
+    assert len({p[:2] for p in got.values()}) == len(got)
 
 
 def test_the_place_board_tool_names_a_part_on_a_hole_once(tmp_path):
