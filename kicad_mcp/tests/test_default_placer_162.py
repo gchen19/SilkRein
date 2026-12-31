@@ -63,7 +63,10 @@ def test_what_only_the_cascade_has_keeps_the_cascade_quietly(change, why):
 
 
 def test_a_compact_density_is_what_the_floorplan_does():
-    assert _place(_spec(placement_prefs={"density": "compact"}))[0]["used"] == "floorplan"
+    spec = _spec(placement_prefs={"density": "compact"})
+    board = plan_board(parse_spec(spec), "b.kicad_pcb", place_board=True)
+    assert board.placement_report["placer"]["used"] == "floorplan"
+    assert board.placement_report["options_not_used"] == [] and board.warnings_out == []
 
 
 @pytest.mark.parametrize("config", [CASCADE, BoardPlacerConfig(), placer_config("global")])
@@ -227,3 +230,75 @@ def test_a_terminal_the_floorplan_sent_to_an_edge_is_named_when_its_wire_side_is
     parts = [replace(p, footprint=name) if p.ref == "J1" else p for p in circuit.parts]
     (said,) = edge_facing_warnings(replace(circuit, parts=parts), None, placement.report)
     assert "J1" in said
+
+
+def test_refine_counts_beside_the_cascade_asked_for_by_name():
+    board = plan_board(parse_spec(_spec()), "b.kicad_pcb", place_board=True,
+                       placer=CASCADE, refine=True)
+    assert board.placement_report["placer"]["used"] == "cascade"
+    assert board.placement_report["refine"]["enabled"] is True
+
+
+def test_a_build_with_a_short_budget_and_its_plan_choose_the_same_placer(tmp_path):
+    from silkrein.authoring.authoring import build_project
+    from silkrein.authoring.authoring.placement_plan_project import plan_project_placement
+
+    opts = {"schematic": False, "place_board": True, "build_budget_seconds": 12}
+    built = build_project(_spec(), str(tmp_path / "a"), project_name="b", **opts)
+    plan = plan_project_placement(_spec(), str(tmp_path / "p"), project_name="b", **opts)
+    for placed in (built["placement"], plan["placement"]):
+        assert placed["placer"]["used"] == "cascade"
+        assert "build_budget_seconds=12" in placed["placer"]["why"]
+
+
+def _with_plug(ref, footprint, **more):
+    spec = _spec()
+    spec["parts"].append({"ref": ref, "value": "plug", "footprint": footprint, **more})
+    spec["nets"][0]["nodes"].append([ref, "1"])
+    spec["nets"][2]["nodes"].append([ref, "2"])
+    spec["board"]["size_mm"] = [40, 30]
+    return spec
+
+
+MKDS = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+
+
+def test_a_part_the_spec_calls_a_connector_goes_to_an_edge_whatever_its_name():
+    _, placement, _ = place_default(parse_spec(_with_plug("TB1", MKDS, role="connector")))
+    assert placement.report["placer"]["used"] == "floorplan"
+    assert "TB1" in placement.report["connector_arrangement"]["edges"]
+
+
+def test_an_area_in_the_sidecar_beats_the_edge_nobody_named():
+    circuit = parse_spec(_with_plug("J1", MKDS, role="edge_connector"))
+    area = Constraint(ref="J1", region=(15, 5, 39, 25))
+    _, placement, told = place_default(circuit, constraints=Constraints(1, "", {"J1": area}))
+    assert placement.report["placer"]["used"] == "floorplan" and told == []
+    assert all(row["met"] for row in placement.report["constraints"])
+
+
+def test_an_unedited_plan_breaks_no_rule_the_board_kept(tmp_path):
+    from silkrein.layout.authoring.pcb.placement_plan import check_placement_plan, plan_placement
+
+    row = "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical"
+    spec = _with_plug("J2", row, pcb_at_mm=[3, 5], pcb_rotation_deg=0)
+    spec["parts"].append({"ref": "J1", "value": "x", "footprint": row, "role": "edge_connector"})
+    spec["nets"][1]["nodes"].append(["J1", "1"])
+    out = tmp_path / "b.kicad_pcb"
+    plan = plan_placement(spec, out, place_board=True)
+    assert plan["placement"]["placer"]["used"] == "floorplan"
+    assert not [w for w in plan["build_warnings"] if "not met" in w]
+    again = check_placement_plan(spec, plan, out)
+    assert not [w for w in again["build_warnings"] if "not met" in w]
+
+
+def test_the_tool_holds_the_poses_of_the_spec_as_a_build_does(tmp_path):
+    from kicad_mcp.server import place_board
+
+    spec = _spec()
+    for k, part in enumerate(spec["parts"]):
+        part["pcb_at_mm"] = [4 + 4 * k, 7]
+    got = place_board(spec, str(tmp_path / "b.kicad_pcb"))
+    assert got["report"]["placer"] == {
+        "used": "cascade", "why": "every part has its position already"}
+    assert "pcb_pose_overridden" not in got["report"]

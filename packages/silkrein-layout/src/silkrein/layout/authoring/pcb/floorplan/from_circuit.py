@@ -82,15 +82,13 @@ def problem_from_circuit(circuit, placed: bool = False) -> Problem:
     )
 
 
-def whole_brief(circuit, constraints, problem) -> tuple[Brief, dict[str, str]]:
-    """The block, plus what the spec and the sidecar say that the block does not contradict;
-    and ``{part: what was dropped}`` where it does: the block wins."""
-    own = Brief.from_dict(circuit.placement)
-    if bad := own._names(problem):
-        raise BriefError(bad)
+def _spec_and_sidecar(circuit, constraints, problem, size):
+    """``(fixed, edges, regions, near)`` of a brief, from the spec's edge connectors and the
+    sidecar's entries."""
     x0, y0 = problem.rect[:2]
     fixed, edges, regions, near = {}, {}, [], []
-    for ref, c in _edge_connector_constraints(circuit).items():
+    own_edges = _edge_connector_constraints(circuit)
+    for ref, c in own_edges.items():
         edges[ref] = c.edge
     for ref, c in sorted((constraints.fixed if constraints is not None else {}).items()):
         if ref not in problem.by_ref:  # :func:`not_applied` says so
@@ -103,17 +101,31 @@ def whole_brief(circuit, constraints, problem) -> tuple[Brief, dict[str, str]]:
             edges[ref] = c.edge
         if c.region:
             a, b, d, e = c.region
-            regions.append(
-                {"refs": [ref], "rect_mm": [a - x0, b - y0, d - x0, e - y0], "why": c.reason or ""}
-            )
+            rect = [a - x0, b - y0, d - x0, e - y0]
+            regions.append({"refs": [ref], "rect_mm": rect, "why": c.reason or ""})
+            # an edge nobody named gives way to an area somebody did
+            unnamed = ref in own_edges and own_edges[ref].reason == UNNAMED_EDGE and not c.edge
+            if unnamed and not _touches(rect, edges.get(ref), size):
+                edges.pop(ref, None)
         if c.relative_to in problem.by_ref and c.max_dist_mm:
             pin = f"{c.relative_to}.{c.relative_pin}" if c.relative_pin else c.relative_to
             # as the board score measures it: from the nearest pad, not the part's origin
             near.append({"a": f"{ref}.*", "b": pin, "max_mm": c.max_dist_mm})
+    return fixed, edges, regions, near
+
+
+def whole_brief(circuit, constraints, problem) -> tuple[Brief, dict[str, str]]:
+    """The block, plus what the spec and the sidecar say that the block does not contradict;
+    and ``{part: what was dropped}`` where it does: the block wins."""
+    own = Brief.from_dict(circuit.placement)
+    if bad := own._names(problem):
+        raise BriefError(bad)
+    x0, y0 = problem.rect[:2]
+    size = problem.rect[2] - x0, problem.rect[3] - y0
+    fixed, edges, regions, near = _spec_and_sidecar(circuit, constraints, problem, size)
     lost: dict[str, str] = {}
     said = {*own.fixed, *own.edges}
     told = {r: row["rect_mm"] for row in own.regions for r in row["refs"]}
-    size = problem.rect[2] - x0, problem.rect[3] - y0
     for ref in [r for r in fixed if r in said or not _holds(told.get(r), fixed[r]["at_mm"])]:
         lost[ref] = "position"
         del fixed[ref]
@@ -278,8 +290,10 @@ def _not_used(circuit, config, others) -> list[str]:
         if config is not None and getattr(config, f.name) != getattr(plain, f.name)
     ]
     out += [k for k, v in others.items() if v and k not in out]
-    names = ("density", "silk_room", "group_by", "reseat_decouplers")
-    out += [f"placement_prefs.{k}" for k in names if prefs is not None and getattr(prefs, k)]
+    asked = {k: getattr(prefs, k, None) for k in ("silk_room", "group_by", "reseat_decouplers")}
+    # a compact board is what the floorplan makes
+    asked = {"density": getattr(prefs, "density", None) == "spaced", **asked}
+    out += [f"placement_prefs.{k}" for k, v in asked.items() if v]
     return out + (["board.backside_decouplers"] if circuit.board.backside_decouplers else [])
 
 

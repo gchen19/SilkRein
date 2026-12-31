@@ -75,6 +75,15 @@ def _sidecar(out_path):
         return None
 
 
+def _asked(spec, out_path):
+    """The constraints the placer had: the sidecar's, and the poses the spec itself gives."""
+    from ..pcb_writer import parse_spec
+    from .explicit_pose_hold import hold_explicit_poses
+    held, _ = hold_explicit_poses(parse_spec(spec, strict=False), place_board=True,
+                                  extra_constraints=_sidecar(Path(out_path)), out_path=out_path)
+    return held
+
+
 def _sources(bp, sidecar, anchor_refs=frozenset()) -> dict[str, str]:
     """``{ref: source}`` for the plan's parts. ``anchor_refs`` are the parts a
     caller's anchors (layout recipes, #381) placed."""
@@ -255,7 +264,7 @@ def check_placement_plan(spec: dict, plan: dict, out_path, **build_pcb_kwargs) -
         # #162: the poses changed, the constraints did not
         from .floorplan.from_circuit import brief_warnings, rows_at
         circuit = dataclasses.replace(bp.circuit, placement=block or {})
-        rows, overridden, gap = rows_at(circuit, _sidecar(Path(out_path)))
+        rows, overridden, gap = rows_at(circuit, _asked(spec, out_path))
     out = plan_from_board_plan(bp, out_path, overridden=overridden)
     old = plan.get("parts") or {}
     for ref, row in out["parts"].items():

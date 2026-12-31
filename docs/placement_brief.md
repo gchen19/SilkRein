@@ -27,7 +27,7 @@ from the board's top-left corner. `U1.3` is pad 3 of U1 (the nearer land where i
 | key | meaning |
 |---|---|
 | `fixed` | the part's position, and its rotation when given. It does not move |
-| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out (the side its pads are not on, where the footprint shows it; the wire side of a Phoenix MKDS, PT or MPT or an Altech AK300 terminal), free to slide along the edge. A pin header, which has no such side, may stand either way round |
+| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out (the side its pads are not on, where the footprint shows it; the wire side of a Phoenix MKDS, PT or MPT or an Altech AK300 terminal), free to slide along the edge. An upright pin header or connector, which has no such side, may stand either way round |
 | `regions` | the parts' courtyards stay inside the rectangle |
 | `keepouts` | no part in the rectangle (copper is `board.keepouts`) |
 | `near`, `apart` | a largest or smallest distance between two pads or parts |
@@ -42,7 +42,7 @@ block wins where they contradict it, and what gave way is listed too. What that 
 without `max_dist_mm`, a rotation without a position, `lock: false`, `side`, `orient`, `layer`) is listed in
 `result["placement"]["constraints_not_applied"]` and in a warning. So are the cascade's options
 (`refine`, `density` and the like), which mean nothing here (`options_not_used`). An edge connector whose
-spec names no edge is on the left one while that has room, else on `any`. Connectors, switches and buttons (`J`, `P`, `CN`, `CON`, `X`, `SW`, `BTN`, `KEY`) you say nothing
+spec names no edge is on the left one while that has room, else on `any`. Connectors, switches and buttons (`J`, `P`, `CN`, `CON`, `X`, `SW`, `BTN`, `KEY`, or `role: "connector"`) you say nothing
 about go to an edge; name one in `regions` or `fixed` to have it elsewhere. They leave the edge where one of
 your rules cannot be kept there or no edge has room.
 
@@ -110,7 +110,7 @@ floorplan, as if the spec had `"placement": {}`. The older placer, the cascade, 
 - something was asked for that only the cascade has: `placement_prefs` with `density: "spaced"`, `silk_room`,
   `group_by` or `reseat_decouplers`, `board.backside_decouplers`, a layout recipe, `refine`, or an entry
   in `.constraints.json` that a brief cannot hold (above);
-- `build_budget_seconds` is set and is less than about four seconds for each part;
+- `build_budget_seconds` is set and is less than about four seconds for each part (40 for up to ten parts);
 - the floorplan refuses the board, or its result is not legal or breaks something the spec asks for.
   That one is a warning too.
 

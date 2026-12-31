@@ -735,10 +735,13 @@ def test_a_connector_with_a_mouth_is_never_turned_over():
     [
         "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
         "TerminalBlock_Dinkle:TerminalBlock_Dinkle_DT-55-B01X-02_P10.00mm",
+        "Button_Switch_THT:SW_Tactile_SPST_Angled_PTS645Vx39-2LFS",
+        "Connector_BarrelJack:BarrelJack_CUI_PJ-036AH-SMT_Horizontal",
+        "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Horizontal",
     ],
 )
-def test_a_terminal_block_is_never_turned_over(footprint):
-    """Its wires go in at one side, known (the first) or not (#1234)."""
+def test_what_has_a_front_is_never_turned_over(footprint):
+    """A terminal's wires go in at one side, known (the first) or not (#1234)."""
     from silkrein.layout.authoring.pcb.floorplan.problem import turns_over
 
     part = replace(header("J1", ["A", "B"]), footprint=footprint)

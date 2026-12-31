@@ -78,7 +78,8 @@ class Annealer:
             for i, p in enumerate(problem.parts):
                 loose = i not in held and p.ref not in told
                 asked = i in self.edge
-                if loose and p.prefix in CONNECTORS and not is_crystal(p) and not asked:
+                plug = p.connector or (p.prefix in CONNECTORS and not is_crystal(p))
+                if loose and plug and not asked:
                     self.edge[i] = EDGES
                     self.wish.add(i)
         self.turns = {i: edge_turns(problem.parts[i]) for i in self.edge}

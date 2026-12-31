@@ -412,6 +412,10 @@ def place_board(
     # Phase 16 A1: honour the ``{project}.constraints.json`` sidecar's
     # coordinate-bearing entries as hard placement anchors.
     constraints = load_constraints(constraints_path_for(out_path))
+    # and a pose the spec gives, as build_pcb does (SR-3279)
+    from silkrein.layout.authoring.pcb.explicit_pose_hold import hold_explicit_poses
+    constraints, _ = hold_explicit_poses(
+        circuit, place_board=True, extra_constraints=constraints, out_path=out_path)
     circuit, result, _told = place_default(
         circuit, config=cfg, refine=refine if cfg is None else None, constraints=constraints,
         clearance=_clr.for_board(out_path, circuit))
@@ -464,8 +468,10 @@ def place_board(
     # #120: copper the placer could not bring in from the board's edge is said too.
     from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
     from silkrein.layout.authoring.pcb.placer_edge_guard import edge_warnings
+    from silkrein.layout.authoring.pcb.terminal_facing import edge_facing_warnings
     _said = [*_told, *_unkept, *brief_warnings(result.report),      # #162, SR-3528
-             *(_in_area or ()), *edge_warnings(result.report)]
+             *(_in_area or ()), *edge_warnings(result.report),
+             *edge_facing_warnings(circuit, constraints, result.report)]
     if _said:
         res["warnings"] = [*res.get("warnings", []), *_said]
     for key in ("warnings", "outline_fit", "outline_ok", "reason"):

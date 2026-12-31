@@ -214,8 +214,9 @@ def build_pcb(
     ``board_placer.placer_config("global")``) to use force-directed global
     placement with adaptive clearance instead of the deterministic cascade.
     When set it is authoritative — the standalone ``refine`` flag is ignored
-    (set ``refine`` on the config). ``placer=None`` (default) keeps the cascade
-    path byte-identical.
+    (set ``refine`` on the config). ``placer=None`` (default) is the floorplan on
+    a board with a size, else the cascade (:mod:`.default_placer`, #162);
+    :data:`~.placer_types.CASCADE` is always the cascade.
 
     ``silk_label_pins`` (SR-336 v1) opts into per-pad net-name silk labels:
     ``"connectors"`` labels every connector-class part (``J``-prefix ref or
@@ -1167,7 +1168,8 @@ def _pcb_place(
         # a full BoardPlacerConfig that governs global vs cascade, the adaptive
         # clearance, and the refine objective. When present it is authoritative
         # (the standalone ``refine`` shorthand is ignored — set it on the config).
-        # ``placer=None`` keeps the historical cascade path byte-identical.
+        # ``placer=None`` is the default (#162); ``refine`` counts beside it and beside
+        # the plain cascade asked for by name, which has no knob of its own set.
         # SR-1230: ``infer_decouples`` pins the netlist-derived decoupler pre-pass
         # on/off without the caller owning a full config (a "plain cascade"
         # baseline build passes False). ``None`` ⇒ the config's own default.
@@ -1186,9 +1188,9 @@ def _pcb_place(
         if _overrides:
             from dataclasses import replace as _replace
 
-            from .board_placer import BoardPlacerConfig as _BPC
-            _cfg = placer if placer is not None else _BPC()
-            if placer is None and refine is not None:
+            from .placer_types import CASCADE
+            _cfg = placer if placer is not None else CASCADE
+            if (placer is None or placer is CASCADE) and refine is not None:
                 _cfg = _replace(_cfg, refine=refine)
             placer = _replace(_cfg, **_overrides)
         # SR-1326: keep the BoardPlacement, don't chain straight into apply_to.
@@ -1204,8 +1206,7 @@ def _pcb_place(
         # #162: the floorplan by default, the cascade where that one is not for this board
         circuit, _placement, _told = place_default(
             circuit, config=placer, constraints=constraints, clearance=_rules,
-            no_connect_nets=no_connect_nets,
-            **({"refine": refine} if placer is None else {}))
+            no_connect_nets=no_connect_nets, refine=refine)
         placement_report = dict(_placement.report)
         if placement_report["placer"]["used"] == "floorplan":
             del warnings_out[_density_said:]      # it has no density to choose

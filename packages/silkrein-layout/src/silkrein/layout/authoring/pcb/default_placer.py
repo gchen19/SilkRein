@@ -23,6 +23,8 @@ from .placer_types import CASCADE, BoardPlacement
 MAX_PARTS = 100
 #: For a build with a time budget: what a floorplan takes, and the share of the budget it may have.
 SECONDS_PER_PART = 1.0
+#: The solver makes no fewer moves for fewer parts than this.
+FEWEST_PARTS = 10
 BUDGET_SHARE = 0.25
 _BUDGET: ContextVar[float | None] = ContextVar("floorplan_budget", default=None)
 
@@ -67,7 +69,8 @@ def why_cascade(circuit, config, constraints, others) -> str | None:
         (refs <= placed, "every part has its position already"),
         (count > MAX_PARTS, f"{count} parts; the floorplan is the default up to {MAX_PARTS}"),
         (
-            budget is not None and count * SECONDS_PER_PART > BUDGET_SHARE * budget,
+            budget is not None
+            and max(count, FEWEST_PARTS) * SECONDS_PER_PART > BUDGET_SHARE * budget,
             f"build_budget_seconds={budget or 0:g} is short for a floorplan of {count} parts",
         ),
     ):
@@ -126,13 +129,22 @@ def _floorplan(
 
 
 def place_default(
-    circuit, *, config=None, constraints=None, clearance=None, no_connect_nets=None, **others
+    circuit,
+    *,
+    config=None,
+    constraints=None,
+    clearance=None,
+    no_connect_nets=None,
+    refine=None,
+    **others,
 ):
     """``(circuit, placement, warnings)``: the board by the floorplan where it is the default, else
     by the cascade. ``others`` are :func:`~.placer_cascade.place_board`'s other options. The circuit
     comes back as the one that was placed: :meth:`BoardPlacement.apply_to` it."""
     from .placer_cascade import place_board
 
+    if config is None or config is CASCADE:  # any other config says itself whether to refine
+        others["refine"] = refine
     used, told = "cascade", []
     if circuit.placement is not None:
         used, why = "floorplan", "the spec has a placement block"
