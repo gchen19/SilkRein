@@ -314,8 +314,9 @@ def refine_region(
     re-orients the net labels and power glyphs whose anchors fall inside it to lower
     the honest legibility cost, holding the rest of the sheet fixed. Each rotation is
     gated on a real re-score: lethal/HARD never rise, the SOFT count never rises, and
-    the area-weighted legibility cost strictly drops — so it strictly cleans the
-    region or no-ops, and never regresses the floor. Rotation keeps every anchor on
+    the area-weighted legibility cost strictly drops. A supply or ground symbol is turned
+    only when a finding goes away with it, and its name goes along, level. The gate is
+    the production lens: check the eyeball lens too. Rotation keeps every anchor on
     its wire/pin, so connectivity is preserved on any sheet (including hand-edited
     ones); glyph *position* moves are a future extension.
 
