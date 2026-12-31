@@ -116,13 +116,15 @@ def _pp(ref, decouples=None):
     return type("P", (), {"ref": ref, "decouples": decouples})()
 
 
-def test_check_decouples_needs_a_real_single_unit_target():
+def test_check_decouples_needs_a_real_target_and_the_pin_of_a_multi_unit_one():
     _parse_check_decouples(parts=[_pp("C1", "U1.7"), _pp("U1")], seen_units={"U1": {1: 0}})
     with pytest.raises(ValueError, match="not in the spec"):
         _parse_check_decouples(parts=[_pp("C1", "U9.7")], seen_units={})
-    with pytest.raises(ValueError, match="multi-unit"):
-        _parse_check_decouples(parts=[_pp("C1", "U1.7"), _pp("U1")],
-                               seen_units={"U1": {1: 0, 2: 1}})
+    per_unit = {"U1": {1: 0, 2: 1}}
+    _parse_check_decouples(parts=[_pp("C1", "U1.7"), _pp("U1")], seen_units=per_unit)   # #1176
+    for bare in ("U1", "U1."):
+        with pytest.raises(ValueError, match=r"multi-unit part .*name the supply pin"):
+            _parse_check_decouples(parts=[_pp("C1", bare), _pp("U1")], seen_units=per_unit)
 
 
 # --- sheet extras --------------------------------------------------------------------------
