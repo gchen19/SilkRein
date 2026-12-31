@@ -1291,24 +1291,6 @@ def land_pattern(
     return with_mount_attr(fp)
 
 
-def _row(
-    numbers: Sequence[object], *, x0: float, y0: float,
-    dx: float = 0.0, dy: float = 0.0,
-    size_x: float, size_y: float,
-) -> list[PadSite]:
-    """Pad sites for a straight row: pin ``numbers[i]`` at
-    ``(x0 + i*dx, y0 + i*dy)``. A ``None`` entry skips that position —
-    that's how depopulated pin numbers (LT8640 UDCF pins 5/12) keep the
-    remaining pins on-grid."""
-    return [
-        PadSite(
-            number=str(n), x_mm=x0 + i * dx, y_mm=y0 + i * dy,
-            size_x_mm=size_x, size_y_mm=size_y,
-        )
-        for i, n in enumerate(numbers) if n is not None
-    ]
-
-
 def wqfn_fcrlf33(*, name: str = "WQFN-FCRLF-33") -> Footprint:
     """TI WQFN-FCRLF-33 VBD0033A, the TPS546C25's package: the land of
     :func:`~silkrein.parts.footprints.land_patterns_ti.wqfn_fcrlf33_vbd0033a`, which

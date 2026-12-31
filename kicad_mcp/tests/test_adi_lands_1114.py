@@ -99,3 +99,21 @@ def test_no_two_lands_touch(tmp_path):
 def test_the_old_name_returns_the_same_land_under_its_own_name(tmp_path):
     assert qfn18_udcf().name == "QFN18_UDCF"
     assert _built(tmp_path / "a", qfn18_udcf) == _built(tmp_path / "b", qfn18_udcf_05081617)
+
+
+def test_the_pin_1_mark_is_inside_the_courtyard_and_off_the_copper(tmp_path):
+    """Beside pin 1, in the corner it shares with pin 20: a neighbour set courtyard to
+    courtyard does not cover it, and no land is under it."""
+    from silkrein.parts.footprints.writer import Circle
+
+    fp = qfn18_udcf_05081617()
+    (mark,) = [c for c in fp.of(Circle) if c.layer == "F.SilkS"]
+    cx, cy = mark.center.x, mark.center.y
+    r = mark.radius + mark.width / 2
+    built = _built(tmp_path, qfn18_udcf_05081617)
+    assert cx < 0 and cy < 0                                  # pin 1's corner
+    # The courtyard is the copper and the body, 0.25 mm out: 2.00 and 2.50 here.
+    assert abs(cx) + r <= 2.00 and abs(cy) + r <= 2.50
+    for n, (x0, y0, x1, y1) in built.items():
+        gap = max(x0 - cx, cx - x1, y0 - cy, cy - y1)
+        assert gap - r >= 0.15, n
