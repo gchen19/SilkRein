@@ -379,6 +379,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
     # stack silently — run the placer for them and say so. No stack (or
     # ``place_board`` already on) ⇒ nothing changes, byte-identical.
     from .stacked_guard import place_stacked, resolve_stacked_default
+    as_given = place_board is False
     place_board, extra_constraints, auto_placed = resolve_stacked_default(
         circuit, place_board=place_board, extra_constraints=extra_constraints,
         out_path=out_path, warnings_out=warnings_out)
@@ -425,7 +426,9 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             outline_fit_warnings,
             with_no_connect_nets,
         )
+        from .stacked_guard import fail_plan
         shapes = by_shape(circuit)
+        nets = with_no_connect_nets(circuit.nets, no_connect_nets)
         outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon,
                                         [c.polygon for c in board.cutouts], shapes)
         if placement_report is not None:
@@ -433,8 +436,9 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             # so parts that do not fit come back stacked, not off the board.
             # SR-1914: on a board THIS build placed, that is not ``ok``.
             apply_placement_verdict(outline_fit, placement_report.get("board_score"),
-                                    circuit.parts,
-                                    with_no_connect_nets(circuit.nets, no_connect_nets), shapes)
+                                    circuit.parts, nets, shapes)
+        if not as_given:
+            fail_plan(outline_fit, circuit, nets, shapes, warnings_out, placement_report)
         warnings_out.extend(outline_fit_warnings(outline_fit))
     return _BoardPlan(circuit, warnings_out, skipped_parts, pin_pad_report, place_board,
                       placement_report, net_entries, per_part_pad_nets, board, outline_bbox,
@@ -1150,13 +1154,13 @@ def _pcb_place(
         from silkrein.core.constraints import Constraints, constraints_path_for, load_constraints
 
         from .board_placer import place_board as _place_board
+        from .stacked_guard import with_sidecar
         constraints = load_constraints(constraints_path_for(out_path))
         # Phase 17 D3: merge recipe-compiled placement anchors (relative-to-pin)
         # under the on-disk sidecar — a user-authored ``.constraints.json`` entry
         # wins over a recipe-derived one for the same ref. Absent ⇒ unchanged.
         if extra_constraints is not None and extra_constraints.fixed:
-            merged = dict(extra_constraints.fixed)
-            merged.update(constraints.fixed)  # sidecar overrides recipe
+            merged = with_sidecar(circuit, extra_constraints.fixed, constraints.fixed)
             constraints = Constraints(version=constraints.version,
                                       path=constraints.path, fixed=merged)
         _has_locks = any(c.x_mm is not None and c.y_mm is not None

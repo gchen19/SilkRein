@@ -59,7 +59,7 @@ def build_pcb(
 ) -> dict:
     """Emit a ``.kicad_pcb`` from a circuit spec: footprints with pad nets, no tracks.
 
-    More on each argument: ``build_project``.
+    More: ``build_project``.
 
     **Where parts go.** ``at_mm`` / ``rotation_deg`` seed the place on a searched sheet; changing
     one can redraw the schematic, the slow part of a build. ``pcb_at_mm`` / ``pcb_rotation_deg``
@@ -73,8 +73,8 @@ def build_pcb(
     own position stays there. Parts stacked on one point go to the placer.
 
     ``placement``: ``"cascade"`` or ``"global"`` (shorter; may leave a net open).
-    ``placement_plan``: a ``plan_placement`` file, placer off. See ``placement["auto_placed"]``,
-    ``["decouplers_far"]`` (caps > 3 mm from their pin).
+    ``placement_plan``: a ``plan_placement`` file, placer off; judged unless ``place_board=False``.
+    See ``placement["auto_placed"]``, ``["decouplers_far"]`` (caps > 3 mm off).
 
     With ``board.size_mm`` / ``outline_polygon`` a pad off the board, or placed parts that overlap
     because they do not fit, make ``ok`` False though the file is written: read ``outline_fit``;
@@ -92,7 +92,7 @@ def build_pcb(
     placer = _placer_config(placement)
     if placement_plan:      # #370: emit the planned poses, placer off
         from silkrein.server.tools.placement_plan import planned_spec
-        spec, place_board = planned_spec(spec, placement_plan), False
+        spec, place_board = planned_spec(spec, placement_plan, place_board)
     from silkrein.layout.authoring.pcb_writer import PourStyle
     style = PourStyle(
         thermal_gap_mm=pour_thermal_gap_mm,
@@ -554,9 +554,9 @@ def build_project(
     **Board placement.**
     * ``place_board``: as above; a part with only ``pcb_rotation_deg`` keeps that rotation where the
       placer puts it. Stacked parts it placed: ``placement["auto_placed"]``.
-    * ``placement``: ``"cascade"`` (default, always clean) or ``"global"`` (force-directed: shorter;
-      may leave 1 net open on a large board).
-    * ``placement_plan``: a ``plan_placement`` file; its poses are emitted, placer off.
+    * ``placement``: ``"cascade"`` (default, always clean) or ``"global"`` (shorter; may
+      leave 1 net open on a large board).
+    * ``placement_plan``: ``plan_placement`` file, placer off, judged unless ``place_board=False``.
     * ``placement.legal`` is the verdict. For parts the placer may move it is stricter than KiCad:
       any overlap of their spacing envelope (pads + courtyard, grown 0.25 mm a side);
       ``placement.movable_overlaps`` ``{total, collisions, spacing_only, unjudged}`` says how many
@@ -731,7 +731,7 @@ def build_project(
     from silkrein.schematic.authoring.sch_gd import run_stats as _run_stats
     if placement_plan:      # #370: emit the planned poses, placer off
         from silkrein.server.tools.placement_plan import planned_spec
-        spec, place_board = planned_spec(spec, placement_plan), False
+        spec, place_board = planned_spec(spec, placement_plan, place_board)
     _t0 = _time.perf_counter()
     from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
     from silkrein.authoring.authoring.sch_refusals import refusal_result
