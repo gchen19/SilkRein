@@ -146,12 +146,25 @@ def test_a_rescued_default_ships_a_production_hard_the_guard_lens_misses():
     the production lens the veto consults counts two (``label_on_connector_strip``, on
     lm2662). If the guard's lens ever learns the kind, the veto becomes redundant here:
     re-measure SR-2863 then, do not delete the veto blind."""
+    import tempfile
+    from pathlib import Path
+
+    from kicad_mcp.authoring.sch.boundary_score import score_schematic
+    from kicad_mcp.authoring.sch_gd.verification import golden as G
+
     spec, _pick = _recorded_pick(_SPLIT_FIXTURE)
     combo, res, _ = ship_guard._post_rescue(spec, {})
     guard = ship_guard.shipped_diag_lex(spec, combo, res)
     prod = ship_guard.shipped_prod_lex(spec, combo)
     assert guard is not None and prod is not None
+    assert guard[:2] == (0, 0), (combo, guard)                 # clean to the guard
     assert prod[:2] > guard[:2], (combo, guard, prod)
+    # The kind, so that a split of another kind does not pass for this one unseen.
+    with tempfile.TemporaryDirectory() as td:
+        sheet = Path(td) / "s.kicad_sch"
+        sheet.write_text(G.emit_shipped(spec, combo))
+        hard = score_schematic(sheet, spec=spec).hard
+    assert sorted(v.kind.value for v in hard) == ["label_on_connector_strip"] * 2
 
 
 def _staged_fallback(monkeypatch, *, production_veto):
