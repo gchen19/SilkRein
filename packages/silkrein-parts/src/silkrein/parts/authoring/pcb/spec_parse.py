@@ -1123,6 +1123,8 @@ def describe_circuit(spec: dict | CircuitSpec) -> dict:
     for part in circuit.parts:
         cat = catalog_entry(part)
         for (pad_num, _pos, _size) in cat["pads"]:
+            if not str(pad_num):
+                continue      # a hole or a mark, not a pad to connect
             nets_on = pad_nets.get((part.ref, pad_num), [])
             if not nets_on:
                 floating_pads.append({"ref": part.ref, "pad": pad_num})

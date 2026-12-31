@@ -18,6 +18,8 @@ from silkrein.core.sch_build_error import SchematicBuildError
 HINT = ("give the part a pin_map ({symbol pin: pad}) from its datasheet, or a footprint "
         "whose pads carry the symbol's pin numbers; take the pin off the net if the "
         "package does not bring it out")
+HINT_NO_NUMBER = ("a hole or a mark takes no net: take the pin off the net, or give the part "
+                  "a footprint with a numbered pad (KiCad's MountingHole_..._Pad has one)")
 
 
 def nodes_without_pad(circuit, extra_lib_symbols=None, stock_library_root=None) -> list[dict]:
@@ -40,7 +42,8 @@ def nodes_without_pad_error(rows: list[dict]) -> SchematicBuildError:
         "(strict_net_merge=True; pass False to ship the board with the nodes reported).",
         parts=dict.fromkeys(r["ref"] for r in rows),
         nets=dict.fromkeys(r["net"] for r in rows),
-        detail={"nodes": rows}, hint=HINT)
+        detail={"nodes": rows},
+        hint=HINT if any(r["pads"] for r in rows) else HINT_NO_NUMBER)
 
 
 def check_nodes_have_pads(opts, circuit, extra_lib_symbols) -> None:
