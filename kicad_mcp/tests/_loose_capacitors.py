@@ -41,15 +41,19 @@ def _taken_off(d, ref):
         free_end(d, q, {ref})
 
 
-def switch(monkeypatch, tmp_path, capacitors, connector=False):
+def switch(monkeypatch, tmp_path, capacitors, connector=""):
     """The two supply pins of the switch stand one below the other, joined by a wire. The
     capacitors stand far to the left: each alone on symbols of its own, or all of them on the wire
-    of a ``connector``."""
+    of a ``connector``, a header of ``x2`` or more pins. ``capacitors``: names, or ``{name: size}``
+    where they are not all 100 nF."""
+    sizes = dict.fromkeys(capacitors, "100nF") | (
+        capacitors if isinstance(capacitors, dict) else {})
     spec = written(
         "U1 | TPS2561 | Interface_USB:TPS2561 | "
         "Package_SON:VSON-10-1EP_3x3mm_P0.5mm_EP1.65x2.4mm\nR1 | 47k\n"
-        + "\n".join(f"{c} | 100nF" for c in capacitors) + ("\nJ1 | 5V | x3" if connector else ""),
-        "+5V: U1.2 U1.3 " + " ".join(f"{c}.1" for c in capacitors) + " J1.1" * connector
+        + "\n".join(f"{c} | {v}" for c, v in sizes.items())
+        + (f"\nJ1 | 5V | {connector}" if connector else ""),
+        "+5V: U1.2 U1.3 " + " ".join(f"{c}.1" for c in capacitors) + " J1.1" * bool(connector)
         + "\nGND: U1.1 U1.11 R1.2 " + " ".join(f"{c}.2" for c in capacitors)
         + "\nILIM: U1.7 R1.1\n" + "\n".join(f"{n}: {q}" for n, q in _SIGNALS.items()))
     rails, seen = frozenset({"+5V", "GND"}), []
@@ -68,7 +72,7 @@ def switch(monkeypatch, tmp_path, capacitors, connector=False):
     assert row["result"] == "drawn", row
     d = seen[-1][0]
     left = min(q.at[0] for r in d.parts for q in d.pins(r)) - 101.6
-    for ref in (*capacitors, *["J1"] * connector):
+    for ref in (*capacitors, *["J1"] * bool(connector)):
         _taken_off(d, ref)
     tops = [(round(left - 25.4 * i, 2), 101.6) for i in range(len(capacitors))]
     for ref, at in zip(capacitors, tops, strict=True):

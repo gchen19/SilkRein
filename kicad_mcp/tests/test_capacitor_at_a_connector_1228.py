@@ -37,22 +37,23 @@ def _at_the_connector(d):
 
 
 def test_capacitors_at_a_connector_go_to_the_pins_of_the_chip(monkeypatch, tmp_path):
-    d = switch(monkeypatch, tmp_path, ["C1", "C2"], connector=True)
+    d = switch(monkeypatch, tmp_path, ["C1", "C2"], connector="x3")
     assert _at_the_connector(d)[0] == {"C1", "C2"}
     assert _hang(d) == {"C1", "C2"}
     assert _at_the_connector(d)[0] == set()
 
 
-def test_a_connector_keeps_what_the_chip_has_no_pin_for(monkeypatch, tmp_path):
-    """Two supply pins take two capacitors; the bulk capacitors of a power jack stay there."""
-    d = switch(monkeypatch, tmp_path, ["C1", "C2", "C3", "C4"], connector=True)
-    hung = _hang(d)
-    assert len(hung) == 2
-    assert _at_the_connector(d)[0] == {"C1", "C2", "C3", "C4"} - hung
+@pytest.mark.parametrize("connector", ["x2", "x3"])
+def test_the_bulk_capacitors_stay_at_the_connector(monkeypatch, tmp_path, connector):
+    """Two supply pins take two capacitors, the smallest ones."""
+    sizes = {"C1": "100uF", "C2": "100nF", "C3": "10uF", "C4": "1uF"}
+    d = switch(monkeypatch, tmp_path, sizes, connector=connector)
+    assert _hang(d) == {"C2", "C4"}
+    assert _at_the_connector(d)[0] == {"C1", "C3"}
 
 
 def test_a_connector_without_room_for_a_new_symbol_keeps_its_wire(monkeypatch, tmp_path):
-    d = switch(monkeypatch, tmp_path, ["C1"], connector=True)
+    d = switch(monkeypatch, tmp_path, ["C1"], connector="x3")
     before = _at_the_connector(d)[1]
     monkeypatch.setattr(at_pins, "put_symbol", lambda *_a: False)
     assert _hang(d) == {"C1"}

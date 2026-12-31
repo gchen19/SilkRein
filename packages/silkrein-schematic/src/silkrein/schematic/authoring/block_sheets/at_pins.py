@@ -8,6 +8,7 @@ import itertools
 from ..rule_layout.grid import G, point
 from ..rule_layout.scene import Scene
 from .boxes import overlap
+from .capacitors import farads
 from .glyphs import put_symbol
 from .moving import roomy, stand_up, stretched
 from .verdict import faults_of, worse
@@ -42,7 +43,7 @@ def _lacks_one(d, q) -> bool:
 def at_their_pin(d, done):
     """A two-pin part between a supply and ground, alone with its symbols, whose supply has a pin
     with a symbol of its own at the side of a chip or at a gate. A capacitor at a connector goes
-    to a chip that has fewer of them than supply pins; the others stay at the connector."""
+    to a chip that has fewer of them than supply pins, the smallest first; the others stay."""
     kinds = ("capacitor", "polarized_capacitor", "resistor")
     served = collections.Counter()
     low = {}  # the lowest row first: its wire passes below the others
@@ -50,7 +51,12 @@ def at_their_pin(d, done):
         if q.net and q.out[0] and len(d.pins(q.ref)) > 2:
             low[q.net] = max(low.get(q.net, -1e9), q.at[1])
     for ref in sorted(
-        d.parts, key=lambda r: (-max((low.get(q.net, -1e9) for q in d.pins(r)), default=0), r)
+        d.parts,
+        key=lambda r: (
+            -max((low.get(q.net, -1e9) for q in d.pins(r)), default=0),
+            farads(d.parts[r].value) or 0 if "capacitor" in (d.kinds.get(r) or "") else 0,
+            r,
+        ),
     ):
         pins = d.pins(ref)
         if (
@@ -64,9 +70,11 @@ def at_their_pin(d, done):
         if len(ground) != 1 or len(rail) != 1:
             continue
         net = rail[0].net
-        others = [q for q in piece_at(d, net, rail[0].at)[1] if len(d.pins(q.ref)) > 2]
-        if _chips(d, others) or (others and d.kinds.get(ref) == "resistor"):
+        on = piece_at(d, net, rail[0].at)[1]
+        at_more = any(len(d.pins(q.ref)) > 2 for q in on)
+        if _chips(d, on) or (at_more and d.kinds.get(ref) == "resistor"):
             continue  # it stands at a pin already
+        outside = at_more or any(d.kinds.get(q.ref) == "connector" for q in on)
         want = [
             q
             for q in _chips(d, all_pins(d))
@@ -79,7 +87,7 @@ def at_their_pin(d, done):
                 or (q.type == "output" and "regulator" in (d.kinds.get(q.ref) or ""))
             )
             and served[q.at] < 2
-            and (not others or _lacks_one(d, q))
+            and (not outside or _lacks_one(d, q))
         ]
         old = faults_of(d)
         for q in sorted(
