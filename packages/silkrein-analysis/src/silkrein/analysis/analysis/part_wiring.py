@@ -346,6 +346,8 @@ def _check_led(c: _Circuit, ref: str, report: _Report) -> None:
         report.ask(ref, f"its value {comp.get('value')!r} suggests a resistor inside the LED")
     elif ends[0].kind == ends[1].kind == "ground" or ends[0].where == ends[1].where:
         report.ask(ref, f"both ends lead to {ends[0].where}: nothing lights it")
+    elif loop.reverse:      # with or without a resistor: a sum of forward voltages means nothing
+        _ask_reverse(loop, report)
     elif not loop.alone:
         report.ask(ref, "it is in series with other diodes and no resistor: compare the sum of "
                    "the forward voltages with the supply")
@@ -419,6 +421,11 @@ def _too_little(loop: _Loop, volts: float, report: _Report) -> None:
                 "Check the resistor's value and its unit letter.")
 
 
+def _ask_reverse(loop: _Loop, report: _Report) -> None:
+    report.ask(loop.ref, f"{', '.join(loop.reverse)} in reverse in series with it blocks it, or "
+               "breaks down at a voltage that is not read: check which is meant")
+
+
 def _check_current(c: _Circuit, loop: _Loop, report: _Report) -> None:
     ref, across = loop.ref, loop.across
     if across is None:
@@ -435,8 +442,7 @@ def _check_current(c: _Circuit, loop: _Loop, report: _Report) -> None:
     elif most < LED_MIN_A:
         _too_little(loop, across, report)
     elif loop.reverse:
-        report.ask(ref, f"{', '.join(loop.reverse)} in reverse in series with it blocks it, or "
-                   "breaks down at a voltage that is not read: check which is meant")
+        _ask_reverse(loop, report)
     elif most > LED_MAX_A and not _POWER_LED.search(_text(c.comp(ref))):
         said = (f"{max(least, 0.0) * 1e3:.3g} to {most * 1e3:.3g} mA through "
                 f"{', '.join(loop.resistors)} from {across:g} V")
