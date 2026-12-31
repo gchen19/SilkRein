@@ -67,6 +67,8 @@ import sys
 from contextvars import ContextVar
 from pathlib import Path
 
+from .bom_flag import marked_footprints
+
 SCHEMA = 1
 SUFFIX = ".kicad_mcp.reuse.json"
 #: the spec keys the sheet does not depend on (module docstring).
@@ -254,6 +256,7 @@ def run_key(spec: dict, budget_kw: dict, lever_kw: dict) -> str:
         "spec": spec_for_key(spec), "budget": budget_kw, "levers": lever_kw,
         "defaults": lever_defaults(), "code": code_fingerprint(),
         "env": _environment(), "hash_seed": _hash_seed(),
+        "kept_off_bom": marked_footprints(spec),
     })
 
 

@@ -173,7 +173,9 @@ class PartSpec:
     # boundary, oriented pads-outward, before the general placer runs. ``None``
     # ⇒ the placer arranges it normally (byte-identical default). Also implied
     # by ``role == "edge_connector"`` or membership in
-    # ``placement_prefs.edge_connectors`` (which default the edge to ``left``).
+    # ``placement_prefs.edge_connectors``: with no edge named the part goes to the
+    # ``left`` one while that has room, else to the edge with the most room left. A
+    # named edge is kept, and a build whose edge is too full for its parts fails.
     edge: Optional[str] = None
     dnp: bool = False
     purpose: Optional[str] = None
@@ -361,8 +363,9 @@ class PlacementPrefs:
     * ``edge_connectors`` — refs forced to the nearest/requested ``Edge.Cuts``
       boundary, oriented pads-outward, before the general placer runs. A part
       with its own ``edge`` field, or ``role == "edge_connector"``, is an edge
-      connector too; listing it here (without a per-part ``edge``) defaults it
-      to the ``left`` edge.
+      connector too; listing it here (without a per-part ``edge``) puts it on
+      the ``left`` edge while that has room, else on the edge with the most room
+      left. One with a named ``edge`` stays there: a full edge fails the build.
     * ``keep_together`` — adjacency groups; each inner list of ≥2 refs is packed
       into one placement cluster (reuses the existing cluster/affinity machinery).
     * ``group_by`` (#162, opt-in) — ``"function"`` clusters the board's interior

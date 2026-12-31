@@ -113,16 +113,19 @@ def _overlaps(parts, nets, positions, rotations, clearance, shapes=None):
     error with an overlap area of 1e-4 mm² (#370, measured on an agent board)."""
     from .board_score import OVERLAP_EPS_MM2
     from .outline_fit import placement_collisions
+    from .stepped_shape import overlap_area, pieces_world
     rects = {p.ref: _rect(p, positions, rotations) for p in parts}
     back = {p.ref for p in parts if str(getattr(p, "layer", "")).startswith("B.")}
     refs = [p.ref for p in parts if rects[p.ref] is not None]
+    pieces = {p.ref: pieces_world(p, positions[p.ref], rotations[p.ref])     # #1152
+              for p in parts if rects[p.ref] is not None}
     pairs, area = [], {}
     for i, a in enumerate(refs):
         for b in refs[i + 1:]:
             if (a in back) != (b in back) or _gap(rects[a], rects[b]) > _NEAR_MM:
                 continue
             pairs.append((a, b))
-            area[(a, b)] = geom.aabb_overlap_area(rects[a], rects[b])
+            area[(a, b)] = overlap_area(rects[a], pieces[a], rects[b], pieces[b])
     found = placement_collisions(parts, nets, pairs, clearance)
     if shapes is not None:      # #162: what the build judges, and nothing else
         found = shapes.collisions(shapes.met, found)

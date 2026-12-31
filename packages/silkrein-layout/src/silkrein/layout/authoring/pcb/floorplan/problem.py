@@ -8,7 +8,14 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from ..footprint_geom import _rotate2
-from ..mating_side import contacts_of, side_of, turn_along, turn_outward
+from ..mating_side import (
+    contacts_of,
+    is_terminal,
+    opening_of,
+    side_of,
+    turn_along,
+    turn_outward,
+)
 from ..placement_board import PlacedBoard, read_placed_board
 from . import shapes
 from .drawn import HOLE_MM, THROUGH, Drawn, as_drawn, from_drill, is_bare
@@ -139,13 +146,25 @@ def _land(q: Pad, more: float) -> tuple[float, float, float, float]:
 OFF_ROW_MM = 1.0
 
 
+def _facing(part: Part):
+    """The body, the contacts and the mating side of ``part``, or ``None`` for that side."""
+    body = part.body or part.box
+    contacts = contacts_of([(p.num, (p.x, p.y)) for p in part.pads])
+    return body, contacts, (
+        opening_of(part.footprint, part.side == "B") or side_of(contacts, body)
+    )
+
+
+def facing_unknown(part: Part) -> bool:
+    """A terminal block that does not show on which side its wires go in."""
+    return is_terminal(part.footprint) and _facing(part)[2] is None
+
+
 def edge_turns(part: Part) -> dict[str, float]:
     """The rotation that puts ``part`` at each edge with its mating side, the one away from its
     contacts, off the board; a part with no such side goes with its long side along it. The rule
     is :mod:`..mating_side`, the default placer's."""
-    body = part.body or part.box
-    contacts = contacts_of([(p.num, (p.x, p.y)) for p in part.pads])
-    side = side_of(contacts, body)
+    body, contacts, side = _facing(part)
     return {
         edge: turn_along(contacts, body, out) if side is None else turn_outward(side, out)
         for edge, out in OUTWARD.items()
@@ -154,10 +173,10 @@ def edge_turns(part: Part) -> dict[str, float]:
 
 def turns_over(part: Part) -> bool:
     """Whether ``part`` stands at an edge as well the other way round: a plain pin header, which
-    then has its pins in the order that does not cross the tracks to its chip."""
-    body = part.body or part.box
-    contacts = contacts_of([(p.num, (p.x, p.y)) for p in part.pads])
-    if len(contacts) < 2 or side_of(contacts, body) is not None:
+    then has its pins in the order that does not cross the tracks to its chip. Never a terminal
+    block: its wires go in at one side, known or not."""
+    body, contacts, side = _facing(part)
+    if len(contacts) < 2 or side is not None or is_terminal(part.footprint):
         return False
     # the row in the middle of what it takes, or it would stand elsewhere when turned
     k = 1 if turn_along(contacts, body, OUTWARD["top"]) == 0 else 0

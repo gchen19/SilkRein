@@ -57,7 +57,7 @@ def judge(run, pcb):
     names = [f"'{n['name']}'" for n in SPEC["nets"]]
     rows = [v for v in json.loads((d / "drc.json").read_text())["violations"] if v["type"] in ("silk_overlap", "silk_over_copper")
             and any(n in i["description"] and "Silk" in i["description"] for i in v["items"] for n in names)]
-    labels = [t for t in json.loads(M.run([M.KPY, "-c", READ, b])[1].split("@@")[1]) if f"'{t['text']}'" in names]
+    labels = [t for t in json.loads(M.run([M.kpy(), "-c", READ, b])[1].split("@@")[1]) if f"'{t['text']}'" in names]
     seen = [(t["part"], t["text"]) for t in labels]
     m = {"labels": len(labels), "off_the_board": sum(t["off"] for t in labels), "drc_rows_on_outline_or_pad": len(rows), "under_a_body": sum(t["under"] for t in labels),
          "beside_another_pin_or_tiny": sum(t["net"] != t["text"] or t["height"] < 0.79 for t in labels), "missing": sorted(f"{a} {t}" for a, t in WANT - set(seen))}
@@ -70,5 +70,5 @@ def check(run):
 
 def control(run):
     """The same board, the labels placed by hand."""
-    pcb = build(run); M.run([M.KPY, "-c", FIX, pcb, run.tmp / "fixed.kicad_pcb"]); shutil.copy(run.tmp / "fixed.kicad_pcb", pcb)
+    pcb = build(run); M.run([M.kpy(), "-c", FIX, pcb, run.tmp / "fixed.kicad_pcb"]); shutil.copy(run.tmp / "fixed.kicad_pcb", pcb)
     return judge(run, pcb)

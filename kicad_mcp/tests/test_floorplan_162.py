@@ -730,6 +730,22 @@ def test_a_connector_with_a_mouth_is_never_turned_over():
         assert turns_over(part) is either, footprint
 
 
+@pytest.mark.parametrize(
+    "footprint",
+    [
+        "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal",
+        "TerminalBlock_Dinkle:TerminalBlock_Dinkle_DT-55-B01X-02_P10.00mm",
+    ],
+)
+def test_a_terminal_block_is_never_turned_over(footprint):
+    """Its wires go in at one side, known (the first) or not (#1234)."""
+    from silkrein.layout.authoring.pcb.floorplan.problem import turns_over
+
+    part = replace(header("J1", ["A", "B"]), footprint=footprint)
+    assert turns_over(replace(part, footprint="PinHeader"))
+    assert not turns_over(part)
+
+
 def test_the_headers_of_equal_channels_turn_over_together():
     from silkrein.layout.authoring.pcb.floorplan.solve import Annealer
 

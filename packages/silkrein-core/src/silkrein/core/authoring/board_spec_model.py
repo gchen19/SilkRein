@@ -33,7 +33,7 @@ class Keepout:
     """
     name: str
     rect_mm: tuple[float, float, float, float]   # (x0, y0, x1, y1)
-    layers: str = "all_copper"                   # or "F.Cu" / "F.Cu,B.Cu"
+    layers: str = "all_copper"                   # or "F.Cu" / "F.Cu,B.Cu"; a spec may list them
     tracks: str = "not_allowed"
     vias: str = "not_allowed"
     pads: str = "allowed"

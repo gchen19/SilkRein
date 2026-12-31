@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 
 import pytest
 from silkrein.core.constraints import Constraint, Constraints
@@ -211,3 +212,18 @@ def test_the_build_says_which_placer_ran_and_asks_for_no_density():
 def test_it_does_not_take_a_circuit_larger_than_it_was_measured_on(monkeypatch):
     monkeypatch.setattr(default_placer, "MAX_PARTS", 3)
     assert "4 parts" in _place(_spec())[0]["why"]
+
+
+def test_a_terminal_the_floorplan_sent_to_an_edge_is_named_when_its_wire_side_is_unknown():
+    from silkrein.layout.authoring.pcb.terminal_facing import edge_facing_warnings
+
+    spec = _spec()
+    spec["parts"][0]["ref"] = "J1"
+    spec["nets"][0]["nodes"][0][0] = "J1"
+    circuit, placement, _ = place_default(parse_spec(spec))
+    assert "J1" in placement.report["connector_arrangement"]["edges"]
+    assert edge_facing_warnings(circuit, None, placement.report) == []
+    name = "TerminalBlock_Dinkle:TerminalBlock_Dinkle_DT-55-B01X-02_P10.00mm"
+    parts = [replace(p, footprint=name) if p.ref == "J1" else p for p in circuit.parts]
+    (said,) = edge_facing_warnings(replace(circuit, parts=parts), None, placement.report)
+    assert "J1" in said
