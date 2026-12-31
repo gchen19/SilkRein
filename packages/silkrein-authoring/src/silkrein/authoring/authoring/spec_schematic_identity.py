@@ -66,18 +66,21 @@ def _without_a_dict(circuit, catalog) -> tuple:
     of its parts: the unit expansion below rewrites them."""
     import dataclasses
 
-    from silkrein.authoring.authoring.multi_unit_gate import _single_entry_offenders
+    from silkrein.authoring.authoring.multi_unit_gate import (
+        _single_entry_offenders,
+        bare_decouple_targets,
+    )
     from silkrein.schematic.authoring.sch.emit import net_intent_properties
     from silkrein.schematic.authoring.sch.multi_unit_instances import _expand_multi_unit_instances
     from silkrein.schematic.authoring.sch_gd._util import _assign_extra_units
     from silkrein.schematic.authoring.sch_gd.spec_canon import canonicalize_spec_order
     # SR-1862, as ``expand_single_entry_multi_unit`` does it to a dict: a multi-unit part
     # listed once becomes one entry per unit its nets wire.
-    decoupled = {str(p.decouples).split(".", 1)[0] for p in circuit.parts if p.decouples}
+    bare = bare_decouple_targets(circuit)
     units = {ref: sorted({*ref_units, *(int(p.unit or 1) for p in circuit.parts
                                         if p.ref == ref)})
              for ref, _lib, ref_units, _placed, _collide
-             in _single_entry_offenders(circuit, catalog) if ref not in decoupled}
+             in _single_entry_offenders(circuit, catalog) if ref not in bare}
     per_unit = [dataclasses.replace(p, unit=u)
                 for p in circuit.parts for u in units.get(p.ref, [p.unit])]
     canon = canonicalize_spec_order({

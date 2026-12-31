@@ -2568,11 +2568,13 @@ We adopted the direct-emit path. Much cleaner surface.
   the group to exactly ONE footprint (lowest-unit entry = deterministic
   source of truth). ERC round-trip on the three SR-226 banked goldens runs
   through `build_project` with zero errors —
-  tests/test_build_project_multiunit.py. Residual v1 limits (all loud
-  `NotImplementedError`/`ValueError`, not silent): single flat sheet only
-  (subsystem partitioner + auto-split skipped; hierarchical specs rejected),
-  legacy engine only (`engine="sch_gd"` rejects duplicate refs),
-  `decouples`/placement-hints may not target a multi-unit ref, and human
+  tests/test_build_project_multiunit.py. Both sheet engines place the units
+  one by one, also on a sheet of a hierarchy; units of one part on different
+  sheets are refused. A `decouples` on such a part has to name the supply pin
+  (`"U1.8"`, #1176): the bare `"U1"` is refused, by `check_spec` too, except by
+  a board-only build of a part listed once. The board and the rule layout put
+  the capacitor at the chip it names; the search engine (sch_gd) does not read
+  the target on a part placed per unit and may draw it at another chip. Human
   edits to a multi-unit instance's position are lock-stable but cannot be
   re-detected from the sheet (all instances carry the same Reference, so
   `extract_part_positions` is ambiguous). Reference/Value text anchors use
