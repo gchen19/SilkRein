@@ -249,6 +249,8 @@ class Placed:
                 seen = rows.get(frozenset((a, b)), mine)
                 if mine["kind"] in _BUILD_FATAL and seen["kind"] not in _BUILD_FATAL:
                     seen = {**mine, **seen, "kind": mine["kind"]}
+                elif what in (CLEARANCE, LANDS) and seen["kind"] == KINDS[COURTS]:
+                    seen = mine  # a courtyard counts before these: it is not in the other
                 out.append(seen)
         return out
 

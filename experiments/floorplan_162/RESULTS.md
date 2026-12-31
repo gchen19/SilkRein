@@ -196,6 +196,8 @@ more than KiCad it was mostly by 0.03 mm or less, once by 0.39 mm.
 
 The hole clearance of the board is held to since #1207: at hole and edge clearances of 0.4 and 0.5, 0.6 and 0.3, 0.15 and 0.8 mm,
 7224 random poses, 5 where KiCad reported something and this did not. Those are the first two limits below.
+In and round courtyards drawn as a frame, as a shield has: 2520 random poses, 1 where this reported something and KiCad
+did not, by 0.014 mm at a round opening.
 
 What it still does not see: copper of one net at a slot without plating that has a net itself; a hole by less than 0.001 mm
 inside a courtyard; copper text; a circle of 5 mm radius by up to

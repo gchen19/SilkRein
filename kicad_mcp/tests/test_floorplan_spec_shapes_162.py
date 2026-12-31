@@ -794,6 +794,21 @@ def test_the_place_board_tool_names_a_part_on_a_hole_once(tmp_path):
     assert sum("mounting hole" in w for w in got["warnings"]) == 1
 
 
+def test_a_part_too_near_to_the_copper_of_a_shield_is_not_in_its_courtyard(tmp_path):
+    raw = spec({"C1": "Dot", "U1": "Shield"}, {"A": "C1.1", "B": "U1.1"}, {}, (40, 30))
+    out = tmp_path / "b.kicad_pcb"
+    plan = plan_placement(raw, out, place_board=True)
+    for ref, x in {"C1": 24.4, "U1": 20}.items():
+        plan["parts"][ref].update(x_mm=x, y_mm=15, rotation_deg=0)
+    posed = apply_placement_plan(raw, plan)[0]
+    assert build_pcb(posed, out)["ok"] is True
+    assert between_parts(out) == ["clearance"]
+    placed = Placed(parse_spec(posed))
+    known = [{"refs": ["C1", "U1"], "kind": "courtyards_overlap", "pads": [], "depth_mm": 1}]
+    (row,) = placed.collisions([("C1", "U1")], known)
+    assert row["kind"] == "pads_clearance"
+
+
 def test_what_a_build_has_named_stays_when_the_placers_overlaps_are_added():
     from silkrein.layout.authoring.pcb.outline_fit import apply_placement_verdict
 

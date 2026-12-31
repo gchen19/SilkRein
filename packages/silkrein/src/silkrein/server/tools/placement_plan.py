@@ -37,13 +37,13 @@ def plan_placement(
     write: bool = True,
     build_project_options: dict | None = None,
 ) -> dict:
-    """Plan a board's placement WITHOUT emitting the board, and check it.
+    """Plan a board's placement WITHOUT emitting it, and check it.
 
     Runs the first half of ``build_pcb`` — parse, pin binding, the board placer,
     the outline fit — and returns where every part would go, who decided it, and
     what the placement rules say. ``out_path`` is the ``.kicad_pcb`` the build
     WOULD write: its ``.constraints.json`` sidecar is read, and ``write`` puts
-    the plan in ``<stem>.placement.json`` beside it. No board is written.
+    the plan in ``<stem>.placement.json`` beside it.
 
     ``place_board`` / ``placement`` / ``refine`` are ``build_pcb``'s; ``place_board=False`` plans
     the spec's own poses. Planning a ``build_project`` build? Pass its other keywords as
@@ -58,8 +58,8 @@ def plan_placement(
       held, or all with the placer off), ``anchor`` (recipe), ``placer``.
     * ``rules[name]`` — ``{severity, count, rows}``. Errors: ``stacked``,
       ``collisions`` (KiCad DRC would report it), ``off_outline``,
-      ``constraints`` (a sidecar pose not honoured), ``mounting_holes``.
-      Warnings: ``spacing``,
+      ``constraints`` (a sidecar pose not honoured), ``mounting_holes``
+      (``placement`` only). Warnings: ``spacing``,
       ``courtyard_over_edge``, ``decoupler_far`` (declared, > 3 mm),
       ``crystal_far`` (> 12 mm), ``companion_far`` (> 5 mm),
       ``edge_connector``, ``keep_together``.
