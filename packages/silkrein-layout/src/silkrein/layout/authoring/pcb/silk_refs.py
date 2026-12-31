@@ -38,6 +38,7 @@ from .silk_board import (
     Box,
     Pt,
     _apart,
+    _beyond,
     _Board,
     _Body,
     _inside,
@@ -77,7 +78,8 @@ _FOOTPRINT = re.compile(r'"(?:[^"\\]|\\.)*"|\(footprint(?=\s)')
 def _on_board(t: Box, edges: list[tuple[Pt, Pt]]) -> bool:
     if not edges:
         return True
-    return all(_line_to_box(a, b, t) >= _EDGE for a, b in edges) and _inside(_middle(t), edges)
+    clear = all(_beyond(a, b, t, _EDGE + 1e-9) or _line_to_box(a, b, t) >= _EDGE for a, b in edges)
+    return clear and _inside(_middle(t), edges)
 
 
 @dataclass

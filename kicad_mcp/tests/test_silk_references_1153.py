@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import re
 import shutil
 import subprocess
@@ -15,6 +16,7 @@ from silkrein.authoring.authoring.project_builder_recipes import _RecipePlan
 from silkrein.core.authoring.board_spec_model import BoardSpec
 from silkrein.core.authoring.board_spec_parse import parse_board_spec
 from silkrein.layout.authoring.pcb import board_emit, silk_refs
+from silkrein.layout.authoring.pcb.silk_board import _beyond, _line_to_box
 from silkrein.layout.authoring.pcb.silk_refs import arrange_references, text_box
 from silkrein.layout.authoring.pcb_writer import build_pcb
 
@@ -574,6 +576,18 @@ def test_a_build_without_the_key_arranges_the_references(tmp_path):
         files[name] = path.read_bytes()
         assert ("silk_references" in result) is (name != "library")
     assert files["none"] == files["auto"] != files["library"]
+
+
+def test_a_line_is_passed_over_only_where_it_is_far_enough():
+    """The quick look at a line may not differ from the distance it saves working out."""
+    rng, box, passed = random.Random(3), (0.0, 0.0, 3.0, 1.2), 0
+    for _ in range(4000):
+        a, b = ((rng.uniform(-4, 7), rng.uniform(-4, 5)) for _ in range(2))
+        far = rng.choice([0.1, 0.3, 1.0])
+        if _beyond(a, b, box, far):
+            passed += 1
+            assert _line_to_box(a, b, box) >= far - 1e-12
+    assert passed > 500
 
 
 def test_a_spec_with_no_board_block_has_the_same_default(tmp_path):
