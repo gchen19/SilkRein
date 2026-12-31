@@ -455,7 +455,11 @@ class _Sheet:
     def _pool(self):
         """The obstacle pool of the sheet this build SHIPS — serialized as the
         goldens record it (``golden._serialize``, every ship-frame rung) and
-        parsed — built once (#443); ``None`` when it cannot be built. Not a pool
+        parsed — built once (#443); ``None`` when it cannot be built. But for the
+        driver flags: they stay at their marks (#1145). The ship step finds a flag
+        its own place LAST, in the room that is left, so a plan that reads it already
+        moved takes that room (lt3045: U1.11 reads 9.1 mm for 11.6, the comb is
+        planned a lane shallower, and PG is struck through by its own wire). Not a pool
         built from the geometry: that draws captions along the part and at their
         default offsets, and read mcu_decoupling_congestion's clean comb as in
         the strip."""
@@ -467,7 +471,7 @@ class _Sheet:
             from ..sch.obstacle_pool_parser_build import build_pool_from_sch
             from .verification.golden import _serialize
             try:
-                text = _serialize(copy.deepcopy(self.res))
+                text = _serialize(copy.deepcopy(self.res), flags_own_place=False)
                 self._pool_built = (build_pool_from_sch(tree=sexpr.loads(text)),)
             except (KeyError, LookupError, TypeError, ValueError, AttributeError):
                 self._pool_built = (None,)
