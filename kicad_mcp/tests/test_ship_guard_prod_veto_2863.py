@@ -124,7 +124,8 @@ def test_guard_fires_records_the_picks_production_lex(monkeypatch):
 
 #: The fixture of the two real-lens tests. They stood on tps61088 until #1145: its split was
 #: a PWR_FLAG drawn inside C7, which #915 moved out, so its rescued default now reads no HARD
-#: in either lens. Of the 97 recorded fixtures that build without vendor symbols, four still
+#: in either lens. Of the 97 recorded fixtures a script builds with the stock libraries alone
+#: (three need vendor symbols, tps56a37 and tps61235 their test fixtures), four still
 #: show a rescued default that is worse in production than the guard reads it: lm2662,
 #: signal_chain_3block, tps546c23 and tps546c25. lm2662 is the smallest (4 parts, a second).
 _SPLIT_FIXTURE = "lm2662"
