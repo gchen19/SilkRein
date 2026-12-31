@@ -90,7 +90,7 @@ silkrein.authoring.authoring.project_builder:build_project
   │ 7 outline    refuse early if the outline cannot fit the parts (SR-3447)   [layout]
   │ 8 schematic  sch_gd: gate → motifs → place → levers → wires → labels      [schematic]
   │              + lock file (hand edits) + reuse cache + netlist_partition   [schematic, core netlist]
-  │ 9 board      emit .kicad_pcb, place (cascade→pack→legalize→refine),       [layout]
+  │ 9 board      emit .kicad_pcb, place (floorplan, or the cascade, #162),    [layout]
   │              pours / stitching / recipes stamped
   │10 verdicts   lethal scans, isolation verdict, antenna verdict             [authoring, analysis, em]
   ▼
@@ -1606,7 +1606,8 @@ Some of those modules now live in core or parts.
    5. **`_pcb_place`** (l.979) runs only when placement is on:
       1. It loads the `{project}.constraints.json` sidecar (Phase 16 A1) and merges recipe anchors
          under it; the sidecar wins.
-      2. It calls `board_placer.place_board`.
+      2. It calls `default_placer.place_default`: the floorplan (`pcb/floorplan/`) on a board with a
+         size when nobody chose a placer, else the cascade, `board_placer.place_board` (#162).
       3. It records `board_score`, HPWL before and after, and decoupler-distance warnings (SR-2564).
       4. It judges legality on the placed parts with `outline_fit.placement_legality`, using the
          clearance KiCad's DRC will apply (`clearance_rules.for_board`, SR-2031) and the
@@ -1642,7 +1643,8 @@ Some of those modules now live in core or parts.
 - `isolation_rules.py` (939 lines, SR-750) derives creepage and clearance per isolation domain pair
   into netclass-conditioned DRU rules.
 
-**B. Board placer** (`pcb/board_placer.py`, a 201-line re-export facade).
+**B. The cascade** (`pcb/board_placer.py`, a 201-line re-export facade). `pcb/default_placer.py` says
+when it places a board and when the floorplan does.
 The real entry is `placer_cascade.py:place_board` (l.1347). It runs these steps in order:
 
 1. **Underside decaps (SR-2564).** `_place_with_underside` → `decap_underside*.py` puts the caps

@@ -29,6 +29,7 @@ from .intents import (
     isolated_sides,
     net_weights,
     noisy_and_quiet,
+    switch_nodes,
 )
 from .problem import COURTYARD_MM, GAP_MM
 from .shapes import covered, turned
@@ -41,6 +42,7 @@ W = {
     "crossing": 3.0,
     "lane": 2.5,
     "room": 2.0,
+    "escape": 5.0,
     "noise": 3.0,
     "barrier": 6.0,
 }
@@ -53,6 +55,11 @@ GROUP_GAP_MM = 3.0
 NOWHERE = 1e6
 NOTHING = ((NOWHERE, NOWHERE, -NOWHERE, -NOWHERE),)
 MAX_ROOM_MM = 3.0
+#: What a chip's own capacitors and resistors leave free in front of its pins, at the most, when the
+#: board has room: the tracks of the other pins have to get out between them.
+MAX_ESCAPE_MM = 2.0
+#: A via and its clearance: pins closer together than this cannot each have one beside it.
+VIA_PITCH_MM = 0.8
 #: What the two sides of an isolation barrier keep between them unless the brief says more.
 ISOLATION_MM = 6.0
 #: On a board with room, parts that do not belong together keep up to this much more apart.
@@ -134,6 +141,24 @@ def room_mm(part, nl, layers: int, pitch: float) -> float:
         {p.net for p in part.pads if p.net and p.net not in nl.ground and p.net not in nl.supply}
     )
     return min(MAX_ROOM_MM, max(0.5, signals / 4 * pitch / (2 if layers <= 2 else 3)))
+
+
+def escape_mm(part, nl) -> float:
+    """How deep a fine-pitched chip's busiest row of pins has to fan out until each signal has room
+    for a via: the pins spread at 45 degrees (as in :func:`..pin_order.escape_gap_mm`). None for a
+    switching regulator: the loops through its capacitors matter more than its few signals."""
+    if not is_chip(part) or {q.net for q in part.pads} & set(switch_nodes(nl)):
+        return 0.0
+    rows: dict[tuple, list] = {}
+    for q in part.pads:
+        if q.net and q.net not in nl.ground and q.net not in nl.supply:
+            flat = q.w >= q.h
+            rows.setdefault((flat, round(q.x if flat else q.y, 1)), []).append(q.y if flat else q.x)
+    deep = 0.0
+    for at in map(sorted, rows.values()):
+        pitch = min((b - a for a, b in pairwise(at) if b - a > 0.01), default=VIA_PITCH_MM)
+        deep = max(deep, len(at) * (VIA_PITCH_MM - pitch) / 2)
+    return min(MAX_ESCAPE_MM, deep)
 
 
 class State:
@@ -272,9 +297,14 @@ class State:
         self.room = np.array(
             [[max(gap, room[i], room[j]) for j in range(self.n)] for i in range(self.n)]
         )
+        self.room_w = np.full((self.n, self.n), self.w["room"])
+        escape = [spare * escape_mm(p, self.nl) for p in self.parts]
         for ln in self.links:
             i, j = self.index[ln.a[0]], self.index[ln.b[0]]
-            self.room[i, j] = self.room[j, i] = min(gap, 2 * GAP_MM)
+            near = max(escape[i], escape[j])
+            self.room[i, j] = self.room[j, i] = max(near, min(gap, 2 * GAP_MM))
+            if near:
+                self.room_w[i, j] = self.room_w[j, i] = self.w["escape"]
 
     def _nets(self, extra):
         weights = net_weights(self.nl)
@@ -508,7 +538,7 @@ class State:
                     # the long side counts too: two headers on one edge part by sliding
                     wide = np.maximum(0.0, np.maximum(*_into(r[close][hard], r[i])))
                     total += w["overlap"] * float((depth[hard] + 0.5 + 0.2 * wide).sum())
-                total += w["room"] * float((depth + self.room[i][close]).sum())
+                total += float((self.room_w[i][close] * (depth + self.room[i][close])).sum())
             off = 0.0 if i in self.held else self._off(i)
             if off:
                 total += w["off_board"] * (off + 0.5)

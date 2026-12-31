@@ -90,6 +90,8 @@ class Part:
     symbol: str = ""
     #: What KiCad compares of two parts; ``None``: the body, or the box.
     drawn: Drawn | None = None
+    #: The spec gives it ``role: "connector"``, whatever its reference is.
+    connector: bool = False
 
     def __post_init__(self):
         if self.solids is None:
@@ -141,6 +143,14 @@ def _land(q: Pad, more: float) -> tuple[float, float, float, float]:
     )
 
 
+#: A row of contacts further than this off the middle of a part's box is on one side of it; the
+#: room for a header's reference alone makes 0.8 mm (as in :mod:`..connector_edges`).
+OFF_ROW_MM = 1.0
+#: A connector that is plugged from above, by its name. That no mating side shows is no proof: it
+#: does not for a right-angle push button either.
+_UPRIGHT = re.compile(r"(?i)(?:pin_?(?:header|socket)|_vertical)(?!.*(?:horizontal|angle))")
+
+
 def _facing(part: Part):
     """The body, the contacts and the mating side of ``part``, or ``None`` for that side."""
     body = part.body or part.box
@@ -164,6 +174,20 @@ def edge_turns(part: Part) -> dict[str, float]:
         edge: turn_along(contacts, body, out) if side is None else turn_outward(side, out)
         for edge, out in OUTWARD.items()
     }
+
+
+def turns_over(part: Part) -> bool:
+    """Whether ``part`` stands at an edge as well the other way round: an upright pin header, which
+    then has its pins in the order that does not cross the tracks to its chip. Never a terminal
+    block or a button: that one has a front, known or not."""
+    body, contacts, side = _facing(part)
+    upright = _UPRIGHT.search(part.footprint) and not is_terminal(part.footprint)
+    if len(contacts) < 2 or side is not None or not upright:
+        return False
+    # the row in the middle of what it takes, or it would stand elsewhere when turned
+    k = 1 if turn_along(contacts, body, OUTWARD["top"]) == 0 else 0
+    middle = sum(at[k] for at in contacts) / len(contacts)
+    return abs(middle - (part.box[k] + part.box[k + 2]) / 2) <= OFF_ROW_MM
 
 
 def length_along(part: Part, edge: str) -> float:

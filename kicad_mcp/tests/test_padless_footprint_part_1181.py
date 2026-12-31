@@ -127,6 +127,6 @@ def test_a_hole_without_a_position_gets_one_clear_of_the_others(tmp_path):
     del part["pcb_at_mm"]
     res = build_pcb(_spec(part), tmp_path / "p.kicad_pcb", place_board=True)
     assert res["ok"], res
-    assert not [w for w in res["warnings"] if "NOT LEGAL" in w]
+    assert not [w for w in res.get("warnings", ()) if "NOT LEGAL" in w]
     x, y = (float(v) for v in sexpr.first(_footprints(tmp_path / "p.kicad_pcb")["H1"], "at")[1:3])
     assert 1.6 <= x <= 48.4 and 1.6 <= y <= 28.4

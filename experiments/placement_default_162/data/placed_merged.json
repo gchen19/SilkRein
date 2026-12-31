@@ -1,0 +1,1265 @@
+{
+ "rp2040_min": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 17.4,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 15,
+   "warned": [],
+   "length_mm": 1038.9,
+   "crossings": 101,
+   "decap_pins": 15,
+   "decap_mm": 4.0,
+   "decap_loop_mm": 9.51
+  },
+  "floorplan": {
+   "seconds": 192.2,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 3,
+   "warned": [],
+   "length_mm": 1023.9,
+   "crossings": 31,
+   "decap_pins": 15,
+   "decap_mm": 2.74,
+   "decap_loop_mm": 9.62
+  }
+ },
+ "afe4ch_77x40": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 4.5,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 9,
+   "warned": [],
+   "length_mm": 965.6,
+   "crossings": 270,
+   "decap_pins": 4,
+   "decap_mm": 5.28,
+   "decap_loop_mm": 13.77
+  },
+  "floorplan": {
+   "seconds": 192.1,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 1,
+   "warned": [],
+   "length_mm": 364.4,
+   "crossings": 21,
+   "decap_pins": 4,
+   "decap_mm": 2.32,
+   "decap_loop_mm": 8.2
+  }
+ },
+ "afe4ch_60x42": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 4.4,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 9,
+   "warned": [],
+   "length_mm": 985.2,
+   "crossings": 273,
+   "decap_pins": 4,
+   "decap_mm": 5.28,
+   "decap_loop_mm": 13.77
+  },
+  "floorplan": {
+   "seconds": 185.4,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 364.3,
+   "crossings": 23,
+   "decap_pins": 4,
+   "decap_mm": 2.45,
+   "decap_loop_mm": 9.67
+  }
+ },
+ "daq_node_100x80": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 77.5,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 26,
+   "warned": [],
+   "length_mm": 2294.2,
+   "crossings": 227,
+   "decap_pins": 19,
+   "decap_mm": 4.06,
+   "decap_loop_mm": 11.87
+  },
+  "floorplan": {
+   "seconds": 365.4,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 1,
+   "warned": [],
+   "length_mm": 2102.9,
+   "crossings": 220,
+   "decap_pins": 19,
+   "decap_mm": 2.37,
+   "decap_loop_mm": 8.96
+  }
+ },
+ "daq_node_80x55": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 45.5,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 24,
+   "warned": [],
+   "length_mm": 1601.5,
+   "crossings": 206,
+   "decap_pins": 19,
+   "decap_mm": 4.0,
+   "decap_loop_mm": 11.5
+  },
+  "floorplan": {
+   "seconds": 387.4,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 3,
+   "warned": [],
+   "length_mm": 1815.1,
+   "crossings": 250,
+   "decap_pins": 19,
+   "decap_mm": 2.72,
+   "decap_loop_mm": 9.55
+  }
+ },
+ "daq_analog": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 6.0,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 8,
+   "warned": [],
+   "length_mm": 840.8,
+   "crossings": 209,
+   "decap_pins": 2,
+   "decap_mm": 2.97,
+   "decap_loop_mm": 10.54
+  },
+  "floorplan": {
+   "seconds": 96.8,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 370.8,
+   "crossings": 21,
+   "decap_pins": 2,
+   "decap_mm": 2.43,
+   "decap_loop_mm": 9.51
+  }
+ },
+ "daq_mcu": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 15.6,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 7,
+   "warned": [],
+   "length_mm": 2117.1,
+   "crossings": 59,
+   "decap_pins": 13,
+   "decap_mm": 3.55,
+   "decap_loop_mm": 11.77
+  },
+  "floorplan": {
+   "seconds": 135.4,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 3,
+   "warned": [],
+   "length_mm": 1077.8,
+   "crossings": 75,
+   "decap_pins": 13,
+   "decap_mm": 2.41,
+   "decap_loop_mm": 9.1
+  }
+ },
+ "daq_power": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 3.6,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 7,
+   "warned": [],
+   "length_mm": 195.2,
+   "crossings": 15,
+   "decap_pins": 4,
+   "decap_mm": 5.5,
+   "decap_loop_mm": 9.99
+  },
+  "floorplan": {
+   "seconds": 49.0,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 297.9,
+   "crossings": 6,
+   "decap_pins": 4,
+   "decap_mm": 2.58,
+   "decap_loop_mm": 5.93
+  }
+ },
+ "rs485_node": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 12.0,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 9,
+   "warned": [],
+   "length_mm": 636.6,
+   "crossings": 47,
+   "decap_pins": 8,
+   "decap_mm": 5.95,
+   "decap_loop_mm": 11.0
+  },
+  "floorplan": {
+   "seconds": 387.8,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 488.2,
+   "crossings": 26,
+   "decap_pins": 8,
+   "decap_mm": 2.51,
+   "decap_loop_mm": 7.78
+  }
+ },
+ "blinker": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 2.9,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 3,
+   "warned": [],
+   "length_mm": 147.3,
+   "crossings": 12,
+   "decap_pins": 1,
+   "decap_mm": 3.52,
+   "decap_loop_mm": 19.56
+  },
+  "floorplan": {
+   "seconds": 30.7,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 1,
+   "warned": [],
+   "length_mm": 58.9,
+   "crossings": 1,
+   "decap_pins": 1,
+   "decap_mm": 3.03,
+   "decap_loop_mm": 6.9
+  }
+ },
+ "g0_node": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 3.0,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 3,
+   "warned": [],
+   "length_mm": 230.4,
+   "crossings": 27,
+   "decap_pins": 3,
+   "decap_mm": 4.55,
+   "decap_loop_mm": 10.74
+  },
+  "floorplan": {
+   "seconds": 71.0,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 121.4,
+   "crossings": 0,
+   "decap_pins": 3,
+   "decap_mm": 2.35,
+   "decap_loop_mm": 6.48
+  }
+ },
+ "sensor_node": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 2.9,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 3,
+   "warned": [],
+   "length_mm": 278.4,
+   "crossings": 25,
+   "decap_pins": 5,
+   "decap_mm": 3.08,
+   "decap_loop_mm": 7.47
+  },
+  "floorplan": {
+   "seconds": 103.9,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 121.5,
+   "crossings": 6,
+   "decap_pins": 5,
+   "decap_mm": 1.99,
+   "decap_loop_mm": 4.81
+  }
+ },
+ "timer_amp": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 6.9,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 3,
+   "warned": [],
+   "length_mm": 164.7,
+   "crossings": 11,
+   "decap_pins": 4,
+   "decap_mm": 2.47,
+   "decap_loop_mm": 8.51
+  },
+  "floorplan": {
+   "seconds": 127.8,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 80.9,
+   "crossings": 2,
+   "decap_pins": 4,
+   "decap_mm": 1.78,
+   "decap_loop_mm": 5.48
+  }
+ },
+ "flash_gpio": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 6.7,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 1,
+   "warned": [],
+   "length_mm": 174.6,
+   "crossings": 1,
+   "decap_pins": 1,
+   "decap_mm": 3.37,
+   "decap_loop_mm": 16.17
+  },
+  "floorplan": {
+   "seconds": 68.1,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 115.1,
+   "crossings": 0,
+   "decap_pins": 1,
+   "decap_mm": 1.76,
+   "decap_loop_mm": 9.46
+  }
+ },
+ "ecc83": {
+  "set": "fresh",
+  "cascade": {
+   "refused": "FootprintResolutionError: could not resolve library footprint 'Footprints:Altech_AK300_1x02_P5.00mm_45-Degree' for parts[2] (P1), parts[3] (P2), parts[4] (P3), parts[5] (P4). Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/Footprints.pretty/Altech_AK300_1x02_P5.00mm_45-Degree.kicad_mod\ncould not resolve library footprint 'Footprints:MountingHole_3.2mm_M3_DIN965_Pad' for pa"
+  },
+  "floorplan": {
+   "refused": "FootprintResolutionError: could not resolve library footprint 'Footprints:Altech_AK300_1x02_P5.00mm_45-Degree' for parts[2] (P1), parts[3] (P2), parts[4] (P3), parts[5] (P4). Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/Footprints.pretty/Altech_AK300_1x02_P5.00mm_45-Degree.kicad_mod\ncould not resolve library footprint 'Footprints:MountingHole_3.2mm_M3_DIN965_Pad' for pa"
+  }
+ },
+ "pic_programmer": {
+  "set": "fresh",
+  "cascade": {
+   "refused": "FootprintResolutionError: could not resolve library footprint 'footprints:TO-92' for parts[22] (Q1), parts[23] (Q2), parts[24] (Q3). Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/footprints.pretty/TO-92.kicad_mod\ncould not resolve library footprint 'footprints:RV2X4' for parts[46] (RV1). Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/footprints."
+  },
+  "floorplan": {
+   "refused": "FootprintResolutionError: could not resolve library footprint 'footprints:TO-92' for parts[22] (Q1), parts[23] (Q2), parts[24] (Q3). Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/footprints.pretty/TO-92.kicad_mod\ncould not resolve library footprint 'footprints:RV2X4' for parts[46] (RV1). Tried:\n  /Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints/footprints."
+  }
+ },
+ "c_adp5052": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 11.1,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 2,
+   "warned": [],
+   "length_mm": 566.8,
+   "crossings": 132,
+   "decap_pins": 3,
+   "decap_mm": 2.64,
+   "decap_loop_mm": 5.79
+  },
+  "floorplan": {
+   "seconds": 316.7,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 167.5,
+   "crossings": 29,
+   "decap_pins": 3,
+   "decap_mm": 2.07,
+   "decap_loop_mm": 5.02
+  }
+ },
+ "c_tps546c23": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 6.9,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 4,
+   "warned": [],
+   "length_mm": 257.5,
+   "crossings": 43,
+   "decap_pins": 4,
+   "decap_mm": 2.28,
+   "decap_loop_mm": 6.66
+  },
+  "floorplan": {
+   "seconds": 283.7,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 82.1,
+   "crossings": 5,
+   "decap_pins": 4,
+   "decap_mm": 2.63,
+   "decap_loop_mm": 7.34
+  }
+ },
+ "c_tps65263": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 12.2,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 9,
+   "warned": [],
+   "length_mm": 520.5,
+   "crossings": 104,
+   "decap_pins": 7,
+   "decap_mm": 5.7,
+   "decap_loop_mm": 8.94
+  },
+  "floorplan": {
+   "seconds": 366.8,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 158.1,
+   "crossings": 21,
+   "decap_pins": 7,
+   "decap_mm": 4.76,
+   "decap_loop_mm": 10.71
+  }
+ },
+ "c_instrumentation_amp": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 5.4,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 177.4,
+   "crossings": 17,
+   "decap_pins": 0,
+   "decap_mm": null,
+   "decap_loop_mm": null
+  },
+  "floorplan": {
+   "seconds": 88.1,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 66.9,
+   "crossings": 0,
+   "decap_pins": 0,
+   "decap_mm": null,
+   "decap_loop_mm": null
+  }
+ },
+ "c_tps59124": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 7.9,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 2,
+   "warned": [],
+   "length_mm": 440.5,
+   "crossings": 134,
+   "decap_pins": 4,
+   "decap_mm": 2.91,
+   "decap_loop_mm": 6.61
+  },
+  "floorplan": {
+   "seconds": 167.9,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 117.2,
+   "crossings": 10,
+   "decap_pins": 4,
+   "decap_mm": 3.64,
+   "decap_loop_mm": 7.59
+  }
+ },
+ "c_tps7h4012": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 8.1,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 6,
+   "warned": [],
+   "length_mm": 161.3,
+   "crossings": 6,
+   "decap_pins": 1,
+   "decap_mm": 6.55,
+   "decap_loop_mm": 10.97
+  },
+  "floorplan": {
+   "seconds": 189.9,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 48.9,
+   "crossings": 0,
+   "decap_pins": 1,
+   "decap_mm": 2.84,
+   "decap_loop_mm": 6.79
+  }
+ },
+ "c_mcu_decoupling_congestion": {
+  "set": "fresh",
+  "cascade": {
+   "seconds": 5.7,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {
+    "clearance": 2
+   },
+   "far": 8,
+   "warned": [],
+   "length_mm": 150.5,
+   "crossings": 8,
+   "decap_pins": 4,
+   "decap_mm": 3.64,
+   "decap_loop_mm": 6.8
+  },
+  "floorplan": {
+   "seconds": 267.5,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {
+    "clearance": 2
+   },
+   "far": 0,
+   "warned": [],
+   "length_mm": 65.7,
+   "crossings": 2,
+   "decap_pins": 4,
+   "decap_mm": 1.74,
+   "decap_loop_mm": 5.43
+  }
+ },
+ "n01_m328_board": {
+  "set": "new",
+  "cascade": {
+   "seconds": 19.0,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 7,
+   "warned": [],
+   "length_mm": 1454.4,
+   "crossings": 196,
+   "decap_pins": 6,
+   "decap_mm": 4.38,
+   "decap_loop_mm": 9.36
+  },
+  "floorplan": {
+   "seconds": 298.5,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 618.8,
+   "crossings": 47,
+   "decap_pins": 6,
+   "decap_mm": 3.66,
+   "decap_loop_mm": 9.47
+  }
+ },
+ "n02_bench_supply": {
+  "set": "new",
+  "cascade": {
+   "seconds": 20.6,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 10,
+   "warned": [],
+   "length_mm": 562.6,
+   "crossings": 58,
+   "decap_pins": 4,
+   "decap_mm": 6.55,
+   "decap_loop_mm": 13.05
+  },
+  "floorplan": {
+   "seconds": 397.8,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 1,
+   "warned": [],
+   "length_mm": 204.2,
+   "crossings": 1,
+   "decap_pins": 4,
+   "decap_mm": 2.18,
+   "decap_loop_mm": 5.55
+  }
+ },
+ "n03_f103_board": {
+  "set": "new",
+  "cascade": {
+   "seconds": 21.6,
+   "ok": false,
+   "legal": false,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {
+    "copper_edge_clearance": 6
+   },
+   "far": 8,
+   "warned": [
+    "PLACEMENT IS NOT LEGAL \u2014 the board placer finished with 2 part courtyard(s) outside the outline: J4, J5 (the parts do not fit the requested outline without overlapping \u2014 enlarge board.size_mm or drop "
+   ],
+   "length_mm": 1130.8,
+   "crossings": 430,
+   "decap_pins": 9,
+   "decap_mm": 5.68,
+   "decap_loop_mm": 10.36
+  },
+  "floorplan": {
+   "seconds": 311.7,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 1,
+   "warned": [],
+   "length_mm": 879.9,
+   "crossings": 58,
+   "decap_pins": 9,
+   "decap_mm": 2.14,
+   "decap_loop_mm": 5.15
+  }
+ },
+ "n04_headphone_amp": {
+  "set": "new",
+  "cascade": {
+   "seconds": 19.6,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {
+    "invalid_outline": 4
+   },
+   "far": 4,
+   "warned": [],
+   "length_mm": 669.1,
+   "crossings": 104,
+   "decap_pins": 3,
+   "decap_mm": 3.56,
+   "decap_loop_mm": 14.31
+  },
+  "floorplan": {
+   "seconds": 222.7,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {
+    "invalid_outline": 5
+   },
+   "far": 0,
+   "warned": [],
+   "length_mm": 259.5,
+   "crossings": 7,
+   "decap_pins": 3,
+   "decap_mm": 1.63,
+   "decap_loop_mm": 8.72
+  }
+ },
+ "n05_io_expander": {
+  "set": "new",
+  "cascade": {
+   "seconds": 12.5,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 1,
+   "warned": [],
+   "length_mm": 1234.9,
+   "crossings": 399,
+   "decap_pins": 2,
+   "decap_mm": 2.68,
+   "decap_loop_mm": 14.78
+  },
+  "floorplan": {
+   "seconds": 353.1,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 646.8,
+   "crossings": 17,
+   "decap_pins": 2,
+   "decap_mm": 2.14,
+   "decap_loop_mm": 12.17
+  }
+ },
+ "n06_rs232_bridge": {
+  "set": "new",
+  "cascade": {
+   "seconds": 17.2,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 3,
+   "warned": [],
+   "length_mm": 541.3,
+   "crossings": 96,
+   "decap_pins": 2,
+   "decap_mm": 2.15,
+   "decap_loop_mm": 5.54
+  },
+  "floorplan": {
+   "seconds": 161.3,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 176.8,
+   "crossings": 8,
+   "decap_pins": 2,
+   "decap_mm": 1.7,
+   "decap_loop_mm": 3.98
+  }
+ },
+ "n07_relay_driver": {
+  "set": "new",
+  "cascade": {
+   "seconds": 18.7,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 2,
+   "warned": [],
+   "length_mm": 1201.6,
+   "crossings": 219,
+   "decap_pins": 2,
+   "decap_mm": 2.34,
+   "decap_loop_mm": 15.19
+  },
+  "floorplan": {
+   "seconds": 229.3,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 557.4,
+   "crossings": 17,
+   "decap_pins": 2,
+   "decap_mm": 2.18,
+   "decap_loop_mm": 14.73
+  }
+ },
+ "n08_rtd_transmitter": {
+  "set": "new",
+  "cascade": {
+   "seconds": 19.9,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 8,
+   "warned": [],
+   "length_mm": 585.8,
+   "crossings": 148,
+   "decap_pins": 8,
+   "decap_mm": 5.11,
+   "decap_loop_mm": 9.88
+  },
+  "floorplan": {
+   "seconds": 298.3,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 238.9,
+   "crossings": 5,
+   "decap_pins": 8,
+   "decap_mm": 2.81,
+   "decap_loop_mm": 7.83
+  }
+ },
+ "n09_c3_sensor": {
+  "set": "new",
+  "cascade": {
+   "seconds": 19.2,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {
+    "drill_out_of_range": 12
+   },
+   "far": 7,
+   "warned": [],
+   "length_mm": 1157.5,
+   "crossings": 192,
+   "decap_pins": 11,
+   "decap_mm": 6.08,
+   "decap_loop_mm": 11.03
+  },
+  "floorplan": {
+   "seconds": 331.5,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {
+    "drill_out_of_range": 12
+   },
+   "far": 0,
+   "warned": [],
+   "length_mm": 515.2,
+   "crossings": 30,
+   "decap_pins": 11,
+   "decap_mm": 2.21,
+   "decap_loop_mm": 6.71
+  }
+ },
+ "n10_stepper": {
+  "set": "new",
+  "cascade": {
+   "seconds": 18.9,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {
+    "drill_out_of_range": 16
+   },
+   "far": 6,
+   "warned": [],
+   "length_mm": 769.6,
+   "crossings": 141,
+   "decap_pins": 5,
+   "decap_mm": 3.73,
+   "decap_loop_mm": 8.7
+  },
+  "floorplan": {
+   "seconds": 352.5,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {
+    "drill_out_of_range": 16
+   },
+   "far": 0,
+   "warned": [],
+   "length_mm": 287.2,
+   "crossings": 19,
+   "decap_pins": 5,
+   "decap_mm": 2.49,
+   "decap_loop_mm": 6.75
+  }
+ },
+ "n11_level_shifter": {
+  "set": "new",
+  "cascade": {
+   "seconds": 12.3,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {},
+   "far": 6,
+   "warned": [],
+   "length_mm": 1601.1,
+   "crossings": 916,
+   "decap_pins": 6,
+   "decap_mm": 4.11,
+   "decap_loop_mm": 12.16
+  },
+  "floorplan": {
+   "seconds": 156.4,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {},
+   "far": 0,
+   "warned": [],
+   "length_mm": 674.1,
+   "crossings": 2,
+   "decap_pins": 6,
+   "decap_mm": 2.15,
+   "decap_loop_mm": 10.62
+  }
+ },
+ "n12_battery_node": {
+  "set": "new",
+  "cascade": {
+   "seconds": 25.1,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "cascade",
+    "why": "it was asked for"
+   },
+   "drc": {
+    "drill_out_of_range": 4
+   },
+   "far": 9,
+   "warned": [],
+   "length_mm": 632.4,
+   "crossings": 98,
+   "decap_pins": 7,
+   "decap_mm": 3.93,
+   "decap_loop_mm": 7.99
+  },
+  "floorplan": {
+   "seconds": 264.0,
+   "ok": true,
+   "legal": true,
+   "placer": {
+    "used": "floorplan",
+    "why": "it is the default"
+   },
+   "drc": {
+    "drill_out_of_range": 4
+   },
+   "far": 0,
+   "warned": [],
+   "length_mm": 277.3,
+   "crossings": 13,
+   "decap_pins": 7,
+   "decap_mm": 1.77,
+   "decap_loop_mm": 5.67
+  }
+ }
+}

@@ -26,7 +26,9 @@ and none tracks it, so a craft column can inform a review and can never fail a P
 
 Board set, both stages: `afe4ch`, `rp2040_min`, `rs485_node` (2-layer, 40–45 parts) and
 `daq_node` (4-layer, 89 parts) — the SR-1792 specs the rulers were back-filled on, so every column
-has a history. Each side is built by **its own checkout's code**; every board is measured by
+has a history. **None of the four names a board size, so both sides are placed by the cascade**: the
+floorplan, the default for a board with a size (#162), is not checked by this guard. A change to it is
+measured with `experiments/placement_default_162`. Each side is built by **its own checkout's code**; every board is measured by
 **one** instrument, the rulers of the checkout the script runs from.
 
 **The verdict.** `fail` when a gated column on the head board is above **every** base run; the

@@ -296,11 +296,13 @@ selects real in-stock MPNs via the triage engine, landing a board at ERC 0.
 
 ### Placement + routing + fab (Phases 5–6, 14–20)
 
-`build_project(place_board=True)` runs the autoplacer
-(`authoring/pcb/board_placer.py`) — a cascade→pack→legalize→refine pass that is
-datasheet-recipe aware (companion decaps, FB dividers, output-cap rows) and
-decoupling-loop aware (tucks each decap tight to its device power **and** GND
-pin). It emits an unrouted PCB with an `Edge.Cuts` outline (auto bounding-box,
+`build_project(place_board=True)` places the board. With a board size it is the
+floorplan (`authoring/pcb/floorplan/`), which moves all parts together until
+connections are short and uncrossed, capacitors sit at their pins and connectors
+at an edge ([what it reads](docs/placement_brief.md)). Without one, or with a
+layout recipe, it is the cascade (`authoring/pcb/board_placer.py`): a
+cascade→pack→legalize→refine pass that is datasheet-recipe aware (companion
+decaps, FB dividers, output-cap rows). It emits an unrouted PCB with an `Edge.Cuts` outline (auto bounding-box,
 or a fixed `BoardSpec.size_mm`). A 2-layer board also carries a GND pour
 outline on `B.Cu` by default (#163), pads joined solid: the result's
 `ground_pour` says net, layer and why; `"board": {"ground_pour": false}` or `generate_pours=False` opts out,

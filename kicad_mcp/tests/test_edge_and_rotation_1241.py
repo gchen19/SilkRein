@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from silkrein.core.constraints import Constraint, Constraints
 from silkrein.layout.authoring.pcb.edge_seats import with_edge_connectors
+from silkrein.layout.authoring.pcb.placer_types import CASCADE
 
 from kicad_mcp.authoring.pcb.board_emit import build_pcb
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
@@ -74,12 +75,13 @@ def test_the_part_is_on_its_edge_at_the_given_rotation(build, edge, rot):
 
 
 def test_the_rotation_the_placer_would_choose_gives_the_same_board(build, tmp_path):
-    """Saying what the placer does anyway changes nothing."""
+    """Saying what the cascade does anyway changes nothing. By name: without a rotation the
+    default is the floorplan (#162), which has none for a part it only knows the edge of."""
     free = parse_spec(_spec(edge="right"))
     rot = with_edge_connectors(free, None).fixed["J1"].rotation_deg
-    build(_spec(edge="right", pcb_rotation_deg=rot))
+    build(_spec(edge="right", pcb_rotation_deg=rot), placer=CASCADE)
     said = (tmp_path / "b.kicad_pcb").read_text()
-    build_pcb(_spec(edge="right"), tmp_path / "b.kicad_pcb", place_board=True)
+    build_pcb(_spec(edge="right"), tmp_path / "b.kicad_pcb", place_board=True, placer=CASCADE)
     assert (tmp_path / "b.kicad_pcb").read_text() == said
 
 

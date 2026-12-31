@@ -32,7 +32,7 @@ def plan_placement(
     spec: dict,
     out_path: str,
     place_board: bool | None = True,
-    placement: str = "cascade",
+    placement: str = "auto",
     refine: bool = False,
     write: bool = True,
     build_project_options: dict | None = None,

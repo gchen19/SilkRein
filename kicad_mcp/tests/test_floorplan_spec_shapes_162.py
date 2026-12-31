@@ -566,7 +566,10 @@ def test_a_board_built_from_a_plan_is_judged_as_the_plan_was(tmp_path):
     assert "placement" in raw and "placement" not in posed
     got = build_pcb(posed, tmp_path / "b.kicad_pcb", place_board=False)
     assert got["outline_fit"]["ok"] is True
+    # the plan says who placed it, whatever became of the block since
     del raw["placement"]
+    assert apply_placement_plan(raw, plan)[0]["_by_shape"] is True
+    plan["placement"]["strategy"] = "cascade"
     assert "_by_shape" not in apply_placement_plan(raw, plan)[0]
 
 

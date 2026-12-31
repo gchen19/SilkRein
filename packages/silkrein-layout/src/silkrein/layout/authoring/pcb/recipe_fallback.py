@@ -79,9 +79,10 @@ def dropped_warnings(placement_report: dict) -> list[str]:
 
 def _recipe_seats(constraints, recipe) -> dict:
     """The entries of ``constraints`` that a recipe made: the sidecar's stay."""
-    mine = recipe.fixed if recipe is not None else {}
+    if constraints is None or recipe is None:
+        return {}
     return {r: c for r, c in constraints.fixed.items()
-            if c.relative_to is not None and mine.get(r) is c}
+            if c.relative_to is not None and recipe.fixed.get(r) is c}
 
 
 def _faults(placement, circuit, nets, clearance) -> list[str]:

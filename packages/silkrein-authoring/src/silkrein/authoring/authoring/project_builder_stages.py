@@ -747,6 +747,10 @@ def _stamp_recipes_reporting_skips(opts: _BuildOptions, circuit, pcb_path: Path,
     # the generators also stamp throwaway DRC probes; only this board's count.
     # SR-3419: a via a stamp refused to place is warned about in the same breath.
     note_unplaced_copper(pcb_result, recipes.report, skipped_on(records, pcb_path))
+    # #162: no objective of a recipe ran, so the mode is the placer that did
+    used = ((pcb_result.get("placement") or {}).get("placer") or {}).get("used")
+    if used and recipes.report.get("placement_mode") == "cascade":
+        recipes.report["placement_mode"] = used
 
 
 def _note_netclass_clamps(pcb_result: dict, clamps: list) -> None:

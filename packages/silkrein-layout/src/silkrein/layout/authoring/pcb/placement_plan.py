@@ -47,8 +47,9 @@ PLAN_VERSION = 1
 PLAN_SUFFIX = ".placement.json"
 _FRAME = "board mm, y down; x_mm / y_mm is the footprint ORIGIN as the board file stores it"
 #: the placer-report keys a plan keeps (its verdict, not its diagnostics)
-_REPORT_KEYS = ("legal", "courtyard_overlaps", "off_board_parts", "locked_overlaps",
-                "locked_collisions", "movable_overlaps", "locked_off_board", "hpwl",
+_REPORT_KEYS = ("strategy", "placer", "legal", "courtyard_overlaps", "off_board_parts",
+                "locked_overlaps", "locked_collisions", "movable_overlaps", "locked_off_board",
+                "hpwl",
                 "locked_anchors", "held_explicit_pose", "auto_placed",
                 "decouplers_far", "pcb_pose_overridden", "constraints",
                 "constraints_not_applied", "options_not_used", "channels", "isolation")
@@ -74,6 +75,15 @@ def _sidecar(out_path):
         return load_constraints(constraints_path_for(out_path))
     except Exception:            # an unreadable sidecar already failed the plan
         return None
+
+
+def _asked(spec, out_path):
+    """The constraints the placer had: the sidecar's, and the poses the spec itself gives."""
+    from ..pcb_writer import parse_spec
+    from .explicit_pose_hold import hold_explicit_poses
+    held, _ = hold_explicit_poses(parse_spec(spec, strict=False), place_board=True,
+                                  extra_constraints=_sidecar(Path(out_path)), out_path=out_path)
+    return held
 
 
 def _sources(bp, sidecar, anchor_refs=frozenset()) -> dict[str, str]:
@@ -214,8 +224,9 @@ def apply_placement_plan(spec: dict, plan: dict) -> tuple[dict, dict]:
     does not name keeps the pose the spec gave it and is listed — it is not
     placed silently."""
     out = copy.deepcopy(spec)
-    if out.pop("placement", None) is not None:
-        # #162: the plan has the poses the block asked for; they are judged as it placed them
+    by_block = out.pop("placement", None) is not None
+    if by_block or (plan.get("placement") or {}).get("strategy") == "floorplan":
+        # #162: the plan has the floorplan's poses; they are judged as it placed them
         out["_by_shape"] = True
     planned = plan.get("parts") or {}
     applied, missing = [], []
@@ -251,10 +262,12 @@ def check_placement_plan(spec: dict, plan: dict, out_path, **build_pcb_kwargs) -
     kw = dict(build_pcb_kwargs, place_board=False)
     bp = plan_board(posed, out_path, **kw)
     rows, overridden, gap = None, (), None
-    if spec.get("placement") is not None:  # #162: the poses changed, the constraints did not
+    block, was = spec.get("placement"), plan.get("placement") or {}
+    if block is not None or was.get("strategy") == "floorplan":
+        # #162: the poses changed, the constraints did not
         from .floorplan.from_circuit import brief_warnings, rows_at
-        circuit = dataclasses.replace(bp.circuit, placement=spec["placement"])
-        rows, overridden, gap = rows_at(circuit, _sidecar(Path(out_path)))
+        circuit = dataclasses.replace(bp.circuit, placement=block or {})
+        rows, overridden, gap = rows_at(circuit, _asked(spec, out_path))
     out = plan_from_board_plan(bp, out_path, overridden=overridden)
     old = plan.get("parts") or {}
     for ref, row in out["parts"].items():
@@ -264,6 +277,8 @@ def check_placement_plan(spec: dict, plan: dict, out_path, **build_pcb_kwargs) -
     out["applied"] = applied
     if rows is not None:
         out["placement"] = {"strategy": "floorplan", "constraints": rows, "isolation": gap}
+        if "placer" in was:
+            out["placement"]["placer"] = was["placer"]
         out["build_warnings"] += brief_warnings(out["placement"])
     if applied["not_in_plan"]:
         out["build_warnings"].append(

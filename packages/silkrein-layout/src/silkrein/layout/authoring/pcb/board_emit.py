@@ -215,8 +215,9 @@ def build_pcb(
     ``board_placer.placer_config("global")``) to use force-directed global
     placement with adaptive clearance instead of the deterministic cascade.
     When set it is authoritative — the standalone ``refine`` flag is ignored
-    (set ``refine`` on the config). ``placer=None`` (default) keeps the cascade
-    path byte-identical.
+    (set ``refine`` on the config). ``placer=None`` (default) is the floorplan on
+    a board with a size, else the cascade (:mod:`.default_placer`, #162);
+    :data:`~.placer_types.CASCADE` is always the cascade.
 
     ``silk_label_pins`` (SR-336 v1) opts into per-pad net-name silk labels:
     ``"connectors"`` labels every connector-class part (``J``-prefix ref or
@@ -1147,6 +1148,7 @@ def _pcb_place(
         # SR-337 M2: don't place silently. When placement runs but no density
         # preference was given, say which default was chosen and how to set it.
         _prefs = getattr(circuit, "placement_prefs", None)
+        _density_said = len(warnings_out)
         if circuit.placement is None and (_prefs is None or _prefs.density is None):
             warnings_out.append(
                 "placement density not specified; using compact — set "
@@ -1158,7 +1160,8 @@ def _pcb_place(
         # unconstrained placer.
         from silkrein.core.constraints import Constraints, constraints_path_for, load_constraints
 
-        from .board_placer import place_board as _place_board
+        from . import clearance_rules as _clr
+        from .default_placer import place_default
         from .stacked_guard import with_sidecar
         constraints = load_constraints(constraints_path_for(out_path))
         # Phase 17 D3: merge recipe-compiled placement anchors (relative-to-pin)
@@ -1174,7 +1177,8 @@ def _pcb_place(
         # a full BoardPlacerConfig that governs global vs cascade, the adaptive
         # clearance, and the refine objective. When present it is authoritative
         # (the standalone ``refine`` shorthand is ignored — set it on the config).
-        # ``placer=None`` keeps the historical cascade path byte-identical.
+        # ``placer=None`` is the default (#162); ``refine`` counts beside it and beside
+        # the plain cascade asked for by name, which has no knob of its own set.
         # SR-1230: ``infer_decouples`` pins the netlist-derived decoupler pre-pass
         # on/off without the caller owning a full config (a "plain cascade"
         # baseline build passes False). ``None`` ⇒ the config's own default.
@@ -1193,9 +1197,9 @@ def _pcb_place(
         if _overrides:
             from dataclasses import replace as _replace
 
-            from .board_placer import BoardPlacerConfig as _BPC
-            _cfg = placer if placer is not None else _BPC()
-            if placer is None and refine is not None:
+            from .placer_types import CASCADE
+            _cfg = placer if placer is not None else CASCADE
+            if (placer is None or placer is CASCADE) and refine is not None:
                 _cfg = _replace(_cfg, refine=refine)
             placer = _replace(_cfg, **_overrides)
         # SR-1326: keep the BoardPlacement, don't chain straight into apply_to.
@@ -1204,18 +1208,19 @@ def _pcb_place(
         # netlist-derived decouple pre-pass (SR-1230) inferred — and chaining
         # dropped it on the floor, so a caller of ``build_project`` could not
         # tell whether inference had fired at all.
-        from . import clearance_rules as _clr
-        from .outline_fit import with_no_connect_nets
-        from .recipe_fallback import place_with_recipe
-        _placement = place_with_recipe(      # #1169: when a recipe does not fit
-            _place_board, circuit, constraints, extra_constraints, config=placer,
-            refine=refine if placer is None else None,
-            nets=with_no_connect_nets(circuit.nets, no_connect_nets),
-            clearance=(clearance if clearance is not None
-                       else _clr.for_board(out_path, circuit, will_emit_project=emit_project)))
+        # SR-2031: pads of two nets closer than the board's clearance rule are a
+        # KiCad ``clearance`` error; judge them at the rules DRC will use.
+        _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
+                  else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
+        # #162: the floorplan by default, the cascade where that one is not for this board
+        circuit, _placement, _told = place_default(
+            circuit, config=placer, constraints=constraints, clearance=_rules,
+            no_connect_nets=no_connect_nets, refine=refine, recipe=extra_constraints)
         placement_report = dict(_placement.report)
+        if placement_report["placer"]["used"] == "floorplan":
+            del warnings_out[_density_said:]      # it has no density to choose
         # SR-2564: a decoupler that landed far from its pin is a warning.
-        warnings_out.extend([*placer_warnings(placement_report),
+        warnings_out.extend([*_told, *placer_warnings(placement_report),
                              *_facing_warnings(circuit, constraints, placement_report)])
         # SR-1899: the placer's own tiered verdict (courtyard overlaps, off-board
         # parts, connector-off-edge) was computed and then dropped here.
@@ -1231,15 +1236,12 @@ def _pcb_place(
         from .outline_fit import (
             label_placement_notes,
             placement_legality,
+            with_no_connect_nets,
         )
         # SR-2448: judged against the nets the board will carry — a no-connect pad
         # a later parity sync names ``unconnected-(…)`` is a net to KiCad.
         _nets = with_no_connect_nets(circuit.nets, no_connect_nets)
         _outline = _requested_outline(_placement, getattr(circuit, "board", None))
-        # SR-2031: pads of two nets closer than the board's clearance rule are a
-        # KiCad ``clearance`` error; judge them at the rules DRC will use.
-        _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
-                  else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
         from .floorplan.verdict import by_shape
         from .placer_keepouts import emit_keepout_verdict
         _shapes = by_shape(circuit, _rules)
