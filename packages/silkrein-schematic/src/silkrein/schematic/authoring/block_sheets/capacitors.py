@@ -10,6 +10,7 @@ import re
 from dataclasses import replace
 
 from ..rule_layout.grid import G, point
+from ..rule_layout.notes import served_in
 from ..rule_layout.scene import Scene
 from .boxes import extent
 from .verdict import faults_of, worse
@@ -68,8 +69,25 @@ def farads(value):
     return float(f"{m[1]}.{m[3]}" if m[3] else m[1]) * _UNIT[unit.lower()]
 
 
-def small_first(d, done):
-    """In a row of capacitors at a supply pin the smallest value stands nearest to the pin."""
+def _meant(d, pin, target) -> bool:
+    """Is ``pin`` the one of ``target``, a ``decouples`` of the circuit (``U2.6``, or ``U2``)?"""
+    ref, _, pad = str(target).partition(".")
+    return d.parts[pin.ref].ref == ref and pad in ("", pin.num)
+
+
+def _pin_of(d, row, chips, decouples):
+    """The pin that the smallest of a row stands next to: the one the circuit gives it, else the
+    nearest of these ``chips``."""
+    size = {r: farads(d.parts[r].value) for r, *_ in row}
+    said = [decouples[r] for r in size if r in decouples and size[r] == min(size.values())]
+    pins = [q for q in chips if any(_meant(d, q, target) for target in said)] or chips
+    return min(pins, key=lambda q: min(math.dist(q.at, t.at) for _r, t, _o in row))
+
+
+def small_first(d, done, decouples=None):
+    """In a row of capacitors at a supply pin the smallest value stands nearest to the pin.
+    ``decouples``: ``{capacitor: the pin it is for}``, as the circuit has it."""
+    decouples = decouples or {}
     rows = collections.defaultdict(list)
     for r, p in sorted(d.parts.items()):
         pins = d.pins(r)
@@ -88,13 +106,15 @@ def small_first(d, done):
         ]
         if len(row) < 2 or not chips:
             continue
-        pin = min(chips, key=lambda q: min(math.dist(q.at, t.at) for _r, t, _o in row))
+        pin = _pin_of(d, row, chips, decouples)
         places = sorted(
             (r for r, *_ in row),
             key=lambda r: math.dist(next(t.at for s, t, _o in row if s == r), pin.at),
         )
         want = sorted(places, key=lambda r: (farads(d.parts[r].value), places.index(r)))
         told = len({farads(d.parts[r].value) for r in want}) > 1
+        if want[0] in decouples:  # no word on a pin that it is not for
+            told = told and _meant(d, pin, decouples[want[0]])
         if want == places:
             if told:
                 _tell(
@@ -123,8 +143,8 @@ def small_first(d, done):
 
 def told(d, done, feeds, decouples):
     """Capacitors that stand apart from every chip: whom their supply feeds, or what the circuit
-    says."""
-    said = set()
+    says. Not again what a note of the rule layout says of it already."""
+    said, placed = set(), served_in(t for t, _at in d.notes)
     for (net, _at), (_reach, on) in sorted(all_pieces(d).items()):
         caps = sorted({q.ref for q in on if "capacitor" in str(d.kinds.get(q.ref))}, key=natural)
         if not caps or d.is_ground(net):
@@ -144,7 +164,8 @@ def told(d, done, feeds, decouples):
             if " from " in feeds[net] or not served:  # the comment there names the pins already
                 _tell(d, feeds[net], set(caps[:1]), done, "supplies told whom they feed")
         for r in caps:
-            if decouples.get(r):
+            if decouples.get(r) and r not in placed:
+                placed.add(r)  # its other end may be on a named net too
                 _tell(d, f"{r} is for {decouples[r]}", {r}, done, "capacitors told for whom")
 
 
