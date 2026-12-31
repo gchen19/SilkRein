@@ -784,6 +784,30 @@ def test_the_tools_judge_a_plan_file_somebody_has_edited(tool, tmp_path):
     assert built((5.5, 5), place_board=False)["ok"] is True
 
 
+@pytest.mark.parametrize(
+    "entry",
+    [{"edge": "left"}, {"region": [0, 0, 8, 8]}, {"rotation_deg": 90}, {"x_mm": 8, "y_mm": 9}],
+)
+def test_a_planned_part_stays_when_others_are_placed(entry, tmp_path):
+    from silkrein.core.constraints import constraints_path_for
+    from silkrein.server.tools import authoring
+    from silkrein.server.tools import placement_plan as plans
+
+    nets, out = {"A": "C1.1", "B": "C2.1"}, tmp_path / "b.kicad_pcb"
+    path = plans.plan_placement(spec({"C1": "Chip", "C2": "Chip"}, nets, {}), str(out))["path"]
+    plan = json.loads(pathlib.Path(path).read_text())
+    for ref, x in {"C1": 30, "C2": 20}.items():
+        plan["parts"][ref].update(x_mm=x, y_mm=20, rotation_deg=0)
+    pathlib.Path(path).write_text(json.dumps(plan))
+    fixed = [{"ref": "C1", **entry}]
+    constraints_path_for(out).write_text(json.dumps({"version": 1, "fixed": fixed}))
+    more = spec(dict.fromkeys(("C1", "C2", "C8", "C9"), "Chip"), nets, {})
+    assert authoring.build_pcb(more, str(out), placement_plan=path)["ok"] is True
+    got = {p.ref: (*p.at, p.rot) for p in read_placed_board(out).parts.values()}
+    assert got["C1"] == (30, 20, 0) and got["C2"] == (20, 20, 0)
+    assert got["C8"] != got["C9"]
+
+
 def test_the_place_board_tool_names_a_part_on_a_hole_once(tmp_path):
     from kicad_mcp.server import place_board as tool
 

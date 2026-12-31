@@ -145,6 +145,20 @@ def _fail_overlaps(fit: dict, circuit, nets, shapes, warnings_out: list) -> None
             "or give the board more room if the placer put them there.")
 
 
+def with_sidecar(circuit, anchors: dict, sidecar: dict) -> dict:
+    """The recipe's and the held ``anchors`` with the ``sidecar`` over them, but for the parts of
+    :func:`_planned`."""
+    keep = _planned(circuit) & anchors.keys()
+    return {**anchors, **{ref: c for ref, c in sidecar.items() if ref not in keep}}
+
+
+def _planned(circuit) -> set[str]:
+    """#1207: the parts of a plan of a ``placement`` block that have a pose in it. When the default
+    placer runs for parts the plan does not name, no recipe and no sidecar moves the others: they
+    do not when the plan names all."""
+    return {p.ref for p in circuit.parts if circuit.by_shape and p.pcb_at_mm is not None}
+
+
 def resolve_stacked_default(
     circuit,
     *,
@@ -220,6 +234,7 @@ def resolve_stacked_default(
             # A recipe-compiled anchor is more specific than "where the spec
             # happened to put it" — it wins for the same ref.
             merged.update(extra_constraints.fixed)
+            merged.update({r: anchors[r] for r in _planned(circuit) & anchors.keys()})
         extra_constraints = Constraints(
             version=extra_constraints.version if extra_constraints is not None else 1,
             path=(extra_constraints.path if extra_constraints is not None

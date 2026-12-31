@@ -1145,13 +1145,13 @@ def _pcb_place(
         from silkrein.core.constraints import Constraints, constraints_path_for, load_constraints
 
         from .board_placer import place_board as _place_board
+        from .stacked_guard import with_sidecar
         constraints = load_constraints(constraints_path_for(out_path))
         # Phase 17 D3: merge recipe-compiled placement anchors (relative-to-pin)
         # under the on-disk sidecar — a user-authored ``.constraints.json`` entry
         # wins over a recipe-derived one for the same ref. Absent ⇒ unchanged.
         if extra_constraints is not None and extra_constraints.fixed:
-            merged = dict(extra_constraints.fixed)
-            merged.update(constraints.fixed)  # sidecar overrides recipe
+            merged = with_sidecar(circuit, extra_constraints.fixed, constraints.fixed)
             constraints = Constraints(version=constraints.version,
                                       path=constraints.path, fixed=merged)
         _has_locks = any(c.x_mm is not None and c.y_mm is not None
