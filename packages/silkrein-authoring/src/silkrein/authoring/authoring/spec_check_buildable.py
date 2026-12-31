@@ -2,6 +2,7 @@
 right (#854).
 
 * ``structure.node_without_pad`` — the rows of the build's own gate (:mod:`.pad_binding_gate`).
+* ``parts.footprint_kicad_5`` — the footprint's file is a KiCad 5 ``(module …)`` one (#1250).
 * ``parts.symbol_not_found`` — KiCad has no such symbol, and the sheet cannot be drawn.
 * ``parts.value_unreadable`` / ``parts.value_wrong_unit`` — the value of a resistor,
   capacitor or inductor is no magnitude, not above zero, or in another part's unit.
@@ -16,6 +17,7 @@ import re
 
 from silkrein.authoring.authoring.spec_check_supply import SymbolPins, is_connector
 from silkrein.core.component_values import parse
+from silkrein.parts.authoring.library_footprint import kicad_5_footprint_error
 
 _UNIT_OF = {"R": ("ohm", "ohms", "r"), "C": ("f",), "L": ("h",)}
 _WHAT = {"R": "resistor", "C": "capacitor", "L": "inductor"}
@@ -42,6 +44,10 @@ def refused_rows(circuit, sym: SymbolPins) -> list[dict]:
                      "nets": sorted({r["net"] for r in lost}),
                      "message": f"{'. '.join(pin_pad_warnings([], lost))}. The build refuses "
                                 "this."})
+    if (old := kicad_5_footprint_error(circuit.parts)) is not None:
+        rows.append({"rule": "parts.footprint_kicad_5", "nets": [],
+                     "refs": [ref for ref, _footprint in old.parts],
+                     "message": f"{', '.join(dict(old.parts))}: {old} The build refuses this."})
     lost_symbols: dict[str, list[str]] = {}
     for ref, (lib_id, exc) in sorted(sym.failed.items()):
         if isinstance(exc, SymbolNotFound) and _stock_names("Device"):
