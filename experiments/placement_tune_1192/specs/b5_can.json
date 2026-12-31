@@ -1,0 +1,776 @@
+{
+ "parts": [
+  {
+   "ref": "C1",
+   "value": "10uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C2",
+   "value": "22uF",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C3",
+   "value": "4.7uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C8",
+   "value": "1uF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C9",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C10",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C11",
+   "value": "27pF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C12",
+   "value": "27pF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C13",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "D1",
+   "value": "SS14",
+   "footprint": "Diode_SMD:D_SMA",
+   "symbol": "Device:D_Schottky"
+  },
+  {
+   "ref": "D2",
+   "value": "NUP2105L",
+   "footprint": "Package_TO_SOT_SMD:SOT-23",
+   "symbol": "Power_Protection:NUP2105L"
+  },
+  {
+   "ref": "D3",
+   "value": "GREEN",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "D4",
+   "value": "RED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "FB1",
+   "value": "600R",
+   "footprint": "Inductor_SMD:L_0603_1608Metric",
+   "symbol": "Device:FerriteBead"
+  },
+  {
+   "ref": "J1",
+   "value": "5V GND CANH CANL",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-4-5.08_1x04_P5.08mm_Horizontal",
+   "symbol": "Connector:Screw_Terminal_01x04",
+   "edge": "left"
+  },
+  {
+   "ref": "J2",
+   "value": "SWD",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "edge": "top"
+  },
+  {
+   "ref": "J3",
+   "value": "GPIO",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x06",
+   "edge": "right"
+  },
+  {
+   "ref": "JP1",
+   "value": "TERM",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+   "symbol": "Jumper:Jumper_2_Open"
+  },
+  {
+   "ref": "R1",
+   "value": "120R",
+   "footprint": "Resistor_SMD:R_1206_3216Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R3",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R4",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R5",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "SW1",
+   "value": "RESET",
+   "footprint": "Button_Switch_SMD:SW_SPST_PTS810",
+   "symbol": "Switch:SW_Push"
+  },
+  {
+   "ref": "U1",
+   "value": "AMS1117-3.3",
+   "footprint": "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+   "symbol": "Regulator_Linear:AMS1117-3.3"
+  },
+  {
+   "ref": "U2",
+   "value": "SN65HVD230",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Interface_CAN_LIN:SN65HVD230"
+  },
+  {
+   "ref": "U3",
+   "value": "STM32F103C8T6",
+   "footprint": "Package_QFP:LQFP-48_7x7mm_P0.5mm",
+   "symbol": "MCU_ST_STM32F1:STM32F103C8Tx"
+  },
+  {
+   "ref": "Y1",
+   "value": "8MHz",
+   "footprint": "Crystal:Crystal_SMD_Abracon_ABM3B-4Pin_5.0x3.2mm",
+   "symbol": "Device:Crystal_GND24"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3.3V",
+   "nodes": [
+    [
+     "C13",
+     "1"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "FB1",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "J3",
+     "1"
+    ],
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "U3",
+     "1"
+    ],
+    [
+     "U3",
+     "24"
+    ],
+    [
+     "U3",
+     "36"
+    ],
+    [
+     "U3",
+     "48"
+    ]
+   ]
+  },
+  {
+   "name": "+3.3VA",
+   "nodes": [
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "FB1",
+     "2"
+    ],
+    [
+     "U3",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "+5V",
+   "nodes": [
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "U1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "5V_IN",
+   "nodes": [
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "J1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BOOT0",
+   "nodes": [
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "U3",
+     "44"
+    ]
+   ]
+  },
+  {
+   "name": "CANH",
+   "nodes": [
+    [
+     "D2",
+     "2"
+    ],
+    [
+     "J1",
+     "3"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "U2",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "CANL",
+   "nodes": [
+    [
+     "D2",
+     "1"
+    ],
+    [
+     "J1",
+     "4"
+    ],
+    [
+     "JP1",
+     "1"
+    ],
+    [
+     "U2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "CAN_RX",
+   "nodes": [
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "U3",
+     "45"
+    ]
+   ]
+  },
+  {
+   "name": "CAN_TX",
+   "nodes": [
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "U3",
+     "46"
+    ]
+   ]
+  },
+  {
+   "name": "GPIO_PA4",
+   "nodes": [
+    [
+     "J3",
+     "2"
+    ],
+    [
+     "U3",
+     "14"
+    ]
+   ]
+  },
+  {
+   "name": "GPIO_PA5",
+   "nodes": [
+    [
+     "J3",
+     "3"
+    ],
+    [
+     "U3",
+     "15"
+    ]
+   ]
+  },
+  {
+   "name": "GPIO_PA6",
+   "nodes": [
+    [
+     "J3",
+     "4"
+    ],
+    [
+     "U3",
+     "16"
+    ]
+   ]
+  },
+  {
+   "name": "GPIO_PA7",
+   "nodes": [
+    [
+     "J3",
+     "5"
+    ],
+    [
+     "U3",
+     "17"
+    ]
+   ]
+  },
+  {
+   "name": "LED1",
+   "nodes": [
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "U3",
+     "12"
+    ]
+   ]
+  },
+  {
+   "name": "LED2",
+   "nodes": [
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "U3",
+     "13"
+    ]
+   ]
+  },
+  {
+   "name": "NRST",
+   "nodes": [
+    [
+     "C10",
+     "1"
+    ],
+    [
+     "J2",
+     "5"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "U3",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "OSC_IN",
+   "nodes": [
+    [
+     "C11",
+     "1"
+    ],
+    [
+     "U3",
+     "5"
+    ],
+    [
+     "Y1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OSC_OUT",
+   "nodes": [
+    [
+     "C12",
+     "1"
+    ],
+    [
+     "U3",
+     "6"
+    ],
+    [
+     "Y1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "SWCLK",
+   "nodes": [
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "U3",
+     "37"
+    ]
+   ]
+  },
+  {
+   "name": "SWDIO",
+   "nodes": [
+    [
+     "J2",
+     "4"
+    ],
+    [
+     "U3",
+     "34"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "C11",
+     "2"
+    ],
+    [
+     "C12",
+     "2"
+    ],
+    [
+     "C13",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "D2",
+     "3"
+    ],
+    [
+     "D3",
+     "1"
+    ],
+    [
+     "D4",
+     "1"
+    ],
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "J2",
+     "3"
+    ],
+    [
+     "J3",
+     "6"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "SW1",
+     "1"
+    ],
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "U3",
+     "23"
+    ],
+    [
+     "U3",
+     "35"
+    ],
+    [
+     "U3",
+     "47"
+    ],
+    [
+     "U3",
+     "8"
+    ],
+    [
+     "Y1",
+     "2"
+    ],
+    [
+     "Y1",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D3-A)",
+   "nodes": [
+    [
+     "D3",
+     "2"
+    ],
+    [
+     "R4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(D4-A)",
+   "nodes": [
+    [
+     "D4",
+     "2"
+    ],
+    [
+     "R5",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(JP1-B)",
+   "nodes": [
+    [
+     "JP1",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Net-(U2-Rs)",
+   "nodes": [
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "U2",
+     "8"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "size_mm": [
+   60,
+   40
+  ],
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer",
+  "mounting_holes": [
+   {
+    "at_mm": [
+     4,
+     4
+    ],
+    "diameter_mm": 3.2
+   },
+   {
+    "at_mm": [
+     4,
+     36
+    ],
+    "diameter_mm": 3.2
+   },
+   {
+    "at_mm": [
+     56,
+     4
+    ],
+    "diameter_mm": 3.2
+   },
+   {
+    "at_mm": [
+     56,
+     36
+    ],
+    "diameter_mm": 3.2
+   }
+  ]
+ }
+}

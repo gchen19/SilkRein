@@ -5,12 +5,14 @@ drives, so ERC is silent about both; ``check_spec``, the build result and ``veri
 """
 from __future__ import annotations
 
+import json
 import shutil
 
 import pytest
 from silkrein.analysis.analysis import NetGraph, check_open_supply_pins
 from silkrein.authoring.authoring.spec_check import RULES, check_spec
 from silkrein.core.authoring.sch.supply_pins import DOUBTFUL, NEEDED, judge_open_pin
+from silkrein.core.sch_build_error import SchematicBuildError
 from silkrein.server.verify_summary import bring_up
 
 from kicad_mcp.authoring import build_project
@@ -60,6 +62,38 @@ def test_each_fault_is_named(rule):
 
 
 # --- supply pins ------------------------------------------------------------------------
+
+def test_the_finding_carries_the_code_the_build_refuses_with():
+    rows = [f for f in _check(sensor(cut("U1", "1", "7")))["findings"]
+            if f["rule"] == "structure.supply_pin_unwired"]
+    assert rows and all(f.get("code") == "supply_pin_unwired" for f in rows)
+
+
+def test_plan_placement_answers_the_refusal_instead_of_raising(tmp_path):
+    """With ``build_project_options`` the plan runs the build's own gates."""
+    from silkrein.server.tools import placement_plan
+    plan = getattr(placement_plan.plan_placement, "fn", placement_plan.plan_placement)
+    res = plan(sensor(cut("U1", "8")), str(tmp_path / "p.plan.json"), build_project_options={})
+    assert res["refused"] is True and res["ok"] is False
+    assert res["error"]["code"] == "supply_pin_unwired"
+    assert res["error"]["detail"] == {"pins": {"U1": ["8"]}}
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_part_in_no_net_at_all_is_warned_of_and_not_refused(tmp_path):
+    """The gate's rows are of parts the spec wires somewhere. A chip listed with nothing on
+    it builds, and the result says it has no supply."""
+    spec = sensor()
+    for row in spec["nets"]:
+        row["nodes"] = [n for n in row["nodes"] if n[0] != "U1"]
+    found = _check(spec)
+    assert found["ok"] is True
+    assert "structure.part_in_no_net" in {f["rule"] for f in found["findings"]}
+    assert "structure.supply_pin_unwired" not in {f["rule"] for f in found["findings"]}
+    res = build_project(spec, tmp_path, project_name="p")
+    assert res["ok"] is True
+    assert any(w.startswith("U1 has no supply:") for w in res["warnings"])
+
 
 def test_every_ground_left_out_is_named():
     rows = _found(sensor(cut("U1", "1", "7")))["structure.supply_pin_unwired"]
@@ -185,7 +219,7 @@ def test_a_footprint_with_too_few_pads_has_the_message_of_the_build(tmp_path):
 @needs_kicad
 def test_the_build_names_what_it_hides_and_verify_finds_the_open_pin(tmp_path):
     spec = sensor(cut("U1", "8"), join("+3.3V", ("U1", "6"), ("U1", "2")))
-    res = build_project(spec, tmp_path, project_name="t")
+    res = build_project(spec, tmp_path, project_name="t", strict_net_merge=False)
     assert res["ok"] is True and res["schematic_erc"]["errors"] == 0      # what ERC sees
     assert {r["net"]: r["external_pin"] for r in res["pwr_flags"]} == {
         "+3.3V": None, "+3V3": "J1.1", "GND": "J1.2"}
@@ -196,6 +230,38 @@ def test_the_build_names_what_it_hides_and_verify_finds_the_open_pin(tmp_path):
     row = bring_up(tmp_path / "t.kicad_sch", describe_project)["checks"]["open_supply_pins"]
     assert row["status"] == "findings" and row["findings"] == 1
     assert (row["worst"][0]["ref"], row["worst"][0]["pin"]) == ("U1", "8")
+
+
+def test_an_open_supply_pin_is_refused_before_the_search(tmp_path, monkeypatch):
+    from silkrein.authoring.authoring import project_builder
+    from silkrein.authoring.authoring.sch_refusals import refusal_result
+    monkeypatch.setattr(project_builder, "_emit_all", lambda *_a, **_k: pytest.fail("searched"))
+    with pytest.raises(SchematicBuildError) as info:
+        build_project(sensor(cut("U1", "1", "7")), tmp_path, project_name="t")
+    exc = info.value
+    assert exc.code == "supply_pin_unwired" and exc.parts == ("U1",)
+    assert exc.detail == {"pins": {"U1": ["1", "7"]}} and "no_connect" in exc.hint
+    assert "U1.1 (GND)" in str(exc) and "U1.7 (GND)" in str(exc)
+    assert list(tmp_path.iterdir()) == []                  # no file written
+    json.dumps(refusal_result(exc))
+
+
+@pytest.mark.parametrize("spec", [
+    sensor(cut("U1", "8"), put("U1", no_connect={"8": "fed by the other pin"})),
+    FAULTS["netplan.rail_without_source"][0], FAULTS["structure.supply_pin_doubtful"][0],
+    _esp32("1")], ids=["declared", "rail", "doubtful", "stacked"])
+def test_what_is_not_refused(spec):
+    from types import SimpleNamespace
+
+    from silkrein.authoring.authoring.supply_pin_gate import check_supply_pins
+    opts = SimpleNamespace(strict_net_merge=True, reuse_schematic="auto",
+                           stock_library_root=None)
+    check_supply_pins(opts, parse_spec(spec), None)
+
+
+def test_a_board_only_build_warns_of_the_open_pin(tmp_path):
+    res = build_project(sensor(cut("U1", "8")), tmp_path, project_name="t", schematic=False)
+    assert any("supply_pin_unwired" in w for w in res["warnings"])
 
 
 @needs_kicad

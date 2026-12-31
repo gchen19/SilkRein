@@ -1,7 +1,7 @@
 """What ``build_project`` says it checked, beside what it drew.
 
 Five report-only keys on the build result. None of them changes a file, and none can
-refuse a build:
+refuse a build (an open supply pin is refused before it, :mod:`.supply_pin_gate`):
 
 * ``scans_unchecked`` — the sheets an emit-block scan could not read
   (:mod:`.unread_sheets`), on every build that wrote a schematic; ``[]`` when every

@@ -1,0 +1,21 @@
+[
+ {"kind": "edge", "a": ["J1"], "edge": "left"},
+ {"kind": "edge", "a": ["U4"], "edge": "right"},
+ {"kind": "edge", "a": ["J3"], "edge": "top"},
+ {"kind": "edge", "a": ["J4"], "edge": "bottom"},
+ {"kind": "edge", "a": ["J2"], "edge": "any"},
+ {"kind": "edge", "a": ["SW1"], "edge": "any"},
+ {"kind": "edge", "a": ["SW2"], "edge": "any"},
+ {"kind": "near", "a": ["U1"], "b": "J1.A6", "mm": 8, "count": 1},
+ {"kind": "near", "a": ["C1"], "b": "U1.5", "mm": 5, "count": 1},
+ {"kind": "near", "a": ["C2"], "b": "U2.1", "mm": 4, "count": 1},
+ {"kind": "near", "a": ["C3", "C4", "C7"], "b": "U2.5", "mm": 4, "count": 1},
+ {"kind": "near", "a": ["C5", "C6", "C8"], "b": "U4.1", "mm": 4, "count": 1},
+ {"kind": "near", "a": ["C3", "C7", "C4"], "b": "U4.1", "mm": 8, "count": 1},
+ {"kind": "near", "a": ["C5", "C6", "C8"], "b": "U3.6", "mm": 3, "count": 1},
+ {"kind": "near", "a": ["C9"], "b": "U4.2", "mm": 10, "count": 1},
+ {"kind": "near", "a": ["R1", "R2"], "b": "J1", "mm": 8, "count": 2},
+ {"kind": "near", "a": ["D1"], "b": "U2.1", "mm": 10, "count": 1},
+ {"kind": "near", "a": ["Q1", "Q2"], "b": "U3", "mm": 14, "count": 2},
+ {"kind": "flow", "parts": ["J1", "U1", "U3", "U4"], "axis": "x"}
+]

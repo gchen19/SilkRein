@@ -63,8 +63,8 @@ class Part:
     rot: float
     side: str = "F"
     value: str = ""
-    #: The box without the room kept for the reference text, where that is known: which side is
-    #: which shows only in this one.
+    #: The drawn courtyard and the bare pads, where that is known: which side is which shows only
+    #: in this one.
     body: tuple[float, float, float, float] | None = None
     #: The box of the areas its footprint keeps other parts out of: an antenna's, a card's slot.
     bars: tuple[float, float, float, float] | None = None
@@ -79,6 +79,8 @@ class Part:
     bounds_behind: list[tuple[float, float, float, float]] | None = None
     #: The copper itself, for its distance to the edge; ``None``: the pads.
     copper: list[tuple[float, float, float, float]] | None = None
+    #: ``library:name`` of its symbol, where the caller has one.
+    symbol: str = ""
     #: What KiCad compares of two parts; ``None``: the body, or the box.
     drawn: Drawn | None = None
 

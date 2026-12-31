@@ -50,8 +50,9 @@ _PORTS = frozenset({"bidirectional", "tri_state"})
 class SymbolPins:
     """The pins of each part's symbol, and which of them the spec wires."""
 
-    def __init__(self, circuit, lib_symbols: dict | None = None) -> None:
-        self.catalog = SymbolCatalog(preloaded=lib_symbols or {})
+    def __init__(self, circuit, lib_symbols: dict | None = None,
+                 stock_library_root=None) -> None:
+        self.catalog = SymbolCatalog(stock_library_root, lib_symbols or {})
         self.parts: dict = {}
         self.pins: dict[str, dict[str, tuple[str, str]]] = {}     # ref -> pin -> (type, name)
         self.failed: dict[str, tuple[str, Exception]] = {}        # ref -> (symbol, why)
@@ -127,6 +128,12 @@ def _supply_pins(sym: SymbolPins, ref: str, pins: list[str]) -> tuple[list[str],
     said = {p: judge_open_pin(sym.name_of(ref, p), sym.type_of(ref, p), grounded=grounded,
                               connector=is_connector(sym, ref)) for p in pins}
     return [p for p in pins if said[p] == NEEDED], [p for p in pins if said[p] == DOUBTFUL]
+
+
+def needed_pins(sym: SymbolPins, left_out: dict[str, list[str]]) -> dict[str, list[str]]:
+    """``{ref: [pin, …]}``: the open pins that ``structure.supply_pin_unwired`` names."""
+    found = {ref: _supply_pins(sym, ref, pins)[0] for ref, pins in sorted(left_out.items())}
+    return {ref: pins for ref, pins in found.items() if pins}
 
 
 def unwired_pins(sym: SymbolPins, left_out: dict[str, list[str]]) -> list[dict]:

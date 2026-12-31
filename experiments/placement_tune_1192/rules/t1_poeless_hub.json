@@ -1,0 +1,22 @@
+[
+ {"kind": "near", "a": ["C5", "C11"], "b": "U1.13", "mm": 4, "count": 1, "why": "Each 3.3 V pin of the hub needs its own 100 nF; pin 13 is the analog 3.3 V input"},
+ {"kind": "near", "a": ["C5", "C6", "C11"], "b": "U1.21", "mm": 6, "count": 2, "why": "The internal 3.3 V regulator output needs its 10 uF and a 100 nF at the pin for stability"},
+ {"kind": "near", "a": ["C7", "C9", "C10"], "b": "U1.12", "mm": 6, "count": 2, "why": "The internal 1.8 V regulator output needs its 10 uF and a 100 nF at the pin for stability"},
+ {"kind": "near", "a": ["C7", "C9"], "b": "U1.28", "mm": 4, "count": 1, "why": "The 1.8 V core input is at the other end of the chip from the regulator output and needs its own 100 nF"},
+ {"kind": "near", "a": ["C2", "C3"], "b": "U1.20", "mm": 5, "count": 1, "why": "100 nF at the 5 V input of the hub's regulators closes the supply loop"},
+ {"kind": "near", "a": ["C1", "C4"], "b": "U1.20", "mm": 10, "count": 1, "why": "One bulk capacitor supports the 5 V input of the hub's regulators"},
+ {"kind": "near", "a": ["C1", "C2", "C3", "C4"], "b": "J1.A4", "mm": 10, "count": 2, "why": "VBUS enters here: bulk and 100 nF at the connector damp the cable and give the ESD array's VBUS clamp a short return"},
+ {"kind": "near", "a": ["Y1"], "b": "U1.2", "mm": 8, "count": 1, "why": "The 12 MHz crystal belongs at XIN/XOUT; long traces add stray capacitance and pick up noise"},
+ {"kind": "near", "a": ["C12", "C13"], "b": "Y1", "mm": 4, "count": 2, "why": "Both load capacitors sit at the crystal so the oscillator current loop stays small"},
+ {"kind": "near", "a": ["R8"], "b": "U1.14", "mm": 5, "count": 1, "why": "The REXT resistor sets the USB PHY bias current; its high-impedance node must be short"},
+ {"kind": "near", "a": ["R6", "R7"], "b": "U1.18", "mm": 10, "count": 2, "why": "The VBUS sense divider sits at the VBUSM input so the high-impedance midpoint is short"},
+ {"kind": "near", "a": ["U2"], "b": "J1.A6", "mm": 10, "count": 1, "why": "The ESD array must clamp the upstream data pair at the connector, before the strike reaches the board"},
+ {"kind": "near", "a": ["R1", "R2"], "b": "J1", "mm": 10, "count": 2, "why": "The CC pull-downs belong to the USB-C receptacle"},
+ {"kind": "flow", "parts": ["J1", "U2", "U1"], "axis": "any", "why": "The upstream pair passes the ESD array on its way from the connector to the hub, without a stub or a way back"},
+ {"kind": "edge", "a": ["J1"], "edge": "left", "why": "The brief puts the USB-C receptacle on the left edge"},
+ {"kind": "edge", "a": ["J2", "J3", "J4", "J5"], "edge": "any", "why": "The brief allows the right edge or a split over top and bottom; four USB-A shells of about 13 mm do not fit side by side on 45 mm, so any edge is accepted, but every port must be at one"},
+ {"kind": "near", "a": ["F1", "C14", "C18"], "b": "J2.1", "mm": 12, "count": 3, "why": "Fuse, bulk capacitor and 100 nF of a port sit at its VBUS pin to carry hot-plug inrush; the equal-channel rule carries this to the other ports"},
+ {"kind": "alike", "groups": [["J2", "F1", "C14", "C18"], ["J3", "F2", "C15", "C19"], ["J4", "F3", "C16", "C20"], ["J5", "F4", "C17", "C21"]], "mm": 1.0, "why": "The brief asks for four ports laid out alike: connector, fuse, bulk capacitor and 100 nF"},
+ {"kind": "alike", "groups": [["J2", "D1"], ["J3", "D2"], ["J4", "D3"], ["J5", "D4"]], "mm": 2.0, "why": "Each activity LED sits at the same place beside its own port so the user can tell which port it shows"},
+ {"kind": "apart", "a": ["Y1", "R8"], "b": ["J1", "J2", "J3", "J4", "J5", "F1", "F2", "F3", "F4"], "mm": 5, "why": "The crystal and the bias resistor stay clear of the connectors, where ESD and cable noise enter, and of the fuses, which run warm"}
+]

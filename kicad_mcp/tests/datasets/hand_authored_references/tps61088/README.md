@@ -16,7 +16,7 @@ See `design/datasheet_corpus_expansion_2026-06-16.md`.
 
 ## Author the GOOD board
 1. Open `good_placement.kicad_pro` in KiCad's PCB editor (neutral grid palette;
-   U1 uses the hand-authored RHL0020A — 2/8/2/8 pin edges + center thermal pad).
+   U1 uses the RHL0020A land — 2/8/2/8 pin edges + center thermal pad).
 2. Drag each part into the **datasheet-faithful** arrangement (SLVSCN0 layout /
    typical application): input cap C1 tight to VIN+GND; output caps C2/C3 in the
    hot loop on VOUT/PGND; inductor L1 on the SW node; BOOT cap C4 near BOOT;
@@ -28,20 +28,21 @@ See `design/datasheet_corpus_expansion_2026-06-16.md`.
 
 ## Files
 - `datasheet.pdf` — TI SLVSCN0 (pinout p3; layout p23). Co-located for self-containment.
-- `spec.json` — datasheet-faithful circuit. U1 = the hand-authored RHL0020A.
-- `footprints/RHL0020A.kicad_mod` — **HAND-AUTHORED** from the datasheet package
-  outline + land pattern (RHL0020A, 3.5×4.5 mm VQFN): the **non-uniform** pin
-  layout — 2 pins per SHORT edge (1,20 top; 10,11 bottom), 8 per LONG edge (2-9
-  left, 12-19 right), center thermal pad 21 (PGND). DRC-clean, topology-faithful,
-  **not fab-exact**. (Replaced an earlier generic `QFN-20` stand-in, which had the
-  wrong body size *and* a uniform 5/side ring — corrected 2026-06-16.)
-  Until #573 the pads were mirrored: drawn with Y up, while KiCad's Y points down.
-  U1 in both `good_placement*` boards was corrected with it; the other parts are
-  still where the scaffold put them.
+- `spec.json` — datasheet-faithful circuit. U1 = the RHL0020A land.
+- `footprints/RHL0020A.kicad_mod` — this repository's own land, written by
+  `tests/_ti_lands_1114_assets.py` from TI drawing 4219071/A (TPS61088-Q1 datasheet
+  SLVSE52A, PDF pages 32-34; 3.5×4.5 mm VQFN): the **non-uniform** pin layout — 2 pins
+  per SHORT edge (1,20 top; 10,11 bottom), 8 per LONG edge (2-9 left, 12-19 right),
+  and thermal pad 21 (PGND) with two fingers at each end, with TI's mask and paste.
+  Not compared with a fabricated board. The fingers are 0.185 mm from pads 1, 10, 11
+  and 20, which this design's own rules allow. It replaced a hand-authored file whose
+  pads were up to 0.15 mm from TI's (#1114), and which until #573 was mirrored.
+  U1 in both `good_placement*` boards is this land, put there by the same script; the
+  other parts are still where the scaffold put them.
 - `good_placement.*` — the scaffold project (generated).
 - Recipe: `kicad_mcp/authoring/recipes/library/tps61088.json` (DRAFT, provenance-tagged).
 
 ## Status
-Scaffold 2026-06-16: datasheet + spec + recipe DRAFT + **hand-authored RHL0020A
+Scaffold 2026-06-16: datasheet + spec + recipe DRAFT + **RHL0020A
 footprint** + scaffold project + render. Recipe binds 11/0; footprint DRC-clean.
 **GOOD placement: TODO (user).**

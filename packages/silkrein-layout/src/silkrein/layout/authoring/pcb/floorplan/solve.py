@@ -12,8 +12,10 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
+from ..footprint_geom import _rotate2
+from . import channels
 from .brief import EDGES, MET_MM, Brief, corners_at
-from .cost import Forbidden, State
+from .cost import Forbidden, State, isolation
 from .edges import RASTER, Edge
 from .intents import SMALL_PINS, is_crystal
 from .problem import edge_turns
@@ -22,15 +24,17 @@ from .tidy import line_up
 T_START, T_END = 30.0, 0.15
 #: Extra passes, each with overlap dearer, for a board still not legal after its repair.
 PUSHES = 3
-#: Fresh starts for a board that did not come out legal: a crowded one may the second time.
-TRIES = 2
+#: Fresh starts; the cheapest legal board is kept. One start in three or four ends in an
+#: arrangement no small move leaves, and its cost says so (#1192).
+STARTS = 4
 #: Places looked at for a part that others have to make room for.
 ROOM_TRIES = 300
 #: Steps along the edge of an outline that is no rectangle.
 TRACK_MM = 0.5
 #: Less than one cell of the map off the board is on it.
 ON_BOARD_MM2 = 0.03
-CONNECTORS = ("J", "P", "CN", "CON", "X")
+#: Goes to an edge unless the brief says where: what a cable or a finger has to reach.
+CONNECTORS = ("J", "P", "CN", "CON", "X", "SW", "BTN", "KEY")
 
 
 @dataclass
@@ -92,10 +96,40 @@ class Annealer:
                     self.wish.discard(i)
         self.inner = [i for i in range(s.n) if i not in held and i not in self.edge]
         self.free = sorted([*self.inner, *self.edge])
+        self.groups = self._groups()
+        grouped = {i for g in self.groups for i in g.members}
+        #: What moves by itself, and what moves with its channel (:mod:`.channels`)
+        self.single = [i for i in self.inner if i not in grouped]
+        self.loose_edge = sorted(i for i in self.edge if i not in grouped)
         self.hubs = [
-            i for i in self.inner if len({q.num for q in problem.parts[i].pads}) > SMALL_PINS
+            i for i in self.single if len({q.num for q in problem.parts[i].pads}) > SMALL_PINS
         ]
         self._companions()
+        #: As many of the moves go to the channels as they have places to decide
+        roles = sum(len(g.channels[0]) + 1 for g in self.groups)
+        self.choices = roles + len(self.single) + len(self.loose_edge)
+        self.share = roles / max(self.choices, 1)
+
+    def _groups(self) -> list[channels.Group]:
+        """The equal channels whose parts are all free to move. One with a part the brief has a
+        word on is left to that; so is one with several edge parts, or with different edges."""
+        s, out = self.s, []
+        named = {i for ids, _, _ in s.rules for i in ids}
+        for found in channels.find_channels(s.nl, s.links):
+            rows = [[s.index[r] for r in ch] for ch in found]
+            here = {i for ch in rows for i in ch}
+            if here & s.held or here & named or any(s.parts[i].side != "F" for i in here):
+                continue
+            on_edge = [[i for i in ch if i in self.edge] for ch in rows]
+            asked = {tuple(self.edge[i]) for ch in on_edge for i in ch}
+            if any(on_edge) and (
+                self.outline
+                or len(asked) != 1
+                or any(ch != [row[0]] for ch, row in zip(on_edge, rows, strict=True))
+            ):
+                continue
+            out.append(channels.Group(rows, next(iter(asked), ())))
+        return out
 
     def _companions(self):
         """Each small part follows the hub its strongest link names, through other small parts."""
@@ -105,12 +139,12 @@ class Annealer:
             for ln in ordered:
                 a, b = s.index[ln.a[0]], s.index[ln.b[0]]
                 for one, other in ((a, b), (b, a)):
-                    if one in self.inner and one not in self.hubs and one not in leader:
+                    if one in self.single and one not in self.hubs and one not in leader:
                         if other in self.hubs:
                             leader[one] = other
                         elif other in leader:
                             leader[one] = leader[other]
-        for i in self.inner:
+        for i in self.single:
             if i not in leader and i not in self.hubs:
                 # no link: the hub on this part's smallest signal net
                 near = [
@@ -131,7 +165,9 @@ class Annealer:
         led = {i for c in self.crew.values() for i in c[1:]}
         for i in sorted(self.edge):
             self.s.try_move(self._edge_pose(i, self.rng.choice(self.edge[i]), self.rng.random()))
-        for i in self.inner:
+        for g in self.groups:
+            self.s.try_move(self._fresh(g))
+        for i in self.single:
             if i not in led:
                 self.s.try_move(
                     {i: (self.rng.uniform(x0, x1), self.rng.uniform(y0, y1), self.s.rot[i])}
@@ -206,8 +242,8 @@ class Annealer:
         roll = rng.random()
         if roll < 0.2:
             return self._edge_pose(i, rng.choice(self.edge[i]), rng.random())
-        if roll < 0.35 and len(self.edge) > 1:
-            j = rng.choice(sorted(self.edge))
+        if roll < 0.35 and len(self.loose_edge) > 1:
+            j = rng.choice(self.loose_edge)
             if j != i:
                 e2, t2, _ = self._where(j)
                 if e2 in self.edge[i] and edge in self.edge[j]:
@@ -266,33 +302,214 @@ class Annealer:
         ang, r = rng.uniform(0, 2 * math.pi), rng.uniform(0.8, reach)
         return {i: (tx + r * math.cos(ang) - off[0], ty + r * math.sin(ang) - off[1], turn)}
 
+    def _middle(self, i) -> tuple[float, float]:
+        x0, y0, x1, y1 = self.s.rects[i].tolist()
+        return (x0 + x1) / 2, (y0 + y1) / 2
+
+    def _about(self, i, middle, turn):
+        """The pose of part ``i`` turned ``turn`` with its middle there. Many a footprint has its
+        origin at pin 1: turned about that, a relay lands a body's length away."""
+        x0, y0, x1, y1 = self.s._turn(i, turn % 360)[1].tolist()
+        return middle[0] - (x0 + x1) / 2, middle[1] - (y0 + y1) / 2, turn % 360
+
     def _move_inner(self, step):
         rng, s = self.rng, self.s
-        i = rng.choice(self.inner)
+        i = rng.choice(self.single)
         roll = rng.random()
         anchor = self._anchor(i) if roll < 0.25 else None
         if anchor:
             return self._move_seat(i, anchor)
         x, y = s.at[i].tolist()
         if roll < 0.4:
-            return {i: (x, y, (s.rot[i] + rng.choice((90, 180, 270))) % 360)}
+            return {i: self._about(i, self._middle(i), s.rot[i] + rng.choice((90, 180, 270)))}
         if roll < 0.5:
-            j = rng.choice(self.inner)
+            j = rng.choice(self.single)
             if j != i:
-                return {i: (*s.at[j].tolist(), s.rot[i]), j: (x, y, s.rot[j])}
+                a, b = self._middle(i), self._middle(j)
+                return {i: self._about(i, b, s.rot[i]), j: self._about(j, a, s.rot[j])}
         return {i: (x + rng.gauss(0, step), y + rng.gauss(0, step), s.rot[i])}
 
     def _propose(self, frac, step):
+        if self.groups and self.rng.random() < self.share:
+            return self._move_group(self.rng.choice(self.groups), step)
         roll = self.rng.random()
-        if self.edge and roll < 0.15:
-            return self._move_edge(self.rng.choice(sorted(self.edge)), step)
+        if self.loose_edge and (roll < 0.15 or not self.single):
+            return self._move_edge(self.rng.choice(self.loose_edge), step)
         if self.hubs and roll < 0.15 + 0.3 * (1 - frac):
             return self._move_crew(step)
-        return (
-            self._move_inner(step)
-            if self.inner
-            else self._move_edge(self.rng.choice(sorted(self.edge)), step)
+        if self.single:
+            return self._move_inner(step)
+        return self._move_group(self.rng.choice(self.groups), step)
+
+    # ── channels, :mod:`.channels` ────────────────────────────────────────
+    def _row_at(self, g, row, rel, edge, middle, pitch):
+        """The group's poses with its anchors along ``edge`` at ``pitch``, their middle at
+        ``middle`` (0 to 1) of the edge, or as near to it as the row fits."""
+        ends = [self._edge_pose(row[0][0], edge, t)[row[0][0]] for t in (0.0, 1.0)]
+        k = 0 if edge in ("top", "bottom") else 1
+        lo, hi = ends[0][k], ends[1][k]
+        n = len(row) - 1
+        pitch = min(abs(pitch), (hi - lo) / max(n, 1))
+        start = min(max(_lerp(lo, hi, middle) - pitch * n / 2, lo), hi - pitch * n)
+        first = (start, ends[0][1]) if k == 0 else (ends[0][0], start)
+        return channels.poses(row, rel, first, (pitch, 0.0) if k == 0 else (0.0, pitch), ends[0][2])
+
+    def _fresh(self, g):
+        """A start: the anchors evenly along an edge or across the board, their parts on them."""
+        rng, (x0, y0, x1, y1) = self.rng, self.problem.rect
+        row, n = list(g.channels), len(g.channels)
+        rel = [(0.0, 0.0, 0.0)] * len(row[0])
+        if g.edges:
+            edge = rng.choice(g.edges)
+            span = x1 - x0 if edge in ("top", "bottom") else y1 - y0
+            return self._row_at(g, row, rel, edge, 0.5, span / n)
+        flat = (x1 - x0 > y1 - y0) == (rng.random() < 0.7)
+        pitch = ((x1 - x0) / (n + 1), 0.0) if flat else (0.0, (y1 - y0) / (n + 1))
+        first = (
+            (x0 + pitch[0], rng.uniform(y0, y1)) if flat else (rng.uniform(x0, x1), y0 + pitch[1])
         )
+        return channels.poses(row, rel, first, pitch, 0.0)
+
+    def _move_group(self, g, step):
+        rng, s = self.rng, self.s
+        row, rel, pitch = channels.frame(s, g)
+        turn, start = s.rot[row[0][0]], s.at[row[0][0]].tolist()
+        roll = rng.random()
+        if len(rel) > 1 and roll < 0.65:
+            rel = self._move_role(row[rng.randrange(len(row))], rel, turn, step)
+        elif roll < 0.72:
+            if rng.random() < 0.5:
+                row = row[::-1]
+            else:
+                a, b = rng.sample(range(len(row)), 2)
+                row[a], row[b] = row[b], row[a]
+        elif g.edges:
+            return self._slide_row(g, row, rel, pitch, step)
+        elif roll < 0.8:
+            pitch = (pitch[1], pitch[0]) if rng.random() < 0.5 else (-pitch[0], -pitch[1])
+            mid = (len(row) - 1) / 2
+            old = channels.frame(s, g)[2]
+            start = [start[k] + mid * (old[k] - pitch[k]) for k in (0, 1)]
+        elif roll < 0.87:
+            turn = (turn + rng.choice((90, 180, 270))) % 360
+        elif roll < 0.93:
+            k = 0 if abs(pitch[0]) > abs(pitch[1]) else 1
+            more = rng.gauss(0, step / 2)
+            pitch = (pitch[0] + more, 0.0) if k == 0 else (0.0, pitch[1] + more)
+            start[k] -= more * (len(row) - 1) / 2
+        else:
+            start = [start[0] + rng.gauss(0, step), start[1] + rng.gauss(0, step)]
+        return self._changed(channels.poses(row, rel, start, pitch, turn))
+
+    def _changed(self, poses):
+        """Those that are not where the part is already: a move is as dear as it has parts."""
+        s = self.s
+        out = {
+            i: p
+            for i, p in poses.items()
+            if abs(p[0] - s.at[i, 0]) + abs(p[1] - s.at[i, 1]) > 1e-3 or p[2] != s.rot[i]
+        }
+        return out or poses
+
+    def _slide_row(self, g, row, rel, pitch, step):
+        """Along the edge, tighter or wider, or to another edge."""
+        rng = self.rng
+        edge, t0, span = self._where(row[0][0])
+        middle = (t0 + self._where(row[-1][0])[1]) / 2
+        pitch = max(map(abs, pitch))
+        roll = rng.random()
+        if roll < 0.2 and len(g.edges) > 1:
+            return self._row_at(g, row, rel, rng.choice(g.edges), rng.random(), pitch)
+        if roll < 0.6:
+            pitch += rng.gauss(0, step / 2)
+        else:
+            middle += rng.gauss(0, step) / max(span, 1.0)
+        return self._row_at(g, row, rel, edge, min(1.0, max(0.0, middle)), pitch)
+
+    def _offset(self, i, turn) -> tuple[float, float]:
+        """From the origin of part ``i``, turned ``turn``, to its middle."""
+        x0, y0, x1, y1 = self.s._turn(i, turn)[1].tolist()
+        return (x0 + x1) / 2, (y0 + y1) / 2
+
+    def _settle_groups(self, bad) -> None:
+        """Mend the channels that do not fit without making them unalike: one role at a time goes
+        to the best place there is for it in all of them."""
+        s = self.s
+        for g in self.groups:
+            for _ in range(3):
+                here = [
+                    r
+                    for r in range(1, len(g.channels[0]))
+                    if any(ch[r] in bad for ch in g.channels)
+                ]
+                if not here:
+                    break
+                roles = sorted(here, key=lambda r: s.parts[g.channels[0][r]].area)
+                settled = [self._settle_role(g, r) for r in roles]
+                if not any(settled):
+                    break
+                bad = self._bad()
+
+    def _settle_role(self, g, k) -> bool:
+        s = self.s
+        row, rel, pitch = channels.frame(s, g)
+        turn, start = s.rot[row[0][0]], s.at[row[0][0]].tolist()
+        i, (x, y, q) = row[0][k], rel[k]
+        a = self._offset(i, q)
+        best, pose = -1e-6, None
+        for r in np.arange(0.0, 24.1, 0.75).tolist():
+            for n in range(16 if r else 1):
+                for q2 in (q, (q + 90) % 360, (q + 180) % 360, (q + 270) % 360):
+                    b = self._offset(i, q2)
+                    ang = n * math.pi / 8
+                    new = (
+                        x + a[0] - b[0] + r * math.cos(ang),
+                        y + a[1] - b[1] + r * math.sin(ang),
+                        q2,
+                    )
+                    all_of_them = channels.poses(
+                        row, [*rel[:k], new, *rel[k + 1 :]], start, pitch, turn
+                    )
+                    delta, token = s.try_move({ch[k]: all_of_them[ch[k]] for ch in row}, best)
+                    if token:
+                        s.undo(token)
+                    if delta < best:
+                        best, pose = delta, {ch[k]: all_of_them[ch[k]] for ch in row}
+        if pose:
+            s.try_move(pose)
+        return bool(pose)
+
+    def _bad(self) -> set[int]:
+        s = self.s
+        return {s.index[r] for a, b, _ in s.overlaps() for r in (a, b)} | {
+            s.index[r] for r in s.off_board()
+        }
+
+    def _move_role(self, channel, rel, turn, step):
+        """A new place round the anchor for one part of the channel, or two parts change places."""
+        rng, rel = self.rng, list(rel)
+        k = rng.randrange(1, len(rel))
+        x, y, q = rel[k]
+        roll = rng.random()
+        anchor = self._anchor(channel[k]) if roll < 0.25 else None
+        if anchor:
+            i = channel[k]
+            wx, wy, wq = self._move_seat(i, anchor)[i]
+            ax, ay = self.s.at[channel[0]].tolist()
+            rel[k] = (*_rotate2(wx - ax, wy - ay, -turn), (wq - turn) % 360)
+        elif roll < 0.4:
+            q2 = (q + rng.choice((90, 180, 270))) % 360
+            a, b = self._offset(channel[k], q), self._offset(channel[k], q2)
+            rel[k] = (x + a[0] - b[0], y + a[1] - b[1], q2)
+        elif roll < 0.5 and len(rel) > 2:
+            j = rng.choice([n for n in range(1, len(rel)) if n != k])
+            (u, v, p), a = rel[j], self._offset(channel[k], q)
+            b = self._offset(channel[j], p)
+            rel[k] = (u + b[0] - a[0], v + b[1] - a[1], q)
+            rel[j] = (x + a[0] - b[0], y + a[1] - b[1], p)
+        else:
+            rel[k] = (x + rng.gauss(0, step), y + rng.gauss(0, step), q)
+        return rel
 
     def rows(self, hold=()) -> list[dict]:
         """Every constraint of the brief, met or by how much it is not."""
@@ -343,6 +560,10 @@ class Annealer:
             del self.edge[i]
             self.wish.discard(i)
         self.inner = sorted([*self.inner, *gone])
+        self.groups = [g for g in self.groups if not set(g.members) & set(gone)]
+        grouped = {i for g in self.groups for i in g.members}
+        self.single = [i for i in self.inner if i not in grouped]
+        self.loose_edge = sorted(i for i in self.edge if i not in grouped)
         return bool(gone)
 
     def _breaks_a_rule(self, i) -> bool:
@@ -464,6 +685,8 @@ class Annealer:
     def _repair(self):
         """Move every part that still overlaps or sticks out to the cheapest legal place nearby."""
         s = self.s
+        if self.groups and (bad := self._bad()):
+            self._settle_groups(bad)
         moves, seen = 0, {}
         for _round in range(4):
             bad = {r for a, b, _ in s.overlaps() for r in (a, b)} | set(s.off_board())
@@ -556,15 +779,17 @@ def solve(
     edge_parts: str = "connectors",
     warm: bool = False,
     hold=(),
+    starts: int = STARTS,
 ) -> Solution:
     """One floorplan of ``problem`` under ``brief``. Raises :class:`BriefError` when the brief
     cannot hold. ``declared`` is ``{cap: "U3.5"}``; ``weights`` overrides :data:`cost.W` and may
     carry ``{"nets": {net: factor}}``; ``warm`` improves the poses the problem came with; ``hold``
-    names parts that stay where the problem has them, taken as they are."""
+    names parts that stay where the problem has them, taken as they are; ``starts`` is how many
+    times the search begins afresh, the best of them being kept."""
     brief = brief if isinstance(brief, Brief) else Brief.from_dict(brief)
     brief.check(problem, hold)
     best = None
-    for again in range(1 if warm else TRIES):
+    for again in range(1 if warm else starts):
         run = Annealer(
             problem,
             brief,
@@ -574,17 +799,18 @@ def solve(
             edge_parts=edge_parts,
             hold=hold,
         )
-        moves = moves or 1200 * max(len(run.free), 10)
+        moves = moves or 1200 * max(run.choices, 10)
         run.run(moves, warm=warm)
         faults = len(run.s.overlaps()) + len(run.s.off_board())
         faults += sum(not row["met"] for row in run.rows(hold))
-        if best is None or faults < best[0]:
-            best = faults, run
-        if not faults or not run.free:
+        got = faults, round(run.s.total(), 2)
+        if best is None or got < best[0]:
+            best = got, run
+        if not run.free:
             break
     run = best[1]
     s = run.s
-    lined_up = line_up(s, set(run.inner))
+    lined_up = line_up(s, set(run.single))
     overlaps, off = s.overlaps(), s.off_board()
     rules = run.rows(hold)
     limits = [
@@ -601,10 +827,18 @@ def solve(
         "moves": moves,
         "variant": variant,
         "lined_up": lined_up,
+        "channels": [
+            {
+                "parts": [[s.parts[i].ref for i in ch] for ch in g.channels],
+                "alike": channels.alike(s, g),
+            }
+            for g in run.groups
+        ],
         "overlaps": overlaps,
         "off_board": off,
         "constraints": rules,
         "links": limits,
+        "isolation": isolation(s),
         "links_over_limit": sum(bool(r["limit_mm"] and r["mm"] > r["limit_mm"]) for r in limits),
         "ratsnest_mm": round(sum(s.net_len), 1),
         "crossings": int((s.cross > 0).sum() // 2),

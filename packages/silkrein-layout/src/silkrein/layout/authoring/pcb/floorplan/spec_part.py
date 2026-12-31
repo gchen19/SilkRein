@@ -77,6 +77,7 @@ def part_of(spec, net_of=None) -> Part:
         str(spec.value or ""),
         body=_box_round(corners(court), *map(corners, lands)),
         bars=_box_round(*(a.outline for a in library_areas(spec.footprint) if "F" in a.sides)),
+        symbol=spec.symbol or "",
         **took,
     )
 

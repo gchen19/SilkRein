@@ -20,6 +20,7 @@ from ..explicit_pose_hold import hold_explicit_poses
 from ..placer_constraints import _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
 from .brief import EDGES, Brief, BriefError, corners, fits
+from .cost import isolation
 from .problem import Problem, is_ground
 from .solve import Annealer, solve
 from .spec_part import part_of
@@ -230,6 +231,13 @@ def brief_warnings(report: dict) -> list[str]:
     if broken:
         rows = "; ".join(f"{r['constraint']} (by {r['broken_by_mm']:g} mm)" for r in broken)
         out.append(f"placement constraints not met: {rows}")
+    gap = report.get("isolation")
+    if gap and not gap["met"]:
+        out.append(
+            f"isolation: {' and '.join(gap['between'])}, on two sides of the barrier, are "
+            f"{gap['mm']:g} mm apart, and the placer aims at {gap['wanted_mm']:g} mm. Whether that "
+            "is enough depends on the voltage: an `apart` rule makes the distance a condition"
+        )
     if left:
         rows = "; ".join(left)
         out.append(f"constraints the placement block does not apply: {rows}")
@@ -312,10 +320,10 @@ def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPla
     return BoardPlacement(got.positions, got.rotations, box, score, report)
 
 
-def rows_at(circuit, constraints=None) -> tuple[list[dict], list[str]]:
-    """The constraint rows of a circuit's block for the poses its parts have now, and the parts
-    whose other constraints the block overrides: a placement plan somebody has edited is asked
-    again, not placed again."""
+def rows_at(circuit, constraints=None) -> tuple[list[dict], list[str], dict | None]:
+    """The constraint rows of a circuit's block for the poses its parts have now, the parts
+    whose other constraints the block overrides, and how close the sides of an isolation barrier
+    are: a placement plan somebody has edited is asked again, not placed again."""
     circuit = replace(circuit, parts=footprint_parts(circuit.parts))
     problem = problem_from_circuit(circuit, placed=True)
     brief, lost = whole_brief(circuit, constraints, problem)
@@ -328,4 +336,4 @@ def rows_at(circuit, constraints=None) -> tuple[list[dict], list[str]]:
     run.s.held = set(range(run.s.n))
     if poses:
         run.s.try_move(poses)
-    return run.rows(), sorted(lost)
+    return run.rows(), sorted(lost), isolation(run.s)

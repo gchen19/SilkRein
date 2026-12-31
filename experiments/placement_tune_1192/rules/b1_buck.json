@@ -1,0 +1,14 @@
+[
+ {"kind": "edge", "a": ["J1"], "edge": "left"},
+ {"kind": "edge", "a": ["J2"], "edge": "right"},
+ {"kind": "near", "a": ["C3"], "b": "U1.2", "mm": 3, "count": 1},
+ {"kind": "near", "a": ["C2"], "b": "U1.2", "mm": 6, "count": 1},
+ {"kind": "near", "a": ["C1"], "b": "U1.2", "mm": 14, "count": 1},
+ {"kind": "near", "a": ["L1"], "b": "U1.8", "mm": 6, "count": 1},
+ {"kind": "near", "a": ["C4"], "b": "U1.7", "mm": 3, "count": 1},
+ {"kind": "near", "a": ["C5"], "b": "U1.6", "mm": 3, "count": 1},
+ {"kind": "near", "a": ["R1", "R2"], "b": "U1.5", "mm": 5, "count": 2},
+ {"kind": "near", "a": ["C6", "C7"], "b": "L1.2", "mm": 8, "count": 2},
+ {"kind": "flow", "parts": ["J1", "U1", "L1", "J2"], "axis": "x"},
+ {"kind": "apart", "a": ["R1", "R2"], "b": ["L1"], "mm": 2}
+]
