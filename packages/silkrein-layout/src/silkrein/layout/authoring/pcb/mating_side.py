@@ -18,8 +18,17 @@ terminal block footprints of KiCad 10.0.9 were read for this):
 * **every contact, and no mounting tab.** One pad per number, or counting the
   tabs, puts the centre of a latched header or of a two-pin JST SH in the wrong
   place.
+
+The pins of a screw terminal are about under the middle of its body and say nothing of
+the side its wires go in at; where they are off it, they are nearer to that side. For
+the families where that side is known, :func:`opening_of` names it (#1150).
 """
 from __future__ import annotations
+
+import re
+
+from silkrein.parts.authoring.library_footprint import resolve_th_alias
+from silkrein.parts.authoring.pcb.back_side import is_back
 
 from . import footprint_geom as geom
 
@@ -36,6 +45,12 @@ _SQUARE_MM = 0.02
 #: KiCad's pad names for a mounting tab and a shield, and for a pad with no net.
 _NOT_CONTACTS = frozenset({"MP", "SH", ""})
 
+#: KiCad's screw terminals whose wire openings are on +y at rotation 0, as KiCad's 3D
+#: models show them. No other family is here: which way it opens has not been looked at.
+_OPENS_ON_PLUS_Y = re.compile(
+    r"(?:.*:)?(?:TerminalBlock_Phoenix_(?:MKDS-(?:1|1,5|3)|PT-1,5|MPT-0,5)-\d|Altech_AK300_)")
+#: A terminal block by its name: something with a side the wires go in at.
+_TERMINAL = re.compile(r"TerminalBlock|(?:.*:)?(?:TerminalBlock|Altech)_")
 
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]
@@ -55,6 +70,20 @@ def side_of(contacts: list[Point], body: Box) -> Point | None:
             sign = -1.0 if off > 0 else 1.0
             best, side = abs(off), (sign * unit[0], sign * unit[1])
     return side
+
+
+def opening_of(footprint: str, back: bool = False) -> Point | None:
+    """The side the wires go in at of a screw terminal of a known family, in the frame of
+    its footprint as the board has it: KiCad's flip to the ``back`` negates y."""
+    name = resolve_th_alias(footprint) or footprint or ""
+    if not _OPENS_ON_PLUS_Y.match(name):
+        return None
+    return (0.0, -1.0) if back else (0.0, 1.0)
+
+
+def is_terminal(footprint: str) -> bool:
+    """Whether the name of ``footprint`` says that it is a terminal block."""
+    return bool(_TERMINAL.match(resolve_th_alias(footprint) or footprint or ""))
 
 
 def turn_outward(side: Point, outward: Point) -> float:
@@ -85,9 +114,23 @@ def contacts_of(pads: list[tuple[str, Point]]) -> list[Point]:
 
 
 def mating_side(part) -> Point | None:
-    """:func:`side_of` a spec part, in its footprint's own frame. ``None`` for a
-    vertical pin header."""
-    return side_of(_contacts(part), geom.body_bbox_local(part))
+    """:func:`opening_of` or else :func:`side_of` a spec part, in its footprint's own
+    frame. ``None`` for a vertical pin header."""
+    return (opening_of(part.footprint, is_back(part))
+            or side_of(_contacts(part), geom.body_bbox_local(part)))
+
+
+def facing_warnings(parts, edges) -> list[str]:
+    """A warning that names the terminal blocks among ``parts`` that were sent to an edge
+    (``edges``: their refs) and whose side for the wires is not known."""
+    refs = sorted(p.ref for p in parts
+                  if p.ref in edges and is_terminal(p.footprint) and mating_side(p) is None)
+    if not refs:
+        return []
+    said = (f"edge: which side the wires go in at is not known for {', '.join(refs)}: it lies "
+            "along its edge, and its openings may point into the board. Look at the board, and "
+            "turn it with pcb_rotation_deg and pcb_at_mm if they do.")
+    return [said]
 
 
 def mating_rotation(part, outward: Point) -> float | None:

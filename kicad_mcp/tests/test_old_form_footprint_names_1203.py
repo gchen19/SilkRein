@@ -1,0 +1,140 @@
+"""#1203 — a part on a KiCad 6 / 7 library footprint keeps its reference and value.
+
+Such a file stores the two as ``(fp_text reference REF** …)`` / ``(fp_text value …)``. The
+emitter wrote the part's own only into ``(property "Reference" …)``, so the board and the
+pick-and-place file called the part ``REF**``. The judge is KiCad: the names in
+``kicad-cli pcb export pos`` against the spec's.
+"""
+from __future__ import annotations
+
+import csv
+import shutil
+from pathlib import Path
+
+import pytest
+from silkrein.core import sexpr
+from silkrein.core.cli import KiCadCli
+
+from kicad_mcp.authoring import build_project
+from kicad_mcp.authoring import library_footprint as lf
+from kicad_mcp.authoring.pcb_writer import FOOTPRINT_CATALOG, build_pcb
+
+needs_kicad = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
+_FONT = "(effects (font (size 1 1) (thickness 0.15)))"
+_REST = f"""
+  (fp_text user "${{REFERENCE}}" (at 0 0) (layer "F.Fab") {_FONT})
+  (fp_line (start -1.5 -1) (end 1.5 -1) (layer "F.CrtYd") (width 0.05))
+  (fp_line (start 1.5 -1) (end 1.5 1) (layer "F.CrtYd") (width 0.05))
+  (fp_line (start 1.5 1) (end -1.5 1) (layer "F.CrtYd") (width 0.05))
+  (fp_line (start -1.5 1) (end -1.5 -1) (layer "F.CrtYd") (width 0.05))
+  (pad "1" smd rect (at -0.8 0) (size 0.8 0.9) (layers "F.Cu" "F.Paste" "F.Mask"))
+  (pad "2" smd rect (at 0.8 0) (size 0.8 0.9) (layers "F.Cu" "F.Paste" "F.Mask")))
+"""
+_FORMS = {
+    # unquoted and with a bare ``hide``, as KiCad 6 wrote them
+    "Old": f"""(footprint "Old" (version 20211014) (generator pcbnew) (layer "F.Cu") (attr smd)
+  (fp_text reference REF** (at 0 -2) (layer "F.SilkS") {_FONT}
+    (tstamp 6c2f4a55-0d3c-4b8e-9f53-1d8d1a0e0c01))
+  (fp_text value Old (at 0 2) (layer "F.Fab") hide {_FONT}
+    (tstamp 6c2f4a55-0d3c-4b8e-9f53-1d8d1a0e0c02))""",
+    "Quoted": f"""(footprint "Quoted" (version 20221018) (generator pcbnew)
+  (layer "F.Cu") (attr smd)
+  (fp_text "reference" "REF**" (at 0 -2) (layer "F.SilkS") {_FONT})
+  (fp_text "value" "Quoted" (at 0 2) (layer "F.Fab") {_FONT})""",
+    "New": f"""(footprint "New" (version 20241229) (generator "pcbnew") (layer "F.Cu") (attr smd)
+  (property "Reference" "REF**" (at 0 -2 0) (layer "F.SilkS") {_FONT})
+  (property "Value" "New" (at 0 2 0) (layer "F.Fab") {_FONT})""",
+    "Bare": '(footprint "Bare" (version 20241229) (generator "x") (layer "F.Cu") (attr smd)',
+}
+PARTS = {"R1": ("1k", "Old"), "R2": ("2k 1%", "Old"), "R3": ("3k", "Quoted"),
+         "R4": ("4k", "New"), "R5": ("5k", "Bare")}
+
+
+@pytest.fixture(autouse=True)
+def _library(tmp_path, monkeypatch):
+    lib = tmp_path / "lib" / "own.pretty"
+    lib.mkdir(parents=True)
+    for name, head in _FORMS.items():
+        (lib / f"{name}.kicad_mod").write_text(head + _REST)
+    (lib / "Kicad5.kicad_mod").write_text(
+        _FORMS["Old"].replace('(footprint "Old"', "(module Kicad5") + _REST)
+    monkeypatch.setenv("KICAD_FOOTPRINT_DIR", str(tmp_path / "lib"))
+    before = set(FOOTPRINT_CATALOG)
+    yield
+    for key in set(FOOTPRINT_CATALOG) - before:
+        del FOOTPRINT_CATALOG[key]
+
+
+def _spec(**r2) -> dict:
+    parts = [{"ref": ref, "value": value, "footprint": f"own:{fp}", "at_mm": [100 + 6 * i, 60]}
+             for i, (ref, (value, fp)) in enumerate(PARTS.items())]
+    parts[1].update(r2)
+    return {"parts": parts,
+            "nets": [{"name": "A", "nodes": [[ref, "1"] for ref in PARTS]},
+                     {"name": "B", "nodes": [[ref, "2"] for ref in PARTS]}]}
+
+
+def _names(pos: Path) -> dict[str, str]:
+    with pos.open(newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == len(PARTS)
+    return {row["Ref"]: row["Val"] for row in rows}
+
+
+WANTED = {ref: value for ref, (value, _fp) in PARTS.items()}
+
+
+def _texts(board: Path) -> dict[str, dict[str, list]]:
+    """Reference -> field -> its node, for each footprint of ``board``."""
+    out = {}
+    for fp in sexpr.find_all(sexpr.load(board), "footprint"):
+        fields = {p[1]: p for p in sexpr.find_all(fp, "property")}
+        kinds = {str(sexpr._sym(t[1]) or t[1]) for t in sexpr.find_all(fp, "fp_text")}
+        assert kinds == {"user"}
+        out[fields["Reference"][2]] = fields
+    return out
+
+
+@needs_kicad
+@pytest.mark.parametrize("pose", [{}, {"rotation_deg": 90}, {"layer": "B.Cu", "rotation_deg": 90}])
+def test_kicad_exports_the_names_of_the_spec(tmp_path, pose):
+    board = tmp_path / "b.kicad_pcb"
+    build_pcb(_spec(**pose), board)
+    KiCadCli().export_pos(board, tmp_path / "pos.csv")
+    assert _names(tmp_path / "pos.csv") == WANTED
+
+
+def test_the_old_form_becomes_the_field_with_the_library_look(tmp_path):
+    board = tmp_path / "b.kicad_pcb"
+    spec = _spec()
+    spec["board"] = {"silk_references": "library"}
+    build_pcb(spec, board)
+    texts = _texts(board)
+    assert {ref: f["Value"][2] for ref, f in texts.items()} == WANTED
+    old = texts["R1"]
+    assert sexpr.first(old["Reference"], "at")[1:3] == [0, -2]
+    assert sexpr.value_of(old["Reference"], "layer") == "F.SilkS"
+    assert sexpr.first(old["Reference"], "hide") is None
+    assert str(sexpr.value_of(old["Value"], "hide")) == "yes"
+    # a file that names neither: hidden, so nothing new is drawn on the board
+    assert str(sexpr.value_of(texts["R5"]["Reference"], "hide")) == "yes"
+
+
+@needs_kicad
+def test_the_fab_package_places_the_parts_of_the_bom(tmp_path):
+    from silkrein.fab.manufacturing import export_fab_package
+    build_project(_spec(), tmp_path / "p", project_name="old")
+    drc = KiCadCli().drc(tmp_path / "p/old.kicad_pcb", report_path=tmp_path / "drc.json",
+                         schematic_parity=True)
+    assert drc.report["schematic_parity"] == []
+    pkg = export_fab_package(tmp_path / "p/old.kicad_pro", tmp_path / "out",
+                             include_3d=False, bom_variants=["jlcpcb"])
+    assert pkg.errors == []
+    assert _names(tmp_path / "out/pick_and_place.csv") == WANTED
+
+
+def test_a_kicad_5_footprint_is_refused_with_the_way_out(tmp_path):
+    spec = _spec(footprint="own:Kicad5")
+    with pytest.raises(lf.FootprintResolutionError, match=r"KiCad 5 format.*fp upgrade") as err:
+        build_pcb(spec, tmp_path / "b.kicad_pcb")
+    assert "own:Kicad5" in str(err.value)

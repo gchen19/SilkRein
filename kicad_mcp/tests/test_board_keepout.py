@@ -15,6 +15,7 @@ autorouter / fill hints).
 from __future__ import annotations
 
 import re
+import shutil
 from pathlib import Path
 
 import pytest
@@ -118,6 +119,74 @@ def test_keepout_parse_errors(raw, match):
     with pytest.raises(ValueError, match=match):
         parse_board_spec({"layers": 2, "size_mm": [30.0, 40.0],
                           "keepouts": [raw]})
+
+
+# --- #1199: which copper layers it covers ------------------------------------
+
+def _layers_of(layers, board_layers: int = 2) -> str:
+    raw = {"name": "win", "rect_mm": ANT, "layers": layers}
+    return parse_board_spec({"layers": board_layers, "size_mm": [30.0, 40.0],
+                             "keepouts": [raw]}).keepouts[0].layers
+
+
+@pytest.mark.parametrize("listed, text", [
+    (["F.Cu"], "F.Cu"),
+    (["F.Cu", "B.Cu"], "F.Cu,B.Cu"),
+    (["F.Cu", "B.Cu"], " F.Cu , B.Cu "),
+    (["all_copper"], "all_copper"),
+    (["F.Cu", "*.Cu"], "all"),
+    (None, "all_copper"),
+])
+def test_a_list_of_layers_means_the_comma_separated_text(listed, text):
+    assert _layers_of(listed) == _layers_of(text)
+
+
+def test_an_inner_layer_is_a_layer_only_where_the_board_has_it():
+    assert _layers_of(["In2.Cu"], board_layers=4) == "In2.Cu"
+    with pytest.raises(ValueError, match=r"'win'.*'In2\.Cu'.*F\.Cu, B\.Cu"):
+        _layers_of(["In2.Cu"])
+
+
+@pytest.mark.parametrize("layers, named", [
+    ("F.cu", r"'F\.cu'"), ("In3.Cu", r"'In3\.Cu'"), ("F.Cu,F.Mask", r"'F\.Mask'"),
+    (["F.Cu", "top"], "'top'"), ([["F.Cu"]], "F.Cu"), ([1], "1"),
+    ([], "names no layer"), (",", "names no layer"), (["F.Cu", ""], "''"),
+    ({"F.Cu": True}, "True"), (3, ": 3 is"),
+])
+def test_a_layer_the_board_does_not_have_is_refused_by_keepout_name(layers, named):
+    with pytest.raises(ValueError, match=rf"board\.keepouts\[0\].*'win'.*{named}"):
+        _layers_of(layers)
+
+
+@pytest.mark.parametrize("layers", ["F.Cu", ["F.Cu"]], ids=["text", "list"])
+def test_both_spellings_bar_a_part_in_the_placement_verdict_and_in_drc(tmp_path, layers):
+    from silkrein.authoring.authoring.project_builder import build_project
+    from silkrein.core.drc import run_drc
+    from silkrein.core.run_report import read_report
+
+    header = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+    spec = {
+        "parts": [
+            {"ref": "J1", "value": "", "symbol": "Connector_Generic:Conn_01x04",
+             "footprint": header},
+            {"ref": "R1", "value": "1k", "symbol": "Device:R",
+             "footprint": "Resistor_SMD:R_0603_1608Metric"}],
+        "nets": [{"name": "A", "nodes": [["J1", "1"], ["R1", "1"]]},
+                 {"name": "GND", "nodes": [["J1", "4"], ["R1", "2"]]}],
+        "board": {"size_mm": [30, 25], "keepouts": [
+            {"name": "w", "rect_mm": [13, 6, 17, 12], "footprints": "not_allowed",
+             "layers": layers}]},
+        "placement": {"fixed": {"J1": {"at_mm": [15, 8], "rotation_deg": 0}}},
+    }
+    got = build_project(spec, out_dir=str(tmp_path), project_name="k",
+                        schematic=False, place_board=True)
+    assert got["placement"]["legal"] is False
+    text = (tmp_path / "k.kicad_pcb").read_text()
+    assert '(layers "F.Cu")' in text[text.index('(name "w")') - 400:]
+    if shutil.which("kicad-cli") is None:
+        pytest.skip("kicad-cli not installed")
+    report = read_report(run_drc(tmp_path / "k.kicad_pcb"))
+    assert "J1" in str([v for v in report["violations"] if v["type"] == "items_not_allowed"])
 
 
 # --- consequence 1 + 2: the zone is emitted, stitching stays out ------------

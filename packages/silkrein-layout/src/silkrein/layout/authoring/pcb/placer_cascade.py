@@ -1288,7 +1288,7 @@ class _CascadePass:
             report["envelope_notes"] = self.envelope_notes
         if self.keepout_report:
             report["footprint_keepouts"] = self.keepout_report    # SR-3528
-        for key in ("function_groups", "decoupler_reseat", "edge_clearance"):   # #162, #120
+        for key in ("function_groups", "decoupler_reseat", "edge_clearance", "edge_seats"):
             if getattr(self, key, None):
                 report[key] = getattr(self, key)
         if getattr(self, "snap_repairs", None):

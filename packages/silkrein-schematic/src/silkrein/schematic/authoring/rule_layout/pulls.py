@@ -10,7 +10,7 @@ from collections import Counter
 
 from .copies import ladder_outputs, stage_of
 from .guards import guarded
-from .split_nets import HALF
+from .split_nets import HALF, piece
 from .values import CHIPS, PLUGS
 
 APART = 2 * HALF  # ends the name of the pins that only the name joins to the resistor
@@ -61,7 +61,9 @@ def cut_off(nets, kept):
     for n in nets:
         stay = {(r, str(p)) for r, p in kept.get(n["name"], ())}
         near = [q for q in n["nodes"] if not stay or (q[0], str(q[1])) in stay]
-        out.append({**n, "nodes": near})
-        if far := [q for q in n["nodes"] if q not in near]:
-            out.append({**n, "name": n["name"] + APART, "nodes": far})
+        far = [q for q in n["nodes"] if q not in near]
+        if not far:
+            out.append({**n, "nodes": near})
+            continue
+        out += [piece(n, n["name"], near), piece(n, n["name"] + APART, far)]
     return out

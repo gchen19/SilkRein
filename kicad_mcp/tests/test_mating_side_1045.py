@@ -12,6 +12,7 @@ import math
 import pytest
 from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
 from silkrein.layout.authoring.pcb.floorplan.problem import edge_turns
+from silkrein.layout.authoring.pcb.floorplan.spec_part import part_of
 
 from kicad_mcp import sexpr
 from kicad_mcp.authoring import build_project
@@ -149,3 +150,65 @@ def test_untangling_pins_never_turns_a_mouth_inboard():
             assert connector_edges.one_way_round(_part(fp), edge, rot, 0.25)
     header = _part("Connector_PinHeader_2.54mm:PinHeader_1x20_P2.54mm_Vertical")
     assert not connector_edges.one_way_round(header, "left", 0.0, 0.25)
+
+
+# ── #1150: a screw terminal, whose pins say nothing of the side its wires go in at ──
+
+_PHOENIX = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_"
+#: Their wire openings are on +y, read off KiCad's 3D models.
+_TERMINALS = [
+    _PHOENIX + "MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",
+    _PHOENIX + "MKDS-1-2-3.81_1x02_P3.81mm_Horizontal",
+    _PHOENIX + "MKDS-3-2-5.08_1x02_P5.08mm_Horizontal",       # deeper than it is wide
+    _PHOENIX + "PT-1,5-3-5.0-H_1x03_P5.00mm_Horizontal",
+    _PHOENIX + "MPT-0,5-4-2.54_1x04_P2.54mm_Horizontal",
+    "TerminalBlock_Altech:Altech_AK300_1x02_P5.00mm_45-Degree",
+    "ScrewTerminal_1x03",                                     # the catalog's name for an MKDS-1,5
+]
+#: A terminal block nobody has looked at.
+_UNKNOWN = "TerminalBlock_RND:TerminalBlock_RND_205-00001_1x02_P5.00mm_Horizontal"
+
+
+@pytest.mark.parametrize("edge", _OUT)
+@pytest.mark.parametrize("fp", _TERMINALS)
+def test_a_screw_terminal_opens_off_the_board(fp, edge):
+    part = _part(fp)
+    for rot in _all_turns(part, fp, edge):
+        assert _turned((0, 1), rot) == _OUT[edge]
+    assert connector_edges.one_way_round(part, edge, rot, 0.25)
+
+
+@pytest.mark.parametrize("edge", _OUT)
+def test_a_screw_terminal_on_the_back_opens_off_the_board_too(edge):
+    part = _part(_TERMINALS[0], layer="B.Cu")
+    assert _turned((0, -1), _orient_pads_outward(part, edge)) == _OUT[edge]
+    assert _turned((0, -1), edge_turns(part_of(part))[edge]) == _OUT[edge]
+
+
+@pytest.mark.parametrize("own_edge", [True, False])
+@pytest.mark.parametrize("edge", _OUT)
+def test_a_screw_terminal_opens_off_the_built_board(edge, own_edge, tmp_path):
+    spec = _spec(_TERMINALS[0], ("1", "2"), **({"edge": edge} if own_edge else {}))
+    if not own_edge:
+        spec["placement"] = {"edges": {"J1": edge}}
+    res = build_project(spec, tmp_path, project_name="b", place_board=True, schematic=False)
+    assert _turned((0, 1), _emitted_rotation(tmp_path / "b.kicad_pcb")) == _OUT[edge]
+    assert res["outline_ok"] is True
+    assert not [w for w in res["warnings"] if "wires go in" in w]
+
+
+def test_a_terminal_with_no_known_opening_says_so(tmp_path):
+    """Where neither the pins nor the family name the side, the answer does not pass as met
+    without a word. A pin header has no such side, and nothing is said of one."""
+    header = "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
+    for fp, block, known in ((_UNKNOWN, True, False), (_UNKNOWN, False, False),
+                             (header, True, True), (header, False, True)):
+        spec = _spec(fp, ("1", "2"), **({} if block else {"edge": "left"}))
+        if block:
+            spec["placement"] = {"edges": {"J1": "left"}}
+        res = build_project(spec, tmp_path, project_name="b", place_board=True, schematic=False)
+        said = [w for w in res["warnings"] if "wires go in" in w]
+        assert (not said) if known else ("J1" in said[0]), (fp, block)
+        if block:
+            row = next(r for r in res["placement"]["constraints"] if "J1" in r["constraint"])
+            assert row["met"] and row.get("facing") == (None if known else "not known")

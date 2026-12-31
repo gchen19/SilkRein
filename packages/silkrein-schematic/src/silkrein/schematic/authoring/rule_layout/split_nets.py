@@ -20,6 +20,19 @@ def real(net):
     return net.rstrip(HALF)
 
 
+def piece(net, name, nodes):
+    """``net`` cut to these ``nodes``, under ``name``. A pin that drives or reads it is named where
+    the pin is. The other leg of its pair is not: two pieces with one partner contradict each other
+    (#1157), nothing here reads it, and the spec was checked before it was cut."""
+    pins = {f"{r}/{p}" for r, p in nodes}
+    out = {k: v for k, v in net.items() if k not in ("diff_pair_with", "driver", "consumers")}
+    if str(net.get("driver")) in pins:
+        out["driver"] = net["driver"]
+    if read := [c for c in net.get("consumers") or () if str(c) in pins]:
+        out["consumers"] = read
+    return {**out, "name": name, "nodes": [list(q) for q in nodes]}
+
+
 def halves(spec, boxes, kinds, taps=()):
     """A net with pins on the left and on the right side of one chip (an ESD array the line runs
     through) is laid out as two nets, before and after the part; both halves carry the net's
@@ -31,8 +44,9 @@ def halves(spec, boxes, kinds, taps=()):
     spec = copy.deepcopy(spec)
     d = Drawing(copy.deepcopy(spec))
     two = {r for r in d.parts if len(d.pins(r)) == 2}
-    more = []
+    nets, more = [], []
     for n in spec["nets"]:
+        nets.append(n)
         name, nn = n["name"], [(r, str(p)) for r, p in n["nodes"]]
         if d.is_ground(name) or d.is_supply(name) or len({r for r, _p in nn}) < 3:
             continue
@@ -58,10 +72,10 @@ def halves(spec, boxes, kinds, taps=()):
                 break
             after = [q for q in nn if q not in before]
             if len(before) > 1 and after:
-                n["nodes"] = [list(q) for q in nn if q in before]
-                more.append({**n, "name": name + HALF, "nodes": [list(q) for q in after]})
+                nets[-1] = piece(n, name, [q for q in nn if q in before])
+                more.append(piece(n, name + HALF, after))
             break
-    spec["nets"] += more
+    spec["nets"] = nets + more
     return spec
 
 

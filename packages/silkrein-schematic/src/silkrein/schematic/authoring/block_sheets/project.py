@@ -29,7 +29,7 @@ from ..sch.power_symbols import power_symbol_for
 from ..sch.uuids import sheet_file_uuid, sheet_instance_uuid, sheet_uuid_for
 from .between import ports_of_sheets, rail_flags
 from .block import EFFORT, Block
-from .circuit import UNNAMED, Circuit, without_paths
+from .circuit import UNNAMED, Circuit, with_names, without_paths
 from .further import further_sheets, title_of
 from .page import page_text
 from .passes import Facts
@@ -137,7 +137,7 @@ def _divided(spec: dict, division: dict) -> dict:
         {**p, "sheet": at[str(p["ref"])][0], "subsystem": at[str(p["ref"])][1]}
         for p in spec["parts"]
     ]
-    nets = [{"nodes": [], **n, "name": name(n["name"])} for n in spec["nets"]]
+    nets = [{"nodes": [], **n} for n in with_names(spec["nets"], {n: name(n) for n in taken})]
     kept = {k: v for k, v in spec.items() if k not in _NOT_FOR_A_BLOCK}
     return without_paths({**kept, "parts": parts, "nets": nets})
 
@@ -264,12 +264,12 @@ def _block_spec(sub: dict, net_class: dict, crossing: set) -> dict:
     """The parts and nets of a block. A supply, and a net that goes on elsewhere, carries its class
     and its one name; a net keeps its name in the spec as ``_was``."""
     parts = [{k: v for k, v in p.items() if k not in ("subsystem", "sheet")} for p in sub["parts"]]
-    nets = []
-    for n in sub["nets"]:
-        was, (cls, name) = n["name"], net_class[n["name"]]
+    nets, own = [], [n["name"] for n in sub["nets"]]
+    # every supply, for a block without GND calls its own unnamed ground GND
+    shown = {n: net_class[n][1] for n in own if n in crossing or net_class[n][0] != "S"}
+    for was, n in zip(own, with_names(sub["nets"], shown), strict=True):
         new = {k: v for k, v in n.items() if k not in ("net_style", "direction")} | {"_was": was}
-        # every supply, for a block without GND calls its own unnamed ground GND
-        nets.append(new | {"_class": cls, "name": name} if was in crossing or cls != "S" else new)
+        nets.append(new | {"_class": net_class[was][0]} if was in shown else new)
     if not any(n["nodes"] for n in nets):  # mounting holes: nothing to wire
         nets = [{"name": f"unconnected-({p['ref']}-Pad1)", "_was": "", "nodes": [[p["ref"], "1"]]}
                 for p in parts]  # fmt: skip
