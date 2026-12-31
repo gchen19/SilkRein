@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import math
+import pathlib
 import subprocess
 import time
 from dataclasses import replace
@@ -75,6 +76,11 @@ FOOTPRINTS = {
     ],
     "Rail": [LAND.format(1, "rect", 0, 0, 1, 1), FILLED, RECT.format(-1, -1, 1, 1)],
     "Slot": [SLOT],
+    # a shield: its courtyard is a frame, other parts stand in it
+    "Shield": [
+        *(LAND.format(1, "rect", -6, 0, 1, 1), LAND.format(1, "rect", 6, 0, 1, 1)),
+        *(RECT.format(-7, -7, 7, 7), RECT.format(-5, -5, 5, 5)),
+    ],
     "Turned": [PEG_ASKEW],
     "Wedge": ['(pad 1 smd trapezoid (at 0 0) (size 2 1) (rect_delta 0 0.8) (layers "F.Cu"))'],
     "Behind": [
@@ -750,11 +756,66 @@ def test_a_plan_with_a_part_on_a_mounting_hole_is_refused(x, hole, check, builds
     assert build_pcb(posed, tmp_path / "c.kicad_pcb", place_board=False)["ok"] is True
 
 
+@pytest.mark.parametrize("tool", ["build_pcb", "build_project"])
+def test_the_tools_judge_a_plan_file_somebody_has_edited(tool, tmp_path):
+    from silkrein.server.tools import authoring
+    from silkrein.server.tools import placement_plan as plans
+
+    board = {"mounting_holes": [{"at_mm": [20, 10], "diameter_mm": 3}]}
+    raw = spec({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1", "B": "C2.1"}, {}, (30, 20), board=board)
+    out = tmp_path / "b" / "b.kicad_pcb"
+    out.parent.mkdir()
+    path = plans.plan_placement(raw, str(out))["path"]
+    plan = json.loads(pathlib.Path(path).read_text())
+
+    def built(c2, **more):
+        for ref, (x, y) in {"C1": (5, 5), "C2": c2}.items():
+            plan["parts"][ref].update(x_mm=x, y_mm=y, rotation_deg=0)
+        pathlib.Path(path).write_text(json.dumps(plan))
+        if tool == "build_pcb":
+            return authoring.build_pcb(raw, str(out), placement_plan=path, **more)
+        return authoring.build_project(
+            raw, str(out.parent), project_name="b", placement_plan=path, **more)
+
+    assert built((12, 15))["ok"] is True
+    for c2, pair in (((5.5, 5), "C1/C2"), ((20, 10), "C2/MH1")):
+        got = built(c2)
+        assert got["ok"] is False and pair in json.dumps(got), got
+    assert built((5.5, 5), place_board=False)["ok"] is True
+
+
+RING = {"plated": True, "pad_diameter_mm": 6}
+
+
+@pytest.mark.parametrize(
+    "c2, u1, hole, ok",
+    [
+        ((23.3, 10), (20, 10), {}, True),  # a part and a mounting hole under a shield
+        ((14.5, 13), (20, 10), {}, False),  # a part on the wall of it
+        ((5, 15), (26, 10), {}, False),  # the wall on the hole
+        ((24.42, 10), (40, 10), RING, True),  # a courtyard over the ring of a plated hole
+        ((23.5, 10), (40, 10), RING, False),  # copper on it
+    ],
+)
+def test_an_edited_plan_builds_when_kicad_has_nothing_to_say(c2, u1, hole, ok, tmp_path):
+    board = {"mounting_holes": [{"at_mm": [20, 10], "diameter_mm": 3, **hole}]}
+    parts = {"C1": "Chip", "C2": "Chip", "U1": "Shield"}
+    raw = spec(parts, {"A": "C1.1", "B": "C2.1"}, {}, (50, 20), board=board)
+    out = tmp_path / "b.kicad_pcb"
+    plan = plan_placement(raw, out, place_board=True)
+    for ref, (x, y) in {"C1": (3, 3), "C2": c2, "U1": u1}.items():
+        plan["parts"][ref].update(x_mm=x, y_mm=y, rotation_deg=0)
+    got = build_pcb(apply_placement_plan(raw, plan)[0], out)
+    assert got["ok"] is ok, got["outline_fit"]
+    assert (between_parts(out) == []) is ok
+
+
 def test_a_part_fixed_on_a_mounting_hole_fails_the_build_and_its_plan(tmp_path):
     board = {"mounting_holes": [{"at_mm": [20, 10], "diameter_mm": 3}]}
     raw = spec({"C1": "Chip"}, {"A": "C1.1"}, {"C1": (20, 10)}, (30, 20), board=board)
     got = build(raw, tmp_path)
     assert got["ok"] is False and got["placement"]["legal"] is False
+    assert sum("mounting hole" in w for w in got["warnings"]) == 1
     assert plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)["ok"] is False
 
 

@@ -438,7 +438,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             apply_placement_verdict(outline_fit, placement_report.get("board_score"),
                                     circuit.parts, nets, shapes)
         if not as_given:
-            fail_plan(outline_fit, circuit, nets, shapes, warnings_out)
+            fail_plan(outline_fit, circuit, nets, shapes, warnings_out, placement_report)
         warnings_out.extend(outline_fit_warnings(outline_fit))
     return _BoardPlan(circuit, warnings_out, skipped_parts, pin_pad_report, place_board,
                       placement_report, net_entries, per_part_pad_nets, board, outline_bbox,

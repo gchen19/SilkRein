@@ -98,15 +98,19 @@ def _meeting(circuit, stacks) -> list[list[str]]:
     return [[r for r in g if r in m] for g, m in zip(stacks, met, strict=True) if m]
 
 
-def fail_plan(fit: dict, circuit, nets, shapes, warnings_out: list) -> None:
+def fail_plan(fit: dict, circuit, nets, shapes, warnings_out: list, report=None) -> None:
     """#1207: what fails the build of a plan that did not ask for its coordinates as they are
-    (``place_board=False``): two parts in each other, or a part on a mounting hole."""
+    (``place_board=False``): two parts in each other, or a part on a mounting hole.
+    ``report``: the placer's, when it ran; what it left on a hole has a warning."""
     if shapes is None or not circuit.by_shape:
         return
     _fail_overlaps(fit, circuit, nets, shapes, warnings_out)
     on = shapes.at_holes(touching=True)
     if on:
         fit.update(ok=False, severity="error", parts_on_mounting_holes=on)
+        told = (report or {}).get("footprints_in_keepout") or ()
+        if any(row.get("kind") == "mounting_hole" for row in told):
+            return
         warnings_out.append(
             f"{len(on)} part(s) are on a mounting hole of the board: "
             f"{', '.join(r['ref'] + ' on ' + r['hole'] for r in on)}. Move them in the placement "

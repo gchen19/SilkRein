@@ -118,18 +118,22 @@ class Placed:
                 deep = max(deep, asked - gap(shape, ring))
         return deep if deep > TOUCH_MM else 0.0
 
+    def _in_hole(self, ref: str, hole) -> float:
+        """How deep a courtyard is in the drill, or copper or a hole in the ring round it."""
+        own, there = self.part[ref].drawn, [tuple(hole.at_mm)]
+        drill, ring = (Shape(there, d / 2) for d in (hole.diameter_mm, hole.copper_diameter_mm))
+        solid = [*(n.shape for n in own.lands), *own.drills]
+        pairs = [(s, drill) for s in (*own.courts, *own.backs)] + [(s, ring) for s in solid]
+        deep = max((-gap(s.at(*self.at[ref]), h) for s, h in pairs), default=0.0)
+        return deep if deep > DRILL_MM else 0.0
+
     def at_holes(self, touching: bool = False) -> list[dict]:
         """The parts too near to a mounting hole of the board, or in its keep-out; ``touching``:
-        only those on the hole itself, with a courtyard, copper or a hole."""
+        only those in the hole itself, or with copper or a hole on its ring."""
         out = []
         for ref in sorted(self.part):
             for n, hole in enumerate(self.holes):
-                if touching:
-                    drill = Shape([tuple(hole.at_mm)], hole.copper_diameter_mm / 2)
-                    deep = max(-gap(s, drill) for s in self.whole(ref))
-                    deep = deep if deep > DRILL_MM else 0.0
-                else:
-                    deep = self._on_hole(ref, hole)
+                deep = (self._in_hole if touching else self._on_hole)(ref, hole)
                 if deep > 0:
                     row = {"ref": ref, "hole": hole_name(n, hole), "depth_mm": round(deep, 3)}
                     out.append(row)

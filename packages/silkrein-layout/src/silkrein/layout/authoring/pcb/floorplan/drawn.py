@@ -283,7 +283,8 @@ def as_drawn(bp) -> Drawn:
         for layer, p, half in bp.copper_art_local
         for piece in (polygon_pieces(p) if len(p) > 2 else [p])
     ]
-    courts, backs = (bp.courtyard_by_side.get(s) or [] for s in (here, there))
+    drawn = {**bp.courtyard_by_side, **bp.courtyard_frames}
+    courts, backs = (drawn.get(s) or [] for s in (here, there))
     return Drawn(
         [Shape(list(map(tuple, p))) for p in courts],
         [Shape(list(map(tuple, p))) for p in backs],

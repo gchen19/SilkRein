@@ -8,14 +8,20 @@ from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import _placer_config, mcp
 
 
-def planned_spec(spec: dict, placement_plan: str) -> dict:
+def planned_spec(spec: dict, placement_plan: str, place_board: bool | None = None
+                 ) -> tuple[dict, bool | None]:
     """``spec`` with the poses of the plan file ``placement_plan`` written into
-    it — what ``build_pcb`` / ``build_project`` build (placer off) when given one."""
+    it, and the ``place_board`` to build it with — what ``build_pcb`` /
+    ``build_project`` build when given one. The placer is off. For a plan of a
+    ``placement`` block that is ``None``: its poses stay as they are and the build
+    judges them (#1207), which an explicit ``False`` of the caller turns off."""
     from silkrein.layout.authoring.pcb.placement_plan import (
         apply_placement_plan,
         load_placement_plan,
     )
-    return apply_placement_plan(spec, load_placement_plan(placement_plan))[0]
+    posed = apply_placement_plan(spec, load_placement_plan(placement_plan))[0]
+    judged = posed.get("_by_shape") and place_board is not False
+    return posed, None if judged else False
 
 
 # Decisions behind it: #370, #381

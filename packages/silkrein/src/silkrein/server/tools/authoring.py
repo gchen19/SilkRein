@@ -92,7 +92,7 @@ def build_pcb(
     placer = _placer_config(placement)
     if placement_plan:      # #370: emit the planned poses, placer off
         from silkrein.server.tools.placement_plan import planned_spec
-        spec, place_board = planned_spec(spec, placement_plan), False
+        spec, place_board = planned_spec(spec, placement_plan, place_board)
     from silkrein.layout.authoring.pcb_writer import PourStyle
     style = PourStyle(
         thermal_gap_mm=pour_thermal_gap_mm,
@@ -727,7 +727,7 @@ def build_project(
     from silkrein.schematic.authoring.sch_gd import run_stats as _run_stats
     if placement_plan:      # #370: emit the planned poses, placer off
         from silkrein.server.tools.placement_plan import planned_spec
-        spec, place_board = planned_spec(spec, placement_plan), False
+        spec, place_board = planned_spec(spec, placement_plan, place_board)
     _t0 = _time.perf_counter()
     from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
     from silkrein.authoring.authoring.sch_refusals import refusal_result
