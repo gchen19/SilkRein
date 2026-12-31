@@ -15,6 +15,7 @@ netlist's own quantizer), there is:
 * another wire's END (a corner, a run continuing, a fan-out node); or another
   wire's INTERIOR — KiCad joins a wire end landing mid-span (the T);
 * a label anchor (local / global / hierarchical) or a power symbol's anchor;
+* a pin of a ``(sheet …)`` box (#1164): the wires of a top page end there;
 * the wire end of a ``(bus_entry …)`` whose other end lies on a ``(bus …)`` line
   (SR-3146, ``bus_ink.entry_anchors``);
 * a ``(junction …)`` dot or a ``(no_connect …)`` flag. ERC accepts either on an
@@ -27,8 +28,7 @@ Diagonal and sub-0.2 mm wires have no recoverable ends in the pool
 (:func:`~kicad_mcp.authoring.sch.boundary_score_model._wire_endpoints` returns None);
 they are never reported, and another wire's end inside one's box counts as touching
 it (a zero-length wire on a wire end is a connection to KiCad). Coincidence is the
-in-process netlist's ``COINCIDENCE_TOL_MM`` (0.05 mm). Hierarchical-sheet pins are
-out of scope (the pool registers none; no corpus sheet carries one).
+in-process netlist's ``COINCIDENCE_TOL_MM`` (0.05 mm).
 
 One HARD ``unconnected_wire_endpoint`` per free END, located at it. It is a real
 defect, not a style nit — ERC flags it and the drawn wire implies a connection that
@@ -99,6 +99,7 @@ def detect_unconnected_wire_endpoints(pool: ObstaclePool) -> list[Violation]:
     anchor_pts: list[tuple[float, float]] = [
         ob.anchor for ob in pool.iter_obstacles() if ob.kind in anchor_kinds]
     anchor_pts.extend(getattr(pool, "junctions", ()))
+    anchor_pts.extend(getattr(pool, "sheet_pins", ()))
     if getattr(pool, "bus_entries", None):       # SR-3146: an end on a bus entry is connected
         from .bus_ink import entry_anchors
         anchor_pts.extend(entry_anchors(pool))
@@ -130,7 +131,7 @@ def detect_unconnected_wire_endpoints(pool: ObstaclePool) -> list[Violation]:
                 location=(p[0], p[1]),
                 description=(
                     f"wire end at ({p[0]:.2f}, {p[1]:.2f}) touches no pin, wire, "
-                    "label, power symbol, junction or no-connect "
+                    "label, power symbol, sheet pin, junction or no-connect "
                     "(ERC unconnected_wire_endpoint)"),
             ))
     return out
