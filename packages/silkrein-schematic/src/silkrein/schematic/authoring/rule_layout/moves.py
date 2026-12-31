@@ -52,7 +52,7 @@ def _hanging(sv, n, o):
         for side in (None, "L", "R"):
             if side != o.get("tap"):
                 yield {**o, "tap": side}
-    if sv.b.pullup(sv.m.nodes[n]):
+    if sv.b.pullup(sv.m.nodes[n]) and n not in sv.m.byname:  # that rail leads to another chip
         yield {**o, "wired": not o.get("wired")}
 
 
