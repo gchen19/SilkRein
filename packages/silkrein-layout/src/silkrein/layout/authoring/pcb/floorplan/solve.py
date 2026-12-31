@@ -18,7 +18,7 @@ from .brief import EDGES, MET_MM, Brief, corners_at
 from .cost import Forbidden, State, isolation
 from .edges import RASTER, Edge
 from .intents import SMALL_PINS, is_crystal
-from .problem import edge_turns
+from .problem import edge_turns, turns_over
 from .tidy import line_up
 
 T_START, T_END = 30.0, 0.15
@@ -82,10 +82,12 @@ class Annealer:
                     self.edge[i] = EDGES
                     self.wish.add(i)
         self.turns = {i: edge_turns(problem.parts[i]) for i in self.edge}
+        #: Those of them that may as well stand the other way round
+        self.either = {i for i in self.edge if turns_over(problem.parts[i])}
         #: Where an edge part fits along an outline that is no rectangle, :meth:`_track`
         self.outline = None if _is_rectangle(problem) else _outline_only(problem)
         self.rim = Edge(replace(problem, cutouts=[])) if self.outline else None
-        self.tracks: dict[tuple[int, str], list[tuple[float, float]]] = {}
+        self.tracks: dict[tuple[int, str, bool], list[tuple[float, float]]] = {}
         if self.outline:
             for i in sorted(self.edge):
                 good = tuple(e for e in self.edge[i] if self._track(i, e))
@@ -164,7 +166,8 @@ class Annealer:
         x0, y0, x1, y1 = self.problem.rect
         led = {i for c in self.crew.values() for i in c[1:]}
         for i in sorted(self.edge):
-            self.s.try_move(self._edge_pose(i, self.rng.choice(self.edge[i]), self.rng.random()))
+            edge, t = self.rng.choice(self.edge[i]), self.rng.random()
+            self.s.try_move(self._edge_pose(i, edge, t, self._any_way(i)))
         for g in self.groups:
             self.s.try_move(self._fresh(g))
         for i in self.single:
@@ -176,10 +179,15 @@ class Annealer:
             for i in crew[1:]:
                 self.s.try_move({i: (*self.s.at[h].tolist(), self.s.rot[i])})
 
-    def _edge_pose(self, i, edge, t):
+    def _any_way(self, i) -> bool:
+        """Drawn: whether the edge part stands the other way round, if it can."""
+        return i in self.either and self.rng.random() < 0.5
+
+    def _edge_pose(self, i, edge, t, over=False):
+        """``over``: turned by 180 degrees from the way :func:`.problem.edge_turns` has it."""
         x0, y0, x1, y1 = self.problem.rect
-        turn = self.turns[i][edge]
-        if track := self.outline and self._track(i, edge):
+        turn = (self.turns[i][edge] + 180 * over) % 360
+        if track := self.outline and self._track(i, edge, over):
             along, line = track[round(t * (len(track) - 1))]
             return {i: (along, line, turn) if edge in ("top", "bottom") else (line, along, turn)}
         _, box, *_ = self.s._turn(i, turn)
@@ -191,14 +199,14 @@ class Annealer:
             return {i: (_lerp(lo[0], hi[0], t), lo[1] if edge == "top" else hi[1], turn)}
         return {i: (lo[0] if edge == "left" else hi[0], _lerp(lo[1], hi[1], t), turn)}
 
-    def _track(self, i, edge) -> list[tuple[float, float]]:
+    def _track(self, i, edge, over=False) -> list[tuple[float, float]]:
         """``(along, line)`` of every place at ``edge`` of an outline that is no rectangle: there
         the part is as far out as it goes with its whole courtyard on the board."""
-        got = self.tracks.get((i, edge))
+        got = self.tracks.get((i, edge, over))
         if got is not None:
             return got
         x0, y0, x1, y1 = self.problem.rect
-        _, box, *_, copper = self.s._turn(i, self.turns[i][edge])
+        _, box, *_, copper = self.s._turn(i, (self.turns[i][edge] + 180 * over) % 360)
         flat, first = edge in ("top", "bottom"), edge in ("left", "top")
         lo, hi = (x0 - box[0], y0 - box[1]), (x1 - box[2], y1 - box[3])
         k = 0 if flat else 1
@@ -212,43 +220,51 @@ class Annealer:
                 if self.outline.area(box + at) <= ON_BOARD_MM2 and not self.rim.off(copper + at):
                     out.append((along, line))
                     break
-        self.tracks[i, edge] = out
+        self.tracks[i, edge, over] = out
         return out
 
     def _where(self, i):
-        """The edge an edge part is on, and how far along it."""
+        """The edge an edge part is on, how far along it, how far it can go there, and whether
+        it stands the other way round."""
         turn, at = self.s.rot[i], self.s.at[i]
         best = None
         for edge in self.edge[i]:
-            if self.turns[i][edge] != turn:
+            over = self.turns[i][edge] != turn
+            if over and (i not in self.either or (self.turns[i][edge] + 180) % 360 != turn):
                 continue
             k = 0 if edge in ("top", "bottom") else 1
-            if track := self.outline and self._track(i, edge):
+            if track := self.outline and self._track(i, edge, over):
                 n = min(range(len(track)), key=lambda n: abs(track[n][0] - at[k]))
                 off, t = abs(track[n][1] - at[1 - k]), n / max(len(track) - 1, 1)
                 if best is None or off < best[0]:
-                    best = (off, edge, float(t), track[-1][0] - track[0][0])
+                    best = (off, edge, float(t), track[-1][0] - track[0][0], over)
                 continue
-            a, b = self._edge_pose(i, edge, 0.0)[i], self._edge_pose(i, edge, 1.0)[i]
+            a, b = (self._edge_pose(i, edge, t, over)[i] for t in (0.0, 1.0))
             t = (at[k] - a[k]) / (b[k] - a[k]) if b[k] != a[k] else 0.0
             off = abs(at[1 - k] - a[1 - k])
             if best is None or off < best[0]:
-                best = (off, edge, float(t), abs(b[k] - a[k]))
-        return best[1:] if best else (self.edge[i][0], 0.5, 1.0)
+                best = (off, edge, float(t), abs(b[k] - a[k]), over)
+        return best[1:] if best else (self.edge[i][0], 0.5, 1.0, False)
 
     def _move_edge(self, i, step):
         rng = self.rng
-        edge, t, span = self._where(i)
+        edge, t, span, over = self._where(i)
         roll = rng.random()
         if roll < 0.2:
-            return self._edge_pose(i, rng.choice(self.edge[i]), rng.random())
+            return self._edge_pose(i, rng.choice(self.edge[i]), rng.random(), self._any_way(i))
         if roll < 0.35 and len(self.loose_edge) > 1:
             j = rng.choice(self.loose_edge)
             if j != i:
-                e2, t2, _ = self._where(j)
+                e2, t2, _, over2 = self._where(j)
                 if e2 in self.edge[i] and edge in self.edge[j]:
-                    return {**self._edge_pose(i, e2, t2), **self._edge_pose(j, edge, t)}
-        return self._edge_pose(i, edge, min(1.0, max(0.0, t + rng.gauss(0, step) / max(span, 1.0))))
+                    return {
+                        **self._edge_pose(i, e2, t2, over),
+                        **self._edge_pose(j, edge, t, over2),
+                    }
+        if i in self.either and roll > 0.85:
+            return self._edge_pose(i, edge, t, not over)
+        t = min(1.0, max(0.0, t + rng.gauss(0, step) / max(span, 1.0)))
+        return self._edge_pose(i, edge, t, over)
 
     def _move_crew(self, step):
         rng, s = self.rng, self.s
@@ -342,10 +358,10 @@ class Annealer:
         return self._move_group(self.rng.choice(self.groups), step)
 
     # ── channels, :mod:`.channels` ────────────────────────────────────────
-    def _row_at(self, g, row, rel, edge, middle, pitch):
+    def _row_at(self, g, row, rel, edge, middle, pitch, over=False):
         """The group's poses with its anchors along ``edge`` at ``pitch``, their middle at
         ``middle`` (0 to 1) of the edge, or as near to it as the row fits."""
-        ends = [self._edge_pose(row[0][0], edge, t)[row[0][0]] for t in (0.0, 1.0)]
+        ends = [self._edge_pose(row[0][0], edge, t, over)[row[0][0]] for t in (0.0, 1.0)]
         k = 0 if edge in ("top", "bottom") else 1
         lo, hi = ends[0][k], ends[1][k]
         n = len(row) - 1
@@ -362,7 +378,7 @@ class Annealer:
         if g.edges:
             edge = rng.choice(g.edges)
             span = x1 - x0 if edge in ("top", "bottom") else y1 - y0
-            return self._row_at(g, row, rel, edge, 0.5, span / n)
+            return self._row_at(g, row, rel, edge, 0.5, span / n, self._any_way(row[0][0]))
         flat = (x1 - x0 > y1 - y0) == (rng.random() < 0.7)
         pitch = ((x1 - x0) / (n + 1), 0.0) if flat else (0.0, (y1 - y0) / (n + 1))
         first = (
@@ -414,17 +430,24 @@ class Annealer:
     def _slide_row(self, g, row, rel, pitch, step):
         """Along the edge, tighter or wider, or to another edge."""
         rng = self.rng
-        edge, t0, span = self._where(row[0][0])
+        edge, t0, span, over = self._where(row[0][0])
         middle = (t0 + self._where(row[-1][0])[1]) / 2
         pitch = max(map(abs, pitch))
         roll = rng.random()
         if roll < 0.2 and len(g.edges) > 1:
-            return self._row_at(g, row, rel, rng.choice(g.edges), rng.random(), pitch)
+            return self._row_at(g, row, rel, rng.choice(g.edges), rng.random(), pitch, over)
+        if row[0][0] in self.either and roll > 0.9:
+            # the connectors alone: their parts stay where they are
+            ends = [self._where(ch[0])[:2] for ch in row]
+            turned = zip(row, ends, strict=True)
+            return {
+                i: p for ch, at in turned for i, p in self._edge_pose(ch[0], *at, not over).items()
+            }
         if roll < 0.6:
             pitch += rng.gauss(0, step / 2)
         else:
             middle += rng.gauss(0, step) / max(span, 1.0)
-        return self._row_at(g, row, rel, edge, min(1.0, max(0.0, middle)), pitch)
+        return self._row_at(g, row, rel, edge, min(1.0, max(0.0, middle)), pitch, over)
 
     def _offset(self, i, turn) -> tuple[float, float]:
         """From the origin of part ``i``, turned ``turn``, to its middle."""
@@ -530,8 +553,9 @@ class Annealer:
             )
         for ref, edge in self.brief.edges.items():
             i = self.s.index[ref]
+            _, t, _, over = self._where(i)
             off = min(
-                math.dist(self.s.at[i], self._edge_pose(i, e, self._where(i)[1])[i][:2])
+                math.dist(self.s.at[i], self._edge_pose(i, e, t, over)[i][:2])
                 for e in self.edge[i]
             )
             off = max(off, self._sticks_out(i))
@@ -711,7 +735,12 @@ class Annealer:
         x, y, rot = *s.at[i].tolist(), s.rot[i]
         best, pose = -1e-6, None
         if i in self.edge:
-            tries = [self._edge_pose(i, e, k / 40)[i] for e in self.edge[i] for k in range(41)]
+            tries = [
+                self._edge_pose(i, e, k / 40, over)[i]
+                for over in ((False, True) if i in self.either else (False,))
+                for e in self.edge[i]
+                for k in range(41)
+            ]
         else:
             tries = [
                 (
@@ -827,6 +856,7 @@ def solve(
         "moves": moves,
         "variant": variant,
         "lined_up": lined_up,
+        "edge_parts": {s.parts[i].ref: run._where(i)[0] for i in sorted(run.edge)},
         "channels": [
             {
                 "parts": [[s.parts[i].ref for i in ch] for ch in g.channels],

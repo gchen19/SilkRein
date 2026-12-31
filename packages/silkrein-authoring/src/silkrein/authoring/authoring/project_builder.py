@@ -65,6 +65,7 @@ from silkrein.core import build_status
 from silkrein.core.authoring.board_record import board_writes
 from silkrein.core.authoring.spec_keys import ignored_key_warnings
 from silkrein.core.board_load_check import with_board_load
+from silkrein.layout.authoring.pcb.default_placer import within_budget
 from silkrein.layout.authoring.pcb_writer import CircuitSpec
 from silkrein.parts.authoring.distributor_pn import number_warnings
 from silkrein.parts.authoring.symbol_text import symbol_snapshot
@@ -212,7 +213,7 @@ def build_project(
     opts = _BuildOptions(**{k: v for k, v in locals().items() if k in _OPTION_NAMES})
     scope = _build_budget.BudgetScope(_build_budget.check(opts.build_budget_seconds))
     checks = BuildChecks(spec, opts.extra_lib_symbols)        # #366: the spec as given
-    with unmeasured() as skipped:
+    with unmeasured() as skipped, within_budget(scope.seconds):
         result = _build(opts, spec, out_dir, scope)
     return _build_budget.stamp(scope, checks.add(result, skipped))
 

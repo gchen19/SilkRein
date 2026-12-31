@@ -134,6 +134,11 @@ def _land(q: Pad, more: float) -> tuple[float, float, float, float]:
     )
 
 
+#: A row of contacts further than this off the middle of a part's box is on one side of it; the
+#: room for a header's reference alone makes 0.8 mm (as in :mod:`..connector_edges`).
+OFF_ROW_MM = 1.0
+
+
 def edge_turns(part: Part) -> dict[str, float]:
     """The rotation that puts ``part`` at each edge with its mating side, the one away from its
     contacts, off the board; a part with no such side goes with its long side along it. The rule
@@ -145,6 +150,19 @@ def edge_turns(part: Part) -> dict[str, float]:
         edge: turn_along(contacts, body, out) if side is None else turn_outward(side, out)
         for edge, out in OUTWARD.items()
     }
+
+
+def turns_over(part: Part) -> bool:
+    """Whether ``part`` stands at an edge as well the other way round: a plain pin header, which
+    then has its pins in the order that does not cross the tracks to its chip."""
+    body = part.body or part.box
+    contacts = contacts_of([(p.num, (p.x, p.y)) for p in part.pads])
+    if len(contacts) < 2 or side_of(contacts, body) is not None:
+        return False
+    # the row in the middle of what it takes, or it would stand elsewhere when turned
+    k = 1 if turn_along(contacts, body, OUTWARD["top"]) == 0 else 0
+    middle = sum(at[k] for at in contacts) / len(contacts)
+    return abs(middle - (part.box[k] + part.box[k + 2]) / 2) <= OFF_ROW_MM
 
 
 def length_along(part: Part, edge: str) -> float:

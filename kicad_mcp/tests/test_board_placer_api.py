@@ -5,8 +5,9 @@ adaptive clearance) are reachable from ``build_pcb`` / ``build_project`` via a
 ``placer`` config (or the ``placement`` strategy name on the MCP tools). These
 tests pin:
 
-* the ``placer_config`` factory mapping (``"cascade"`` → None byte-identical
-  default; ``"global"`` → the adaptive global config; bad name raises),
+* the ``placer_config`` factory mapping (nothing → None, the build picks;
+  ``"cascade"`` → ``CASCADE``; ``"global"`` → the adaptive global config; bad
+  name raises),
 * ``build_pcb(place_board=True)`` is byte-identical with ``placer=None`` and
   with the explicit ``"cascade"`` config (the integration is default-safe), and
 * ``build_pcb(place_board=True, placer="global")`` emits the *adaptive global
@@ -22,6 +23,7 @@ from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.pcb.board_placer import (
     BoardPlacerConfig, place_board, placer_config,
 )
+from kicad_mcp.authoring.pcb.placer_types import CASCADE
 
 
 def _spec():
@@ -53,10 +55,11 @@ def _spec():
 
 # --- the factory ----------------------------------------------------------
 
-def test_placer_config_cascade_default_is_none():
-    """The plain default maps to None so callers take the byte-identical path."""
-    assert placer_config("cascade") is None
-    assert placer_config() is None
+def test_placer_config_tells_the_default_from_the_cascade():
+    """``None`` is "nobody chose": the build picks (#162). The cascade by name is the cascade
+    with its own defaults, known by identity."""
+    assert placer_config() is None and placer_config("auto") is None
+    assert placer_config("cascade") is CASCADE == BoardPlacerConfig()
 
 
 def test_placer_config_cascade_refine_is_config():
@@ -157,7 +160,8 @@ def test_build_pcb_no_place_board_ignores_placer(tmp_path):
 
 def test_server_placer_config_maps_strategy():
     from kicad_mcp import server
-    assert server._placer_config("cascade") is None
+    assert server._placer_config() is None
+    assert server._placer_config("cascade") is CASCADE
     assert server._placer_config("global").global_place is True
     assert server._placer_config("cascade", refine=True).refine is True
 

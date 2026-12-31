@@ -370,18 +370,18 @@ def place_board(
     spec: dict,
     out_path: str,
     refine: bool = False,
-    placement: str = "cascade",
+    placement: str = "auto",
 ) -> dict:
     """Place a circuit spec's parts on a board, write the placed ``.kicad_pcb``, and score it.
 
-    Connectors go to the edges, parts cluster by ``subsystem``, decouplers sit at the pin named by
-    ``decouples``, clusters follow signal flow (net ``direction`` / ``driver``), courtyards are kept
-    apart with a routing channel between: set that metadata to steer it. Feeds ``autoroute``.
+    Connectors go to the edges, decouplers to the pin they serve (``decouples`` names it), parts of
+    one function together, with room between them to route. Feeds ``autoroute``. A spec's
+    ``placement`` block says what must hold: ``docs/placement_brief.md``.
 
-    A spec's ``placement`` block outranks all of this: ``docs/placement_brief.md``.
-
-    ``placement``: ``"cascade"`` (default, always clean) or ``"global"`` (force-directed: shorter;
-    may leave one net open on a large board). ``refine=True`` shortens wirelength, channels kept.
+    ``placement``: ``"auto"``: the floorplan (up to a minute or two) on a board with a size, else the
+    cascade; ``report.placer`` says which and why. ``"cascade"``: quick, longer wiring; clusters by
+    ``subsystem``, along the signal flow. ``"global"``: force-directed; may leave one net open on a
+    large board. ``refine=True``: the cascade, then shorter wirelength, channels kept.
     ⚠ Not ``refine=True`` with ``"global"`` on a large board: it can undo the routability.
 
     ``<out_pcb stem>.constraints.json``, if present, pins parts: ``x_mm`` + ``y_mm`` (+
@@ -404,15 +404,17 @@ def place_board(
     board, or parts that overlap for want of room (``placement_overlap_refs``): ``ok`` False.
     """
     from silkrein.core.constraints import constraints_path_for, load_constraints
-    from silkrein.layout.authoring.pcb.board_placer import place_board as _place
+    from silkrein.layout.authoring.pcb import clearance_rules as _clr
+    from silkrein.layout.authoring.pcb.default_placer import place_default
     from silkrein.layout.authoring.pcb_writer import parse_spec as _parse
     circuit = _parse(spec)
     cfg = _placer_config(placement, refine=refine)
     # Phase 16 A1: honour the ``{project}.constraints.json`` sidecar's
     # coordinate-bearing entries as hard placement anchors.
     constraints = load_constraints(constraints_path_for(out_path))
-    result = _place(circuit, config=cfg, refine=refine if cfg is None else None,
-                    constraints=constraints)
+    circuit, result, _told = place_default(
+        circuit, config=cfg, refine=refine if cfg is None else None, constraints=constraints,
+        clearance=_clr.for_board(out_path, circuit))
     # a pose of the spec the placer did not keep, as build_pcb names it
     from silkrein.layout.authoring.pcb.pose_override import note_overridden_poses
     _unkept: list[str] = []
@@ -438,7 +440,6 @@ def place_board(
     # SR-2031: pads of two nets closer than the clearance rule are judged at the
     # rules ``kicad-cli pcb drc`` will use — the project file the emit wrote
     # (or found) beside the board.
-    from silkrein.layout.authoring.pcb import clearance_rules as _clr
     from silkrein.layout.authoring.pcb.floorplan.verdict import by_shape
     from silkrein.layout.authoring.pcb.outline_fit import (
         label_placement_notes,
@@ -463,7 +464,7 @@ def place_board(
     # #120: copper the placer could not bring in from the board's edge is said too.
     from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
     from silkrein.layout.authoring.pcb.placer_edge_guard import edge_warnings
-    _said = [*_unkept, *brief_warnings(result.report), *(_in_area or ()),      # #162, SR-3528
+    _said = [*_told, *_unkept, *brief_warnings(result.report), *(_in_area or ()),      # #162, SR-3528
              *edge_warnings(result.report)]
     if _said:
         res["warnings"] = [*res.get("warnings", []), *_said]

@@ -33,6 +33,7 @@ from kicad_mcp.authoring.pcb import footprint_geom as geom
 from kicad_mcp.authoring.pcb.board_emit import build_pcb
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig, place_board
 from kicad_mcp.authoring.pcb.outline_fit import check_outline_fit
+from kicad_mcp.authoring.pcb.placer_types import CASCADE
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
 
 _RP2040 = Path(__file__).resolve().parent / "fixtures" / "placement_1899" / "rp2040_min.json"
@@ -206,7 +207,7 @@ def test_parts_squeezed_into_an_outline_they_do_not_fit_are_not_reported_fine(tm
 
 def test_rp2040_min_fits_the_requested_64_by_36(tmp_path):
     res = build_project(_rp2040((64, 36)), tmp_path / "p", project_name="rp2040_min",
-                        schematic=False, place_board=True, generate_pours=True)
+                        schematic=False, place_board=True, placer=CASCADE, generate_pours=True)
     fit = res["outline_fit"]
     assert res["ok"] is True and res["outline_ok"] is True, fit["parts"]
     assert fit["pads_off_board"] == 0 and fit["parts"] == []

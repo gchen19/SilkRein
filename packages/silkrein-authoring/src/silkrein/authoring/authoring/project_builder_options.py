@@ -308,8 +308,10 @@ class _BuildOptions:
     ``place_board`` runs the board floorplanner before emitting the
     ``.kicad_pcb``; ``placer`` (Phase 15 slice 5) selects its strategy — pass a
     ``BoardPlacerConfig`` (e.g. ``board_placer.placer_config("global")``) for
-    force-directed global placement with adaptive clearance. ``placer=None``
-    keeps the deterministic cascade (byte-identical to pre-slice-5).
+    force-directed global placement with adaptive clearance. ``placer=None`` is the
+    floorplan (#162), or the cascade where that is not the default
+    (``pcb/default_placer.py``; ``placement["placer"]`` says which and why);
+    ``board_placer.placer_config("cascade")`` always asks for the cascade.
     The placer holds a part at its ``pcb_at_mm`` (turned to ``pcb_rotation_deg``)
     and keeps a lone ``pcb_rotation_deg`` (SR-3279, ``placement["held_explicit_pose"]``);
     a pose it did not keep is named (``placement["pcb_pose_overridden"]``).

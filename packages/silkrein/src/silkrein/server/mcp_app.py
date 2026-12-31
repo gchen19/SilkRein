@@ -515,12 +515,12 @@ def _resolve_sch_pcb(project_path: str) -> tuple[Optional[Path], Optional[Path]]
 
 # --- helpers that were defined BETWEEN tool bodies in server.py; hoisted
 # --- here in SR-604 because more than one domain calls them.
-def _placer_config(placement: str = "cascade", *, refine: bool = False):
+def _placer_config(placement: str = "auto", *, refine: bool = False):
     """Map a JSON-facing placement strategy name to a ``BoardPlacerConfig``.
 
     Thin server-side wrapper over ``board_placer.placer_config`` (Phase 15
     slice 5) so the MCP tools take a simple ``placement`` string across the
-    JSON boundary. Returns ``None`` for the byte-identical default cascade.
+    JSON boundary. Returns ``None`` for ``"auto"``: nobody chose a placer.
     """
     from silkrein.layout.authoring.pcb.board_placer import placer_config
     return placer_config(placement, refine=refine)

@@ -4,6 +4,7 @@ input gives the same board, and each decoupling capacitor goes to a supply pin."
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import pytest
 from silkrein.layout.authoring.pcb.floorplan import (
@@ -691,3 +692,103 @@ def test_the_room_for_a_name_does_not_give_a_header_a_mating_side():
     part = problem_from_circuit(parse_spec(raw)).by_ref["J1"]
     turns = edge_turns(part)
     assert {turns["top"], turns["bottom"]} <= {90.0, 270.0} and turns["left"] in (0.0, 180.0)
+
+
+# ── a header stands either way round ──────────────────────────────────────
+
+
+def fan(n=10):
+    """A chip in the middle with a header for each of its two rows, wired pin by pin. A chip counts
+    down one side and up the other, so one of the headers has to stand the other way round."""
+    parts = [
+        chip("U1", [f"N{i}" for i in range(2 * n)]),
+        header("J1", [f"N{i}" for i in range(n)]),
+        header("J2", [f"N{i}" for i in range(n, 2 * n)]),
+    ]
+    parts[0].box = parts[0].solids[0] = (-3.7, -6.5, 3.7, 6.5)
+    return Problem(parts, [(0, 0), (50, 0), (50, 32), (0, 32)])
+
+
+def test_a_header_is_turned_over_when_that_uncrosses_its_fan():
+    got = solve(fan(), {"edges": {"J1": "left", "J2": "right"}}, moves=MOVES)
+    assert got.legal
+    assert got.report["edge_parts"] == {"J1": "left", "J2": "right"}
+    assert (got.rotations["J1"] - got.rotations["J2"]) % 360 == 180
+    assert got.report["crossings"] == 0
+
+
+def test_a_connector_with_a_mouth_is_never_turned_over():
+    from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
+    from silkrein.layout.authoring.pcb.floorplan.problem import turns_over
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+
+    raw = spec(placement={})
+    header_1x4 = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+    for footprint, either in ((header_1x4, True), *((name, False) for name, _ in MOUTHS)):
+        raw["parts"][-1]["footprint"] = footprint
+        part = problem_from_circuit(parse_spec(raw, strict=False)).by_ref["J1"]
+        assert turns_over(part) is either, footprint
+
+
+def test_the_headers_of_equal_channels_turn_over_together():
+    from silkrein.layout.authoring.pcb.floorplan.solve import Annealer
+
+    parts = []
+    for n in range(3):
+        nets = [f"{x}{n}" for x in "ABC"]
+        parts += [header(f"J{n}", nets), two_pad(f"R{n}", nets[0], nets[1])]
+    run = Annealer(Problem(parts, [(0, 0), (60, 0), (60, 40), (0, 40)]), Brief.from_dict({}))
+    assert len(run.groups) == 1
+    run._spread()
+    group, seen = run.groups[0], set()
+    for _ in range(400):
+        run.s.try_move(run._move_group(group, 3.0))
+        rows = [ch[0] for ch in group.channels]
+        assert len({run.s.rot[i] for i in rows}) == 1
+        assert all(run._where(i)[0] in EDGES and not run.s._off(i) for i in rows)
+        seen.add(run.s.rot[rows[0]])
+    assert len(seen) == 4
+
+
+# ── room for a fine-pitched chip's tracks ─────────────────────────────────
+
+
+def fine_pitched(pitch, n=14):
+    """A chip with a row of ``n`` signals down its left side and its supply across from them."""
+    span = (n - 1) * pitch / 2
+    rows = [Pad(str(i + 1), f"N{i}", -3.4, i * pitch - span, 0.8, 0.2, False) for i in range(n)]
+    rows += [Pad("V", "+3V3", 3.4, 0, 0.8, 0.2, False), Pad("G", "GND", 3.4, 1, 0.8, 0.2, False)]
+    return Part("U1", "QFN", rows, (-4, -4, 4, 4), (0, 0), 0.0)
+
+
+@pytest.mark.parametrize("pitch, deep", [(0.4, True), (0.65, True), (1.27, False)])
+def test_only_pins_closer_than_vias_ask_for_escape_room(pitch, deep):
+    from silkrein.layout.authoring.pcb.floorplan.cost import MAX_ESCAPE_MM, VIA_PITCH_MM, escape_mm
+
+    part = fine_pitched(pitch)
+    nl = Netlist(Problem([part], [(0, 0), (20, 0), (20, 20), (0, 20)]))
+    want = min(MAX_ESCAPE_MM, 14 * (VIA_PITCH_MM - pitch) / 2) if deep else 0.0
+    assert escape_mm(part, nl) == pytest.approx(want)
+
+
+def test_a_switching_regulator_keeps_its_capacitors_close():
+    from silkrein.layout.authoring.pcb.floorplan.cost import escape_mm
+
+    part = fine_pitched(0.4)
+    part.pads[0] = replace(part.pads[0], net="SW")
+    coil = two_pad("L1", "SW", "+5V", "4u7")
+    nl = Netlist(Problem([part, coil], [(0, 0), (20, 0), (20, 20), (0, 20)]))
+    assert "SW" in switch_nodes(nl)
+    assert escape_mm(part, nl) == 0.0
+
+
+def test_a_capacitor_leaves_escape_room_on_a_board_that_has_it():
+    """And none on a full one, where there is none to give."""
+
+    def between(size):
+        parts = [fine_pitched(0.4), two_pad("C1", "+3V3", "GND", "100n")]
+        state = State(Problem(parts, [(0, 0), (size, 0), (size, size), (0, size)]), Brief())
+        return state.room[0, 1], state.room_w[0, 1]
+
+    assert between(30) == (2.0, 5.0)
+    assert between(9)[0] < 0.5

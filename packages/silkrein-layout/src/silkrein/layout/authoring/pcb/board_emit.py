@@ -1129,6 +1129,7 @@ def _pcb_place(
         # SR-337 M2: don't place silently. When placement runs but no density
         # preference was given, say which default was chosen and how to set it.
         _prefs = getattr(circuit, "placement_prefs", None)
+        _density_said = len(warnings_out)
         if circuit.placement is None and (_prefs is None or _prefs.density is None):
             warnings_out.append(
                 "placement density not specified; using compact — set "
@@ -1140,7 +1141,8 @@ def _pcb_place(
         # unconstrained placer.
         from silkrein.core.constraints import Constraints, constraints_path_for, load_constraints
 
-        from .board_placer import place_board as _place_board
+        from . import clearance_rules as _clr
+        from .default_placer import place_default
         constraints = load_constraints(constraints_path_for(out_path))
         # Phase 17 D3: merge recipe-compiled placement anchors (relative-to-pin)
         # under the on-disk sidecar — a user-authored ``.constraints.json`` entry
@@ -1186,13 +1188,19 @@ def _pcb_place(
         # netlist-derived decouple pre-pass (SR-1230) inferred — and chaining
         # dropped it on the floor, so a caller of ``build_project`` could not
         # tell whether inference had fired at all.
-        if placer is not None:
-            _placement = _place_board(
-                circuit, config=placer, constraints=constraints)
-        else:
-            _placement = _place_board(
-                circuit, refine=refine, constraints=constraints)
+        # SR-2031: pads of two nets closer than the board's clearance rule are a
+        # KiCad ``clearance`` error; judge them at the rules DRC will use.
+        _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
+                  else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
+        # #162: the floorplan by default, the cascade where that one is not for this board
+        circuit, _placement, _told = place_default(
+            circuit, config=placer, constraints=constraints, clearance=_rules,
+            no_connect_nets=no_connect_nets,
+            **({"refine": refine} if placer is None else {}))
         placement_report = dict(_placement.report)
+        if placement_report["placer"]["used"] == "floorplan":
+            del warnings_out[_density_said:]      # it has no density to choose
+        warnings_out.extend(_told)
         # SR-2564: a decoupler that landed far from its pin is a warning.
         warnings_out.extend(placer_warnings(placement_report))
         # SR-1899: the placer's own tiered verdict (courtyard overlaps, off-board
@@ -1215,11 +1223,6 @@ def _pcb_place(
         # a later parity sync names ``unconnected-(…)`` is a net to KiCad.
         _nets = with_no_connect_nets(circuit.nets, no_connect_nets)
         _outline = _requested_outline(_placement, getattr(circuit, "board", None))
-        # SR-2031: pads of two nets closer than the board's clearance rule are a
-        # KiCad ``clearance`` error; judge them at the rules DRC will use.
-        from . import clearance_rules as _clr
-        _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
-                  else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
         from .floorplan.verdict import by_shape
         from .placer_keepouts import emit_keepout_verdict
         _shapes = by_shape(circuit, _rules)

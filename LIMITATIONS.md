@@ -2681,8 +2681,11 @@ We adopted the direct-emit path. Much cleaner surface.
   passes of the 9-part 555 took 2.6 s each against 20 s priced), so a tight
   budget leaves them out. Predicted against measured:
   `experiments/lever_budget_3277/RESULTS.md`.
-- **The board placer clusters by `subsystem`, then `role`; by function only on
-  request (#162).** A spec that tags `role` and `sheet` but no `subsystem` gets
+- **The default floorplan has limits of its own (#162).** It needs a board size, places the
+  front only, and is the default up to 100 parts; it does not read `subsystem`, `role` or a
+  net's `driver`. On a board much larger than its parts it gathers them in one corner.
+- **The cascade clusters by `subsystem`, then `role`; by function only on
+  request (#162).** It places the boards the floorplan does not. A spec that tags `role` and `sheet` but no `subsystem` gets
   one block of resistors and one of decouplers, and a spec with no tags gets one
   `misc` block: a pull-up or an LED's resistor lands wherever the pack puts it,
   and a `decouples` cap past 3 mm is a `decouplers_far` warning only. Two

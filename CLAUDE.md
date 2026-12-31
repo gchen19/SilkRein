@@ -483,6 +483,11 @@ Unlabelled priority is the normal case — don't label everything.
   board position: a part with only `sch_at_mm` is still at (100, 50) on the
   board. They are pins on the sheet (#405, `schematic_pins` in the result);
   legacy `at_mm` / `rotation_deg` only seed it.
+- **Two board placers; the default picks (#162).** A board with a size is placed by the
+  floorplan (up to a minute or two), any other by the cascade, which also takes over when the
+  floorplan refuses. `placement["placer"]` says which ran and why; `placement="cascade"`
+  asks for the cascade, a spec's `placement` block for the floorplan. The rule:
+  `pcb/default_placer.py`; for users: `docs/placement_brief.md`.
 - **DRC refuses a board with no `<stem>.kicad_pro` beside it (SR-2410).** Every
   surface (`run_drc`, refill, `verify`, `autoroute`, fab DRC) returns or raises
   `detached_board` instead of grading it under KiCad's built-in rules. A renamed

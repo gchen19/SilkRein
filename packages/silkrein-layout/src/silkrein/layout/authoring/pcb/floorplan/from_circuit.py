@@ -8,7 +8,11 @@ solved together and reported together: the block itself, ``pcb_at_mm`` and the
 
 from __future__ import annotations
 
+from collections import OrderedDict
+from copy import deepcopy
 from dataclasses import fields, replace
+from hashlib import sha256
+from threading import Lock
 
 from silkrein.parts.authoring.pcb.spec_parse import footprint_parts
 
@@ -19,10 +23,11 @@ from ..decap_supply import guessed_pairs, unresolved, with_supply_pins
 from ..explicit_pose_hold import hold_explicit_poses
 from ..placer_constraints import _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
+from . import cost
 from .brief import EDGES, Brief, BriefError, corners, fits
 from .cost import isolation
 from .problem import Problem, is_ground
-from .solve import Annealer, solve
+from .solve import Annealer, Solution, solve
 from .spec_part import part_of
 from .verdict import Placed
 
@@ -279,19 +284,61 @@ def _measure_decouplers(report, circuit, got, config) -> None:
     annotate_decoupler_distances(report, parts, got.positions, got.rotations, nets, (), config)
 
 
-def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPlacement:
-    """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block. ``others``
-    are its other options, which mean nothing here and are named when they are given."""
+def _regions(brief, box) -> dict[str, list[float]]:
+    """``{part: [x0, y0, x1, y1]}`` on the board; the first rectangle of a part that has several."""
+    out: dict[str, list[float]] = {}
+    for row in brief.regions:
+        rect = [round(v + box[k % 2], 3) for k, v in enumerate(row["rect_mm"])]
+        for ref in row["refs"]:
+            out.setdefault(ref, rect)
+    return dict(sorted(out.items()))
+
+
+def _read(circuit, constraints) -> tuple:
+    """``(circuit, constraints, problem, brief, what the block overrides)``."""
     circuit = replace(circuit, parts=footprint_parts(circuit.parts))
     # ``build_pcb`` has done this already; the ``place_board`` tool has not
     constraints, _ = hold_explicit_poses(
         circuit, place_board=True, extra_constraints=constraints, out_path=""
     )
     problem = problem_from_circuit(circuit)
-    brief, lost = whole_brief(circuit, constraints, problem)
+    return circuit, constraints, problem, *whole_brief(circuit, constraints, problem)
+
+
+def unheld(circuit, constraints=None) -> list[str]:
+    """What the spec and its sidecar ask for that a floorplan of this circuit would not hold."""
+    _, constraints, problem, brief, _ = _read(circuit, constraints)
+    return not_applied(constraints, brief, problem)
+
+
+_SOLVED: OrderedDict[bytes, Solution] = OrderedDict()
+_SOLVED_LOCK = Lock()
+_SOLVED_MAX = 8
+
+
+def _solved(problem, brief, declared) -> Solution:
+    """:func:`~.solve.solve`, asked once: a build places its board up to three times (the outline
+    verdict, the board before the sheet, the board after it), and a floorplan takes a while."""
+    asked = problem, brief, sorted(declared.items()), sorted(cost.W.items())
+    key = sha256(repr(asked).encode()).digest()  # pickle tells equal strings apart
+    with _SOLVED_LOCK:
+        got = _SOLVED.get(key)
+    if got is None:
+        got = solve(problem, brief, declared=declared, variant=brief.variant)
+        with _SOLVED_LOCK:
+            _SOLVED[key] = got
+            while len(_SOLVED) > _SOLVED_MAX:
+                _SOLVED.popitem(last=False)
+    return deepcopy(got)
+
+
+def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPlacement:
+    """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block. ``others``
+    are its other options, which mean nothing here and are named when they are given."""
+    circuit, constraints, problem, brief, lost = _read(circuit, constraints)
     parts, resolved = with_supply_pins(circuit.parts, circuit.nets)
     declared = {p.ref: str(p.decouples) for p in parts if p.decouples}
-    got = solve(problem, brief, declared=declared, variant=brief.variant)
+    got = _solved(problem, brief, declared)
     box = problem.rect
     placed = Placed(circuit, got.positions, got.rotations, got.report["overlaps"])
     score = score_board(
@@ -305,7 +352,10 @@ def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPla
     )
     report = {
         "strategy": "floorplan",
-        "locked_anchors": sorted(brief.fixed),
+        # these three as the cascade reports them
+        "locked_anchors": {r: [round(v, 3) for v in got.positions[r]] for r in sorted(brief.fixed)},
+        "regions": _regions(brief, box),
+        "connector_arrangement": {"mode": "edges", "edges": got.report["edge_parts"]},
         "constraints_not_applied": [
             *(f"{r}: {what} (the block says otherwise)" for r, what in sorted(lost.items())),
             *not_applied(constraints, brief, problem),

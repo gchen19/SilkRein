@@ -2,8 +2,10 @@
 
 A `placement` block in a circuit spec says what you already know about the board: what is fixed,
 what sits on an edge, what must be near or far. The board is then placed by those constraints,
-unless `place_board=False` is passed, which is a warning. A schematic `at_mm` is not a board position. A
-spec without the block is placed as it always was.
+unless `place_board=False` is passed, which is a warning. A schematic `at_mm` is not a board position.
+
+**Without the block** the same placer, the floorplan, places every board that has a size
+(`board.size_mm` or `board.outline_polygon`); see [below](#a-spec-without-the-block).
 
 ```json
 {"board": {"size_mm": [60, 45],
@@ -25,7 +27,7 @@ from the board's top-left corner. `U1.3` is pad 3 of U1 (the nearer land where i
 | key | meaning |
 |---|---|
 | `fixed` | the part's position, and its rotation when given. It does not move |
-| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out (the side its pads are not on, where the footprint shows it), free to slide along the edge |
+| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out (the side its pads are not on, where the footprint shows it), free to slide along the edge. A pin header, which has no such side, may stand either way round |
 | `regions` | the parts' courtyards stay inside the rectangle |
 | `keepouts` | no part in the rectangle (copper is `board.keepouts`) |
 | `near`, `apart` | a largest or smallest distance between two pads or parts |
@@ -38,7 +40,7 @@ clear, such as a radio module's antenna. `pcb_at_mm`, a part's `edge`,
 `placement_prefs.keep_together` and `edge_connectors`, and the `.constraints.json` file are read as part of the brief; the
 block wins where they contradict it, and what gave way is listed too. What that file says and a brief cannot hold (`edge_pos`, `relative_to`
 without `max_dist_mm`, a rotation without a position, `lock: false`, `side`, `orient`, `layer`) is listed in
-`result["placement"]["constraints_not_applied"]` and in a warning. So are the default placer's options
+`result["placement"]["constraints_not_applied"]` and in a warning. So are the cascade's options
 (`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors, switches and buttons (`J`, `P`, `CN`, `CON`, `X`, `SW`, `BTN`, `KEY`) you say nothing
 about go to an edge; name one in `regions` or `fixed` to have it elsewhere. They leave the edge where one of
 your rules cannot be kept there or no edge has room.
@@ -69,7 +71,7 @@ is a warning. The placer knows a barrier by a relay, a chip with two
 grounds, an `Isolator:` symbol or the number of a common optocoupler; `null` means it saw none, not that there is none. An `apart` rule makes a distance a condition. A `decouples` that finds no pin, or a
 capacitor that ends up far from its pin, is a warning as it is without the block.
 
-A part's `role` and `subsystem` and a net's `driver`, by which the default placer groups parts, are not
+A part's `role` and `subsystem` and a net's `driver`, by which the cascade groups parts, are not
 read (but for `role: "edge_connector"`): use `group`.
 
 **Equal channels come out alike.** Parts that occur several times wired the same way (four relays, each with
@@ -97,3 +99,24 @@ is kept for the reference text; the build moves it where it can. A footprint of 
 
 Not covered: placing a part on the back of the board (a spec that asks for it is refused; one you turn over later is judged in its own shape), heights, and a row or a spacing you ask for. A courtyard is full: a
 footprint that is a whole board (header pins round the rim, parts inside) is refused as too big when it draws one round all of it.
+
+## A spec without the block
+
+A build that places its board and was not told how (`placement="auto"`, the tools' default) uses the
+floorplan, as if the spec had `"placement": {}`. The older placer, the cascade, places the board instead when
+
+- the spec gives no board size, has parts on the back, has more than 100 parts, or gives every part its position;
+- something was asked for that only the cascade has: `placement_prefs` with `density: "spaced"`, `silk_room`,
+  `group_by` or `reseat_decouplers`, `board.backside_decouplers`, a layout recipe, `refine`, or an entry
+  in `.constraints.json` that a brief cannot hold (above);
+- `build_budget_seconds` is set and is less than about four seconds for each part;
+- the floorplan refuses the board, or its result is not legal or breaks something the spec asks for.
+  That one is a warning too.
+
+`result["placement"]["placer"]` says which one ran and why. `placement="cascade"` on `build_project`,
+`build_pcb`, `place_board` or `plan_placement` always takes the cascade. A spec that has a `placement` block is
+never handed to the cascade: it is placed by the block or refused.
+
+The floorplan takes longer: up to a minute or two for a board of 90 parts, where the cascade takes ten seconds. It
+is asked once in a build, however often the build needs the board. What it was measured on, and by which
+rule it became the default: [`experiments/placement_default_162`](../experiments/placement_default_162/README.md).
