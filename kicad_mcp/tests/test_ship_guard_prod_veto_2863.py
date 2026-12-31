@@ -180,7 +180,8 @@ def _staged_fallback(monkeypatch, *, production_veto):
 @pytest.mark.slow
 def test_the_guard_does_not_fall_back_to_a_production_hard(monkeypatch):
     """SR-2794's first head, re-staged on a recorded pick. The fallback ships two production
-    HARDs against the pick's none, so the pick must ship. On main the fallback was taken."""
+    HARDs against the pick's none, so the pick must ship. Before SR-2863 the fallback was
+    taken, as the control below takes it with the production lens unread."""
     out, chosen, _base = _staged_fallback(monkeypatch, production_veto=True)
     assert out is chosen, sorted(out[0])
 
