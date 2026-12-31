@@ -203,10 +203,34 @@ def test_the_wired_top_page_of_a_composed_project_has_it_soft(tmp_path):
     assert verify_summary.legibility(top)["lethal"] == 0
 
 
-def test_a_lock_that_names_the_search_engine_goes_before_the_header(tmp_path):
-    sch = _sheet(tmp_path, drawn_by="search")
+def _composed(sch: Path) -> Path:
     sch.write_text(sch.read_text().replace('(generator "t")', '(generator "silkrein_compose")', 1))
-    assert _tier(sch) == "lethal"
+    return sch
+
+
+def test_the_header_goes_before_a_lock_that_the_search_engine_left(tmp_path):
+    """#1220: ``compose_sheets`` leaves the lock of the sheet that it replaces."""
+    assert _tier(_composed(_sheet(tmp_path, drawn_by="search"))) == "soft"
+
+
+def _sheet_box(x: float, y: float) -> str:
+    """A box of 25.4 x 25.4 mm with its corner there and a pin on its left edge, 10.16 mm down."""
+    return (f'(sheet (at {x} {y}) (size 25.4 25.4) (uuid "00000000-0000-4000-8000-000000000601")'
+            f' (property "Sheetname" "s" (at {x} {y - 0.7} 0))'
+            f' (property "Sheetfile" "s.kicad_sch" (at {x} {y + 26} 0))'
+            f' (pin "A" input (at {x} {y + 10.16} 180)'
+            ' (uuid "00000000-0000-4000-8000-000000000602")))\n')
+
+
+@pytest.mark.parametrize(("x", "y", "tier"), [
+    (50.8, 40.64, "lethal"),
+    (50.8, 45.72, "lethal"),
+    (45.72, 45.72, "lethal"),
+    (52.07, 40.64, "soft"),
+], ids=["on its pin", "on its edge", "inside it", "one step beside it"])
+def test_a_crossing_on_the_box_of_a_sheet_is_not_plain(tmp_path, x, y, tier):
+    """#1220."""
+    assert _tier(_composed(_sheet(tmp_path, _sheet_box(x, y), drawn_by=None))) == tier
 
 
 def test_the_name_of_the_generator_in_a_text_is_no_header(tmp_path):
