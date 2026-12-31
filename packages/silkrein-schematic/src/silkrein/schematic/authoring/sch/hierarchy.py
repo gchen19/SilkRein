@@ -216,7 +216,8 @@ def _subset_spec_dict_for_sheet(
     Top-level keys other than ``parts``/``nets`` are carried through verbatim, so
     ``_lib_symbols`` and ``board`` reach every sub-sheet. Per-net keys are carried
     through too, except the endpoint-valued ``driver``/``consumers``, which are
-    projected onto this sheet's partition — see :func:`_narrow_net_endpoints`.
+    projected onto this sheet's partition — see :func:`_narrow_net_endpoints` — and the
+    keys that name something on another sheet (:func:`_without_names_elsewhere`).
     """
     parts = [p for p in spec.get("parts", [])
              if part_sheet.get(str(p.get("ref"))) == sheet_name]
@@ -226,6 +227,7 @@ def _subset_spec_dict_for_sheet(
         local_nodes = [n for n in net.get("nodes", []) if str(n[0]) in local_refs]
         if local_nodes:
             nets.append(_narrow_net_endpoints(net, local_nodes))
+    parts, nets = _without_names_elsewhere(spec, parts, nets)
     sub = {**{k: v for k, v in spec.items() if k not in ("parts", "nets")},
            "parts": parts, "nets": nets}
     if "clusters" in spec:       # #365: this sheet's clusters, narrowed to its parts
@@ -237,6 +239,28 @@ def _subset_spec_dict_for_sheet(
         sub["annotations"] = _notes_on_sheet(
             spec["annotations"], local_refs, first=sheet_name == first)
     return narrow_sheets_block(sub, spec, sheet_name, part_sheet)       # #364
+
+
+def _without_names_elsewhere(
+    spec: dict, parts: list[dict], nets: list[dict],
+) -> tuple[list[dict], list[dict]]:
+    """``parts`` and ``nets`` of one sheet without the ``decouples`` and ``diff_pair_with``
+    whose target is on another sheet (#1156): the parse of the slice would refuse the name as
+    unknown. The whole spec keeps both, and the board is laid out from that. A name the whole
+    spec does not have either stays, for the parse to refuse."""
+    def cut(entries: list[dict], field: str, gone: set[str]) -> list[dict]:
+        return [{k: v for k, v in e.items() if k != field} if named(e, field) in gone else e
+                for e in entries]
+
+    def named(entry: dict, field: str) -> str:
+        said = str(entry.get(field))
+        return said.split(".", 1)[0] if field == "decouples" else said      # "U1.5": part U1
+
+    def away(everywhere: list[dict], here: list[dict], key: str) -> set[str]:
+        return {str(e.get(key)) for e in everywhere} - {str(e.get(key)) for e in here}
+
+    return (cut(parts, "decouples", away(spec.get("parts", []), parts, "ref")),
+            cut(nets, "diff_pair_with", away(spec.get("nets", []), nets, "name")))
 
 
 def _notes_on_sheet(raw, local_refs: set[str], *, first: bool) -> list:

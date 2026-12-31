@@ -58,7 +58,19 @@ def without_paths(spec: dict) -> dict:
             plain[n] = next(x for x in (whole, *(f"{whole}_{k}" for k in range(2, 10**6)))
                             if x not in taken)  # fmt: skip
             taken.add(plain[n])
-    return {**spec, "nets": [{**n, "name": plain[n["name"]]} for n in spec["nets"]]}
+    return {**spec, "nets": with_names(spec["nets"], plain)}
+
+
+def with_names(nets: list[dict], names: dict) -> list[dict]:
+    """The ``nets`` under their new names, ``{old: new}``, also where one names the other leg of its
+    pair (``diff_pair_with``, #1156)."""
+    out = []
+    for n in nets:
+        new = {**n, "name": names.get(n["name"], n["name"])}
+        if (leg := n.get("diff_pair_with")) in names:
+            new["diff_pair_with"] = names[leg]
+        out.append(new)
+    return out
 
 
 class Circuit:
