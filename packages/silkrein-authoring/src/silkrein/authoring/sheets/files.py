@@ -7,9 +7,10 @@ import shutil
 import time
 from pathlib import Path
 
-from silkrein.core.authoring.board_record import sha256
+from silkrein.core.authoring.board_record import rewrite_bytes, sha256
+from silkrein.core.authoring.sheet_record import COMPOSED
 
-RECORD = ".kicad_mcp.sheets.json"  # what compose_sheets wrote last, beside the project
+RECORD = COMPOSED  # what compose_sheets wrote last, beside the project
 
 
 def sheets_before(out: Path, project: str) -> tuple[str, ...]:
@@ -37,7 +38,10 @@ def put_in_place(made: Path, out: Path, project: str, sheets=(), *, wrong: bool 
             backup = _free(out / f"{new.name}.{stamp}.bak")
             shutil.copy2(old, backup)
             backed_up.append(backup.name)
-        shutil.copyfile(new, old)
+        if new.suffix == ".kicad_pro":  # a board file: the next build is to know it (#1162)
+            rewrite_bytes(old, new.read_bytes())
+        else:
+            shutil.copyfile(new, old)
     left = sorted(n for n in known if n not in hashes and (out / n).is_file())
     files = hashes | {n: known[n] for n in left}
     said = {"schema": 1, "sheets": list(sheets), "files": files}

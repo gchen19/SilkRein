@@ -113,7 +113,8 @@ def finished(d, facts: Facts) -> tuple:
         lambda d, done: told(d, done, facts.feeds, facts.decouples),
         lambda d, done: folded(d, done, facts.titles),
     ):
-        _placed(step, d, done)
+        more = {"decouples": facts.decouples} if step is small_first else {}
+        _placed(step, d, done, **more)
     divider_notes(d, done, facts.readers)
     return d, done
 
@@ -131,12 +132,12 @@ def _sound(step, d, done) -> None:
         done[f"given up: {step.__name__}"] += 1
 
 
-def _placed(step, d, done) -> None:
+def _placed(step, d, done, **more) -> None:
     """One step that moves parts, on a copy. A step that fails leaves the drawing as it was, and is
     counted: a sheet is worth more than a nicer place for one part."""
     new, did = copied(d), collections.Counter()
     try:
-        step(new, did)
+        step(new, did, **more)
     except Exception as e:
         done[f"given up: {type(e).__name__}"] += 1
         return

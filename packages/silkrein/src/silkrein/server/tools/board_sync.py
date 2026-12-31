@@ -27,7 +27,7 @@ def sync_board_to_schematic(
 
     * ``sync.nets_renamed`` / ``nets_merged`` — a board net whose pads ALL moved
       to one schematic net is renamed (or merged into it) whole; its tracks,
-      vias and zones follow.
+      vias, zones, net class and rules follow (``rules_carried``).
     * ``sync.pads_renetted`` / ``pads_named`` — anything else changes pad by
       pad and the copper stays where it is: ``drc_delta`` shows the shorts and
       opens to re-route.

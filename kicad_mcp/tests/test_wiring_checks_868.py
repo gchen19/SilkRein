@@ -362,6 +362,29 @@ def test_a_second_led_in_reverse_is_not_assessed_and_not_counted_as_forward(nets
     assert {v["kind"] for v in _led(nets, R1="330M")["violations"]} == {"led_current_low"}
 
 
+def _no_resistor(first: tuple[str, str], last: tuple[str, str]) -> dict[str, list[str]]:
+    """12 V, the part ``first``, the part ``last``, ground: pads as the current goes."""
+    return {"+12V": [first[0], "U1.1 VDDA power_in"], "S": [first[1], last[0]], "GND": [last[1]]}
+
+
+@pytest.mark.parametrize("nets", [_no_resistor(LED2[::-1], (LED, LED_K)),
+                                  _no_resistor((LED, LED_K), LED2[::-1])])
+def test_a_second_led_in_reverse_is_named_with_no_resistor_in_the_loop(nets):
+    """The reason took D2 for forward and asked for a sum of forward voltages (#1126)."""
+    rep = _led(nets)
+    assert rep["violations"] == []
+    said = {row["ref"]: row["reason"] for row in rep["not_assessed"]}
+    assert "D2 in reverse" in said["D1"] and "D1 in reverse" in said["D2"]
+
+
+def test_a_diode_in_reverse_is_named_with_no_resistor_and_a_forward_led_is_not():
+    (row,) = _led(_no_resistor(DIODE[::-1], (LED, LED_K)), D3="1N4148")["not_assessed"]
+    assert row["ref"] == "D1" and "D3 in reverse" in row["reason"]
+    rows = _led(_no_resistor(LED2, (LED, LED_K)))["not_assessed"]
+    assert [r["ref"] for r in rows] == ["D1", "D2"]
+    assert all("sum of the forward voltages" in r["reason"] for r in rows)
+
+
 def test_a_second_led_in_reverse_does_not_take_a_forward_leds_voltage():
     """3.3 V less twice 1.6 V blamed the 10k; with D2 the right way round it still does."""
     nets = {**D2_AHEAD, "+3V3": [LED2[1]], "+12V": []}

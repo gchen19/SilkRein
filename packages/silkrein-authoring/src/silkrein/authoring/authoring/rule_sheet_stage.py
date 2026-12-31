@@ -46,6 +46,7 @@ from silkrein.authoring.authoring.project_builder_stages import (
     _reuse_decision,
 )
 from silkrein.authoring.authoring.sheet_layout import (
+    not_followed,
     open_pin_reason,
     pinned,
     seeds_left_out,
@@ -473,14 +474,17 @@ def _searched(opts, circuit, raw_spec, spec, sch_path: Path, scope, why: str,
                                reused=reused)
     after = _follow(opts) if drawn_by == "rule" else opts
     block = _block(opts, drawn_by, why)
+    told = not_followed(opts, drawn_by, why)
     if reused and (early := (mark or {}).get("cut_short")):
         block["cut_short"] = early
         by = "a stop request" if early == build_deadline.REQUESTED else "the clock"
         said = (f"the sheet that was kept had its search cut short by {by}: it is the best found "
                 "then. Build without reuse_schematic=True for a full search.")
-        block["warnings"] = [said]
+        told.append(said)
     if was_rule and drawn_by == "search" and opts.sheet_layout != "search":
-        block["warnings"] = [
+        told.append(
             f"the last build drew this sheet by rule; the search engine drew it anew, because {why}"
-            + (f". Only {rule_bridge.shown(held)}, moved by hand, kept the place" if held else "")]
+            + (f". Only {rule_bridge.shown(held)}, moved by hand, kept the place" if held else ""))
+    if told:
+        block["warnings"] = told
     return SingleSheet(after, sch_result, reuse, pkg_pins, compared, captions, block)

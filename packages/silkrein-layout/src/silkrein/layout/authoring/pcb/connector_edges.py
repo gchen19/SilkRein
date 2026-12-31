@@ -243,7 +243,7 @@ def _assignments(refs, cands, key_fn):
 
 def _column(connectors, cfg, clearance_mm: float) -> tuple[float, float]:
     """``(length, width)`` of the historical column, measured the way ``seed``
-    lays it out: authored rotation, courtyards end to end from
+    lays it out: each at its own rotation, courtyards end to end from
     ``board_margin_mm`` down."""
     length = cfg.board_margin_mm - cfg.cluster_gap_mm
     width = 0.0

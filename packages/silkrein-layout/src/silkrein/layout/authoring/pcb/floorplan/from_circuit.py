@@ -17,10 +17,11 @@ from ..board_score import score_board
 from ..board_walls import circle_outline
 from ..decap_supply import guessed_pairs, unresolved, with_supply_pins
 from ..explicit_pose_hold import hold_explicit_poses
-from ..placer_constraints import _edge_connector_constraints
+from ..placer_constraints import UNNAMED_EDGE, _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
 from .brief import EDGES, Brief, BriefError, corners, fits
 from .cost import isolation
+from .edge_room import without_room
 from .problem import Problem, is_ground
 from .solve import Annealer, solve
 from .spec_part import part_of
@@ -133,16 +134,33 @@ def whole_brief(circuit, constraints, problem) -> tuple[Brief, dict[str, str]]:
     for row in [r for r in near if _pair(r) in pairs]:
         near.remove(row)
         lost[row["a"].partition(".")[0]] = f"distance to {row['b']}"
+    fixed, edges = {**fixed, **own.fixed}, {**edges, **own.edges}
+    edges |= dict.fromkeys(without_room(
+        problem, edges, _unnamed(circuit, constraints, own), fixed, own.keepouts), "any")
     prefs = circuit.placement_prefs
     together = [{"refs": list(g)} for g in (prefs.keep_together if prefs else ())]
     return replace(
         own,
-        fixed={**fixed, **own.fixed},
-        edges={**edges, **own.edges},
+        fixed=fixed,
+        edges=edges,
         regions=[*kept, *own.regions],
         near=[*near, *own.near],
         group=[*together, *own.group],
     ), lost
+
+
+def _unnamed(circuit, constraints, own) -> list[str]:
+    """The edge connectors that are on the left edge by default only: neither the part nor the
+    sidecar nor the block names an edge or a place for them (#1170)."""
+    sidecar = constraints.fixed if constraints is not None else {}
+    return [
+        ref
+        for ref, c in _edge_connector_constraints(circuit).items()
+        if c.reason == UNNAMED_EDGE
+        and ref not in own.edges
+        and ref not in own.fixed
+        and not (ref in sidecar and (sidecar[ref].edge or sidecar[ref].x_mm is not None))
+    ]
 
 
 def _pair(row) -> frozenset:

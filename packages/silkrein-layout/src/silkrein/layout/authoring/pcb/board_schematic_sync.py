@@ -16,7 +16,8 @@ that need no new geometry:
   merged into that net when the board already has it) as a whole, so its
   tracks, vias and zones follow; anything else is re-netted pad by pad and the
   copper is left where it is — the DRC delta is what says which track now
-  shorts or dangles.
+  shorts or dangles. The net classes and custom rules of a renamed net follow it
+  in the ``.kicad_pro`` / ``.kicad_dru`` (#1161, :mod:`.net_rename_rules`).
 * **fields** — the SR-1797 pass (missing symbol fields onto the footprint), plus
   ``Value`` and any mirrored field whose value changed.
 * **attributes** (SR-2612) — the footprint's ``(attr …)`` assembly flags follow
@@ -39,9 +40,12 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
+from silkrein.core.authoring.board_record import rewrite_bytes
+from silkrein.core.authoring.sheet_record import left_by_tools
 from silkrein.core.drc import carry_project
 
 from . import footprint_attrs as fa
+from . import net_rename_rules as nrr
 from . import schematic_parity_sync as sps
 
 _FOOTPRINT = re.compile(r"^\t\(footprint\s", re.MULTILINE)
@@ -123,8 +127,9 @@ def _footprints(text: str) -> list[dict]:
 def check_refusals(text: str, netlist: dict) -> dict:
     """Raise :class:`SyncRefused` for what this pass cannot carry; otherwise
     return the two things it reports and leaves alone: ``extra_footprints``
-    (on the board, not in the schematic) and ``footprint_mismatch`` (the
-    schematic names another library footprint than the board carries)."""
+    (on the board, not in the schematic and not marked ``board_only``) and
+    ``footprint_mismatch`` (the schematic names another library
+    footprint than the board carries)."""
     comps, pin_nets = netlist["comps"], netlist["identity"]["pin_nets"]
     if netlist["duplicates"]:
         refs = netlist["duplicates"]
@@ -157,7 +162,7 @@ def check_refusals(text: str, netlist: dict) -> dict:
                "tie each to a different symbol than KiCad linked it to")
         raise SyncRefused("sheet_mismatch", [m["ref"] for m in moved], msg)
     return {
-        "extra_footprints": sorted(on_board - set(comps)),
+        "extra_footprints": sorted(on_board - set(comps) - fa.board_only(text)),
         "footprint_mismatch": [
             {"ref": fp["ref"], "board": fp["name"], "schematic": comps[fp["ref"]]["footprint"]}
             for fp in fps if fp["ref"] in comps and comps[fp["ref"]]["footprint"]
@@ -342,24 +347,15 @@ def sync_text(pcb_text: str, netlist: dict) -> tuple[str, dict]:
 
 
 def sync_warnings(report: dict, net_names: dict, pcb_path: Path) -> list[str]:
-    """What the caller must not miss: copper left on an old net, a rule file
-    that still says the old name, and what the pass reports and leaves alone."""
+    """What the caller must not miss: copper left on an old net, a net class or rule
+    that did not follow a renamed one, and what the pass reports and leaves alone."""
     out = []
     if report["pads_renetted"]:
         n = len(report["pads_renetted"])
         out.append(f"{n} pad(s) changed net pad by pad — tracks, vias and zones were NOT "
                    "re-netted with them; read drc_delta for the shorts and opens, then "
                    "re-route those nets")
-    old = [r["from"] for r in report["nets_renamed"] + report["nets_merged"]]
-    for ext in (".kicad_pro", ".kicad_dru"):
-        side = pcb_path.with_suffix(ext)
-        if not old or not side.exists():
-            continue
-        body = side.read_text(encoding="utf-8", errors="replace")
-        hit = sorted(n for n in old if f'"{n}"' in body or f"'{n}'" in body)
-        if hit:
-            out.append(f"{side.name} still names {', '.join(hit[:_SAMPLE])} — a netclass "
-                       "assignment or custom rule on the old name no longer applies")
+    out += nrr.carry_warnings(report, pcb_path)
     if report["extra_footprints"]:
         refs = report["extra_footprints"]
         out.append(f"{len(refs)} footprint(s) are not in the schematic and were left alone: "
@@ -459,10 +455,12 @@ def drc_delta(before: dict, after: dict) -> dict:
     return out
 
 
-def _verify(old: str, new: str, pcb_path: Path, sch_path: Path) -> dict:
+def _verify(old: str, new: str, pcb_path: Path, sch_path: Path,
+            moves: dict[str, str] | None = None) -> dict:
     """``{drc_delta, drc_before, drc_after}`` — both boards staged beside the
-    schematic and graded with parity and an in-memory zone refill. A board that
-    did not change is graded once."""
+    schematic and graded with parity and an in-memory zone refill, the ``after`` one
+    under the rules as they follow the renamed nets (``moves``). A board that did not
+    change is graded once."""
     import tempfile
 
     from silkrein.core.cli import KiCadCli
@@ -475,6 +473,8 @@ def _verify(old: str, new: str, pcb_path: Path, sch_path: Path) -> dict:
                 reports.append(reports[0])
                 continue
             staged = _stage(Path(td) / label, text, pcb_path, sch_path)
+            if label == "after" and moves:
+                nrr.carry_beside(staged, moves)
             # rules_from=staged: graded under the .kicad_pro / .kicad_dru that
             # _stage put beside it — the board's own (SR-1202).
             res = cli.drc(staged, report_path=Path(td) / f"{label}.drc.json",
@@ -504,6 +504,17 @@ def _check_arguments(pcb_path: Path, sch_path: Path, out_pcb, in_place: bool) ->
         raise SyncRefused("no_schematic", [], msg)
 
 
+def _drawn_by_tools(sch_path: Path) -> bool:
+    """Whether every sheet is as its tool left it (#1162). Then a build and this sync give the
+    board again, and the next build need not keep a copy of it. After an edit of a sheet the
+    board carries that edit, and the spec does not have it: the board stays one to back up."""
+    try:
+        sheets = [sch_path.parent / rel for rel in _sheet_files(sch_path)]
+    except (SyncRefused, OSError):
+        return False
+    return left_by_tools(sch_path, sheets)
+
+
 def sync_board_file(pcb_path: Path | str, sch_path: Path | str | None = None, *,
                     out_pcb: Path | str | None = None, in_place: bool = False,
                     verify: bool = True) -> dict:
@@ -513,7 +524,9 @@ def sync_board_file(pcb_path: Path | str, sch_path: Path | str | None = None, *,
     Writes to ``out_pcb``, or over ``pcb_path`` only with ``in_place=True``;
     with neither it is a dry run (``written: None``) that still reports what
     would change and the DRC delta of the result. Returns ``{ok: True, changed,
-    written, sync, net_names, warnings, drc_delta, drc_before, drc_after}``, or
+    written, sync, net_names, rules_carried, warnings, drc_delta, drc_before,
+    drc_after}`` (``rules_carried``: ``[{file, nets}]``, the renamed nets whose classes
+    and rules follow, by their old names), or
     ``{ok: False, refused, refs, reason}`` with nothing written. A board with no
     design rules to grade under raises ``drc.DetachedBoardError`` (the MCP
     boundary's ``detached_board`` refusal), also before anything is written."""
@@ -523,6 +536,7 @@ def sync_board_file(pcb_path: Path | str, sch_path: Path | str | None = None, *,
     base = {"pcb_path": str(pcb_path), "sch_path": str(sch_path)}
     try:
         _check_arguments(pcb_path, sch_path, out_pcb, in_place)
+        again = in_place and _drawn_by_tools(sch_path)      # asked before the sheets are read
         try:
             netlist = read_netlist(sps.export_netlist(sch_path))
         except RuntimeError as e:
@@ -533,7 +547,8 @@ def sync_board_file(pcb_path: Path | str, sch_path: Path | str | None = None, *,
         new, report = sync_text(old, netlist)
         # Graded BEFORE anything is written: a sync whose delta cannot be
         # measured is refused, not shipped blind (verify=False is the opt-out).
-        graded = _verify(old, new, pcb_path, sch_path) if verify else {}
+        moves = nrr.renames(report)
+        graded = _verify(old, new, pcb_path, sch_path, moves) if verify else {}
     except SyncRefused as e:
         return {"ok": False, "refused": e.kind, "refs": e.refs, "reason": str(e),
                 "written": None, **base}
@@ -541,13 +556,21 @@ def sync_board_file(pcb_path: Path | str, sch_path: Path | str | None = None, *,
                                   sps.read_board_pad_nets(new))
     out = {"ok": True, **base, "changed": new is not old, "written": None,
            "sync": report, "net_names": net_names,
+           "rules_carried": nrr.carry_report(pcb_path, moves),
            "warnings": sync_warnings(report, net_names, pcb_path), **graded}
     target = pcb_path if in_place else (Path(out_pcb) if out_pcb else None)
     if target is not None:
+        if in_place:                # first: a stop here leaves names a new sync carries
+            nrr.carry_beside(pcb_path, moves)
         if target != pcb_path or new is not old:
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(new.encode("utf-8"))
+            (rewrite_bytes if again else Path.write_bytes)(target, new.encode("utf-8"))
         out["written"] = str(target)
         # SR-3263: a synced copy written elsewhere keeps the input's project.
-        out["pro_out"] = carry_project(target, pcb_path)["project"]
+        copied = carry_project(target, pcb_path)
+        out["pro_out"] = copied["project"]
+        if not in_place and moves:
+            out["rules_carried"] = nrr.carry_to_copy(
+                pcb_path, target, copied["written"], moves)
+            out["warnings"] += nrr.uncarried(target, copied["written"], moves)
     return out

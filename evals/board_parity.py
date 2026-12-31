@@ -68,7 +68,9 @@ def _one_sided_parts(netlist: dict, pcb_text: str, board_pads: dict,
     missing: list[str] = []
     duplicates: list[str] = []
     try:
-        extra = bss.check_refusals(pcb_text, netlist)["extra_footprints"]
+        bss.check_refusals(pcb_text, netlist)
+        # not the sync's own list: that one takes the file's word for ``board_only`` (#1163)
+        extra = sorted({fp["ref"] for fp in bss._footprints(pcb_text)} - set(netlist["comps"]))
     except bss.SyncRefused as e:
         if e.kind == "missing_footprint":
             missing = list(e.refs)

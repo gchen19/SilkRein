@@ -18,6 +18,7 @@ from silkrein.parts.authoring.pcb.footprint_registry import (
 )
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 
+from .bom_flag import in_bom
 from .geometry import body_world_bbox, pin_outward_unit, unit_world_offsets
 from .label_geometry import emitted_field_justify
 from .text_layout import property_offsets
@@ -775,6 +776,7 @@ def emit_part_symbol(
     # callout adjacent to the symbol body is emitted separately (alongside
     # the subsystem boxes) so it travels with the part on every sheet.
     dnp_str = "yes" if part.dnp else "no"
+    bom_str = "yes" if in_bom(part, lib_id, catalog) else "no"
     # Coincident extra units (the shared V± supply) hide their duplicate
     # Reference/Value text — the gate unit already shows U1 / LM358, and a second
     # visible copy at the same anchor stacks identical text (label_over_annotation).
@@ -786,7 +788,7 @@ def emit_part_symbol(
         f"{mirror_str}"
         f"\t\t(unit {unit})\n"
         f"\t\t(exclude_from_sim no)\n"
-        f"\t\t(in_bom yes)\n"
+        f"\t\t(in_bom {bom_str})\n"
         f"\t\t(on_board yes)\n"
         f"\t\t(dnp {dnp_str})\n"
         f"\t\t(fields_autoplaced yes)\n"
