@@ -131,7 +131,7 @@ def detect_unconnected_wire_endpoints(pool: ObstaclePool) -> list[Violation]:
                 location=(p[0], p[1]),
                 description=(
                     f"wire end at ({p[0]:.2f}, {p[1]:.2f}) touches no pin, wire, "
-                    "label, power symbol, junction or no-connect "
+                    "label, power symbol, sheet pin, junction or no-connect "
                     "(ERC unconnected_wire_endpoint)"),
             ))
     return out

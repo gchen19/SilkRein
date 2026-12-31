@@ -153,6 +153,7 @@ def wired_root(path: Path, sheets: list, *, root_uuid: str, project: str, power=
     for b in boxes:
         text = _file_name_below(text, b["filename"], b["at"][1] + b["box_h"] + 1.27)
     text = re.sub(r'(\(paper "[^"]*"\)\n)', lambda m: m[1] + _title(project), text, count=1)
+    text = re.sub(r'(\(generator) "[^"]*"', rf'\1 "{COMPOSED_BY}"', text, count=1)
     path.write_text(text, encoding="utf-8")
     return got
 

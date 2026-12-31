@@ -21,6 +21,7 @@ from silkrein.authoring.authoring.emit_scans import (
 )
 from silkrein.core.cli import KiCadCli
 from silkrein.schematic import schematic_edit_verify, schematic_inspect
+from silkrein.schematic.authoring.block_sheets.root import wired_root
 from silkrein.schematic.authoring.lockfile import lock_path_for
 from silkrein.schematic.authoring.sch import plain_crossing, rule_bridge
 from silkrein.schematic.authoring.sch.boundary_score import (
@@ -184,6 +185,22 @@ def test_a_composed_page_has_it_soft_by_its_header(tmp_path, generator, tier):
     sch.write_text(sch.read_text().replace('(generator "t")', f'(generator "{generator}")', 1))
     assert _tier(sch) == tier
     assert verify_summary.legibility(sch)["lethal"] == (tier == "lethal")
+
+
+def test_the_wired_top_page_of_a_composed_project_has_it_soft(tmp_path):
+    """#1164: ``compose_sheets`` keeps up to three crossings there; the root writer it uses for
+    that page names another generator."""
+    ways = [("a", "b"), ("d", "c"), ("a", "d"), ("c", "b"), ("d", "c")]
+    sheets = [{"name": n, "filename": f"{n}.kicad_sch", "blocks": [n], "part_count": 1,
+               "instance_uuid": f"00000000-0000-4000-8000-00000000050{k}",
+               "pins": [(f"N{i}", "output" if n == out else "input")
+                        for i, (out, into) in enumerate(ways) if n in (out, into)]}
+              for k, n in enumerate("abcd")]
+    top = tmp_path / "top.kicad_sch"
+    got = wired_root(top, sheets, root_uuid="00000000-0000-4000-8000-000000000500", project="t")
+    assert len(got["wire_crossings"]) == 1, "or this shows nothing"
+    assert _tier(top) == "soft"
+    assert verify_summary.legibility(top)["lethal"] == 0
 
 
 def test_a_lock_that_names_the_search_engine_goes_before_the_header(tmp_path):
