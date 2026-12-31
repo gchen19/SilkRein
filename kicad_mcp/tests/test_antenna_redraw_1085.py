@@ -94,6 +94,8 @@ def test_the_report_says_what_fails(tmp_path: Path, capsys: pytest.CaptureFixtur
         {"board": "committed", "engine": "emerge", "ok": True, "dip_hz": 2.47e9, "worst_db": -14.0},
         {"board": "rim", "engine": "emerge", "ok": True, "dip_hz": 2.40e9, "worst_db": -13.0},
         {"board": "flush", "engine": "openems", "ok": False, "error": "no port"},
+        *({"board": b, "engine": "openems", "ok": True, "dip_hz": 2.4e9, "worst_db": -13.0,
+           "efficiency": 0.9} for b in ("committed", "rim")),
         {"board": "tuned", "engine": "t", "ok": False, "error": "no gain"},
         {"board": "tuned", "engine": "t", "ok": True, "met": False, "from": 1, "to": 2,
          "solves": 3, "bands": [{"dip_hz": 2.6e9, "worst_db": -4.0}]})))
@@ -104,7 +106,8 @@ def test_the_report_says_what_fails(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert "openems flush: REFUSED: no port" in out
     assert "tuned: REFUSED: no gain" in out
     assert "worst -4.0 dB, the bar is MISSED" in out
-    assert "efficiency: not compared" in out                   # neither row has one
+    assert out.count("efficiency: not compared") == 1          # neither emerge row has one
+    assert out.count(", allowed ") == 5                        # the committed board has no line
     assert "NOT COMPARED" not in out
 
 
