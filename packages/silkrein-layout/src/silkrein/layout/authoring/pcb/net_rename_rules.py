@@ -366,7 +366,7 @@ def _names_in_rules(body: str) -> set[str]:
     return {read_dru_literal(text)
             for condition in _CONDITION.findall(_COMMENT.sub("", body))
             for left, call, text, right in _TEXT.findall(condition)
-            if (left or call or right or "NetName") in ("NetName", "inDiffPair")}
+            if (left or call or right or "NetName").lower() in ("netname", "indiffpair")}
 
 
 def _still_names(ext: str, body: str, nets: Iterable[str]) -> list[str]:
