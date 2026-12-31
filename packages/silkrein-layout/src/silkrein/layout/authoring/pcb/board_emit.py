@@ -1209,9 +1209,8 @@ def _pcb_place(
         placement_report = dict(_placement.report)
         if placement_report["placer"]["used"] == "floorplan":
             del warnings_out[_density_said:]      # it has no density to choose
-        warnings_out.extend(_told)
         # SR-2564: a decoupler that landed far from its pin is a warning.
-        warnings_out.extend([*placer_warnings(placement_report),
+        warnings_out.extend([*_told, *placer_warnings(placement_report),
                              *_facing_warnings(circuit, constraints, placement_report)])
         # SR-1899: the placer's own tiered verdict (courtyard overlaps, off-board
         # parts, connector-off-edge) was computed and then dropped here.

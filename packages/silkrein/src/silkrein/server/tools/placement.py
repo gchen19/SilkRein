@@ -378,10 +378,10 @@ def place_board(
     one function together, with room between them to route. Feeds ``autoroute``. A spec's
     ``placement`` block says what must hold: ``docs/placement_brief.md``.
 
-    ``placement``: ``"auto"``: the floorplan (up to a minute or two) on a board with a size, else the
-    cascade; ``report.placer`` says which and why. ``"cascade"``: quick, longer wiring; clusters by
-    ``subsystem``, along the signal flow. ``"global"``: force-directed; may leave one net open on a
-    large board. ``refine=True``: the cascade, then shorter wirelength, channels kept.
+    ``placement``: ``"auto"``: the floorplan (a minute or two) on a board with a size, else the
+    cascade (``report.placer`` says why). ``"cascade"``: quick; clusters by ``subsystem``.
+    ``"global"``: may leave a net open on a large board.
+    ``refine=True``: the cascade, then shorter wirelength, channels kept.
     ⚠ Not ``refine=True`` with ``"global"`` on a large board: it can undo the routability.
 
     ``<out_pcb stem>.constraints.json``, if present, pins parts: ``x_mm`` + ``y_mm`` (+
@@ -464,8 +464,8 @@ def place_board(
     # #120: copper the placer could not bring in from the board's edge is said too.
     from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
     from silkrein.layout.authoring.pcb.placer_edge_guard import edge_warnings
-    _said = [*_told, *_unkept, *brief_warnings(result.report), *(_in_area or ()),      # #162, SR-3528
-             *edge_warnings(result.report)]
+    _said = [*_told, *_unkept, *brief_warnings(result.report),      # #162, SR-3528
+             *(_in_area or ()), *edge_warnings(result.report)]
     if _said:
         res["warnings"] = [*res.get("warnings", []), *_said]
     for key in ("warnings", "outline_fit", "outline_ok", "reason"):

@@ -553,11 +553,10 @@ def build_project(
 
     **Board placement.**
     * ``place_board``: as above; a part with only ``pcb_rotation_deg`` keeps that rotation where the
-      placer puts it. Stacked parts it placed: ``placement["auto_placed"]``.
-    * ``placement``: ``"auto"``: the floorplan (up to a minute or two) on a board with a size, else
-      the cascade; ``placement.placer`` says which and why. ``"cascade"``: quick, longer wiring.
-      ``"global"``: force-directed; may leave 1 net open on a large board.
-    * ``placement_plan``: a ``plan_placement`` file; its poses are emitted, placer off.
+      placer puts it. Stacked parts: ``placement["auto_placed"]``.
+    * ``placement``: ``"auto"``: floorplan (1-2 min) if the board has a size, else
+      ``"cascade"`` (see ``placement.placer``). ``"global"`` may leave a net open.
+    * ``placement_plan``: a ``plan_placement`` file; its poses are kept, placer off.
     * ``placement.legal`` is the verdict. For parts the placer may move it is stricter than KiCad:
       any overlap of their spacing envelope (pads + courtyard, grown 0.25 mm a side);
       ``placement.movable_overlaps`` ``{total, collisions, spacing_only, unjudged}`` says how many
@@ -662,7 +661,7 @@ def build_project(
     * ``place_considerations`` (default off, preferred): optimise for the datasheet's written rules,
       as ``grade_layout_considerations`` scores them. ``place_intent`` (default on for recipes):
       resemble its figure. ``layout_recipes.placement_mode`` says which ran; ``"cascade"`` =
-      neither, as when no recipe matched (``placement.placer`` then says what placed the board). ``place_by_rules`` tries several floorplans.
+      neither, as when no recipe matched. ``place_by_rules`` tries several floorplans.
     * ``wide_net_vias``: joins a recipe's inner-layer net with vias. ``return_vias``: a GND via at
       each ``gnd_stitch`` cap; ``None`` = only where GND is poured on one layer.
     * ``thermal_via_field=True``: stamps the recipe's via field under the exposed pad; off, a

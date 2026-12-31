@@ -45,8 +45,9 @@ PLAN_VERSION = 1
 PLAN_SUFFIX = ".placement.json"
 _FRAME = "board mm, y down; x_mm / y_mm is the footprint ORIGIN as the board file stores it"
 #: the placer-report keys a plan keeps (its verdict, not its diagnostics)
-_REPORT_KEYS = ("strategy", "placer", "legal", "courtyard_overlaps", "off_board_parts", "locked_overlaps",
-                "locked_collisions", "movable_overlaps", "locked_off_board", "hpwl",
+_REPORT_KEYS = ("strategy", "placer", "legal", "courtyard_overlaps", "off_board_parts",
+                "locked_overlaps", "locked_collisions", "movable_overlaps", "locked_off_board",
+                "hpwl",
                 "locked_anchors", "held_explicit_pose", "auto_placed",
                 "decouplers_far", "pcb_pose_overridden", "constraints",
                 "constraints_not_applied", "options_not_used", "channels", "isolation")
