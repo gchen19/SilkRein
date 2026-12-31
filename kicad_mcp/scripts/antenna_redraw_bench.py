@@ -44,8 +44,9 @@ FIRST = ROOT / "kicad_mcp" / "tests" / "fixtures" / "openems_2442" / "ble_ifa.ki
 BAND_HZ, BAR_DB = [2.4e9, 2.4835e9], -10.0
 F0_HZ = sum(BAND_HZ) / 2
 #: The laminate left round the ground, mm. The committed board has none, which the kit does not
-#: draw: ``flush`` is as near as it comes, ``rim`` what a fab asks for.
-RIMS = {"flush": 0.001, "rim": 0.35}
+#: draw: ``flush`` is as near as it comes, and ``default`` is the kit's own margin, at which KiCad's
+#: DRC passes the board as it was written.
+RIMS = {"flush": 0.001, "rim": 0.35, "default": 0.5}
 BOARDS = ("committed", *RIMS)
 #: Where ``tune`` starts, mm; the committed board has 18.1355 and 4.2838.
 WRONG = {"arm": 15.0, "tap": 2.8}
@@ -85,7 +86,8 @@ def copper(pcb: Path, port: dict, rim: float = 0.0) -> dict[str, list[tuple]]:
         for piece in (*layer["base"], *layer["top"]):
             x, y = ([round(p[i] - rim, 6) for p in piece["outer"]] for i in (0, 1))
             box = (min(x), min(y), max(x), max(y))
-            (boxes if len(set(x)) == len(set(y)) == 2 else rings).append(box)
+            square = len(piece["outer"]) == 4 and len(set(x)) == len(set(y)) == 2
+            (boxes if square else rings).append(box)
         for r in rings:
             if not any(b[0] <= r[0] and b[1] <= r[1] and r[2] <= b[2] and r[3] <= b[3]
                        for b in boxes):
@@ -125,15 +127,19 @@ def by_emerge(pcb: Path, port: dict) -> dict:
 
 def by_openems(pcb: Path, port: dict) -> dict:
     """The gate at its own settings."""
+    from silkrein.em.openems.antenna_gate import void_reasons
     from silkrein.em.openems.server import openems_antenna_gate
     r = openems_antenna_gate(str(pcb), "AE1", F0_HZ, port=port, band_hz=BAND_HZ,
                              s11_max_db=BAR_DB, sim_dir=str(pcb.parent / "sim"))
     if not r.get("ok") or not r.get("s11"):
         return {"ok": False, "error": str(r.get("error") or r.get("reasons"))}
+    if void := void_reasons(r["reasons"]):          # its figures are filled in all the same
+        return {"ok": False, "error": "; ".join(void)}
     health = r["engine_health"]
     return {"ok": True, "dip_hz": r["resonance"]["f_hz"], "worst_db": r["s11"]["in_band_max_db"],
-            "passed": r["passed"], "s11": r["s11"], "port": r["port"],
+            "passed": r["passed"], "reasons": r["reasons"], "s11": r["s11"], "port": r["port"],
             "cells": r["mesh"]["estimated_cells"],
+            "edges_off_line": (r["mesh"].get("edges_off_line") or {}).get("count"),
             "health": {k: health[k] for k in ("last_timestep", "final_energy_db", "verdict")}}
 
 
@@ -141,9 +147,11 @@ ENGINES = {"emerge": by_emerge, "openems": by_openems}
 
 
 def solve(args: argparse.Namespace) -> int:
-    failed = 0
-    args.rows.open("a").close()                     # it is written only after a solve
-    for which in args.boards.split(","):
+    failed, boards = 0, args.boards.split(",")
+    if unknown := [b for b in boards if b not in BOARDS]:
+        print(f"no board {unknown}, but {list(BOARDS)}", file=sys.stderr)
+        return 2
+    for which in boards:
         with tempfile.TemporaryDirectory(prefix="redraw_") as tmp:
             started = time.monotonic()
             got = ENGINES[args.engine](*board(which, Path(tmp)))
@@ -205,7 +213,8 @@ def tune(args: argparse.Namespace) -> int:
                "seconds": round(time.monotonic() - started), "ok": r["ok"]}
         if r["ok"]:
             row |= {"met": r["met"], "to": {k: r["drawing"]["params"][k]["value"] for k in WRONG},
-                    "solves": len(r["history"]), "bands": r["bands"]}
+                    "solves": len(r["history"]), "stop_reason": r.get("stop_reason"),
+                    "bands": r["bands"]}
         else:
             row["error"] = r["error"]
     with args.rows.open("a") as out:
@@ -239,10 +248,13 @@ def report(args: argparse.Namespace) -> int:
                     print(f"    {what}: {off:+.2f}, allowed {bar}: "
                           f"{'holds' if abs(off) <= bar else 'FAILS'}")
     for r in rows:
-        if r["board"] == "tuned" and r["ok"]:
+        if r["board"] == "tuned" and not r["ok"]:
+            print(f"tuned: REFUSED: {r['error']}")
+        elif r["board"] == "tuned":
             print(f"tuned from {r['from']} to {r['to']} in {r['solves']} solves: "
                   f"dip {r['bands'][0]['dip_hz'] / 1e6:.1f} MHz, "
-                  f"worst {r['bands'][0]['worst_db']} dB")
+                  f"worst {r['bands'][0]['worst_db']} dB, "
+                  f"the bar is {'held' if r['met'] else 'MISSED'}")
     return 0
 
 
@@ -258,6 +270,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("tune")
     sub.add_parser("report")
     args = ap.parse_args(argv)
+    if args.command in ("solve", "scatter", "tune"):
+        args.rows.open("a").close()                 # it is written only after a solve
     return {"copper": compare_copper, "solve": solve, "scatter": scatter,
             "tune": tune, "report": report}[args.command](args)
 

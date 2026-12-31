@@ -87,3 +87,9 @@ judged, because more than one pair can serve the band. This is no part of the ru
 
 By EMerge alone; the tuned board has not been through the gate. It started 17 % and 35 % off, on the right structure.
 From much further off the tuner may stop elsewhere (LIMITATIONS.md: it is local).
+
+## A third board, added after review and before its solves
+
+Review found that `flush` and `rim` pass DRC only after KiCad's refill has cut their ground back, so what passes is not
+what was solved. `default` is the same drawing with the kit's own margin of 0.5 mm. It has no DRC violation as it is written. The
+rule is the one above. Expected: it lies a little lower than `rim`, by 0.1 to 0.2 % on the gate.
