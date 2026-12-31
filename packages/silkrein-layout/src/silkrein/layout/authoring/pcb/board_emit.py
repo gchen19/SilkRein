@@ -1063,15 +1063,10 @@ def placer_warnings(placement_report: dict) -> list[str]:
             *edge_warnings(placement_report)]
 
 
-def _facing_warnings(circuit) -> list[str]:
-    """#1150: the terminal blocks the spec sends to an edge whose wire side is not known.
-    One with a pose of its own stands as the user turned it."""
-    from .mating_side import facing_warnings
-    from .placer_constraints import _edge_connector_constraints
-    block = circuit.placement or {}
-    asked = {*_edge_connector_constraints(circuit), *(block.get("edges") or {})}
-    posed = {p.ref for p in circuit.parts if p.pcb_at_mm is not None}
-    return facing_warnings(circuit.parts, asked - posed - set(block.get("fixed") or {}))
+def _facing_warnings(circuit, constraints, placement_report: dict) -> list[str]:
+    """#1150, #1234: the terminal blocks on an edge whose wire side is not known."""
+    from .terminal_facing import edge_facing_warnings
+    return edge_facing_warnings(circuit, constraints, placement_report)
 
 
 def far_warnings(placement_report: dict) -> list[str]:
@@ -1208,7 +1203,8 @@ def _pcb_place(
                 circuit, refine=refine, constraints=constraints)
         placement_report = dict(_placement.report)
         # SR-2564: a decoupler that landed far from its pin is a warning.
-        warnings_out.extend([*placer_warnings(placement_report), *_facing_warnings(circuit)])
+        warnings_out.extend([*placer_warnings(placement_report),
+                             *_facing_warnings(circuit, constraints, placement_report)])
         # SR-1899: the placer's own tiered verdict (courtyard overlaps, off-board
         # parts, connector-off-edge) was computed and then dropped here.
         placement_report["board_score"] = _placement.score.to_dict()

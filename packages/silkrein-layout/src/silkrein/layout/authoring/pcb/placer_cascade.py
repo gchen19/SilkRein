@@ -98,6 +98,7 @@ from .placer_walls import (
     clear_the_walls,
     torn_off,
 )
+from .terminal_facing import face_terminals, is_connector
 from .two_sides import Packings, back_refs
 
 if TYPE_CHECKING:
@@ -599,6 +600,7 @@ class _CascadePass:
         # SR-3513: a part whose side is known now is packed as a back-side part.
         self.back_settled = pack_on_back(
             planned_back_refs(cfg, constraints, by_ref), parts, by_ref)
+        face_terminals(parts, by_ref, rotations, constraints, cfg.infer_connectors)   # #1234
 
         # Phase 16 A1/A2: resolve user placement constraints into hard anchors
         # (locked), soft anchor seeds (soft), and region keep-ins (regions, keyed
@@ -659,14 +661,9 @@ class _CascadePass:
         # pins only the hard anchors and relaxes the soft ones as interior).
         # SR-1327: same inferred predicate as the edge anchors above, so a J-prefixed
         # header is arranged as a connector rather than packed into the interior.
-        from .silk_labels import is_connector_class
-
-        def _is_conn(p) -> bool:
-            return p.role == "connector" or (cfg.infer_connectors
-                                             and is_connector_class(p))
-
-        connectors = [p for p in parts if _is_conn(p) and p.ref not in anchored]
-        interior = [p for p in parts if not _is_conn(p) and p.ref not in anchored]
+        free = [p for p in parts if p.ref not in anchored]
+        connectors = [p for p in free if is_connector(p, cfg.infer_connectors)]
+        interior = [p for p in free if not is_connector(p, cfg.infer_connectors)]
 
         # SR-1015 lane F: the power-flow anchors. Derived from the circuit alone (net
         # names + non-ground topology — NOT from a recipe or a datasheet figure, and

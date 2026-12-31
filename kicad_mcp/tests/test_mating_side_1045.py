@@ -7,9 +7,11 @@ not computed by the code under test, and the turn is read from the emitted board
 """
 from __future__ import annotations
 
+import json
 import math
 
 import pytest
+from silkrein.core.constraints import Constraint, Constraints
 from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
 from silkrein.layout.authoring.pcb.floorplan.problem import edge_turns
 from silkrein.layout.authoring.pcb.floorplan.spec_part import part_of
@@ -18,7 +20,8 @@ from kicad_mcp import sexpr
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.pcb import connector_edges
 from kicad_mcp.authoring.pcb import footprint_geom as geom
-from kicad_mcp.authoring.pcb.board_placer import place_board
+from kicad_mcp.authoring.pcb.board_emit import build_pcb
+from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig, place_board
 from kicad_mcp.authoring.pcb.placer_constraints import _orient_pads_outward
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
 
@@ -212,3 +215,113 @@ def test_a_terminal_with_no_known_opening_says_so(tmp_path):
         if block:
             row = next(r for r in res["placement"]["constraints"] if "J1" in r["constraint"])
             assert row["met"] and row.get("facing") == (None if known else "not known")
+
+
+# ── #1234: the same terminal that got to its edge without an ``edge`` in the spec ──
+
+_HEADER = "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
+
+
+def _placed(spec, tmp_path, *, sidecar=None, extra=None, **kw):
+    """The built board's J1 turn, what was said of its wire side, and the answer."""
+    if sidecar is not None:
+        (tmp_path / "b.constraints.json").write_text(
+            json.dumps({"version": 1, "fixed": [{"ref": "J1", **sidecar}]}))
+    if extra is None:
+        res = build_project(spec, tmp_path, project_name="b", place_board=True,
+                            schematic=False, **kw)
+    else:                                    # how a layout recipe reaches the placer
+        res = build_pcb(spec, tmp_path / "b.kicad_pcb", place_board=True, extra_constraints=(
+            Constraints(version=1, path=tmp_path, fixed={"J1": Constraint(ref="J1", **extra)})))
+    said = [w for w in res["warnings"] if "wires go in" in w]
+    return _emitted_rotation(tmp_path / "b.kicad_pcb"), said, res
+
+
+@pytest.mark.parametrize("outline", [True, False])
+@pytest.mark.parametrize("authored", [0, 90, 180, 270])
+@pytest.mark.parametrize("fp", [_TERMINALS[0], _TERMINALS[2]])
+def test_a_terminal_in_the_default_column_opens_to_the_left(fp, authored, outline, tmp_path):
+    spec = _spec(fp, ("1", "2"), role="connector", rotation_deg=authored)
+    if not outline:
+        del spec["board"]["size_mm"]
+    rot, said, res = _placed(spec, tmp_path)
+    assert res["placement"]["connectors"] == ["J1"]
+    assert "connector_arrangement" not in res["placement"]         # the column was kept
+    assert _turned((0, 1), rot) == _OUT["left"]
+    assert res["placement"]["legal"] and not said
+
+
+def test_an_inferred_connector_opens_to_the_left_too(tmp_path):
+    rot, said, res = _placed(_spec(_TERMINALS[0], ("1", "2")), tmp_path, infer_connectors=True)
+    assert res["placement"]["connectors"] == ["J1"]
+    assert _turned((0, 1), rot) == _OUT["left"] and not said
+
+
+def test_the_global_placer_s_column_opens_to_the_left_too():
+    spec = _spec(_TERMINALS[0], ("1", "2"), role="connector")
+    placed = place_board(parse_spec(spec), config=BoardPlacerConfig(global_place=True))
+    assert _turned((0, 1), placed.rotations["J1"]) == _OUT["left"]
+
+
+@pytest.mark.parametrize("how", ["sidecar", "extra"])
+@pytest.mark.parametrize("edge", _OUT)
+def test_a_terminal_sent_to_an_edge_by_a_constraint_opens_off_it(edge, how, tmp_path):
+    rot, said, _res = _placed(_spec(_TERMINALS[0], ("1", "2")), tmp_path, **{how: {"edge": edge}})
+    assert _turned((0, 1), rot) == _OUT[edge] and not said
+
+
+def test_a_constraint_s_edge_beats_the_spec_s(tmp_path):
+    spec = _spec(_TERMINALS[0], ("1", "2"), edge="left")
+    rot, _said, _res = _placed(spec, tmp_path, sidecar={"edge": "right"})
+    assert _turned((0, 1), rot) == _OUT["right"]
+
+
+@pytest.mark.parametrize("told", [
+    {"spec": {"role": "connector", "pcb_rotation_deg": 90}},
+    {"sidecar": {"edge": "left", "rotation_deg": 90}},
+    {"spec": {"role": "connector"}, "sidecar": {"rotation_deg": 90}},
+])
+@pytest.mark.parametrize("fp", [_TERMINALS[0], _UNKNOWN])
+def test_a_turn_the_user_gave_stands_and_nothing_is_said(fp, told, tmp_path):
+    rot, said, _res = _placed(_spec(fp, ("1", "2"), **told.get("spec", {})), tmp_path,
+                              sidecar=told.get("sidecar"))
+    assert rot == 90.0 and not said
+
+
+@pytest.mark.parametrize("way", [
+    {"spec": {"role": "connector"}}, {"infer_connectors": True},
+    {"sidecar": {"edge": "right"}}, {"extra": {"edge": "right"}}])
+def test_an_unknown_terminal_is_named_whichever_way_it_got_to_its_edge(way, tmp_path):
+    way = dict(way)
+    own = way.pop("spec", {})
+    _rot, said, _res = _placed(_spec(_UNKNOWN, ("1", "2"), **own), tmp_path, **way)
+    assert len(said) == 1 and "J1" in said[0]
+
+
+def test_a_terminal_that_is_not_sent_to_an_edge_keeps_its_turn(tmp_path):
+    """Packed with the other parts, or seated in the user's own area: no edge to open off."""
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    for sub, side in (("a", None), ("b", {"region": [10, 10, 40, 30]})):
+        rot, said, _res = _placed(_spec(_UNKNOWN, ("1", "2"), rotation_deg=90), tmp_path / sub,
+                                  sidecar=side)
+        assert rot == 90.0 and not said
+
+
+def test_a_pin_header_in_the_column_keeps_its_turn(tmp_path):
+    spec = _spec(_HEADER, ("1", "2"), role="connector", rotation_deg=90)
+    rot, said, _res = _placed(spec, tmp_path)
+    assert rot == 90.0 and not said
+
+
+def test_the_column_is_measured_with_its_terminals_as_they_will_lie():
+    """Three terminals 17 mm long lie end to end in the column: too long for a board of
+    48 mm, and only because they were turned."""
+    spec = _spec(_TERMINALS[0], ("1", "2"), role="connector")
+    spec["board"]["size_mm"] = [80, 48]
+    spec["parts"] += [{"ref": r, "value": "J", "footprint": _TERMINALS[0], "role": "connector"}
+                      for r in ("J2", "J3")]
+    placed = place_board(parse_spec(spec))
+    edges = placed.report["connector_arrangement"]["edges"]
+    for ref in ("J1", "J2", "J3"):
+        assert _turned((0, 1), placed.rotations[ref]) == _OUT[edges[ref]], ref

@@ -127,9 +127,9 @@ def facing_warnings(parts, edges) -> list[str]:
                   if p.ref in edges and is_terminal(p.footprint) and mating_side(p) is None)
     if not refs:
         return []
-    said = (f"edge: which side the wires go in at is not known for {', '.join(refs)}: it lies "
-            "along its edge, and its openings may point into the board. Look at the board, and "
-            "turn it with pcb_rotation_deg and pcb_at_mm if they do.")
+    said = (f"edge: which side the wires go in at is not known for {', '.join(refs)}: it may "
+            "lie so that its openings point along the edge or into the board. Look at the board, "
+            "and turn it with pcb_rotation_deg and pcb_at_mm if they do.")
     return [said]
 
 
