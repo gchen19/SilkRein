@@ -25,6 +25,7 @@ from .values import PLUGS, _padkey, value_num
 
 EPS = 1e-6
 BEHIND = 3  # grid steps that a wire up the open back of a header stands further off
+LEVEL = 4  # grid steps that a capacitor may stand higher or lower than the supply pin of its chip
 ONE_ROW = 50  # crossings that two wires on one row cost: it would be a short
 COST = {
     "cross": 16.0,
@@ -55,6 +56,7 @@ COST = {
     "stack": 14.0,
     "twist": 24.0,
     "serve": 14.0,
+    "next door": 6.0,  # a capacitor nearer to another chip than to its own (O4)
     "edge": 14.0,
     "level": 40.0,  # a power connector over or under a part it feeds or is fed by, not beside it
     "backwards": 64.0,  # a power connector that faces away from what it feeds or is fed by (O14)
@@ -165,7 +167,7 @@ def _craft(sv, s):
                 0,
             )
             out += 22 * ((s.at[v] - j) * face < 0)  # nor behind the connector that feeds it
-        if nd.kind == "V" and nd.nets[0] in m.lane:
+        if nd.kind == "V" and nd.nets[0] in m.lane and v not in m.byname:
             own = {r for r in m.lane_dev[nd.nets[0]] if r in s.at}
             if own:
                 near = min((abs(s.at[r] - s.at[v]), s.at[r]) for r in own)[1]
@@ -197,6 +199,7 @@ def _craft(sv, s):
             for v in sv.names
             if m.nodes[v].kind == "V"
             and m.nodes[v].nets[0] == n
+            and v not in m.byname
             and len(m.nodes[v].refs) == 1
             and m.kind[m.nodes[v].refs[0]] == "C"
         ]
@@ -230,7 +233,7 @@ def _shape(sv, s):
         for n, _sd, dx, _dy in e.ports:
             span[n].append(s.x[s.layer_of[i]] + dx)
     out += COST["hlen"] * sum(max(v) - min(v) for v in span.values())
-    out += sum(w * abs(s.x[s.at[a]] - s.x[s.at[b]]) for a, b, w in sv.serve)
+    out += sum(w * abs(s.x[s.at[a]] - s.x[s.at[b]] - _to_pins(m, s, a, b)) for a, b, w in sv.serve)
     out += 8 * sum(
         1 for a, b, _w in sv.serve if b in sv.upright and s.at[a] == s.at[b]
     )  # load parts stand beside the crystal
@@ -273,6 +276,8 @@ def _shape(sv, s):
     for i, k in enumerate(s.key):
         if k[0] in m.nodes and s.els[i].draw and not s.els[i].row:
             first.setdefault(k[0], s.y[i])
+    out += sum(_beside_its_own(m, s, a, b, w, first) for a, b, w in sv.serve
+               if a in m.byname and a in first and b in first)  # fmt: skip
     for pair in m.twins:
         for a, b in itertools.combinations([n for n in pair if n in first and n in s.at], 2):
             if s.at[a] != s.at[b]:
@@ -611,16 +616,61 @@ def _against_flow(sv, s, opt):
                 dst = [s.at[r] for r in m.use[k] if r in s.at]
                 cost += COST["flow"] * bool(src and s.at[n] < min(src))
                 cost += COST["flow"] * bool(dst and s.at[n] > max(dst))
-            who = m.serves.get(n)  # behind the chip that makes the rail, before the one it feeds
-            if who in s.at and who not in m.conn and n not in m.byname:
-                made, wrong = who in m.drv[nd.nets[0]], s.at[n] - s.at[who]
-                cost += COST["serve"] * (wrong < 0 if made else wrong > 0)
+            who = m.serves.get(n)
+            if who in s.at and who not in m.conn:
+                off, side = s.at[n] - s.at[who], _supply_side(m, who, nd.nets[0], opt[who])
+                if n in m.byname:  # at the pin, not over the chip
+                    cost += COST["serve"] * (off * side <= 0 if side else not off)
+                else:
+                    cost += COST["serve"] * (off * (side or -1) < 0)
         elif nd.kind == "S" and n in m.fb and opt[n].get("pose", "S") == "S":
             dev = m.fb[n][2]
             if dev in s.at:
                 away = min(2, abs(s.at[n] - s.at[dev]))
                 cost += COST["fb"] * away * (2 if sv.loop(n) else 1)
     return cost
+
+
+def _supply_side(m, chip, net, opt):
+    """On which side of a chip its bypass capacitor belongs, 1 for the right: behind the chip that
+    makes the rail, else where the pins of the rail are. 0 when they are on both or on top."""
+    if chip in m.drv[net]:
+        return 1
+    pins = m.dev_pins(chip, opt.get("mir"), opt.get("plan"))[0]
+    ways = {o[0] for _p, n, _t, _at, o in pins if n == net}
+    return ways.pop() if len(ways) == 1 else 0
+
+
+def _beside_its_own(m, s, cap, chip, worth, first):
+    """What it costs that a capacitor that takes its supply by symbol stands above or below the
+    supply pins of its chip, beyond what a short rail makes good, and that it is nearer to those of
+    another chip, one over or under it. ``first``: the height of each part."""
+    net = m.nodes[cap].nets[0]
+    x, y = s.x[s.at[cap]], first[cap] - s.els[s.key.index((cap, 0))].up + RAIL_H
+
+    def away(u):
+        """``(across, up or down)`` to the nearest pin of the chip on that supply."""
+        opt = s.opt[u]
+        pins = m.dev_pins(u, opt.get("mir"), opt.get("plan"))[0]
+        return min(((abs(x - s.x[s.at[u]] - at[0]), abs(y - first[u] - at[1]))
+                    for _p, n, _t, at, _o in pins if n == net), key=sum, default=None)  # fmt: skip
+
+    own = away(chip)
+    if own is None:
+        return 0
+    others = (away(u) for u in m.lane_dev[net] if u != chip and u in first and u not in m.conn)
+    nearer = any(sum(o) < sum(own) for o in others if o)
+    return worth * max(0, own[1] - LEVEL) + COST["next door"] * nearer
+
+
+def _to_pins(m, s, cap, chip):
+    """How far right of the middle line of its column a chip has the side at which a capacitor
+    stands that takes its supply by symbol. 0 for every other pair of parts: a wire joins them."""
+    if cap not in m.byname:
+        return 0
+    body = s.els[s.key.index((chip, 0))]
+    side = _supply_side(m, chip, m.nodes[cap].nets[0], s.opt[chip])
+    return (0, body.xr, -body.xl)[side]
 
 
 def price(sv, s, opt):
