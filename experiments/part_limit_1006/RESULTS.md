@@ -316,5 +316,29 @@ Again no measure 3: the rules are made from these sheets.
 
 ### The rules made from the fifth look
 
-What each remark became is in `experiments/rule_layout/OWNER_RULES.md` (#1217). The table of the circuits before and after
-is not here yet: all of them are being drawn again with the last version of the rules.
+What each remark became is in `experiments/rule_layout/OWNER_RULES.md` (#1217). "Before" is main as of the fifth look.
+
+| circuits | drawn, before and now | same sheet | crossings before | now | wire in the changed sheets |
+|---|---|---|---|---|---|
+| the 20 rated ones | 20 | 15 | 25 | 25 | 6.1 m to 6.0 m |
+| 38 of 16 to 40 parts | 38 | 28 | 200 | 199 | 12.9 m to 12.7 m |
+| 150 of up to 15 parts | 150 | 102 | 296 | 294 | 25.1 m to 23.9 m |
+| 53 of this repository, 15 to 24 parts | 49 | 38 | 150 | 150 | 10.6 m to 10.1 m |
+
+Every net is right, no count of faults rose on any sheet, and none misses a rule that it kept before. On most of the 74
+changed sheets no part moved: the ground or supply wire of a small group is shorter. The parts moved on big001, big002,
+big012, big018, dev090, dev132, dev148 and `dev_17_timer_amp`.
+
+The counts do not show everything. Agents looked at the 82 sheets that an earlier version had changed, before and after:
+raised bars lay on the numbers of chip pins, three new symbols stood in a tight spot, and the power input of
+`dev_17_timer_amp` had gone behind its output. No check had a word for any of these. They are rules now.
+
+Two reviews with made-up circuits found that the first versions held only on sheets like the four. A chip with a negative
+supply that is no amplifier was declined; an amplifier with its shutdown pin on the supply had the capacitor at that pin; the
+price for the names of outputs led the search into dearer sheets; the group of loose capacitors ran a wire from one block of
+the spec to the next, and fell apart over a capacitor between two supplies; a fixed regulator lost the common ground of its
+two capacitors; an output lost its name when the search was stopped early. `test_rule_layout_at_home_1217.py` has these.
+
+Some made-up circuits are worse in one respect and stay so. With an LM358 behind a regulator, the regulator stands apart from
+its input connector or capacitor; one comparator sheet has two crossings and had none. These arrangements cost less by the
+prices the engine had already. The owner has not seen the changed sheets.
