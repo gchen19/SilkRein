@@ -16,12 +16,14 @@ from silkrein.server.tools.routing_guide import route_in_corridor
 REPO = Path(__file__).resolve().parents[2]
 
 
-def _board(path: Path, body: str) -> Path:
+def _board(path: Path, body: str, *, reference: str = "GND", pour: bool = False) -> Path:
+    zone = ('(zone (net 2) (layer "B.Cu")\n'
+            '  (polygon (pts (xy 0 0) (xy 20 0) (xy 20 20) (xy 0 20))))\n') if pour else ''
     path.write_text(
         '(kicad_pcb (version 20241229) (generator "test")\n'
         '  (layers (0 "F.Cu" signal) (2 "B.Cu" signal))\n'
-        '  (net 0 "") (net 1 "SIG") (net 2 "GND")\n'
-        + body + ')\n', encoding="utf-8")
+        f'  (net 0 "") (net 1 "SIG") (net 2 "{reference}")\n'
+        + body + zone + ')\n', encoding="utf-8")
     return path
 
 
@@ -73,6 +75,16 @@ def test_return_path_reports_unknown_net_and_rejects_bad_radius(tmp_path):
                           check_plane_crossings=False)
 
 
+def test_return_path_no_reference_net_is_not_checked(tmp_path):
+    pcb = _board(tmp_path / "vss.kicad_pcb",
+                 _via(10, 10, 1) + _via(12, 10, 2), reference="VSS")
+    got = check_return_path(pcb, ["SIG"], check_plane_crossings=False)
+    assert got["status"] == "not_checked" and got["checked"] == 0
+    assert got["findings"] == []
+    assert got["vias"][0]["ok"] is None
+    assert any("no reference net" in n["why"] for n in got["not_checked"])
+
+
 def test_return_path_surfaces_injected_plane_grader(tmp_path):
     pcb = _board(tmp_path / "ok.kicad_pcb",
                  _via(10, 10, 1) + _via(12, 10, 2))
@@ -83,6 +95,47 @@ def test_return_path_surfaces_injected_plane_grader(tmp_path):
     got = check_return_path(pcb, ["SIG"], plane_grader=grader)
     assert got["status"] == "findings"
     assert got["plane_crossings"]["crossings"][0]["kind"] == "gap"
+
+
+def test_return_path_plane_not_fully_checked_is_not_pass(tmp_path):
+    pcb = _board(tmp_path / "nok.kicad_pcb",
+                 _via(10, 10, 1) + _via(12, 10, 2))
+    def grader(*_a, **_kw):
+        return {"crossings": [], "no_crossings": None,
+                "not_checked": [{"why": "no copper pour on the reference nets"}],
+                "warnings": []}
+    got = check_return_path(pcb, ["SIG"], plane_grader=grader)
+    assert got["status"] == "not_checked"
+    assert got["vias"][0]["ok"] is True
+    assert got["plane_crossings"]["no_crossings"] is None
+    assert any("no copper pour" in n["why"] for n in got["not_checked"])
+
+
+def test_return_path_without_reference_pour_is_not_pass(tmp_path):
+    pcb = _board(tmp_path / "nopour.kicad_pcb",
+                 _via(10, 10, 1) + _via(12, 10, 2))
+    got = check_return_path(pcb, ["SIG"], plane_grader=find_reference_plane_crossings)
+    assert got["status"] == "not_checked"
+    assert got["plane_crossings"]["no_crossings"] is None
+    assert any("no copper pour" in n["why"] for n in got["not_checked"])
+
+
+def test_return_path_grader_failure_is_not_checked(tmp_path):
+    from silkrein.server.command.verdict import judge
+
+    pcb = _board(tmp_path / "ok.kicad_pcb",
+                 _via(10, 10, 1) + _via(12, 10, 2))
+    def grader(*_a, **_kw):
+        raise ValueError
+    got = check_return_path(pcb, ["SIG"], plane_grader=grader)
+    assert got["status"] == "not_checked"
+    assert got["plane_crossings"]["no_crossings"] is None
+    assert any("plane crossing grader failed" in n["why"]
+               for n in got["not_checked"])
+    _word, _why, code = judge("route_in_corridor", {
+        "ok": True, "corridor_check": {"status": "pass"},
+        "return_path_check": got})
+    assert code == 3
 
 
 def test_return_path_on_solar_charger_real_board():
@@ -109,7 +162,10 @@ def test_return_path_on_solar_charger_real_board():
 
 
 def test_route_in_corridor_stamps_return_path_check(tmp_path, monkeypatch):
-    pcb = _board(tmp_path / "routed.kicad_pcb", _via(10, 10, 1) + _via(12, 10, 2))
+    pcb = _board(tmp_path / "routed.kicad_pcb",
+                 _via(10, 10, 1) + _via(12, 10, 2)
+                 + '\t(segment (start 0 0) (end 10 0) (width 0.2) '
+                   '(layer "F.Cu") (net 1))\n', pour=True)
     monkeypatch.setattr(routing, "route_with_intent",
                         lambda *_a, **_kw: {"ok": True, "pcb_out": str(pcb)})
     got = route_in_corridor(str(pcb), [(0, 0), (10, 0)], ["SIG"],

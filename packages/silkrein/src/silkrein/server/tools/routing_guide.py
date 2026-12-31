@@ -130,7 +130,6 @@ def route_in_corridor(
     from silkrein.core.board_outline import board_outline_bbox
     from silkrein.route.autorouter.guide_rules import guide_rules
     from silkrein.route.autorouter.hard_corridor import (
-        check_corridor_compliance,
         compile_hard_corridor,
         min_hard_width_mm,
         pad_fit_width_mm,

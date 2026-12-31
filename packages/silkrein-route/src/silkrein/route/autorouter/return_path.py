@@ -21,7 +21,36 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+from silkrein.core.analysis.net_lookup import roll_up
+
 DEFAULT_STITCH_RADIUS_MM = 5.08  # 200 mil, TI SPRAAR7J p. 8
+
+
+def _grade_plane(pcb_path, wanted: set[str], refs: set[str], plane_grader) -> dict:
+    """Call the injected grader, keeping ``no_crossings`` null when it cannot run."""
+    if plane_grader is None:
+        return {"crossings": [], "no_crossings": None,
+                "not_checked": [{"why": "no plane crossing grader supplied"}],
+                "warnings": []}
+    try:
+        graded = plane_grader(
+            pcb_path, signal_nets=sorted(wanted),
+            reference_nets=tuple(sorted(refs)) if refs else ("GND",))
+        crossings = [
+            {"net": c.get("net"), "at": c.get("at"), "layer": c.get("layer"),
+             "kind": c.get("kind"), "severity": c.get("severity"),
+             "detour_mm": c.get("detour_mm")}
+            for c in (graded.get("crossings") or [])]
+        return {
+            "crossings": crossings,
+            "no_crossings": graded.get("no_crossings"),
+            "not_checked": graded.get("not_checked") or [],
+            "warnings": graded.get("warnings") or [],
+        }
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        return {"crossings": [], "no_crossings": None,
+                "not_checked": [{"why": f"plane crossing grader failed: {exc}"}],
+                "warnings": []}
 
 
 def check_return_path(
@@ -33,7 +62,12 @@ def check_return_path(
     check_plane_crossings: bool = True,
     plane_grader=None,
 ) -> dict:
-    """Grade return vias and plane crossings for the guided ``nets``."""
+    """Grade return vias and plane crossings for the guided ``nets``.
+
+    ``pass`` means both the vias and (unless ``check_plane_crossings=False``)
+    the plane across which they were checked were fully judged — the three-valued
+    roll-up of #636 (:func:`silkrein.core.analysis.net_lookup.roll_up`).
+    """
     from silkrein.core.analysis.net_lookup import resolve_net
     from silkrein.core.analysis.pdn_parse import _parse_pcb
 
@@ -59,8 +93,10 @@ def check_return_path(
         not_checked.append({"why": f"no reference net ({list(reference_nets)}) on the board"})
 
     for via in signal_vias:
-        nearest = min((math.dist(via.at, r.at) for r in ref_vias), default=None)
-        ok = nearest is not None and nearest <= stitch_via_radius_mm + 1e-6
+        nearest = (min((math.dist(via.at, r.at) for r in ref_vias), default=None)
+                   if refs else None)
+        ok = None if not refs else (
+            nearest is not None and nearest <= stitch_via_radius_mm + 1e-6)
         row = {
             "net": net_names[via.net_id],
             "at_mm": [round(float(v), 3) for v in via.at],
@@ -68,40 +104,37 @@ def check_return_path(
             "ok": ok,
         }
         rows.append(row)
-        if not ok:
+        if ok is False:
             findings.append({**row, "why": (
                 f"no {reference_nets[0]} via within {stitch_via_radius_mm} mm "
                 "(TI SPRAAR7J 200 mil)")})
 
     plane = None
+    plane_verdict: bool | None = None
     if check_plane_crossings and wanted:
-        if plane_grader is None:
-            plane = {"not_checked": [{"why": "no plane crossing grader supplied"}]}
-        else:
-            try:
-                graded = plane_grader(
-                    pcb_path, signal_nets=sorted(wanted),
-                    reference_nets=tuple(sorted(refs)) if refs else ("GND",))
-                crossings = [
-                    {"net": c.get("net"), "at": c.get("at"), "layer": c.get("layer"),
-                     "kind": c.get("kind"), "severity": c.get("severity"),
-                     "detour_mm": c.get("detour_mm")}
-                    for c in (graded.get("crossings") or [])]
-                plane = {
-                    "crossings": crossings,
-                    "no_crossings": graded.get("no_crossings"),
-                    "not_checked": graded.get("not_checked") or [],
-                    "warnings": graded.get("warnings") or [],
-                }
-            except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
-                plane = {"not_checked": [{"why": f"plane crossing grader failed: {exc}"}]}
+        plane = _grade_plane(pcb_path, wanted, refs, plane_grader)
+        plane_verdict = (
+            False if plane["crossings"] or plane["no_crossings"] is False else
+            True if plane["no_crossings"] is True and not plane["not_checked"] else None)
+        if plane["not_checked"]:
+            not_checked += [{"why": f"plane crossings: {n.get('why', 'not checked')}"}
+                            for n in plane["not_checked"]]
+        elif plane_verdict is None:
+            not_checked.append({"why": "plane crossings were not fully checked"
+                                " (no_crossings is null)"})
 
-    checked = len(signal_vias)
-    status = ("not_checked" if checked == 0 and not_checked else
-              "findings" if findings or (plane and plane.get("crossings"))
-              else "pass" if checked else "not_checked")
-    if checked == 0 and not not_checked:
-        not_checked.append({"why": "no transition vias of the guided nets on the routed board"})
+    verdicts: list[bool | None] = []
+    if refs and signal_vias:
+        verdicts.append(all(row["ok"] for row in rows))
+    else:
+        verdicts.append(None)
+        if refs:
+            not_checked.append({"why": "no transition vias of the guided nets on the routed board"})
+    if check_plane_crossings and wanted:
+        verdicts.append(plane_verdict)
+    verdict = roll_up(verdicts)
+    status = "findings" if verdict is False else "pass" if verdict is True else "not_checked"
+    checked = len(rows) if refs else 0
     return {
         "status": status,
         "checked": checked,
