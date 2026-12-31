@@ -418,29 +418,27 @@ def _parse_check_decouples(
     seen_units,
 ):
     """Check every part's ``decouples`` target once the whole part list is parsed: it must name a
-    part in the spec, and not a SR-229 multi-unit part (the decoupler passes key their target by
-    bare ref, which is ambiguous across unit instances).
+    part in the spec, and a pin of it when the part is listed once per unit (SR-229). The pin says
+    which unit is meant (#1176); the bare ref does not.
 
-    Extracted verbatim from ``parse_spec`` (SR-1812).
+    Extracted from ``parse_spec`` (SR-1812).
     """
     _part_refs = {pp.ref for pp in parts}
     _mu_refs = {r for r, units in seen_units.items() if len(units) > 1}
     for pp in parts:
         if pp.decouples is None:
             continue
-        _tgt = pp.decouples.split(".", 1)[0]
+        _tgt, _, _pin = pp.decouples.partition(".")
         if _tgt not in _part_refs:
             raise ValueError(
                 f"parts[{pp.ref!r}] decouples {pp.decouples!r} names "
                 f"part {_tgt!r} which is not in the spec"
             )
-        if _tgt in _mu_refs:
-            # SR-229 v1: the decoupler placement passes key their target by
-            # bare ref, which is ambiguous once a ref places several unit
-            # instances. Loud > silently attaching to the wrong unit.
+        if _tgt in _mu_refs and not _pin:
+            # Loud > silently attaching to the wrong unit.
             raise ValueError(
-                f"parts[{pp.ref!r}] decouples {pp.decouples!r}: targeting a "
-                f"multi-unit part ({_tgt!r}) is not supported yet"
+                f"parts[{pp.ref!r}] decouples {pp.decouples!r}, a multi-unit part listed "
+                f"once per unit: name the supply pin too, as '{_tgt}.<pin>'"
             )
 
 
@@ -1123,6 +1121,8 @@ def describe_circuit(spec: dict | CircuitSpec) -> dict:
     for part in circuit.parts:
         cat = catalog_entry(part)
         for (pad_num, _pos, _size) in cat["pads"]:
+            if not str(pad_num):
+                continue      # a hole or a mark, not a pad to connect
             nets_on = pad_nets.get((part.ref, pad_num), [])
             if not nets_on:
                 floating_pads.append({"ref": part.ref, "pad": pad_num})

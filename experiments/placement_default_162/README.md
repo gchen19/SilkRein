@@ -72,7 +72,8 @@ The code changed twice after the main run: `main` was merged (five boards came o
 found that a part with a front, such as a right-angle button, could be turned to face into the board. Now only an
 upright header or connector may be turned over (eleven boards came out differently). After each change every board
 was placed again, and the changed ones were judged and routed again. The table is for the final code: a board's
-latest rows count. `main` was merged once more after that (#1207): every board was placed again and none changed.
+latest rows count. `main` was merged twice more after that (#1207, #1265): each time every board was placed again
+and none changed.
 
 | | cascade | floorplan |
 |---|---|---|

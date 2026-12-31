@@ -73,7 +73,7 @@ grounds, an `Isolator:` symbol or the number of a common optocoupler; `null` mea
 capacitor that ends up far from its pin, is a warning as it is without the block.
 
 A part's `role` and `subsystem` and a net's `driver`, by which the cascade groups parts, are not
-read (but for `role: "edge_connector"`): use `group`.
+read (but for `role: "connector"` and `"edge_connector"`): use `group`.
 
 **Equal channels come out alike.** Parts that occur several times wired the same way (four relays, each with
 its diode and terminal) are moved as copies of one layout, in a row at one pitch.

@@ -14,6 +14,11 @@ swap).
 
 What names more than one net (a wildcard, a regular expression) is left as written;
 :func:`carry_warnings` says which net it no longer covers.
+
+Two things are named there and not done. A net split off another starts without the class it
+had as a part of that one (#1245): it may be a different circuit. And a board with no rule
+file of its own is graded under the one with the schematic's name (:func:`rule_files`), which
+is not the board's to rewrite: the new names are then in the staged copy alone (#1247).
 """
 from __future__ import annotations
 
@@ -27,6 +32,8 @@ from silkrein.core.authoring.dru_build_rules import carry_build_rules, rewrite_r
 from silkrein.core.authoring.net_constraints import CONSTRAINTS_VAR
 from silkrein.core.dru_load import _matches
 from silkrein.core.sexpr import dru_literal, read_dru_literal
+
+from .schematic_parity_sync import read_board_pad_nets
 
 SIDECARS = (".kicad_pro", ".kicad_dru")
 _NET_TEST = re.compile(r"(\b(?:AB?|B)\.NetName\s*[=!]=\s*')((?:[^'\\]|\\.)*)(?=')", re.DOTALL)
@@ -46,6 +53,17 @@ def _read(path: Path) -> str | None:
         return path.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError):
         return None
+
+
+def rule_files(pcb: Path, sch: Path | None = None) -> dict[str, Path]:
+    """``{extension: file}``: the rules a sync grades ``pcb`` under. Its own, and where it has
+    none the one with the name of the schematic."""
+    out: dict[str, Path] = {}
+    for ext in SIDECARS:
+        for owner in (pcb, sch):
+            if owner is not None and (side := Path(owner).with_suffix(ext)).exists():
+                out.setdefault(ext, side)
+    return out
 
 
 # --- the .kicad_pro --------------------------------------------------------------
@@ -239,6 +257,29 @@ def _class_warnings(report: dict, name: str, old: str, new: str) -> list[str]:
     return out
 
 
+def _split_warnings(report: dict, pcb: Path, name: str, old: str, new: str) -> list[str]:
+    """A net that is new on the board and took its pads from another one, whose class it
+    does not have. A pad that is alone on its net now is no such net."""
+    pads = report["pads_renetted"]
+    board = _read(Path(pcb)) if pads else None
+    if board is None:
+        return []
+    follows = {**renames(report), **{r["from"]: r["into"] for r in report["nets_merged"]}}
+    there = {follows.get(n, n) for nets in read_board_pad_nets(board).values() for n in nets}
+    lost: dict[tuple, list[str]] = {}
+    for old_net, net in dict.fromkeys((p["from"], p["to"]) for p in pads):
+        if net in there or net.startswith("unconnected-("):
+            continue
+        had, has = _classes(old, old_net), _classes(new, net)
+        if had not in (has, ["Default"]):
+            lost.setdefault((old_net, " + ".join(had), " + ".join(has)), []).append(net)
+    return [f"{named(nets)} {'were' if len(nets) > 1 else 'was'} in net class {had} as part of "
+            f"{old_net} and {'are' if len(nets) > 1 else 'is'} in {has} now. The class was not "
+            "carried, since a net split off another may be a different circuit: if it needs "
+            f"that class, add its name to the net class patterns in {name}"
+            for (old_net, had, has), nets in lost.items()]
+
+
 def _dropped_tests(text: str, moves: dict[str, str]) -> dict[str, list[str]]:
     """``{pattern: nets}``: the name tests that held for a net and do not for its new name."""
     out: dict[str, list[str]] = {}
@@ -252,24 +293,35 @@ def _dropped_tests(text: str, moves: dict[str, str]) -> dict[str, list[str]]:
     return out
 
 
-def carry_warnings(report: dict, pcb: Path) -> list[str]:
-    """What does not follow in the rule files beside ``pcb``."""
+def _only_staged(side: Path, ext: str, pcb: Path, nets: Iterable[str], graded: bool) -> str:
+    return (f"{side.name}, beside the schematic, names {named(sorted(nets))}, which the sync "
+            f"renames. It was not changed: it is not the board's own file, and {Path(pcb).name} "
+            f"has no {ext}. Its net classes and rules on an old name do not hold for the new "
+            "one until you correct it there"
+            + ("; drc_after was graded with the new names in a temporary copy of it"
+               if graded else ""))
+
+
+def carry_warnings(report: dict, pcb: Path, sch: Path | None = None, *,
+                   graded: bool = False) -> list[str]:
+    """What does not follow in the rule files of ``pcb`` (:func:`rule_files`). ``graded``:
+    the sync ran its DRC."""
     moves = renames(report)
     gone = {*moves, *(r["from"] for r in report["nets_merged"])} - set(moves.values())
     out = []
-    if not (moves or gone):
+    if not (moves or gone or report["pads_renetted"]):
         return out
-    for ext in SIDECARS:
-        side = Path(pcb).with_suffix(ext)
-        if not side.exists():
-            continue
+    for ext, side in rule_files(pcb, sch).items():
         text = _read(side)
         if text is None or (ext == ".kicad_pro" and not _load(text)):
             new, blind = side.read_text(encoding="utf-8", errors="replace"), True
         else:
-            new, blind = carried(ext, text, moves)[0], False
+            (new, done), blind = carried(ext, text, moves), False
+            if done and side != Path(pcb).with_suffix(ext):
+                out.append(_only_staged(side, ext, pcb, done, graded))
             if ext == ".kicad_pro":
                 out += _class_warnings(report, side.name, text, new)
+                out += _split_warnings(report, pcb, side.name, text, new)
             else:
                 out += [f"{side.name}: the name test {p!r} no longer holds for {named(nets)} "
                         "(renamed); correct the rule"

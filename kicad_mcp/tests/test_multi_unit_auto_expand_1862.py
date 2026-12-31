@@ -102,13 +102,18 @@ def test_a_declared_unit_is_kept_and_only_the_lowest_entry_keeps_its_position():
     assert ["at_mm" in p for p in u1] == [True, False, False]
 
 
-def test_a_decoupled_part_is_left_for_the_gate():
-    """``parse_spec`` refuses a ``decouples`` target in per-unit form (SR-229), so
-    expanding would only trade one refusal for a less helpful one."""
+def test_a_part_decoupled_without_a_pin_is_left_for_the_gate():
+    """``parse_spec`` refuses a ``decouples`` that names a part in per-unit form and no pin of
+    it, so expanding would only trade one refusal for a less helpful one. With the pin the
+    part is expanded like any other (#1176)."""
     spec = _dual()
     spec["parts"][3]["decouples"] = "U1"
     new, warnings = expand_single_entry_multi_unit(spec)
     assert new is spec and warnings == []
+    spec["parts"][3]["decouples"] = "U1.8"
+    new, warnings = expand_single_entry_multi_unit(spec)
+    assert [p["unit"] for p in new["parts"] if p["ref"] == "U1"] and len(warnings) == 1
+    parse_spec(new)
 
 
 def test_a_spec_that_does_not_parse_is_left_for_the_real_parse():

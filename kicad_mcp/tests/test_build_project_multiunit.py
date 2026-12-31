@@ -116,12 +116,13 @@ def test_parse_spec_rejects_contradictory_group_fields(field, val):
         parse_spec({"parts": _mu_spec_parts(**{field: val}), "nets": []})
 
 
-def test_parse_spec_rejects_decouples_targeting_multi_unit():
-    parts = _mu_spec_parts() + [
-        {"ref": "C1", "value": "100n", "footprint": "0402", "decouples": "U1.8"},
-    ]
+def test_parse_spec_wants_the_pin_in_a_decouples_targeting_multi_unit():
+    """#1176: the pin says which unit is meant, the bare ref does not."""
+    cap = {"ref": "C1", "value": "100n", "footprint": "0402"}
+    spec = parse_spec({"parts": [*_mu_spec_parts(), {**cap, "decouples": "U1.8"}], "nets": []})
+    assert spec.parts[-1].decouples == "U1.8"
     with pytest.raises(ValueError, match="multi-unit part"):
-        parse_spec({"parts": parts, "nets": []})
+        parse_spec({"parts": [*_mu_spec_parts(), {**cap, "decouples": "U1"}], "nets": []})
 
 
 def test_footprint_parts_picks_lowest_unit_in_spec_order():

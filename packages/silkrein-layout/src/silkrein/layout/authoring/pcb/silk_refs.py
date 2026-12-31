@@ -364,14 +364,19 @@ def raise_references(lines: list[str], board) -> None:
         lines[i] = block
 
 
+def silk_gap(fab: FabProfile) -> float:
+    """How far silkscreen text is kept off a pad: what the fab asks for, else :data:`_GAP`."""
+    return fab.min_silk_clearance_mm if is_stated(fab, "min_silk_clearance_mm") else _GAP
+
+
 def references_for(board, text: str, warnings: list) -> tuple[str, dict]:
     """What a build does with the references: ``(board file, what to add to its result)``. Appends
     to ``warnings`` which references the silkscreen does not show for want of a place."""
     mode, fab = _asked(board)
     if mode == LIBRARY:
         return text, {}
-    gap = fab.min_silk_clearance_mm if is_stated(fab, "min_silk_clearance_mm") else _GAP
-    text, report = arrange_references(text, mode, min_height_mm=min_text_height_mm(fab), gap_mm=gap)
+    text, report = arrange_references(
+        text, mode, min_height_mm=min_text_height_mm(fab), gap_mm=silk_gap(fab))
     warnings += _warnings(report)
     return text, {"silk_references": report}
 

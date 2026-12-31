@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -138,3 +139,74 @@ def test_a_kicad_5_footprint_is_refused_with_the_way_out(tmp_path):
     with pytest.raises(lf.FootprintResolutionError, match=r"KiCad 5 format.*fp upgrade") as err:
         build_pcb(spec, tmp_path / "b.kicad_pcb")
     assert "own:Kicad5" in str(err.value)
+
+
+# --- #1250: the refusal comes before the schematic search ---------------------------------------
+
+@pytest.mark.parametrize("how", [{}, {"schematic": False}, {"strict_footprints": False}])
+def test_a_build_on_a_kicad_5_footprint_writes_no_file(tmp_path, how):
+    spec = _spec(footprint="own:Kicad5")
+    spec["parts"][3]["footprint"] = "own:Kicad5"
+    with pytest.raises(lf.FootprintResolutionError, match=r"KiCad 5 format.*fp upgrade") as err:
+        build_project(spec, tmp_path / "out", project_name="old", **how)
+    assert err.value.parts == [("R2", "own:Kicad5"), ("R4", "own:Kicad5")]
+    assert not list(tmp_path.glob("out/**/*"))
+
+
+def test_check_spec_names_the_parts_on_a_kicad_5_footprint():
+    from silkrein.authoring.authoring.spec_check import check_spec
+    rule = "parts.footprint_kicad_5"
+    for schematic in (True, False):
+        got = check_spec(_spec(footprint="own:Kicad5"), schematic=schematic)
+        (hit,) = [f for f in got["findings"] if f["rule"] == rule]
+        assert got["ok"] is False and hit["severity"] == "error" and hit["refs"] == ["R2"]
+        assert "own:Kicad5" in hit["message"] and "fp upgrade" in hit["message"]
+    clean = check_spec(_spec())
+    assert rule not in clean["counts"]["by_rule"] and clean["ok"] is True
+
+
+# --- #1249: a property without a position is no text of the board --------------------------------
+
+_FIELDS = """
+  (property "MPN" "XYZ123")
+  (property "Layered" "XYZ124" (layer "F.SilkS"))
+  (property "Shown" "XYZ125" (at 1 1 0) (layer "F.Fab") (effects (font (size 1 1))))
+  (property ki_fp_filters "R_*")"""
+
+
+def _fielded(tmp_path, **pose) -> Path:
+    lib = tmp_path / "lib" / "own.pretty"
+    (lib / "Fields.kicad_mod").write_text(_FORMS["New"] + _FIELDS + _REST)
+    board = tmp_path / "b.kicad_pcb"
+    parts = [{"ref": ref, "value": "1k", "footprint": "own:Fields", "at_mm": [x, 60], **pose}
+             for ref, x in (("R1", 100), ("R2", 110))]
+    build_pcb({"parts": parts, "nets": [{"name": "A", "nodes": [["R1", "1"], ["R2", "1"]]}]},
+              board)
+    return board
+
+
+@pytest.mark.parametrize(("pose", "fab", "silk"), [
+    ({}, "F.Fab", "F.SilkS"),
+    ({"layer": "B.Cu", "rotation_deg": 90}, "B.Fab", "B.SilkS")])
+def test_a_property_without_a_position_gets_one_and_is_hidden(tmp_path, pose, fab, silk):
+    fields = _texts(_fielded(tmp_path, **pose))
+    for name, layer in (("MPN", fab), ("Layered", silk)):
+        node = fields["R1"][name]
+        assert sexpr.first(node, "at")[1:3] == [0, 0]
+        assert sexpr.value_of(node, "layer") == layer
+        assert str(sexpr.value_of(node, "hide")) == "yes"
+        assert sexpr.value_of(node, "uuid") != sexpr.value_of(fields["R2"][name], "uuid")
+    # one with a position is the library's own business, and KiCad's filter list is no text
+    assert sexpr.first(fields["R1"]["Shown"], "hide") is None
+    filters = next(n for k, n in fields["R1"].items() if str(sexpr._sym(k) or k) == "ki_fp_filters")
+    assert len(filters) == 3
+
+
+@needs_kicad
+def test_kicad_prints_no_property_without_a_position(tmp_path):
+    svg = tmp_path / "fab.svg"
+    subprocess.run(["kicad-cli", "pcb", "export", "svg", "-l", "F.Fab,F.SilkS", "--mode-single",
+                    "-o", str(svg), str(_fielded(tmp_path))], check=True, capture_output=True)
+    drawn = svg.read_text()
+    assert drawn.count("XYZ125") >= 2                       # the reader sees texts at all
+    assert "XYZ123" not in drawn and "XYZ124" not in drawn

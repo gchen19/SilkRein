@@ -16,6 +16,7 @@ from __future__ import annotations
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import replace
+from functools import partial
 
 from .placer_types import CASCADE, BoardPlacement
 
@@ -137,24 +138,38 @@ def place_default(
     clearance=None,
     no_connect_nets=None,
     refine=None,
+    recipe=None,
     **others,
 ):
     """``(circuit, placement, warnings)``: the board by the floorplan where it is the default, else
-    by the cascade. ``others`` are :func:`~.placer_cascade.place_board`'s other options. The circuit
-    comes back as the one that was placed: :meth:`BoardPlacement.apply_to` it."""
+    by the cascade, which has a second and third try where the anchors of ``recipe`` do not fit
+    (:mod:`.recipe_fallback`, #1169). ``others`` are :func:`~.placer_cascade.place_board`'s other
+    options. The circuit comes back as the one that was placed: use
+    :meth:`BoardPlacement.apply_to` on it."""
     from .board_placer import place_board
+    from .outline_fit import with_no_connect_nets
+    from .recipe_fallback import place_with_recipe
 
-    if config is None or config is CASCADE:  # any other config says itself whether to refine
-        others["refine"] = refine
+    if config is not None and config is not CASCADE:  # that says itself whether to refine
+        refine = None
     used, told = "cascade", []
     if circuit.placement is not None:
         used, why = "floorplan", "the spec has a placement block"
-    elif (why := why_cascade(circuit, config, constraints, others)) is None:
+    elif (why := why_cascade(circuit, config, constraints, {"refine": refine, **others})) is None:
         asked = replace(circuit, placement={})
         got, why, told = _floorplan(asked, constraints, clearance, no_connect_nets)
         if got is not None:
             got.report["placer"] = {"used": "floorplan", "why": "it is the default"}
             return asked, got, told
-    placement = place_board(circuit, config=config, constraints=constraints, **others)
+    placement = place_with_recipe(
+        partial(place_board, **others),
+        circuit,
+        constraints,
+        recipe,
+        config=config,
+        refine=refine,
+        nets=with_no_connect_nets(circuit.nets, no_connect_nets),
+        clearance=clearance,
+    )
     placement.report["placer"] = {"used": used, "why": why}
     return circuit, placement, told

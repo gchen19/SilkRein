@@ -16,7 +16,11 @@ from silkrein.authoring.authoring.authored_split_gate import (
     check_auto_split,
     gate_authored_splits,
 )
-from silkrein.authoring.authoring.board_keep import guard_edited_board, settle_and_record
+from silkrein.authoring.authoring.board_keep import (
+    guard_edited_board,
+    note_dead_rules,
+    settle_and_record,
+)
 from silkrein.authoring.authoring.board_verdict_first import (
     board_only_refusal,
     outline_error_first,
@@ -107,6 +111,7 @@ def build_project(
     # and SR-707 re-measured the sch_gd corpus — see resolve_strict_defaults.
     # Legacy keeps the report-only default; its corpus is still not at zero.
     strict_net_merge: bool | None = None,
+    strict_supply_pins: bool = True,    # #1187: a supply pin in no net, apart from the above
     # SR-749: unlike its strict_* siblings this defaults ON — see _isolation_gate.
     strict_isolation: bool = True,
     isolation_standard: str = "iec60601-1",
@@ -391,6 +396,7 @@ def _emit_kept_board(kept, opts, circuit, rules, *args, **kwargs):
         settle_and_record(list(kept), board.pcb_result, rules.pcb_path, rules.pro_path,
                           board.dru_path, names=opts.engine == "rule",          # #366
                           dru_rules=board.dru_rules)
+        note_dead_rules(board.pcb_result, rules.pcb_path)                      # #1246
     return board
 
 

@@ -1323,6 +1323,9 @@ These are S-expression edits, never IPC. Each writes only after kicad-cli oracle
     names are kept
   - an `erc_delta` (added/removed, `library_config` split out)
   - a `lex_delta` from `score_schematic`
+
+  `schematic_edit_drawing.finish_drawing` runs before that: it places the captions of the edited
+  part anew when one landed on something, and names the LETHAL / HARD findings the edit adds.
 - `schematic_circuit_edit.py` (691 lines, SR-2583): `add_part`, `remove_part`, `connect_pins`.
   - It uses text splicing (`schematic_splice.py`) so a brownfield file's untouched bytes survive.
   - `schematic_circuit_hier.py` resolves instance paths and `schematic_circuit_route.py` draws

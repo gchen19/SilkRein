@@ -151,6 +151,18 @@ def _mcu_net(pin: str) -> dict:
         or _net(s, "SIG")["nodes"].append(["U1", pin]))
 
 
+def _dual_amp(target: str) -> dict:
+    """Both halves of a dual op-amp listed once, its capacitor for ``target``."""
+    return {"parts": [{"ref": "U1", "value": "LM358", "symbol": "Amplifier_Operational:LM358",
+                       "footprint": "SOIC-8"},
+                      {"ref": "C1", "value": "100nF", "symbol": "Device:C", "footprint": "0402",
+                       "decouples": target}],
+            "nets": [{"name": "+5V", "nodes": [["U1", "8"], ["C1", "1"]]},
+                     {"name": "GND", "nodes": [["U1", "4"], ["C1", "2"]]},
+                     {"name": "A", "nodes": [["U1", "1"], ["U1", "2"], ["U1", "5"]]},
+                     {"name": "B", "nodes": [["U1", "7"], ["U1", "6"]]}]}
+
+
 SEEDED = {
     "structure.parse_error": (
         _with(_flat(), lambda s: s["nets"].append({"name": "N1", "nodes": [["R1", "9"]]})),
@@ -179,6 +191,7 @@ SEEDED = {
              "footprint": "SOIC-8", "unit": 2, "sheet": "a"}])
               or _net(s, "N1")["nodes"].append(["U1", "1"])
               or _net(s, "N2")["nodes"].append(["U1", "7"]))),
+    "structure.multi_unit_decouples_no_pin": (_dual_amp("U1"), _dual_amp("U1.8")),
     "structure.empty_net": (
         _with(_flat(), lambda s: s["nets"].append({"name": "SPARE", "nodes": []})), _flat()),
     "structure.single_node_net": (
@@ -251,9 +264,10 @@ SEEDED = {
 #: The polarity and pinout rules are seeded in ``test_build_checks_spec_rules``, the
 #: symbol rules in ``test_part_identity_366``, #854's in ``test_spec_check_supply_854``, the
 #: wiring rules in ``test_wiring_checks_868``, #403's (``schematic.*``) in
-#: ``test_spec_check_refusals_403``.
+#: ``test_spec_check_refusals_403``, #1250's in ``test_old_form_footprint_names_1203``.
 SEEDED_ELSEWHERE = {"sheets.auto_split", "motif.not_forecast",
-                    "parts.polarity_suspect", "parts.pinout_mismatch", *SYMBOL_RULES,
+                    "parts.polarity_suspect", "parts.pinout_mismatch",
+                    "parts.footprint_kicad_5", *SYMBOL_RULES,
                     *FAULTS, *WIRING_RULES,
                     *(r for r in RULES if r.startswith("schematic."))}
 

@@ -93,6 +93,10 @@ class BoardPlacerConfig:
     # (SR-3513) and may lie under front-side parts (#634); the build path computes
     # the set from the bound recipe.
     backside_relocate_refs: frozenset = field(default_factory=frozenset)
+    # #1169: move an IC and the parts its layout recipe holds to it, as one body, to where
+    # they are on the board and clear of the parts that stay (``recipe_group``). The build
+    # sets it for a second try when the first placement with a recipe is not legal.
+    fit_recipe_groups: bool = False
     # Cluster a buck/boost's VOUT output caps at the inductor's OUTPUT pad (a tight
     # SW→L→VOUT→Cout chain) instead of letting the orphan seeder column them on the
     # IC's far side — so the VOUT power node is local and doesn't cross the board
