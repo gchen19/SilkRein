@@ -48,15 +48,16 @@ def plan_placement(
     measured, build_warnings, path}``:
 
     * ``source`` — ``constraints`` (sidecar anchor), ``spec`` (``pcb_at_mm``
-      held, or every part with the placer off), ``anchor`` (recipe), ``placer``.
+      held, or all with the placer off), ``anchor`` (recipe), ``placer``.
     * ``rules[name]`` — ``{severity, count, rows}``. Errors: ``stacked``,
       ``collisions`` (KiCad DRC would report it), ``off_outline``,
-      ``constraints`` (a sidecar pose not honoured). Warnings: ``spacing``,
+      ``constraints`` (a sidecar pose not honoured), ``mounting_holes``.
+      Warnings: ``spacing``,
       ``courtyard_over_edge``, ``decoupler_far`` (declared, > 3 mm),
       ``crystal_far`` (> 12 mm), ``companion_far`` (> 5 mm),
       ``edge_connector``, ``keep_together``.
     * ``measured`` — every decoupler, crystal, companion and connector
-      distance, passing ones too. ``placement`` — the placer's own verdict.
+      distance, passing ones too. ``placement`` — the placer's verdict.
     Refusals: as ``build_project``.
 
     ``ok`` is ``errors == 0``. The verdict is the placer's (pads + courtyard +

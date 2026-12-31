@@ -12,6 +12,7 @@ from functools import cached_property
 from itertools import combinations
 
 from .. import clearance_rules
+from ..board_walls import hole_name
 from ..footprint_geom import aabb_overlap_area
 from ..keepout_field import HOLE
 from ..outline_fit import _BUILD_FATAL
@@ -117,6 +118,23 @@ class Placed:
                 deep = max(deep, asked - gap(shape, ring))
         return deep if deep > TOUCH_MM else 0.0
 
+    def at_holes(self, touching: bool = False) -> list[dict]:
+        """The parts too near to a mounting hole of the board, or in its keep-out; ``touching``:
+        only those on the hole itself, with a courtyard, copper or a hole."""
+        out = []
+        for ref in sorted(self.part):
+            for n, hole in enumerate(self.holes):
+                if touching:
+                    drill = Shape([tuple(hole.at_mm)], hole.copper_diameter_mm / 2)
+                    deep = max(-gap(s, drill) for s in self.whole(ref))
+                    deep = deep if deep > DRILL_MM else 0.0
+                else:
+                    deep = self._on_hole(ref, hole)
+                if deep > 0:
+                    row = {"ref": ref, "hole": hole_name(n, hole), "depth_mm": round(deep, 3)}
+                    out.append(row)
+        return out
+
     def on_board(self, ref: str, inside, edges) -> bool:
         """Whether all of the part is on the board: ``inside(x, y)`` says it of a point, ``edges``
         are the polygons of the outline and the cutouts."""
@@ -197,8 +215,7 @@ class Placed:
     @cached_property
     def faults(self) -> int:
         """How many pairs are not :meth:`apart`, and parts too near to a mounting hole."""
-        near = sum(self._on_hole(ref, hole) > 0 for ref in self.part for hole in self.holes)
-        return len(self.met) + near
+        return len(self.met) + len(self.at_holes())
 
     def short_of_room(self, hole: float, fixed=()) -> frozenset:
         """The refs and the numbers of the mounting holes where only a clearance of a hole wider

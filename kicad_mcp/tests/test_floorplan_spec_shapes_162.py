@@ -723,6 +723,41 @@ def test_parts_a_plan_was_edited_to_overlap_fail_the_build(off, clear, tmp_path)
     assert build_pcb(posed, tmp_path / "c.kicad_pcb", place_board=False)["ok"] is True
 
 
+@pytest.mark.parametrize(
+    "x, hole, check, builds, kicad",
+    [
+        (20, {}, False, False, True),  # on the hole
+        (22.9, {}, False, False, True),  # its courtyard is
+        (24, {"keepout_diameter_mm": 6.4}, False, True, False),  # in the room of the screw
+        (26, {}, True, True, False),
+    ],
+)
+def test_a_plan_with_a_part_on_a_mounting_hole_is_refused(x, hole, check, builds, kicad, tmp_path):
+    board = {"mounting_holes": [{"at_mm": [20, 10], "diameter_mm": 3, **hole}]}
+    raw = spec({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1", "B": "C2.1"}, {}, (30, 20), board=board)
+    out = tmp_path / "b.kicad_pcb"
+    plan = plan_placement(raw, out, place_board=True)
+    assert plan["ok"] is True and plan["rules"]["mounting_holes"]["count"] == 0
+    plan["parts"]["C1"].update(x_mm=5, y_mm=5)
+    plan["parts"]["C2"].update(x_mm=x, y_mm=10, rotation_deg=0)
+    again = check_placement_plan(raw, plan, out)
+    assert again["ok"] is check and again["rules"]["mounting_holes"]["count"] == (not check)
+    posed, _ = apply_placement_plan(raw, plan)
+    got = build_pcb(posed, out)
+    assert got["ok"] is builds and ("C2/MH1" in got.get("reason", "")) is not builds
+    assert any("C2 on MH1" in w for w in got.get("warnings", ())) is not builds
+    assert ("npth_inside_courtyard" in between_parts(out)) is kicad
+    assert build_pcb(posed, tmp_path / "c.kicad_pcb", place_board=False)["ok"] is True
+
+
+def test_a_part_fixed_on_a_mounting_hole_fails_the_build_and_its_plan(tmp_path):
+    board = {"mounting_holes": [{"at_mm": [20, 10], "diameter_mm": 3}]}
+    raw = spec({"C1": "Chip"}, {"A": "C1.1"}, {"C1": (20, 10)}, (30, 20), board=board)
+    got = build(raw, tmp_path)
+    assert got["ok"] is False and got["placement"]["legal"] is False
+    assert plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)["ok"] is False
+
+
 def test_an_edited_plan_fails_also_when_new_parts_are_placed(tmp_path):
     raw = spec({"C1": "Chip", "C2": "Chip"}, {"A": "C1.1", "B": "C2.1"}, {})
     plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)

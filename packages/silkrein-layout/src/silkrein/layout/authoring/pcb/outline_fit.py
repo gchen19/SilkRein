@@ -350,6 +350,10 @@ def outline_fit_reason(fit: dict) -> str:
         what = _collisions_by_kind(hits)
         bits.append(f"{fit['placement_courtyard_overlaps']} courtyard overlap(s) between "
                     f"placed parts ({'; '.join(what)})")
+    on = fit.get("parts_on_mounting_holes") or []
+    if on:
+        bits.append(f"{len(on)} part(s) on a mounting hole "
+                    f"({_named([[r['ref'], r['hole']] for r in on])})")
     return (f"placement does not fit the requested {x1 - x0:g} x {y1 - y0:g} mm outline: "
             + "; ".join(bits) + " — the files were written; see outline_fit and warnings")
 

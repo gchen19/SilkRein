@@ -35,7 +35,7 @@ one point that do not touch there, as their shapes say (a frame round a part).
 Those are no stack. Parts that do touch, as an edited plan can put them, stay as
 well, since the placer that would part them knows nothing of the block. They are
 in ``warnings``, and the build is not ``ok`` when they short or their courtyards
-overlap, as for any two parts of a plan (#1207, :func:`fail_overlaps`).
+overlap, as for any two parts of a plan (#1207, :func:`fail_plan`).
 
 Either way the caller is told which refs had no position and what was done.
 """
@@ -98,13 +98,25 @@ def _meeting(circuit, stacks) -> list[list[str]]:
     return [[r for r in g if r in m] for g, m in zip(stacks, met, strict=True) if m]
 
 
-def fail_overlaps(fit: dict, circuit, nets, shapes, warnings_out: list) -> None:
-    """#1207: two parts of a plan that short or whose courtyards overlap, on one point or not, fail
-    a build that did not ask for its coordinates as they are (``place_board=False``): ``fit``, its
-    ``outline_fit``, has them as :func:`~.outline_fit.apply_placement_verdict` names what the
-    placer could not part. Those that are no stack, which has a warning, get one here."""
+def fail_plan(fit: dict, circuit, nets, shapes, warnings_out: list) -> None:
+    """#1207: what fails the build of a plan that did not ask for its coordinates as they are
+    (``place_board=False``): two parts in each other, or a part on a mounting hole."""
     if shapes is None or not circuit.by_shape:
         return
+    _fail_overlaps(fit, circuit, nets, shapes, warnings_out)
+    on = shapes.at_holes(touching=True)
+    if on:
+        fit.update(ok=False, severity="error", parts_on_mounting_holes=on)
+        warnings_out.append(
+            f"{len(on)} part(s) are on a mounting hole of the board: "
+            f"{', '.join(r['ref'] + ' on ' + r['hole'] for r in on)}. Move them in the placement "
+            "plan, or move the hole.")
+
+
+def _fail_overlaps(fit: dict, circuit, nets, shapes, warnings_out: list) -> None:
+    """Two parts that short or whose courtyards overlap, on one point or not. ``fit``, the
+    ``outline_fit`` of the build, has them as :func:`~.outline_fit.apply_placement_verdict` names
+    what the placer could not part. Those that are no stack, which has a warning, get one here."""
     had = fit.get("placement_collisions") or []
     refs = fit.get("placement_overlap_refs") or []
     told = {frozenset(p) for p in refs}
