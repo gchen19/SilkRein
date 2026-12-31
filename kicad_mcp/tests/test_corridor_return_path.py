@@ -68,7 +68,7 @@ def test_return_path_reports_unknown_net_and_rejects_bad_radius(tmp_path):
     pcb = _board(tmp_path / "ok.kicad_pcb",
                  _via(10, 10, 1) + _via(12, 10, 2))
     got = check_return_path(pcb, ["SIG", "NOPE"], check_plane_crossings=False)
-    assert got["status"] == "pass"
+    assert got["status"] == "not_checked"
     assert any("NOPE" in n["why"] for n in got["not_checked"])
     with pytest.raises(ValueError, match="must be positive"):
         check_return_path(pcb, ["SIG"], stitch_via_radius_mm=0,
@@ -132,10 +132,12 @@ def test_return_path_grader_failure_is_not_checked(tmp_path):
     assert got["plane_crossings"]["no_crossings"] is None
     assert any("plane crossing grader failed" in n["why"]
                for n in got["not_checked"])
-    _word, _why, code = judge("route_in_corridor", {
-        "ok": True, "corridor_check": {"status": "pass"},
-        "return_path_check": got})
-    assert code == 3
+    clean = {"ok": True, "drc_clean": True,
+             "corridor_check": {"status": "pass"}}
+    assert judge("route_in_corridor", clean)[2] == 0
+    _word, why, code = judge("route_in_corridor", {
+        **clean, "return_path_check": got})
+    assert code == 3 and "plane crossings" in why
 
 
 def test_return_path_on_solar_charger_real_board():

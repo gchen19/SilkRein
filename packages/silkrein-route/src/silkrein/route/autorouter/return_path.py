@@ -132,7 +132,7 @@ def check_return_path(
             not_checked.append({"why": "no transition vias of the guided nets on the routed board"})
     if check_plane_crossings and wanted:
         verdicts.append(plane_verdict)
-    verdict = roll_up(verdicts)
+    verdict = roll_up(verdicts, complete=not unknown)
     status = "findings" if verdict is False else "pass" if verdict is True else "not_checked"
     checked = len(rows) if refs else 0
     return {
