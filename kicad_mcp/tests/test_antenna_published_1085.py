@@ -288,9 +288,30 @@ def test_a_stopped_study_is_recovered_as_what_it_was(
     assert recover("L6=9", "eps3") == 0
     row = json.loads(rows.read_text())
     assert (row["label"], row["settings"]) == ("eps3", {"eps_r": 3.0})
+    assert "provenance" not in row
     _record(kept / "dn023_L6_9_eps3", passive=False)
     assert recover("L6=9", "eps3") == 1
     assert len(rows.read_text().splitlines()) == 1
+
+
+def test_a_record_without_a_note_says_who_named_it(tmp_path: Path) -> None:
+    rows, kept = tmp_path / "rows.jsonl", tmp_path / "sim"
+    kept.mkdir()
+    _record(kept)
+    assert bench.main(["--rows", str(rows), "recover", "--antenna", "dn023", "--case", "L6=9",
+                       "--label", "baseline", "--sim-dir", str(kept)]) == 0
+    assert json.loads(rows.read_text())["provenance"] == "command line"
+
+
+def test_every_recorded_row_stopped_early_says_so() -> None:
+    rows = [r for r in map(json.loads, (bench.HOME / "predicted.jsonl").read_text().splitlines())
+            if r["engine"] == bench.JUDGED]
+    short = [r for r in rows if (r.get("settings") or {}).get("ring_down_db") == -32.0]
+    assert len(short) == 5
+    # What reads as cut off and is not marked: the two the job's time limit stopped.
+    assert [(r["antenna"], r["case"], r["provenance"]) for r in rows if r not in short
+            and r["health"]["final_energy_db"] > -49] == [
+        ("dn023", "L6=9", "command line"), ("cc2430db", "as built", "command line")]
 
 
 def test_every_recorded_cable_can_be_drawn_again() -> None:

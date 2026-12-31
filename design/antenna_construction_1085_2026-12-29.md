@@ -129,6 +129,25 @@ Two boards at one frequency, so they show that the drawing, the file and the por
 by both solvers. They are not a measure of the error over other shapes. The LTE element and the
 902-928 MHz board have not been through the gate.
 
+The committed 2.4 GHz inverted-F, drawn again with the kit, gives the committed board's result on
+both solvers: `antenna_redraw_1085_2026-12-31.md`.
+
+## DRC
+
+KiCad's DRC, every severity, as written and again after a refill, under the project made for JLCPCB's
+two-layer process, at the kit's default margin of 0.5 mm. No board has an error or an unconnected item.
+
+| board | violations |
+|---|---|
+| starters `ifa` and `loop`, 30 x 50 mm, 2.4 GHz | none |
+| starters `inverted_l` and `element`, the same | one warning, `isolated_copper`: their ground has no pad |
+| the committed 2.4 GHz inverted-F drawn again (`antenna_redraw_1085_2026-12-31.md`) | none |
+| the published antennas, all six drawings (`antenna_published_1085`) | none |
+
+A drawing that asks for less than 0.5 mm to the edge can break KiCad's default clearance: two of the three
+redrawn boards do, on purpose. The tests are `test_what_drc_says_of_every_starter` and
+`test_the_default_board_passes_drc_as_it_is_written`.
+
 ## What review found
 
 Two rounds of adversarial review ran on the code. The first found 43 defects, all reproduced:
