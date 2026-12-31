@@ -1,0 +1,10 @@
+{"board": "rs485_node", "arm": "floorplan", "seconds": 16, "cut_off": false, "open": 0, "errors": {}, "vias": 44, "engine": null}
+{"board": "rs485_node", "arm": "cascade", "seconds": 20, "cut_off": false, "open": 0, "errors": {}, "vias": 37, "engine": null}
+{"board": "n02_bench_supply", "arm": "floorplan", "seconds": 12, "cut_off": false, "open": 0, "errors": {}, "vias": 22, "engine": null}
+{"board": "n02_bench_supply", "arm": "cascade", "seconds": 37, "cut_off": false, "open": 0, "errors": {}, "vias": 49, "engine": null}
+{"board": "n07_relay_driver", "arm": "floorplan", "seconds": 13, "cut_off": false, "open": 0, "errors": {}, "vias": 20, "engine": null}
+{"board": "n07_relay_driver", "arm": "cascade", "seconds": 45, "cut_off": false, "open": 0, "errors": {}, "vias": 87, "engine": null}
+{"board": "n08_rtd_transmitter", "arm": "floorplan", "seconds": 11, "cut_off": false, "open": 0, "errors": {}, "vias": 24, "engine": null}
+{"board": "n08_rtd_transmitter", "arm": "cascade", "seconds": 57, "cut_off": false, "open": 1, "errors": {}, "vias": 56, "engine": null}
+{"board": "n10_stepper", "arm": "floorplan", "seconds": 333, "cut_off": false, "open": 0, "errors": {"drill_out_of_range": 16}, "vias": 25, "engine": null}
+{"board": "n10_stepper", "arm": "cascade", "seconds": 376, "cut_off": false, "open": 1, "errors": {"drill_out_of_range": 16}, "vias": 90, "engine": null}

@@ -1,0 +1,816 @@
+{
+ "parts": [
+  {
+   "ref": "J1",
+   "value": "USB-C power",
+   "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal",
+   "symbol": "Connector:USB_C_Receptacle_PowerOnly_6P"
+  },
+  {
+   "ref": "R1",
+   "value": "5.1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R2",
+   "value": "5.1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D1",
+   "value": "SMF5.0A",
+   "footprint": "Diode_SMD:D_SMF",
+   "symbol": "Device:D_TVS"
+  },
+  {
+   "ref": "U1",
+   "value": "MCP73831-2-OT",
+   "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+   "symbol": "Battery_Management:MCP73831-2-OT"
+  },
+  {
+   "ref": "R3",
+   "value": "2k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "C1",
+   "value": "4.7uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C2",
+   "value": "4.7uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "R4",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D2",
+   "value": "CHG",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "J2",
+   "value": "LiIon",
+   "footprint": "Connector_JST:JST_PH_S2B-PH-K_1x02_P2.00mm_Horizontal",
+   "symbol": "Connector_Generic:Conn_01x02"
+  },
+  {
+   "ref": "Q1",
+   "value": "AO3401A",
+   "footprint": "Package_TO_SOT_SMD:SOT-23",
+   "symbol": "Transistor_FET:AO3401A"
+  },
+  {
+   "ref": "R5",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D3",
+   "value": "SS14",
+   "footprint": "Diode_SMD:D_SMA",
+   "symbol": "Device:D_Schottky"
+  },
+  {
+   "ref": "U2",
+   "value": "TPS63001",
+   "footprint": "Package_SON:Texas_DRC0010J_ThermalVias",
+   "symbol": "Regulator_Switching:TPS63001"
+  },
+  {
+   "ref": "L1",
+   "value": "2.2uH",
+   "footprint": "Inductor_SMD:L_Taiyo-Yuden_NR-40xx",
+   "symbol": "Device:L"
+  },
+  {
+   "ref": "C3",
+   "value": "10uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C5",
+   "value": "22uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C6",
+   "value": "22uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "U3",
+   "value": "STM32G030F6P6",
+   "footprint": "Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm",
+   "symbol": "MCU_ST_STM32G0:STM32G030F6Px"
+  },
+  {
+   "ref": "C7",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C8",
+   "value": "4.7uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C9",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "J3",
+   "value": "SWD",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x05"
+  },
+  {
+   "ref": "SW1",
+   "value": "BTN1",
+   "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+   "symbol": "Switch:SW_Push"
+  },
+  {
+   "ref": "R6",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "C10",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "SW2",
+   "value": "BTN2",
+   "footprint": "Button_Switch_SMD:SW_SPST_TL3342",
+   "symbol": "Switch:SW_Push"
+  },
+  {
+   "ref": "R7",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "C11",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "R8",
+   "value": "1M",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R9",
+   "value": "1M",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "C12",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "R10",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R11",
+   "value": "150k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R12",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R13",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "Q2",
+   "value": "2N7002",
+   "footprint": "Package_TO_SOT_SMD:SOT-23",
+   "symbol": "Transistor_FET:2N7002"
+  },
+  {
+   "ref": "BZ1",
+   "value": "Magnetic 3V",
+   "footprint": "Buzzer_Beeper:Buzzer_12x9.5RM7.6",
+   "symbol": "Device:Buzzer"
+  },
+  {
+   "ref": "D4",
+   "value": "1N4148W",
+   "footprint": "Diode_SMD:D_SOD-123",
+   "symbol": "Device:D"
+  }
+ ],
+ "nets": [
+  {
+   "name": "VBUS",
+   "nodes": [
+    [
+     "J1",
+     "A9"
+    ],
+    [
+     "J1",
+     "B9"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "Q1",
+     "1"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "D3",
+     "2"
+    ],
+    [
+     "R10",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "A12"
+    ],
+    [
+     "J1",
+     "B12"
+    ],
+    [
+     "J1",
+     "SH"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "U2",
+     "7"
+    ],
+    [
+     "U2",
+     "9"
+    ],
+    [
+     "U2",
+     "11"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "U3",
+     "5"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "J3",
+     "5"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "SW2",
+     "2"
+    ],
+    [
+     "C11",
+     "2"
+    ],
+    [
+     "R9",
+     "2"
+    ],
+    [
+     "C12",
+     "2"
+    ],
+    [
+     "R11",
+     "2"
+    ],
+    [
+     "R13",
+     "2"
+    ],
+    [
+     "Q2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "CC1",
+   "nodes": [
+    [
+     "J1",
+     "A5"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "CC2",
+   "nodes": [
+    [
+     "J1",
+     "B5"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VBAT",
+   "nodes": [
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "Q1",
+     "3"
+    ],
+    [
+     "R8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PROG",
+   "nodes": [
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "STAT",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "D2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED_A",
+   "nodes": [
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "D2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "VSYS",
+   "nodes": [
+    [
+     "Q1",
+     "2"
+    ],
+    [
+     "D3",
+     "1"
+    ],
+    [
+     "U2",
+     "5"
+    ],
+    [
+     "U2",
+     "6"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "U2",
+     "10"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "U3",
+     "4"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "J3",
+     "1"
+    ],
+    [
+     "R6",
+     "1"
+    ],
+    [
+     "R7",
+     "1"
+    ],
+    [
+     "BZ1",
+     "1"
+    ],
+    [
+     "D4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "L2",
+   "nodes": [
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "L1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "L1",
+   "nodes": [
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "L1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "NRST",
+   "nodes": [
+    [
+     "U3",
+     "6"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "J3",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "SWDIO",
+   "nodes": [
+    [
+     "U3",
+     "18"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SWCLK",
+   "nodes": [
+    [
+     "U3",
+     "19"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "BTN1",
+   "nodes": [
+    [
+     "SW1",
+     "1"
+    ],
+    [
+     "U3",
+     "7"
+    ],
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "C10",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BTN2",
+   "nodes": [
+    [
+     "SW2",
+     "1"
+    ],
+    [
+     "U3",
+     "11"
+    ],
+    [
+     "R7",
+     "2"
+    ],
+    [
+     "C11",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VBAT_SENSE",
+   "nodes": [
+    [
+     "R8",
+     "2"
+    ],
+    [
+     "R9",
+     "1"
+    ],
+    [
+     "C12",
+     "1"
+    ],
+    [
+     "U3",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "VBUS_SENSE",
+   "nodes": [
+    [
+     "R10",
+     "2"
+    ],
+    [
+     "R11",
+     "1"
+    ],
+    [
+     "U3",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "BUZZ_PWM",
+   "nodes": [
+    [
+     "U3",
+     "13"
+    ],
+    [
+     "R12",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BUZZ_G",
+   "nodes": [
+    [
+     "R12",
+     "2"
+    ],
+    [
+     "R13",
+     "1"
+    ],
+    [
+     "Q2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "BUZZ_D",
+   "nodes": [
+    [
+     "Q2",
+     "3"
+    ],
+    [
+     "BZ1",
+     "2"
+    ],
+    [
+     "D4",
+     "2"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "size_mm": [
+   50,
+   40
+  ]
+ }
+}

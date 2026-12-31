@@ -1,0 +1,1251 @@
+{
+ "parts": [
+  {
+   "ref": "J1",
+   "value": "A side",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_02x10_Odd_Even"
+  },
+  {
+   "ref": "J2",
+   "value": "B side",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x10_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_02x10_Odd_Even"
+  },
+  {
+   "ref": "U1",
+   "value": "SN74LVC8T245PW",
+   "footprint": "Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm",
+   "symbol": "Logic_LevelTranslator:SN74LVC8T245"
+  },
+  {
+   "ref": "JP1",
+   "value": "DIR1",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x03"
+  },
+  {
+   "ref": "R1",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "C1",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C2",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "RN1",
+   "value": "33R",
+   "footprint": "Resistor_SMD:R_Array_Convex_4x0603",
+   "symbol": "Device:R_Pack04"
+  },
+  {
+   "ref": "RN2",
+   "value": "33R",
+   "footprint": "Resistor_SMD:R_Array_Convex_4x0603",
+   "symbol": "Device:R_Pack04"
+  },
+  {
+   "ref": "RN3",
+   "value": "33R",
+   "footprint": "Resistor_SMD:R_Array_Convex_4x0603",
+   "symbol": "Device:R_Pack04"
+  },
+  {
+   "ref": "RN4",
+   "value": "33R",
+   "footprint": "Resistor_SMD:R_Array_Convex_4x0603",
+   "symbol": "Device:R_Pack04"
+  },
+  {
+   "ref": "U2",
+   "value": "SN74LVC8T245PW",
+   "footprint": "Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm",
+   "symbol": "Logic_LevelTranslator:SN74LVC8T245"
+  },
+  {
+   "ref": "JP2",
+   "value": "DIR2",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x03"
+  },
+  {
+   "ref": "R3",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R4",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C5",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C6",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "RN5",
+   "value": "33R",
+   "footprint": "Resistor_SMD:R_Array_Convex_4x0603",
+   "symbol": "Device:R_Pack04"
+  },
+  {
+   "ref": "RN6",
+   "value": "33R",
+   "footprint": "Resistor_SMD:R_Array_Convex_4x0603",
+   "symbol": "Device:R_Pack04"
+  },
+  {
+   "ref": "RN7",
+   "value": "33R",
+   "footprint": "Resistor_SMD:R_Array_Convex_4x0603",
+   "symbol": "Device:R_Pack04"
+  },
+  {
+   "ref": "RN8",
+   "value": "33R",
+   "footprint": "Resistor_SMD:R_Array_Convex_4x0603",
+   "symbol": "Device:R_Pack04"
+  },
+  {
+   "ref": "C7",
+   "value": "10uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C8",
+   "value": "10uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  }
+ ],
+ "nets": [
+  {
+   "name": "VCCA",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "JP1",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "JP2",
+     "1"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "C7",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "J1",
+     "19"
+    ],
+    [
+     "J1",
+     "20"
+    ],
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "J2",
+     "19"
+    ],
+    [
+     "J2",
+     "20"
+    ],
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "U1",
+     "12"
+    ],
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "JP1",
+     "3"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "U2",
+     "11"
+    ],
+    [
+     "U2",
+     "12"
+    ],
+    [
+     "U2",
+     "13"
+    ],
+    [
+     "JP2",
+     "3"
+    ],
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "VCCB",
+   "nodes": [
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "U1",
+     "23"
+    ],
+    [
+     "U1",
+     "24"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "U2",
+     "23"
+    ],
+    [
+     "U2",
+     "24"
+    ],
+    [
+     "C5",
+     "1"
+    ],
+    [
+     "C6",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "DIR1",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "JP1",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "OE1_N",
+   "nodes": [
+    [
+     "U1",
+     "22"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "A0_U",
+   "nodes": [
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "RN1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "A0",
+   "nodes": [
+    [
+     "RN1",
+     "8"
+    ],
+    [
+     "J1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "A1_U",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "RN1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "A1",
+   "nodes": [
+    [
+     "RN1",
+     "7"
+    ],
+    [
+     "J1",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "A2_U",
+   "nodes": [
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "RN1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "A2",
+   "nodes": [
+    [
+     "RN1",
+     "6"
+    ],
+    [
+     "J1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "A3_U",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "RN1",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "A3",
+   "nodes": [
+    [
+     "RN1",
+     "5"
+    ],
+    [
+     "J1",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "A4_U",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "RN2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "A4",
+   "nodes": [
+    [
+     "RN2",
+     "8"
+    ],
+    [
+     "J1",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "A5_U",
+   "nodes": [
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "RN2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "A5",
+   "nodes": [
+    [
+     "RN2",
+     "7"
+    ],
+    [
+     "J1",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "A6_U",
+   "nodes": [
+    [
+     "U1",
+     "9"
+    ],
+    [
+     "RN2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "A6",
+   "nodes": [
+    [
+     "RN2",
+     "6"
+    ],
+    [
+     "J1",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "A7_U",
+   "nodes": [
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "RN2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "A7",
+   "nodes": [
+    [
+     "RN2",
+     "5"
+    ],
+    [
+     "J1",
+     "10"
+    ]
+   ]
+  },
+  {
+   "name": "B0_U",
+   "nodes": [
+    [
+     "U1",
+     "21"
+    ],
+    [
+     "RN3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "B0",
+   "nodes": [
+    [
+     "RN3",
+     "8"
+    ],
+    [
+     "J2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "B1_U",
+   "nodes": [
+    [
+     "U1",
+     "20"
+    ],
+    [
+     "RN3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "B1",
+   "nodes": [
+    [
+     "RN3",
+     "7"
+    ],
+    [
+     "J2",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "B2_U",
+   "nodes": [
+    [
+     "U1",
+     "19"
+    ],
+    [
+     "RN3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "B2",
+   "nodes": [
+    [
+     "RN3",
+     "6"
+    ],
+    [
+     "J2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "B3_U",
+   "nodes": [
+    [
+     "U1",
+     "18"
+    ],
+    [
+     "RN3",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "B3",
+   "nodes": [
+    [
+     "RN3",
+     "5"
+    ],
+    [
+     "J2",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "B4_U",
+   "nodes": [
+    [
+     "U1",
+     "17"
+    ],
+    [
+     "RN4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "B4",
+   "nodes": [
+    [
+     "RN4",
+     "8"
+    ],
+    [
+     "J2",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "B5_U",
+   "nodes": [
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "RN4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "B5",
+   "nodes": [
+    [
+     "RN4",
+     "7"
+    ],
+    [
+     "J2",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "B6_U",
+   "nodes": [
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "RN4",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "B6",
+   "nodes": [
+    [
+     "RN4",
+     "6"
+    ],
+    [
+     "J2",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "B7_U",
+   "nodes": [
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "RN4",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "B7",
+   "nodes": [
+    [
+     "RN4",
+     "5"
+    ],
+    [
+     "J2",
+     "10"
+    ]
+   ]
+  },
+  {
+   "name": "DIR2",
+   "nodes": [
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "JP2",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "OE2_N",
+   "nodes": [
+    [
+     "U2",
+     "22"
+    ],
+    [
+     "R4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "A8_U",
+   "nodes": [
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "RN5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "A8",
+   "nodes": [
+    [
+     "RN5",
+     "8"
+    ],
+    [
+     "J1",
+     "11"
+    ]
+   ]
+  },
+  {
+   "name": "A9_U",
+   "nodes": [
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "RN5",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "A9",
+   "nodes": [
+    [
+     "RN5",
+     "7"
+    ],
+    [
+     "J1",
+     "12"
+    ]
+   ]
+  },
+  {
+   "name": "A10_U",
+   "nodes": [
+    [
+     "U2",
+     "5"
+    ],
+    [
+     "RN5",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "A10",
+   "nodes": [
+    [
+     "RN5",
+     "6"
+    ],
+    [
+     "J1",
+     "13"
+    ]
+   ]
+  },
+  {
+   "name": "A11_U",
+   "nodes": [
+    [
+     "U2",
+     "6"
+    ],
+    [
+     "RN5",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "A11",
+   "nodes": [
+    [
+     "RN5",
+     "5"
+    ],
+    [
+     "J1",
+     "14"
+    ]
+   ]
+  },
+  {
+   "name": "A12_U",
+   "nodes": [
+    [
+     "U2",
+     "7"
+    ],
+    [
+     "RN6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "A12",
+   "nodes": [
+    [
+     "RN6",
+     "8"
+    ],
+    [
+     "J1",
+     "15"
+    ]
+   ]
+  },
+  {
+   "name": "A13_U",
+   "nodes": [
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "RN6",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "A13",
+   "nodes": [
+    [
+     "RN6",
+     "7"
+    ],
+    [
+     "J1",
+     "16"
+    ]
+   ]
+  },
+  {
+   "name": "A14_U",
+   "nodes": [
+    [
+     "U2",
+     "9"
+    ],
+    [
+     "RN6",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "A14",
+   "nodes": [
+    [
+     "RN6",
+     "6"
+    ],
+    [
+     "J1",
+     "17"
+    ]
+   ]
+  },
+  {
+   "name": "A15_U",
+   "nodes": [
+    [
+     "U2",
+     "10"
+    ],
+    [
+     "RN6",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "A15",
+   "nodes": [
+    [
+     "RN6",
+     "5"
+    ],
+    [
+     "J1",
+     "18"
+    ]
+   ]
+  },
+  {
+   "name": "B8_U",
+   "nodes": [
+    [
+     "U2",
+     "21"
+    ],
+    [
+     "RN7",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "B8",
+   "nodes": [
+    [
+     "RN7",
+     "8"
+    ],
+    [
+     "J2",
+     "11"
+    ]
+   ]
+  },
+  {
+   "name": "B9_U",
+   "nodes": [
+    [
+     "U2",
+     "20"
+    ],
+    [
+     "RN7",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "B9",
+   "nodes": [
+    [
+     "RN7",
+     "7"
+    ],
+    [
+     "J2",
+     "12"
+    ]
+   ]
+  },
+  {
+   "name": "B10_U",
+   "nodes": [
+    [
+     "U2",
+     "19"
+    ],
+    [
+     "RN7",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "B10",
+   "nodes": [
+    [
+     "RN7",
+     "6"
+    ],
+    [
+     "J2",
+     "13"
+    ]
+   ]
+  },
+  {
+   "name": "B11_U",
+   "nodes": [
+    [
+     "U2",
+     "18"
+    ],
+    [
+     "RN7",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "B11",
+   "nodes": [
+    [
+     "RN7",
+     "5"
+    ],
+    [
+     "J2",
+     "14"
+    ]
+   ]
+  },
+  {
+   "name": "B12_U",
+   "nodes": [
+    [
+     "U2",
+     "17"
+    ],
+    [
+     "RN8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "B12",
+   "nodes": [
+    [
+     "RN8",
+     "8"
+    ],
+    [
+     "J2",
+     "15"
+    ]
+   ]
+  },
+  {
+   "name": "B13_U",
+   "nodes": [
+    [
+     "U2",
+     "16"
+    ],
+    [
+     "RN8",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "B13",
+   "nodes": [
+    [
+     "RN8",
+     "7"
+    ],
+    [
+     "J2",
+     "16"
+    ]
+   ]
+  },
+  {
+   "name": "B14_U",
+   "nodes": [
+    [
+     "U2",
+     "15"
+    ],
+    [
+     "RN8",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "B14",
+   "nodes": [
+    [
+     "RN8",
+     "6"
+    ],
+    [
+     "J2",
+     "17"
+    ]
+   ]
+  },
+  {
+   "name": "B15_U",
+   "nodes": [
+    [
+     "U2",
+     "14"
+    ],
+    [
+     "RN8",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "B15",
+   "nodes": [
+    [
+     "RN8",
+     "5"
+    ],
+    [
+     "J2",
+     "18"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "size_mm": [
+   50,
+   40
+  ]
+ }
+}

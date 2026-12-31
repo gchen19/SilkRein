@@ -1,0 +1,64 @@
+{"board": "blinker", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 9, "cut_off": false, "open": 0, "errors": {}, "vias": 0, "engine": null}
+{"board": "blinker", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 8, "cut_off": false, "open": 0, "errors": {}, "vias": 0, "engine": null}
+{"board": "c_instrumentation_amp", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 9, "cut_off": false, "open": 0, "errors": {}, "vias": 3, "engine": null}
+{"board": "c_instrumentation_amp", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 26, "cut_off": false, "open": 0, "errors": {}, "vias": 16, "engine": null}
+{"board": "afe4ch_77x40", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 94, "cut_off": false, "open": 0, "errors": {}, "vias": 84, "engine": null}
+{"board": "afe4ch_77x40", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 15, "cut_off": false, "open": 0, "errors": {}, "vias": 54, "engine": null}
+{"board": "afe4ch_60x42", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 49, "cut_off": false, "open": 0, "errors": {}, "vias": 83, "engine": null}
+{"board": "b1_buck", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 29, "cut_off": false, "open": 0, "errors": {}, "vias": 15, "engine": null}
+{"board": "b1_buck", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 14, "cut_off": false, "open": 0, "errors": {}, "vias": 6, "engine": null}
+{"board": "b2_sensor", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 43, "cut_off": false, "open": 0, "errors": {}, "vias": 16, "engine": null}
+{"board": "afe4ch_60x42", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 49, "cut_off": false, "open": 0, "errors": {}, "vias": 41, "engine": null}
+{"board": "b2_sensor", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 14, "cut_off": false, "open": 0, "errors": {}, "vias": 11, "engine": null}
+{"board": "b3_photodiode", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 13, "cut_off": false, "open": 0, "errors": {}, "vias": 9, "engine": null}
+{"board": "b3_photodiode", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 43, "cut_off": false, "open": 0, "errors": {}, "vias": 25, "engine": null}
+{"board": "b4_lipo", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 33, "cut_off": false, "open": 0, "errors": {}, "vias": 30, "engine": null}
+{"board": "b4_lipo", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 13, "cut_off": false, "open": 0, "errors": {}, "vias": 11, "engine": null}
+{"board": "b5_can", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 49, "cut_off": false, "open": 0, "errors": {}, "vias": 52, "engine": null}
+{"board": "b5_can", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 18, "cut_off": false, "open": 0, "errors": {}, "vias": 31, "engine": null}
+{"board": "b6_motor", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 33, "cut_off": false, "open": 0, "errors": {}, "vias": 47, "engine": null}
+{"board": "b6_motor", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 39, "cut_off": false, "open": 0, "errors": {}, "vias": 37, "engine": null}
+{"board": "rp2040_min", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 474, "cut_off": false, "open": 0, "errors": {}, "vias": 93, "engine": null}
+{"board": "b8_relay", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 32, "cut_off": false, "open": 0, "errors": {}, "vias": 40, "engine": null}
+{"board": "b7_esp32", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 122, "cut_off": false, "open": 0, "errors": {}, "vias": 92, "engine": null}
+{"board": "b7_esp32", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 76, "cut_off": false, "open": 0, "errors": {}, "vias": 39, "engine": null}
+{"board": "h1_dualbuck", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 12, "cut_off": false, "open": 0, "errors": {}, "vias": 12, "engine": null}
+{"board": "h1_dualbuck", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 46, "cut_off": false, "open": 0, "errors": {}, "vias": 26, "engine": null}
+{"board": "b8_relay", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 14, "cut_off": false, "open": 0, "errors": {}, "vias": 14, "engine": null}
+{"board": "h2_loadcell", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 15, "cut_off": false, "open": 0, "errors": {}, "vias": 15, "engine": null}
+{"board": "h2_loadcell", "arm": "cascade", "legal": false, "same_poses": true, "seconds": 56, "cut_off": false, "open": 0, "errors": {"clearance": 1, "courtyards_overlap": 2}, "vias": 41, "engine": null}
+{"board": "h3_isorsnode", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 32, "cut_off": false, "open": 0, "errors": {}, "vias": 18, "engine": null}
+{"board": "h3_isorsnode", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 12, "cut_off": false, "open": 0, "errors": {}, "vias": 4, "engine": null}
+{"board": "daq_node_100x80", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 568, "cut_off": false, "open": 0, "errors": {}, "vias": 169, "engine": null}
+{"board": "rp2040_min", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 2147, "cut_off": true, "open": 7, "errors": {}, "vias": 93, "engine": null}
+{"board": "daq_node_80x55", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 1604, "cut_off": false, "open": 6, "errors": {"hole_to_hole": 1}, "vias": 142, "engine": null}
+{"board": "daq_analog", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 85, "cut_off": false, "open": 0, "errors": {}, "vias": 60, "engine": null}
+{"board": "daq_node_100x80", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 2074, "cut_off": false, "open": 11, "errors": {}, "vias": 111, "engine": null}
+{"board": "daq_analog", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 46, "cut_off": false, "open": 0, "errors": {}, "vias": 37, "engine": null}
+{"board": "daq_mcu", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 169, "cut_off": false, "open": 0, "errors": {}, "vias": 87, "engine": null}
+{"board": "daq_power", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 39, "cut_off": false, "open": 0, "errors": {}, "vias": 15, "engine": null}
+{"board": "daq_power", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 47, "cut_off": false, "open": 0, "errors": {}, "vias": 12, "engine": null}
+{"board": "rs485_node", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 98, "cut_off": false, "open": 0, "errors": {}, "vias": 35, "engine": null}
+{"board": "daq_node_80x55", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 920, "cut_off": true, "open": 5, "errors": {"hole_to_hole": 1}, "vias": 138, "engine": null}
+{"board": "g0_node", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 165, "cut_off": false, "open": 0, "errors": {}, "vias": 12, "engine": null}
+{"board": "g0_node", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 48, "cut_off": false, "open": 0, "errors": {}, "vias": 9, "engine": null}
+{"board": "sensor_node", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 86, "cut_off": false, "open": 0, "errors": {}, "vias": 20, "engine": null}
+{"board": "daq_mcu", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 942, "cut_off": true, "open": 2, "errors": {"copper_edge_clearance": 3}, "vias": 85, "engine": null}
+{"board": "timer_amp", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 54, "cut_off": false, "open": 0, "errors": {}, "vias": 12, "engine": null}
+{"board": "rs485_node", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 223, "cut_off": false, "open": 0, "errors": {}, "vias": 48, "engine": null}
+{"board": "flash_gpio", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 56, "cut_off": false, "open": 0, "errors": {}, "vias": 8, "engine": null}
+{"board": "sensor_node", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 74, "cut_off": false, "open": 0, "errors": {}, "vias": 11, "engine": null}
+{"board": "timer_amp", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 44, "cut_off": false, "open": 0, "errors": {}, "vias": 13, "engine": null}
+{"board": "flash_gpio", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 55, "cut_off": false, "open": 0, "errors": {}, "vias": 7, "engine": null}
+{"board": "c_tps546c23", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 228, "cut_off": false, "open": 0, "errors": {}, "vias": 32, "engine": null}
+{"board": "c_adp5052", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 766, "cut_off": true, "open": 1, "errors": {}, "vias": 61, "engine": null}
+{"board": "c_adp5052", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 318, "cut_off": false, "open": 0, "errors": {}, "vias": 42, "engine": null}
+{"board": "c_tps546c23", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 270, "cut_off": false, "open": 0, "errors": {}, "vias": 16, "engine": null}
+{"board": "c_tps59124", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 162, "cut_off": false, "open": 0, "errors": {}, "vias": 52, "engine": null}
+{"board": "c_tps65263", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 620, "cut_off": false, "open": 0, "errors": {}, "vias": 70, "engine": null}
+{"board": "c_tps7h4012", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 58, "cut_off": false, "open": 0, "errors": {}, "vias": 18, "engine": null}
+{"board": "c_tps59124", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 135, "cut_off": false, "open": 0, "errors": {}, "vias": 24, "engine": null}
+{"board": "c_tps7h4012", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 43, "cut_off": false, "open": 0, "errors": {}, "vias": 11, "engine": null}
+{"board": "c_tps65263", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 728, "cut_off": true, "open": 1, "errors": {}, "vias": 39, "engine": null}
+{"board": "c_mcu_decoupling_congestion", "arm": "cascade", "legal": true, "same_poses": true, "seconds": 370, "cut_off": false, "open": 1, "errors": {"clearance": 2}, "vias": 13, "engine": null}
+{"board": "c_mcu_decoupling_congestion", "arm": "floorplan", "legal": true, "same_poses": true, "seconds": 343, "cut_off": false, "open": 3, "errors": {"clearance": 2}, "vias": 9, "engine": null}

@@ -270,7 +270,7 @@ def test_a_connector_stays_on_a_board_that_is_no_rectangle(tmp_path, outline, bl
     if block:  # as far left as it goes: half a millimetre further it is off the board
         x0, y0, _, y1 = parts["J1"].courtyard_rect
         edge = max(_left_of(outline, y) for y in (y0, y1))
-        assert 0 <= x0 - edge < 2.5
+        assert -1e-6 <= x0 - edge < 2.5
 
 
 def _left_of(outline, y):

@@ -1,0 +1,689 @@
+{
+ "parts": [
+  {
+   "ref": "J1",
+   "value": "AUDIO_IN",
+   "footprint": "Connector_Audio:Jack_3.5mm_CUI_SJ1-3523N_Horizontal",
+   "symbol": "Connector_Audio:AudioJack3"
+  },
+  {
+   "ref": "J2",
+   "value": "PHONES",
+   "footprint": "Connector_Audio:Jack_3.5mm_CUI_SJ1-3523N_Horizontal",
+   "symbol": "Connector_Audio:AudioJack3"
+  },
+  {
+   "ref": "J3",
+   "value": "9V DC",
+   "footprint": "Connector_BarrelJack:BarrelJack_Horizontal",
+   "symbol": "Connector:Barrel_Jack_Switch"
+  },
+  {
+   "ref": "RV1",
+   "value": "10k log dual",
+   "footprint": "Potentiometer_THT:Potentiometer_Alps_RK097_Dual_Horizontal",
+   "symbol": "Device:R_Potentiometer_Dual"
+  },
+  {
+   "ref": "U1",
+   "value": "OPA2134",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Amplifier_Operational:OPA2134"
+  },
+  {
+   "ref": "U2",
+   "value": "NE5532",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Amplifier_Operational:NE5532"
+  },
+  {
+   "ref": "U3",
+   "value": "NE5532",
+   "footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+   "symbol": "Amplifier_Operational:NE5532"
+  },
+  {
+   "ref": "D1",
+   "value": "SS14",
+   "footprint": "Diode_SMD:D_SMA",
+   "symbol": "Device:D_Schottky"
+  },
+  {
+   "ref": "D2",
+   "value": "PWR",
+   "footprint": "LED_SMD:LED_0603_1608Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "C1",
+   "value": "1uF film",
+   "footprint": "Capacitor_THT:C_Rect_L7.2mm_W4.5mm_P5.00mm_FKS2_FKP2_MKS2_MKP2",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C2",
+   "value": "1uF film",
+   "footprint": "Capacitor_THT:C_Rect_L7.2mm_W4.5mm_P5.00mm_FKS2_FKP2_MKS2_MKP2",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C3",
+   "value": "100pF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C4",
+   "value": "100pF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C5",
+   "value": "470uF 16V",
+   "footprint": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm",
+   "symbol": "Device:C_Polarized"
+  },
+  {
+   "ref": "C6",
+   "value": "470uF 16V",
+   "footprint": "Capacitor_THT:CP_Radial_D8.0mm_P3.50mm",
+   "symbol": "Device:C_Polarized"
+  },
+  {
+   "ref": "C7",
+   "value": "220uF 16V",
+   "footprint": "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm",
+   "symbol": "Device:C_Polarized"
+  },
+  {
+   "ref": "C8",
+   "value": "47uF 16V",
+   "footprint": "Capacitor_THT:CP_Radial_D5.0mm_P2.00mm",
+   "symbol": "Device:C_Polarized"
+  },
+  {
+   "ref": "C9",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C10",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C11",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "R1",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R2",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R3",
+   "value": "4.7k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R4",
+   "value": "4.7k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R5",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R6",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R7",
+   "value": "10R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R8",
+   "value": "10R",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R9",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R10",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R11",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R12",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R13",
+   "value": "4.7k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  }
+ ],
+ "nets": [
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "S"
+    ],
+    [
+     "J2",
+     "S"
+    ],
+    [
+     "J3",
+     "2"
+    ],
+    [
+     "J3",
+     "3"
+    ],
+    [
+     "RV1",
+     "1"
+    ],
+    [
+     "RV1",
+     "4"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "U3",
+     "4"
+    ],
+    [
+     "D2",
+     "1"
+    ],
+    [
+     "C7",
+     "2"
+    ],
+    [
+     "C8",
+     "2"
+    ],
+    [
+     "C9",
+     "2"
+    ],
+    [
+     "C10",
+     "2"
+    ],
+    [
+     "C11",
+     "2"
+    ],
+    [
+     "R9",
+     "2"
+    ],
+    [
+     "R10",
+     "2"
+    ],
+    [
+     "R12",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "VIN",
+   "nodes": [
+    [
+     "J3",
+     "1"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "+9V",
+   "nodes": [
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "U3",
+     "8"
+    ],
+    [
+     "C7",
+     "1"
+    ],
+    [
+     "C9",
+     "1"
+    ],
+    [
+     "C10",
+     "1"
+    ],
+    [
+     "C11",
+     "1"
+    ],
+    [
+     "R11",
+     "1"
+    ],
+    [
+     "R13",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED_A",
+   "nodes": [
+    [
+     "R13",
+     "2"
+    ],
+    [
+     "D2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "VREF_DIV",
+   "nodes": [
+    [
+     "R11",
+     "2"
+    ],
+    [
+     "R12",
+     "1"
+    ],
+    [
+     "C8",
+     "1"
+    ],
+    [
+     "U3",
+     "3"
+    ],
+    [
+     "U3",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "VREF",
+   "nodes": [
+    [
+     "U3",
+     "1"
+    ],
+    [
+     "U3",
+     "2"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "R4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "U3B_FB",
+   "nodes": [
+    [
+     "U3",
+     "6"
+    ],
+    [
+     "U3",
+     "7"
+    ]
+   ]
+  },
+  {
+   "name": "IN_L",
+   "nodes": [
+    [
+     "J1",
+     "T"
+    ],
+    [
+     "RV1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "WIPER_L",
+   "nodes": [
+    [
+     "RV1",
+     "2"
+    ],
+    [
+     "C1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PRE_IN_L",
+   "nodes": [
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "U1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "FB_L",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "PRE_OUT_L",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "U2",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "BUF_L",
+   "nodes": [
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "R7",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OUT_C_L",
+   "nodes": [
+    [
+     "R7",
+     "2"
+    ],
+    [
+     "C5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "HP_L",
+   "nodes": [
+    [
+     "C5",
+     "2"
+    ],
+    [
+     "R9",
+     "1"
+    ],
+    [
+     "J2",
+     "T"
+    ]
+   ]
+  },
+  {
+   "name": "IN_R",
+   "nodes": [
+    [
+     "J1",
+     "R"
+    ],
+    [
+     "RV1",
+     "6"
+    ]
+   ]
+  },
+  {
+   "name": "WIPER_R",
+   "nodes": [
+    [
+     "RV1",
+     "5"
+    ],
+    [
+     "C2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "PRE_IN_R",
+   "nodes": [
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "U1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "FB_R",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "PRE_OUT_R",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "R6",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "U2",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "BUF_R",
+   "nodes": [
+    [
+     "U2",
+     "7"
+    ],
+    [
+     "U2",
+     "6"
+    ],
+    [
+     "R8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OUT_C_R",
+   "nodes": [
+    [
+     "R8",
+     "2"
+    ],
+    [
+     "C6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "HP_R",
+   "nodes": [
+    [
+     "C6",
+     "2"
+    ],
+    [
+     "R10",
+     "1"
+    ],
+    [
+     "J2",
+     "R"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "size_mm": [
+   70,
+   48
+  ]
+ }
+}

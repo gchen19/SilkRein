@@ -110,7 +110,7 @@ floorplan, as if the spec had `"placement": {}`. The older placer, the cascade, 
 - something was asked for that only the cascade has: `placement_prefs` with `density: "spaced"`, `silk_room`,
   `group_by` or `reseat_decouplers`, `board.backside_decouplers`, a layout recipe, `refine`, or an entry
   in `.constraints.json` that a brief cannot hold (above);
-- `build_budget_seconds` is set and is less than about four seconds for each part (40 for up to ten parts);
+- `build_budget_seconds` is set and is less than eight seconds for each part (80 for up to ten parts);
 - the floorplan refuses the board, or its result is not legal or breaks something the spec asks for.
   That one is a warning too.
 
@@ -118,6 +118,7 @@ floorplan, as if the spec had `"placement": {}`. The older placer, the cascade, 
 `build_pcb`, `place_board` or `plan_placement` always takes the cascade. A spec that has a `placement` block is
 never handed to the cascade: it is placed by the block or refused.
 
-The floorplan takes longer: up to a minute or two for a board of 90 parts, where the cascade takes ten seconds. It
-is asked once in a build, however often the build needs the board. What it was measured on, and by which
-rule it became the default: [`experiments/placement_default_162`](../experiments/placement_default_162/README.md).
+The floorplan takes longer: 8 s for a board of 9 parts, 80 s for one of 40 and one of 93, where the cascade takes 0.1,
+1 and 11 s (Apple M4 Max, nothing else running; a loaded machine takes several times that). It is asked once in a
+build, however often the build needs the board. What it was measured on, and by which rule it became the default:
+[`experiments/placement_default_162`](../experiments/placement_default_162/README.md).

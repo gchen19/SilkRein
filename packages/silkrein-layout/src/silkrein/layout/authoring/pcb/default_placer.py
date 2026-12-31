@@ -21,8 +21,9 @@ from .placer_types import CASCADE, BoardPlacement
 
 #: The largest circuit it was compared on has about this many parts.
 MAX_PARTS = 100
-#: For a build with a time budget: what a floorplan takes, and the share of the budget it may have.
-SECONDS_PER_PART = 1.0
+#: For a build with a time budget: what a floorplan takes at most (measured: 0.9 to 2.0), and the
+#: share of the budget it may have.
+SECONDS_PER_PART = 2.0
 #: The solver makes no fewer moves for fewer parts than this.
 FEWEST_PARTS = 10
 BUDGET_SHARE = 0.25
