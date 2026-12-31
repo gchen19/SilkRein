@@ -18,7 +18,12 @@ from pathlib import Path
 import pytest
 
 from kicad_mcp.authoring import build_pcb
-from kicad_mcp.authoring.board_spec import FAB_PROFILES, get_fab_profile, list_fab_profiles
+from kicad_mcp.authoring.board_spec import (
+    FAB_PROFILES,
+    BoardSpec,
+    get_fab_profile,
+    list_fab_profiles,
+)
 from kicad_mcp.authoring.pcb_writer import CircuitSpec, PartSpec
 from kicad_mcp.authoring.silk_ladder import (
     _find_slot, _parse_board, _rungs, resolve_silk_overlaps,
@@ -35,7 +40,9 @@ def _part(ref, x, y, rot=0.0, fp="0402"):
 
 def _emit(tmp_path: Path, parts, name="a", **kw) -> Path:
     out = tmp_path / f"{name}.kicad_pcb"
-    build_pcb(CircuitSpec(parts=parts, nets=[]), out, **kw)
+    # the library's places: a build that arranges the references leaves nothing to resolve (#1153)
+    board = BoardSpec(silk_references="library")
+    build_pcb(CircuitSpec(parts=parts, nets=[], board=board), out, **kw)
     return out
 
 
@@ -193,6 +200,7 @@ def test_build_project_opt_in_hook(tmp_path):
             {"ref": "C2", "value": "100n", "footprint": "0402"},
         ],
         "nets": [{"name": "N1", "nodes": [["C1", "1"], ["C2", "1"]]}],
+        "board": {"silk_references": "library"},
     }
     res = build_project(spec, tmp_path / "on", project_name="p",
                         place_board=True, silk_ladder=True)
