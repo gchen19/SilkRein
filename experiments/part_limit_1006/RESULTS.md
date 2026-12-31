@@ -298,3 +298,23 @@ chip. `test_rule_layout_own_ground_1190.py` has each of these.
 Chips one over the other are not solved for every sheet. Of six made-up ones, four have every capacitor wired to its own chip
 now, one of them with three crossings where it had none. On the other two some capacitors still stand nearer to another chip
 than to their own: the search weighs this and does not always avoid it. The owner has not seen the changed sheets.
+
+## The fifth look
+
+The owner looked at the 25 sheets of all sets that the fourth look's rules had changed, each beside the one before
+(2026-12-31). 21 accept, 4 small edits, no redraw. Accepted: lock005, 052, 066; big011, 017, 021, 026, 033, 037, 039, 040;
+dev010, 043, 057, 085, 101, 117, 127, 132, 142; `dev_17_power_tree`. With lock052 all twenty rated sheets are accepted.
+
+| sheet | parts | the owner's words |
+|---|---|---|
+| `dev_17_timer_amp` | 17 | "R5 should be horizontal like before, and C7 should be the decap for U3. C5 having a different ground is find and more preferred" |
+| big018 | 19 | "if V_BATT is and output, the net label should be placed outward of the voltage follower" |
+| big012 | 40 | "feedback of 5V is preferred, though this could be acceptable" |
+| dev148 | 12 | "both are extremely awkward placement (for both) - C59,C61,C71 could be a separate decap structure" |
+
+Again no measure 3: the rules are made from these sheets.
+
+### The rules made from the fifth look
+
+What each remark became is in `experiments/rule_layout/OWNER_RULES.md` (#1217). The table of the circuits before and after
+is not here yet: all of them are being drawn again with the last version of the rules.
