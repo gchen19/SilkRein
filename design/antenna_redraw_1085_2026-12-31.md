@@ -21,3 +21,11 @@ its copper as a drawing for `construct_antenna`.
 * **What is expected.** The bar is wide for a board that is meant to be the same. `flush` should be within
   0.3 % and 0.3 dB. If it is not, the file differs in something the copper does not show, and that has to be found,
   whatever the bar says. `rim` should be lower by a few tenths of a percent, since the laminate reaches further.
+
+## A second question, added after those solves and before its own
+
+The rule above hands the kit the finished lengths. It does not ask whether the kit finds them. So: the `rim`
+drawing with its arm at 15.0 mm in place of 18.14 and its tap at 2.8 in place of 4.28, and the kit's tuner told
+only the band and the -10 dB bar. Expected: the bar is held, and the worst |S11| in the band is at most 1.8 dB worse than
+the `rim` board with the committed lengths, which EMerge reads as -14.6 dB. The lengths themselves are reported and not
+judged, because more than one pair can serve the band. This is no part of the rule.

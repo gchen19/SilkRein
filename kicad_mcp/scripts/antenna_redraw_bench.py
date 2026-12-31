@@ -11,6 +11,7 @@ construction kit adds: its file, its port, its laminate. The rule and the result
     antenna_redraw_bench.py solve --engine emerge           # antenna_estimate, minutes
     antenna_redraw_bench.py solve --engine openems          # the gate, 20 min a board
     antenna_redraw_bench.py scatter                         # what 0.001 mm does to EMerge
+    antenna_redraw_bench.py tune                            # from wrong lengths; EMerge
     antenna_redraw_bench.py report
 
 One solve at a time on a machine.
@@ -46,6 +47,8 @@ F0_HZ = sum(BAND_HZ) / 2
 #: draw: ``flush`` is as near as it comes, ``rim`` what a fab asks for.
 RIMS = {"flush": 0.001, "rim": 0.35}
 BOARDS = ("committed", *RIMS)
+#: Where ``tune`` starts, mm; the committed board has 18.1355 and 4.2838.
+WRONG = {"arm": 15.0, "tap": 2.8}
 PORT = {"committed": {"at": [5.7838, 10.0], "width_mm": 2.9493, "axis": "x"}}
 
 
@@ -188,6 +191,29 @@ def scatter(args: argparse.Namespace) -> int:
     return 0
 
 
+def tune(args: argparse.Namespace) -> int:
+    """The ``rim`` drawing with its arm and its tap set wrong, given to the kit's own tuner."""
+    spec = drawing(RIMS["rim"])
+    for name, wrong in WRONG.items():
+        spec["params"][name]["value"] = wrong
+    with tempfile.TemporaryDirectory(prefix="redraw_") as tmp:
+        started = time.monotonic()
+        pcb = Path(tmp) / "tuned.kicad_pcb"
+        r = construct_antenna(str(pcb), [{"band_hz": BAND_HZ, "s11_max_db": BAR_DB}],
+                              drawing=spec, max_solves=10)
+        row = {"board": "tuned", "engine": "emerge, the kit's tuner", "from": WRONG,
+               "seconds": round(time.monotonic() - started), "ok": r["ok"]}
+        if r["ok"]:
+            row |= {"met": r["met"], "to": {k: r["drawing"]["params"][k]["value"] for k in WRONG},
+                    "solves": len(r["history"]), "bands": r["bands"]}
+        else:
+            row["error"] = r["error"]
+    with args.rows.open("a") as out:
+        out.write(json.dumps(row) + "\n")
+    print(json.dumps(row))
+    return int(not r["ok"])
+
+
 def misses(first: dict, again: dict) -> dict[str, tuple[float, float]]:
     """What the redrawn board is off by, and what the rule allows: the estimate's own error."""
     bar = BENCH["emerge"]["trace"]
@@ -224,10 +250,11 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--engine", required=True, choices=sorted(ENGINES))
     s.add_argument("--boards", default=",".join(BOARDS), help="comma separated; default all")
     sub.add_parser("scatter")
+    sub.add_parser("tune")
     sub.add_parser("report")
     args = ap.parse_args(argv)
     return {"copper": compare_copper, "solve": solve, "scatter": scatter,
-            "report": report}[args.command](args)
+            "tune": tune, "report": report}[args.command](args)
 
 
 if __name__ == "__main__":
