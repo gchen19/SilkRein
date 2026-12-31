@@ -598,6 +598,30 @@ def _name_the_part(kept: list, part) -> list:
     return [*missing, *out]
 
 
+#: A property KiCad itself writes as a name and a value alone: it is no text of the board.
+_NOT_A_TEXT = "ki_fp_filters"
+
+
+def _place_the_fields(kept: list, part) -> None:
+    """Give each property of ``kept`` that has no position one, in place, and hide it (#1249).
+
+    KiCad draws such a field at the part's origin, visible, on ``F.Fab``: the library's
+    ``(property "MPN" "…")`` was printed once per part. It is written as
+    :func:`_name_the_part` writes a missing name. A layer or ``(hide …)`` the file does
+    give stays."""
+    side = "B" if _back_side.is_back(part) else "F"
+    for c in kept:
+        if (sexpr.tag_of(c) != "property" or len(c) < 3 or sexpr.first(c, "at") is not None
+                or str(sexpr._sym(c[1]) or c[1]) == _NOT_A_TEXT):
+            continue
+        name = str(sexpr._sym(c[1]) or c[1])
+        given = {sexpr.tag_of(k) for k in c[3:] if isinstance(k, list)}
+        new = {"at": [0, 0], "layer": [f"{side}.Fab"], "hide": [_sym("yes")]}
+        c[3:3] = [[_sym(tag), *value] for tag, value in new.items() if tag not in given]
+        if given.isdisjoint(_UUID_TAGS):
+            c.append([_sym("uuid"), f"property:{name}"])    # as in _name_the_part
+
+
 def _kicad_5_error(fp_id: str) -> FootprintResolutionError:
     """The refusal of a footprint file whose first word is ``module`` (#1203)."""
     msg = (f"library footprint {fp_id!r} is in the KiCad 5 format: its file starts with "
@@ -640,6 +664,7 @@ def emit_library_footprint(part, cat: dict, pad_net_assignments: dict,
             _flip_to_back(c)
 
     kept = _name_the_part(kept, part)
+    _place_the_fields(kept, part)
     # Inject per-pad nets in place.
     for c in kept:
         if not isinstance(c, list):
