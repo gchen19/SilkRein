@@ -52,6 +52,12 @@ ROUTED_BQ = (REPO / "renders/router_comparison-2026-06-20/k1_boards/"
 BOARDS = ["tps65263", "tps59124", "bq25622", "adp5052", "ams1117", "lmr33630"]
 
 
+def _library_places(spec: dict) -> dict:
+    """``spec`` with the references left where the footprints have them: a build arranges them by
+    itself (#1153), and then the ladder has nothing to resolve."""
+    return {**spec, "board": {**(spec.get("board") or {}), "silk_references": "library"}}
+
+
 def _build(name: str) -> tuple[Path, "str | None"]:
     warnings.filterwarnings("ignore")
     from kicad_mcp.authoring import build_project
@@ -59,12 +65,14 @@ def _build(name: str) -> tuple[Path, "str | None"]:
     td = scratch_dir(prefix=f"silkgate_{name}_")
     if name == "bq25622":
         import test_bq25622_genuine as bq
+        spec_of = bq._spec
+        bq._spec = lambda: _library_places(spec_of())
         return bq._build(td), "jlcpcb_4layer"
-    spec = json.loads((CORPUS / name / "spec.json").read_text())
+    spec = _library_places(json.loads((CORPUS / name / "spec.json").read_text()))
     rec = json.loads((LIB / f"{name}.json").read_text())
     res = build_project(spec, td / "p", project_name=name,
                         place_board=True, layout_recipes=[rec])
-    return Path(res["files"]["pcb"]), (spec.get("board") or {}).get("fab_profile")
+    return Path(res["files"]["pcb"]), spec["board"].get("fab_profile")
 
 
 def _ladder(pcb: Path, profile: "str | None") -> dict:
