@@ -25,7 +25,7 @@ from the board's top-left corner. `U1.3` is pad 3 of U1 (the nearer land where i
 | key | meaning |
 |---|---|
 | `fixed` | the part's position, and its rotation when given. It does not move |
-| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out (the side its pads are not on, where the footprint shows it), free to slide along the edge |
+| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out (the side its pads are not on, where the footprint shows it; the wire side of a Phoenix MKDS, PT or MPT or an Altech AK300 terminal), free to slide along the edge |
 | `regions` | the parts' courtyards stay inside the rectangle |
 | `keepouts` | no part in the rectangle (copper is `board.keepouts`) |
 | `near`, `apart` | a largest or smallest distance between two pads or parts |
