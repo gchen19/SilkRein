@@ -25,7 +25,7 @@ from the board's top-left corner. `U1.3` is pad 3 of U1 (the nearer land where i
 | key | meaning |
 |---|---|
 | `fixed` | the part's position, and its rotation when given. It does not move |
-| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out (the side its pads are not on, where the footprint shows it), free to slide along the edge |
+| `edges` | `left`, `right`, `top`, `bottom` or `any`: mating side out (the side its pads are not on, where the footprint shows it; the wire side of a Phoenix MKDS, PT or MPT or an Altech AK300 terminal), free to slide along the edge |
 | `regions` | the parts' courtyards stay inside the rectangle |
 | `keepouts` | no part in the rectangle (copper is `board.keepouts`) |
 | `near`, `apart` | a largest or smallest distance between two pads or parts |
@@ -39,7 +39,8 @@ clear, such as a radio module's antenna. `pcb_at_mm`, a part's `edge`,
 block wins where they contradict it, and what gave way is listed too. What that file says and a brief cannot hold (`edge_pos`, `relative_to`
 without `max_dist_mm`, a rotation without a position, `lock: false`, `side`, `orient`, `layer`) is listed in
 `result["placement"]["constraints_not_applied"]` and in a warning. So are the default placer's options
-(`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors, switches and buttons (`J`, `P`, `CN`, `CON`, `X`, `SW`, `BTN`, `KEY`) you say nothing
+(`refine`, `density` and the like), which mean nothing here (`options_not_used`). An edge connector whose
+spec names no edge is on the left one while that has room, else on `any`. Connectors, switches and buttons (`J`, `P`, `CN`, `CON`, `X`, `SW`, `BTN`, `KEY`) you say nothing
 about go to an edge; name one in `regions` or `fixed` to have it elsewhere. They leave the edge where one of
 your rules cannot be kept there or no edge has room.
 
@@ -83,6 +84,7 @@ seconds to about two minutes. The same spec gives the same board. The placer is 
 another `variant`; `place_by_rules` tries several and keeps the best. On a board with several large equal
 channels the variants differ most: the lowest `ratsnest_mm` and `crossings` are worth a look. A placement plan made from a block
 is checked against the block's rows again after you edit it.
+If the plan is edited so that two parts short or their courtyards overlap, or a part is on a mounting hole, the build is not `ok` and names them; `place_board=False` builds it as it is.
 
 Say what the netlist cannot know. A bare contact, a window in the case or a finger beside a button is a
 keepout; without it the placer uses the space.
@@ -92,8 +94,11 @@ where that costs little. It may add a crossing or a few tenths of a mm to a conn
 illegal, breaks a rule or takes a part past a distance limit it was within. `fixed` puts a row where you want it.
 
 A part from a KiCad library takes the room of the courtyard it draws, round or stepped as it is, and of its pads
-and holes, also a locating hole outside the courtyard. `legal`, the outline and the keepouts are judged by the same shapes. No room
-is kept for the reference text; the build moves it where it can. A footprint of the built-in catalog is a rectangle.
+and holes, also a locating hole outside the courtyard. `legal`, the outline and the keepouts are judged by the same shapes.
+Copper keeps `board.design_rules.min_hole_clearance_mm` from a hole, 0.25 mm at least: a rule below that is held to only by a
+project file beside the board. The placer makes room for the rule of `design_rules`; one that only the project
+file has is judged, no more.
+No room is kept for the reference text; the build moves it where it can. A footprint of the built-in catalog is a rectangle.
 
 Not covered: placing a part on the back of the board (a spec that asks for it is refused; one you turn over later is judged in its own shape), heights, and a row or a spacing you ask for. A courtyard is full: a
 footprint that is a whole board (header pins round the rim, parts inside) is refused as too big when it draws one round all of it.

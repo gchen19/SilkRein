@@ -403,6 +403,9 @@ keepout.
 
 `q` is null where the arm and the ground resonate together: the impedance then hardly turns over
 the band and no single Q describes it. Measured runs: `design/antenna_construction_1085_2026-12-29.md`.
+On one 2.4 GHz inverted-F, EMerge's mesh alone moved the dip by 0.2 % and the worst S11 by 0.4 dB
+at -14 dB, which is 0.01 in |Gamma| and so more dB on a deeper match
+(`design/antenna_redraw_1085_2026-12-31.md`). Do not tune for less.
 
 **Rebuilding a published antenna, or comparing with a measurement.** Two TI antennas were
 (`design/antenna_published_1085_2026-12-30.md`; `scripts/antenna_published_bench.py` for more). What it taught:

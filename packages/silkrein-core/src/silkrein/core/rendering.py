@@ -434,6 +434,7 @@ def _changed_px(a, b, thresh: int = 32) -> int:
 # ---------------------------------------------------------------------------
 _FRONT_NONCU_LAYERS = "F.SilkS,F.Mask,B.Mask,F.Fab,Edge.Cuts"
 _BACK_PART_LAYERS = "B.SilkS,B.CrtYd"
+_INVALID_LAYER = re.compile(r"Invalid layer name '([^']*)'")
 _NUM = r"(-?\d+(?:\.\d+)?)"
 _FP_AT = re.compile(r"\(at\s+" + _NUM + r"\s+" + _NUM + r"(?:\s+" + _NUM + r")?\)")
 _FP_REF = re.compile(r'\(property\s+"Reference"\s+"((?:[^"\\]|\\.)*)"')
@@ -530,6 +531,9 @@ class _PcbPlotter:
                                         mode="single", include_border=border)
         if not r.ok or not pdf_path.exists():
             return {"ok": False, "reason": f"kicad-cli pcb export pdf failed: {r.stderr}"}
+        if layers is not None and (unknown := _INVALID_LAYER.findall(f"{r.stdout}\n{r.stderr}")):
+            # KiCad plots the layers it knows and exits 0
+            return {"ok": False, "reason": f"not a layer of KiCad: {', '.join(unknown)}"}
         prefix = self.workdir / f"page{self._n}"
         try:
             pp = subprocess.run(
@@ -642,6 +646,7 @@ def render_pcb(
     track_check: bool = False,
     front_only: bool = False,
     side_check: bool = False,
+    layers: str | None = None,
 ) -> dict:
     """Render a ``.kicad_pcb`` to PNG at ``dpi`` resolution.
 
@@ -687,6 +692,12 @@ def render_pcb(
       composite as shown (0 with ``front_only``, which does not plot them).
       ``front_back_overlaps > 0`` with ``back_px > 0`` ⇒ the image draws parts
       from both sides over each other.
+    * ``layers="F.Cu,F.Mask,F.SilkS,Edge.Cuts"`` (#1180) — the layers of the
+      composite, a later one drawn over an earlier one. By default ``F.Fab`` lies
+      over ``F.SilkS``, so part values cross the references; this set leaves them
+      out. Every other option works on the chosen layers (with ``front_only`` they
+      replace its own list); the ``per_layer`` PNGs are what they are without it. A
+      name KiCad does not know is refused.
 
     Returns ``{ok, png_path, dpi}`` (default) plus ``layers: {layer: path}``
     when ``per_layer``, ``track_visibility`` when ``track_check`` and
@@ -709,11 +720,11 @@ def render_pcb(
                          pour_alpha=pour_alpha, track_check=track_check)
         # Main composite. With every option off this takes the historical
         # default path (full layer set + sheet frame) ⇒ byte-identical output.
-        comp_layers = None
-        if front_only:
+        comp_layers = layers or None
+        if front_only and not layers:
             comp_layers = ",".join(pl.cli.pcb_copper_layers(pcb)) + "," + _FRONT_NONCU_LAYERS
         if legacy:
-            m = pl.emit(None, out, border=not crop)
+            m = pl.emit(comp_layers, out, border=not crop)
         else:
             m = pl.view(comp_layers, border=not crop, front=front_only)
             if m["ok"]:
@@ -736,7 +747,7 @@ def render_pcb(
         if side_check:
             back_px = 0
             if not front_only and sides["back_footprints"]:
-                fr = pl.view(None, border=not crop, front=True, box=m["box"])
+                fr = pl.view(comp_layers, border=not crop, front=True, box=m["box"])
                 if not fr["ok"]:
                     return fr
                 back_px = _changed_px(m["shown"], fr["shown"].resize(m["shown"].size))

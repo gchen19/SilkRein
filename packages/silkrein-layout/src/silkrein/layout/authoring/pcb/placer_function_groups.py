@@ -50,6 +50,10 @@ names neither is placed exactly as before:
     seven pins, and the routed board had more pads with no track out (10 -> 14
     on current main; 10 -> 4 with the lanes).
 
+    A cap of a radio module whose T-shaped courtyard leaves room beside its pads
+    (:mod:`.stepped_shape`) is re-seated also when the spec does not ask: the
+    rest of the cascade keeps it off the module's whole box, up to 20 mm away.
+
 Neither is a default. Measured on ``sensor_node`` and the four layout-ruler
 guard boards (issue #162): every board stayed legal, followers and decouplers
 landed nearer and HPWL fell, and a spec with no ``sheet`` / ``subsystem`` got a
@@ -65,6 +69,7 @@ from dataclasses import dataclass, field, replace
 from silkrein.core.legacy_emit import legacy_emit_classify_net
 
 from . import footprint_geom as geom
+from . import stepped_shape
 from .decap_distance import decoupler_distance_rows
 from .placer_cluster import _cluster_of, _cluster_order, _snap_decouplers
 from .power_flow import classify_rail_role, power_flow
@@ -381,7 +386,7 @@ class _Reseater:
         return got
 
     def shape(self, ref) -> tuple:
-        """``(courtyard, {pad: rect}, reach)`` of ``ref`` where it sits now.
+        """``(courtyard boxes, {pad: rect}, reach)`` of ``ref`` where it sits now.
         ``reach`` is the box outside which a cap pad or courtyard cannot touch
         it: its courtyard, pads and lanes, grown by the pad clearance. One pose
         is tested against every part, and a blocked cap tries hundreds."""
@@ -389,12 +394,13 @@ class _Reseater:
         if got is None:
             part = self.by_ref[ref]
             pos, rot = self.positions[ref], self.rotations.get(ref, part.rotation_deg)
-            rect, pads = _rect(part, pos, rot), _pad_rects(part, pos, rot)
-            boxes = [rect, *pads.values(), *(box for _pad, _net, box in self.lanes(ref))]
+            rects = stepped_shape.pieces_world(part, pos, rot) or [_rect(part, pos, rot)]
+            pads = _pad_rects(part, pos, rot)
+            boxes = [*rects, *pads.values(), *(box for _pad, _net, box in self.lanes(ref))]
             grow = _PAD_CLEARANCE_MM
             reach = (min(b[0] for b in boxes) - grow, min(b[1] for b in boxes) - grow,
                      max(b[2] for b in boxes) + grow, max(b[3] for b in boxes) + grow)
-            got = self._shapes[ref] = (rect, pads, reach)
+            got = self._shapes[ref] = (rects, pads, reach)
         return got
 
     def moved(self, ref) -> None:
@@ -437,12 +443,12 @@ class _Reseater:
         for ref in self.by_ref:
             if ref == cap.ref or self.side(ref) != side:
                 continue
-            rect, theirs, reach = self.shape(ref)
+            rects, theirs, reach = self.shape(ref)
             if x1 < reach[0] or x0 > reach[2] or y1 < reach[1] or y0 > reach[3]:
                 continue                                  # out of reach: nothing to test
             if self.walled(ref, mine, nets, served):
                 out.append(f"{ref}'s pin escape")
-            if _hits(box, rect):
+            if any(_hits(box, r) for r in rects):
                 out.append(ref)
                 continue
             if any(self.net_of.get((cap.ref, a)) != self.net_of.get((ref, b))
@@ -504,12 +510,14 @@ class _Reseater:
 
 def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
                           pinned=frozenset(), back=frozenset(),
-                          inferred=frozenset(), regions=None, rings=None) -> dict:
+                          inferred=frozenset(), regions=None, rings=None,
+                          stepped_only=False) -> dict:
     """Move each far ``decouples`` cap to the nearest legal pose inside
     ``cfg.decoupler_far_mm`` of its pin. Mutates ``positions`` / ``rotations``.
     ``regions`` is ``{ref: (x0, y0, x1, y1)}``, each a keep-in for that part.
     ``rings`` is ``{hub ref: gap mm}``: the copper gap the pin-order seating kept
     clear outside that hub's pad rows (SR-2072); no cap pad is seated inside it.
+    ``stepped_only``: only the caps of a part with a stepped courtyard (#1152).
 
     Returns ``{"reseated": {ref: {to, from_mm, distance_mm}}, "blocked":
     {ref: {to, distance_mm, reason}}}``; both empty when no cap is far.
@@ -518,6 +526,10 @@ def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
     rows = decoupler_distance_rows(parts, positions, rotations, nets, inferred=inferred)
     far = sorted(((row["distance_mm"], ref) for ref, row in rows.items()
                   if row["distance_mm"] > bound), reverse=True)
+    if stepped_only:
+        by_ref = {p.ref: p for p in parts}
+        far = [(d, ref) for d, ref in far
+               if stepped_shape.is_stepped(by_ref[rows[ref]["to"].partition(".")[0]])]
     out: dict = {"reseated": {}, "blocked": {}}
     if not far:
         return out
@@ -550,18 +562,23 @@ def reseat_far_decouplers(parts, positions, rotations, nets, *, outline, cfg,
 
 def cascade_reseat(p) -> None:
     """The re-seat as a stage of ``place_board`` (``p`` is its ``_CascadePass``):
-    a no-op unless the spec asked, and on the global arm (``global_place``),
+    a no-op unless the spec asked or a cap belongs to a part with a stepped courtyard
+    (#1152: then for that part's caps), and on the global arm (``global_place``),
     whose poses are a relaxation's and not a pack's (#221). A locked cap is never
     moved, a cap with a keep-in region stays inside it and no cap enters the
     escape ring the pin-order seating kept round its hub (#221); the result is
     ``report["decoupler_reseat"]``."""
-    if not reseat_wanted(p.circuit) or p.cfg.global_place:
+    if p.cfg.global_place:
         return
+    wanted = reseat_wanted(p.circuit)
     order = p.pin_order or {}
     pinned = frozenset(p.locked_refs or ()) | frozenset(c.ref for c in p.connectors or ())
-    p.decoupler_reseat = reseat_far_decouplers(
+    done = reseat_far_decouplers(
         p.parts, p.positions, p.rotations, p.circuit.nets, outline=p.outline,
         cfg=p.cfg, pinned=pinned, back=p.backside_refs or (),
         inferred=frozenset(p.decouples_inferred or ()) | frozenset(p.decouples_resolved or ()),
         regions={ref: rect for ref, (rect, _half) in (p.regions or {}).items()},
-        rings={order["hub"]: order["escape_mm"]} if order.get("escape_mm") else None)
+        rings={order["hub"]: order["escape_mm"]} if order.get("escape_mm") else None,
+        stepped_only=not wanted)
+    if wanted or done["reseated"] or done["blocked"]:
+        p.decoupler_reseat = done

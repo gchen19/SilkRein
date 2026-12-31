@@ -59,7 +59,7 @@ def build_pcb(
 ) -> dict:
     """Emit a ``.kicad_pcb`` from a circuit spec: footprints with pad nets, no tracks.
 
-    More on each argument: ``build_project``.
+    More: ``build_project``.
 
     **Where parts go.** ``at_mm`` / ``rotation_deg`` seed the place on a searched sheet; changing
     one can redraw the schematic, the slow part of a build. ``pcb_at_mm`` / ``pcb_rotation_deg``
@@ -73,8 +73,8 @@ def build_pcb(
     own position stays there. Parts stacked on one point go to the placer.
 
     ``placement``: ``"cascade"`` or ``"global"`` (shorter; may leave a net open).
-    ``placement_plan``: a ``plan_placement`` file, placer off. See ``placement["auto_placed"]``,
-    ``["decouplers_far"]`` (caps > 3 mm from their pin).
+    ``placement_plan``: a ``plan_placement`` file, placer off; judged unless ``place_board=False``.
+    See ``placement["auto_placed"]``, ``["decouplers_far"]`` (caps > 3 mm off).
 
     With ``board.size_mm`` / ``outline_polygon`` a pad off the board, or placed parts that overlap
     because they do not fit, make ``ok`` False though the file is written: read ``outline_fit``;
@@ -92,7 +92,7 @@ def build_pcb(
     placer = _placer_config(placement)
     if placement_plan:      # #370: emit the planned poses, placer off
         from silkrein.server.tools.placement_plan import planned_spec
-        spec, place_board = planned_spec(spec, placement_plan), False
+        spec, place_board = planned_spec(spec, placement_plan, place_board)
     from silkrein.layout.authoring.pcb_writer import PourStyle
     style = PourStyle(
         thermal_gap_mm=pour_thermal_gap_mm,
@@ -165,6 +165,7 @@ def render_pcb(
     per_layer: bool = False,
     pour_alpha: float | None = None,
     track_check: bool = False,
+    layers: str | None = None,
 ) -> dict:
     """Render a ``.kicad_pcb`` to PNG for visual inspection.
 
@@ -185,10 +186,14 @@ def render_pcb(
     and a routed board looks unrouted. ``track_check=True`` adds ``track_visibility: {visible_px,
     reference_px, fraction}`` — how much of the routing the composite shows relative to a plot with
     no pours (``fraction`` near 1 ⇒ nothing hidden).
+
+    ``layers`` (comma-separated, a later one on top) picks the composite's layers. By default the
+    ``F.Fab`` part values are drawn over the silkscreen references:
+    ``"F.Cu,F.Mask,F.SilkS,Edge.Cuts"`` leaves them out.
     """
     return rendering.render_pcb(pcb_path, out_png, dpi=dpi, crop=crop,
                                 per_layer=per_layer, pour_alpha=pour_alpha,
-                                track_check=track_check)
+                                track_check=track_check, layers=layers)
 
 
 @mcp.tool()
@@ -549,9 +554,9 @@ def build_project(
     **Board placement.**
     * ``place_board``: as above; a part with only ``pcb_rotation_deg`` keeps that rotation where the
       placer puts it. Stacked parts it placed: ``placement["auto_placed"]``.
-    * ``placement``: ``"cascade"`` (default, always clean) or ``"global"`` (force-directed: shorter;
-      may leave 1 net open on a large board).
-    * ``placement_plan``: a ``plan_placement`` file; its poses are emitted, placer off.
+    * ``placement``: ``"cascade"`` (default, always clean) or ``"global"`` (shorter; may
+      leave 1 net open on a large board).
+    * ``placement_plan``: ``plan_placement`` file, placer off, judged unless ``place_board=False``.
     * ``placement.legal`` is the verdict. For parts the placer may move it is stricter than KiCad:
       any overlap of their spacing envelope (pads + courtyard, grown 0.25 mm a side);
       ``placement.movable_overlaps`` ``{total, collisions, spacing_only, unjudged}`` says how many
@@ -560,8 +565,9 @@ def build_project(
     * With an outline, ``outline_fit``: pads off it or placed parts colliding make ``ok`` False.
 
     **Schematic.**
-    * ``sheet_layout``: ``"auto"`` draws a sheet of up to 25 parts by drafting rules if the spec has
-      no ``sch_`` pose, else by search; ``"rule"`` / ``"search"`` force it.
+    * ``sheet_layout``: ``"auto"`` draws up to 25 parts by drafting rules, else by search;
+      ``"search"`` forces it, ``"rule"`` lifts the limit. A ``sch_`` pose, ``net_style``, ``draw``,
+      ``clusters``, ``synth_ic_symbols`` or ``sch_gd_levers`` overrules ``"rule"``; it warns.
     * ``engine``: ``"auto"`` = ``"sch_gd"``; ``"legacy"`` raises.
     * ``schematic=False``: board only (.kicad_pro, .kicad_pcb, .kicad_dru), spec's net names; parts
       whose pad nets could not be predicted are in ``schematic_sync.not_derived`` + a warning.
@@ -569,9 +575,7 @@ def build_project(
     * ``auto_split``: ``True`` splits a crowded design into sheets, never one whose parts all name
       one ``"sheet"``; ``False`` keeps the spec's own; ``"force"`` splits a sheet of a spec with >=
       2 sheets without first drawing it whole. Notes in ``auto_split.warnings``.
-    * ``synth_ic_symbols=True`` (or in the spec): an IC with no real symbol is drawn as a four-side
-      box (ground bottom, rails top, inputs left, outputs right), not a connector strip. Pad numbers
-      are kept.
+    * ``synth_ic_symbols=True`` (or in the spec): an IC with no real symbol is drawn as a box.
     * ``single_sheet_global_labels``: how sheet and board net names agree. ``"one"`` (default) makes
       one label per net global; ``"all"`` / ``True`` every label; ``"follow"`` renames the BOARD's
       nets (``netlist_partition.auto_names_followed``; always so on a rule-drawn sheet); ``False``
@@ -727,7 +731,7 @@ def build_project(
     from silkrein.schematic.authoring.sch_gd import run_stats as _run_stats
     if placement_plan:      # #370: emit the planned poses, placer off
         from silkrein.server.tools.placement_plan import planned_spec
-        spec, place_board = planned_spec(spec, placement_plan), False
+        spec, place_board = planned_spec(spec, placement_plan, place_board)
     _t0 = _time.perf_counter()
     from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
     from silkrein.authoring.authoring.sch_refusals import refusal_result

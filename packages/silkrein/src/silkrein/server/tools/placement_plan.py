@@ -8,14 +8,21 @@ from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import _placer_config, mcp
 
 
-def planned_spec(spec: dict, placement_plan: str) -> dict:
+def planned_spec(spec: dict, placement_plan: str, place_board: bool | None = None
+                 ) -> tuple[dict, bool | None]:
     """``spec`` with the poses of the plan file ``placement_plan`` written into
-    it — what ``build_pcb`` / ``build_project`` build (placer off) when given one."""
+    it, and the ``place_board`` to build it with — what ``build_pcb`` /
+    ``build_project`` build when given one. The placer is off. For a plan of a
+    ``placement`` block that is ``None``: its poses stay as they are and the build
+    judges them (#1207), which an explicit ``False`` of the caller turns off. Parts
+    the plan does not name and that are on one point are then placed round the others."""
     from silkrein.layout.authoring.pcb.placement_plan import (
         apply_placement_plan,
         load_placement_plan,
     )
-    return apply_placement_plan(spec, load_placement_plan(placement_plan))[0]
+    posed = apply_placement_plan(spec, load_placement_plan(placement_plan))[0]
+    judged = posed.get("_by_shape") and place_board is not False
+    return posed, None if judged else False
 
 
 # Decisions behind it: #370, #381
@@ -30,13 +37,13 @@ def plan_placement(
     write: bool = True,
     build_project_options: dict | None = None,
 ) -> dict:
-    """Plan a board's placement WITHOUT emitting the board, and check it.
+    """Plan a board's placement WITHOUT emitting it, and check it.
 
     Runs the first half of ``build_pcb`` — parse, pin binding, the board placer,
     the outline fit — and returns where every part would go, who decided it, and
     what the placement rules say. ``out_path`` is the ``.kicad_pcb`` the build
     WOULD write: its ``.constraints.json`` sidecar is read, and ``write`` puts
-    the plan in ``<stem>.placement.json`` beside it. No board is written.
+    the plan in ``<stem>.placement.json`` beside it.
 
     ``place_board`` / ``placement`` / ``refine`` are ``build_pcb``'s; ``place_board=False`` plans
     the spec's own poses. Planning a ``build_project`` build? Pass its other keywords as
@@ -48,15 +55,16 @@ def plan_placement(
     measured, build_warnings, path}``:
 
     * ``source`` — ``constraints`` (sidecar anchor), ``spec`` (``pcb_at_mm``
-      held, or every part with the placer off), ``anchor`` (recipe), ``placer``.
+      held, or all with the placer off), ``anchor`` (recipe), ``placer``.
     * ``rules[name]`` — ``{severity, count, rows}``. Errors: ``stacked``,
       ``collisions`` (KiCad DRC would report it), ``off_outline``,
-      ``constraints`` (a sidecar pose not honoured). Warnings: ``spacing``,
+      ``constraints`` (a sidecar pose not honoured), ``mounting_holes``
+      (``placement`` only). Warnings: ``spacing``,
       ``courtyard_over_edge``, ``decoupler_far`` (declared, > 3 mm),
       ``crystal_far`` (> 12 mm), ``companion_far`` (> 5 mm),
       ``edge_connector``, ``keep_together``.
     * ``measured`` — every decoupler, crystal, companion and connector
-      distance, passing ones too. ``placement`` — the placer's own verdict.
+      distance, passing too. ``placement`` — the placer's verdict.
     Refusals: as ``build_project``.
 
     ``ok`` is ``errors == 0``. The verdict is the placer's (pads + courtyard +

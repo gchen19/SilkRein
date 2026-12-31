@@ -31,7 +31,7 @@ def changed(a, b):
 
 def judge(run, y):
     run.tool("build_project", {"spec": SPEC, "out_dir": str(run.tmp / "p"), "project_name": "x", "schematic": False})
-    M.run([M.KPY, "-c", SHAPE, run.tmp / "p" / "x.kicad_pcb", run.tmp, y])
+    M.run([M.kpy(), "-c", SHAPE, run.tmp / "p" / "x.kicad_pcb", run.tmp, y])
     share, full = {}, 0
     for name, extra in CALLS.items():
         got = {}

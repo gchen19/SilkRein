@@ -869,7 +869,9 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-2840: soft 12 -> 5, read through the own-pin-tip reader lens (same sheet)
     # SR-3166: (5, 3) -> (4, 4). R2 moves one lane and REF is a wire: its pin
     # label's `label_over_pin_text` SOFT goes, one `sub_threshold_graze` comes.
-    "tps25810": (4, 4),
+    # #1221: (4, 4) -> (4, 3). #915 stands IN1's flag on a wire of its own, off the
+    # IN1 label that it grazed; #913 moves the OUT label along its wire.
+    "tps25810": (4, 3),
     # SR-2368: (2, 33) -> (6, 22), scored on the shipped sheet. SR-2375: (6, 22) ->
     # (6, 24): the pick drops port_labels once the hygiene passes vet a half-grid
     # run at both roundings; +2 cosmetic (R3's fields read nearer another part).
@@ -927,7 +929,10 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     #
     # Rendered at the new pick (renders/schematic/2026-09-21/1429-tps61088-new-pick):
     # no lethal and no HARD marker on the sheet; the glyph is off the label.
-    "tps61088": (4, 6),  # SR-2368: (6, 8) -> (4, 8), scored on the shipped sheet
+    # SR-2368: (6, 8) -> (4, 8), scored on the shipped sheet. #1145: (4, 6) -> (3, 7) with
+    # the levers selection picks since #915 moved the PWR_FLAG out of C7; accepted by the
+    # owner without a blind-judge round, which is still owed. One SOFT fewer, one cosmetic more.
+    "tps61088": (3, 7),
     # SR-1596 (2026-09-19): 9/14 -> 10/11 with the pick. The ship-frame LETHAL
     # floor declined {pin_anchor} (which drew a GND glyph on the VIN label) for
     # the default {}, which reaches (0, 0) — +1 soft, -3 cosmetic is what the

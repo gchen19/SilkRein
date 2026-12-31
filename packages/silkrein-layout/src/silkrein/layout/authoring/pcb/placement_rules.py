@@ -12,6 +12,9 @@ bound it was held to — and a severity:
   pair KiCad DRC would report (drawn courtyards overlap, pads short or sit
   inside the clearance rule) is a collision, a pair with only its margins
   overlapping is spacing;
+* ``mounting_holes`` (error) — a part on a mounting hole of the board, nearer to
+  it than the board's clearance of a hole, or in its keep-out (a plan made from
+  a ``placement`` block only, #1207);
 * ``off_outline`` (error for a pad, warning for a courtyard) — parts past a
   REQUESTED outline;
 * ``constraints`` (error) — a ``.constraints.json`` pose, edge or region the
@@ -113,16 +116,19 @@ def _overlaps(parts, nets, positions, rotations, clearance, shapes=None):
     error with an overlap area of 1e-4 mm² (#370, measured on an agent board)."""
     from .board_score import OVERLAP_EPS_MM2
     from .outline_fit import placement_collisions
+    from .stepped_shape import overlap_area, pieces_world
     rects = {p.ref: _rect(p, positions, rotations) for p in parts}
     back = {p.ref for p in parts if str(getattr(p, "layer", "")).startswith("B.")}
     refs = [p.ref for p in parts if rects[p.ref] is not None]
+    pieces = {p.ref: pieces_world(p, positions[p.ref], rotations[p.ref])     # #1152
+              for p in parts if rects[p.ref] is not None}
     pairs, area = [], {}
     for i, a in enumerate(refs):
         for b in refs[i + 1:]:
             if (a in back) != (b in back) or _gap(rects[a], rects[b]) > _NEAR_MM:
                 continue
             pairs.append((a, b))
-            area[(a, b)] = geom.aabb_overlap_area(rects[a], rects[b])
+            area[(a, b)] = overlap_area(rects[a], pieces[a], rects[b], pieces[b])
     found = placement_collisions(parts, nets, pairs, clearance)
     if shapes is not None:      # #162: what the build judges, and nothing else
         found = shapes.collisions(shapes.met, found)
@@ -420,6 +426,8 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     collisions, spacing = _overlaps(parts, nets, positions, rotations, clearance, shapes)
     rules["collisions"] = _rule("error", collisions)
     rules["spacing"] = _rule("warning", spacing)
+    if shapes is not None:
+        rules["mounting_holes"] = _rule("error", shapes.at_holes())
     if outline_requested:
         off_err, off_warn = _off_outline(
             parts, outline_bbox, outline_polygon,

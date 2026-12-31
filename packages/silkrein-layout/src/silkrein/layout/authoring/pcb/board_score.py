@@ -13,6 +13,7 @@ Tiers (highest severity first):
   placer-controllable tiers — they signal "your constraints conflict", not "the
   placer did badly". Empty unless ``score_board`` is given ``locked_refs``.
 - ``courtyard_overlaps`` — HARD. Any two part courtyards whose world AABBs
+  (the pieces of a stepped one, :mod:`.stepped_shape`)
   overlap by more than :data:`OVERLAP_EPS_MM2`. Two parts physically can't
   occupy the same copper. (A locked/locked overlap is reported in
   ``constraint_violations`` instead, never double-counted here.)
@@ -37,7 +38,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from . import footprint_geom
+from . import footprint_geom, stepped_shape
 from .keepout_field import OUTLINE, KeepoutField, describe
 from .two_sides import side_map
 
@@ -350,6 +351,11 @@ def score_board(
             rot_deg=_resolve_rotation(part, rotations),
         ) if shapes is None else shapes.box(part.ref)
 
+    # #1152: a radio module leaves room beside its T-shaped courtyard
+    pieces = {} if shapes is not None else {part.ref: stepped_shape.pieces_world(
+        part, _resolve_position(part, positions), _resolve_rotation(part, rotations))
+        for part in parts}
+
     # Tier 0 — pairwise courtyard overlaps. A locked/locked pair is an
     # infeasible user constraint (neither can move): it is hoisted to the
     # constraint tier instead, never reported here.
@@ -362,7 +368,8 @@ def score_board(
             b = plist[j]
             if sides is not None and sides.apart(a.ref, b.ref):
                 continue
-            area = (footprint_geom.aabb_overlap_area(ra, rects[b.ref]) if shapes is None
+            area = (stepped_shape.overlap_area(ra, pieces[a.ref], rects[b.ref], pieces[b.ref])
+                    if shapes is None
                     else shapes.overlap(a.ref, b.ref, 2 * OVERLAP_EPS_MM2))
             if area > OVERLAP_EPS_MM2:
                 if a.ref in locked and b.ref in locked:

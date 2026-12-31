@@ -8,10 +8,17 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from ..footprint_geom import _rotate2
-from ..mating_side import contacts_of, side_of, turn_along, turn_outward
+from ..mating_side import (
+    contacts_of,
+    is_terminal,
+    opening_of,
+    side_of,
+    turn_along,
+    turn_outward,
+)
 from ..placement_board import PlacedBoard, read_placed_board
 from . import shapes
-from .drawn import HOLE_MM, THROUGH, Drawn, as_drawn, from_drill, is_bare
+from .drawn import EDGE_MM, HOLE_MM, THROUGH, Drawn, as_drawn, is_bare, is_slot, ring_of
 
 _GROUND = re.compile(
     r"(?i)(?:^|[/_])(?:[a-z]{0,4}gnd[a-z]*\d?|ground|vssa?|0v|earth|chassis|shield)(?:$|[^a-z])"
@@ -134,13 +141,25 @@ def _land(q: Pad, more: float) -> tuple[float, float, float, float]:
     )
 
 
+def _facing(part: Part):
+    """The body, the contacts and the mating side of ``part``, or ``None`` for that side."""
+    body = part.body or part.box
+    contacts = contacts_of([(p.num, (p.x, p.y)) for p in part.pads])
+    return body, contacts, (
+        opening_of(part.footprint, part.side == "B") or side_of(contacts, body)
+    )
+
+
+def facing_unknown(part: Part) -> bool:
+    """A terminal block that does not show on which side its wires go in."""
+    return is_terminal(part.footprint) and _facing(part)[2] is None
+
+
 def edge_turns(part: Part) -> dict[str, float]:
     """The rotation that puts ``part`` at each edge with its mating side, the one away from its
     contacts, off the board; a part with no such side goes with its long side along it. The rule
     is :mod:`..mating_side`, the default placer's."""
-    body = part.body or part.box
-    contacts = contacts_of([(p.num, (p.x, p.y)) for p in part.pads])
-    side = side_of(contacts, body)
+    body, contacts, side = _facing(part)
     return {
         edge: turn_along(contacts, body, out) if side is None else turn_outward(side, out)
         for edge, out in OUTWARD.items()
@@ -285,12 +304,13 @@ def _read(ref, bp, keepouts, values, pins) -> Part:
     )
 
 
-def takes(bp, pads, gap: float = GAP_MM) -> dict:
+def takes(bp, pads, gap: float = GAP_MM, hole: float = HOLE_MM) -> dict:
     """What a part, read from a board or from a library, takes of each side: the shapes of a
-    :class:`Part`. ``gap``: the room round a pad its courtyard does not cover."""
+    :class:`Part`. ``gap``: the room round a pad its courtyard does not cover; ``hole``: what the
+    board keeps from a hole."""
     # a hole may ask for more room than any rule of the board, a screw's head for one: of the
     # other parts, not of the edge
-    asks = [max(_least(q), q.own_clearance_mm or 0.0) for q in bp.pads]
+    asks = [max(_least(q, hole), q.own_clearance_mm or 0.0) for q in bp.pads]
     most = max(asks, default=0.0)
     art = [r for r in (bp.drawn_copper_local, bp.copper_behind_local) if r is not None]
     # a hole without a ring is no copper: the board may end nearer to it
@@ -305,9 +325,12 @@ def takes(bp, pads, gap: float = GAP_MM) -> dict:
     }
 
 
-def _least(q) -> float:
-    """What copper drawn next to a slot without a plating keeps from it."""
-    return more if (more := from_drill(q)) > HOLE_MM else 0.0
+def _least(q, hole: float) -> float:
+    """What copper drawn next to a pad keeps from it for its hole, where that is more than KiCad's
+    own clearance of one, which the room round a pad has."""
+    if is_slot(q):
+        return max(EDGE_MM, hole)
+    return hole - ring_of(q) if q.drill_mm > 0 and hole > HOLE_MM else 0.0
 
 
 def _tails(bp, pads, room) -> list[shapes.Rect]:

@@ -147,7 +147,8 @@ def _emit_setup_with_stackup(stackup: list, *, copper_finish: str = "None",
 
 def _emit_mounting_hole(ref: str, mh) -> str:
     """One mounting-hole footprint. NPTH (drilled, no copper) by default; PTH
-    with an annular pad when ``plated`` + ``pad_diameter_mm`` are set."""
+    with an annular pad when ``plated`` + ``pad_diameter_mm`` are set. ``board_only`` is
+    KiCad's "not in schematic": its parity test passes the footprint over (#1163)."""
     x, y = mh.at_mm
     fp_uuid = _deterministic_uuid(f"mountinghole:{ref}:{x}:{y}")
     pad_uuid = _deterministic_uuid(f"mountinghole:{ref}:pad")
@@ -177,7 +178,8 @@ def _emit_mounting_hole(ref: str, mh) -> str:
         f'\t\t(layer "F.Cu")\n'
         f'\t\t(uuid "{fp_uuid}")\n'
         f"\t\t(at {x:.4f} {y:.4f})\n"
-        f"\t\t(attr exclude_from_pos_files exclude_from_bom allow_missing_courtyard)\n"
+        f"\t\t(attr board_only exclude_from_pos_files exclude_from_bom "
+        f"allow_missing_courtyard)\n"
         f'\t\t(property "Reference" "{_escape(ref)}"\n'
         f"\t\t\t(at 0 0 0)\n"
         f'\t\t\t(layer "F.Fab")\n'
@@ -431,7 +433,8 @@ def _emit_fiducial(ref: str, fid) -> str:
         f'\t\t(descr "Fiducial, {fid.copper_dia_mm:g}mm copper, '
         f'{fid.mask_dia_mm:g}mm mask opening ({fid.kind})")\n'
         f'\t\t(tags "fiducial")\n'
-        f"\t\t(attr smd exclude_from_pos_files exclude_from_bom allow_missing_courtyard)\n"
+        f"\t\t(attr smd board_only exclude_from_pos_files exclude_from_bom "
+        f"allow_missing_courtyard)\n"
         f'\t\t(property "Reference" "{_escape(ref)}"\n'
         f"\t\t\t(at 0 0 0)\n"
         f'\t\t\t(layer "F.Fab")\n'

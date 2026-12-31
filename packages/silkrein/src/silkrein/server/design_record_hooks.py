@@ -5,8 +5,9 @@
 wired.
 
 An index that cannot be written never fails the tool: the work is done and the files are
-there. The result then says ``design_records: {recorded: false, reason}``, and
-``check_design_records`` reports the drift.
+there. That holds for a bug in this module too (#1174), so every failure is caught. The result
+then says ``design_records: {recorded: false, reason}``, and ``check_design_records`` reports
+the drift.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from silkrein.analysis.traceability import design_inputs
 from silkrein.core.ignored_checks import FIELDS, unclean_fields
 from silkrein.core.run_report import read_report
 from silkrein.core.workspace import confine, workspace_root
+from silkrein.schematic.authoring.lockfile import lock_path_for
 
 KEY = "design_records"
 
@@ -56,10 +58,22 @@ def _fab_profile(project: dr.Project, spec: dict, before: dict, tool: str) -> li
                      sha256=dr.fab_profile_sha256(key))]
 
 
+def _sub_sheets(files: dict) -> list[dict]:
+    """The ``{path, lock}`` rows of ``files["sub_sheets"]``. A refused build lists bare paths
+    there (#1174); the lock then is the one beside the sheet, when there is one."""
+    return [_beside_lock(sub) if isinstance(sub, str) else sub
+            for sub in files.get("sub_sheets") or ()]
+
+
+def _beside_lock(sheet: str) -> dict:
+    lock = lock_path_for(sheet)
+    return {"path": sheet, "lock": str(lock) if lock.is_file() else None}
+
+
 def _locks(files: dict) -> dict[str, str]:
     """``{record: path}`` of the lock, or of each sub-sheet's."""
     out = {"lock": files.get("lock")}
-    for sub in files.get("sub_sheets") or ():
+    for sub in _sub_sheets(files):
         path = sub.get("lock")
         if path:
             sheet = Path(path).name.partition(".")[0]
@@ -78,7 +92,7 @@ def _sheets(project: dr.Project, files: dict) -> dict[str, str]:
     """``{record: path}`` of every sheet the build left. Always recorded, not only once
     somebody edited one: the build is what writes a sheet most often, and without its entry
     an edit by hand would show nowhere until ERC had graded the sheet."""
-    paths = [files.get("sch"), *(sub.get("path") for sub in files.get("sub_sheets") or ())]
+    paths = [files.get("sch"), *(sub.get("path") for sub in _sub_sheets(files))]
     return {sheet_record(project, Path(p)): p for p in paths if p}
 
 
@@ -131,14 +145,14 @@ def indexes_build(tool: Callable) -> Callable:
         started, why = None, None
         try:
             started = _start_build(call)
-        except (OSError, ValueError) as exc:
+        except Exception as exc:
             why = _not_recorded(exc)
         result = tool(*args, **kwargs)
         if not isinstance(result, dict) or not (result.get("files") or {}).get("pro"):
             return result
         try:
             result[KEY] = why or _finish_build(call, started, result)
-        except (OSError, ValueError) as exc:
+        except Exception as exc:
             result[KEY] = _not_recorded(exc)
         return result
 
@@ -167,7 +181,7 @@ class VerifyRun:
                 self.design["erc"] = self._inputs([sch])
             if pcb:     # DRC also compares the board with its schematic (parity)
                 self.design["drc"] = self._inputs([pcb, *([sch] if sch else [])])
-        except (OSError, ValueError) as exc:
+        except Exception as exc:
             self.why = _not_recorded(exc)
 
     def _inputs(self, files: list[Path]) -> dict | None:
@@ -190,7 +204,7 @@ class VerifyRun:
                 self.why = dr.record_run(self.project, [
                     *self._entry("erc", erc, _erc_outcome(completeness)),
                     *self._entry("drc", drc, _drc_outcome(drc, self.pcb))], self.before, "verify")
-            except (OSError, ValueError) as exc:
+            except Exception as exc:
                 self.why = _not_recorded(exc)
         return {KEY: self.why}
 
@@ -222,7 +236,7 @@ def start_selection(project_path: str) -> tuple[dr.Project, dict] | dict:
     try:
         project = cleared(dr.Project(*project_of(project_path)))
         return project, dr.snapshot(project)
-    except (OSError, ValueError) as exc:
+    except Exception as exc:
         return _not_recorded(exc)
 
 
@@ -239,7 +253,7 @@ def index_selection(started: tuple | dict, result: dict) -> dict:
         new = dr.entry(project, said["record"], path=result["path"], sha256=said["sha256"],
                        written_by="record_part_selection")
         return {**result, KEY: dr.record_run(project, [new], before, "record_part_selection")}
-    except (OSError, ValueError) as exc:
+    except Exception as exc:
         return {**result, KEY: _not_recorded(exc)}
 
 
