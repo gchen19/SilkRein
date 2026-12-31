@@ -12,6 +12,7 @@ from dataclasses import replace
 import pytest
 from silkrein.layout.authoring.pcb.board_emit import build_pcb
 from silkrein.layout.authoring.pcb.board_placer import place_board
+from silkrein.layout.authoring.pcb.clearance_rules import for_board
 from silkrein.layout.authoring.pcb.floorplan.brief import Brief, BriefError
 from silkrein.layout.authoring.pcb.floorplan.from_circuit import problem_from_circuit
 from silkrein.layout.authoring.pcb.floorplan.spec_part import part_of
@@ -101,6 +102,8 @@ FOOTPRINTS = {
         *(LAND.format(1, "rect", 0, 0, 1, 1), RECT.format(-1, -1, 1, 1)),
         RECT.format(-3, -3, 3, 3).replace("F.CrtYd", "B.CrtYd"),
     ],
+    # a land that comes near to the round courtyard about it
+    "Puck": [LAND.format(1, "rect", 0, 0, 4, 4), ROUND.format(3)],
     "Lead": [LEAD.format(1, 0), RECT.format(-1, -1, 1, 1)],
     "Chip": [
         LAND.format(1, "rect", -0.8, 0, 0.8, 0.9),
@@ -557,6 +560,89 @@ def test_a_board_built_from_a_plan_is_judged_as_the_plan_was(tmp_path):
     assert got["outline_fit"]["ok"] is True
     del raw["placement"]
     assert "_by_shape" not in apply_placement_plan(raw, plan)[0]
+
+
+def built(raw, tmp_path):
+    """The board and its project file, as ``build_project`` writes them."""
+    from silkrein.authoring.authoring.project_builder import build_project
+
+    build_project(raw, tmp_path / "p", project_name="b", schematic=False)
+    return next((tmp_path / "p").rglob("b.kicad_pcb"))
+
+
+# #1207: the board's own clearance of a hole
+
+
+@pytest.mark.parametrize(
+    "parts, at, rule, clear",
+    [
+        # a square land 0.3 and 0.45 mm from a locating peg
+        ({"C1": "Pegged", "C2": "Square"}, (10, 18.3), 0.4, False),
+        ({"C1": "Pegged", "C2": "Square"}, (10, 18.45), 0.4, True),
+        ({"C1": "Pegged", "C2": "Square"}, (10, 18.3), None, True),
+        # the drill of a pad whose ring is thin
+        ({"C1": "Thin", "C2": "Square"}, (11.85, 10), 0.4, False),
+        ({"C1": "Thin", "C2": "Square"}, (11.95, 10), 0.4, True),
+        # a slot without a plating is an edge of the board, and keeps the clearance of one
+        ({"C1": "Slot", "C2": "Square"}, (10, 12.05), 0.4, True),
+        # and the one of a hole, where that is more
+        ({"C1": "Slot", "C2": "Square"}, (10, 12.05), 0.7, False),
+        ({"C1": "Slot", "C2": "Square"}, (10, 12.25), 0.7, True),
+    ],
+)
+def test_the_clearance_of_a_hole_is_the_one_of_the_board(parts, at, rule, clear, tmp_path):
+    rules = {} if rule is None else {"design_rules": {"min_hole_clearance_mm": rule}}
+    raw = spec(parts, {"A": "C1.1", "B": "C2.1"}, {"C1": (10, 10), "C2": at}, board=rules)
+    assert build(raw, tmp_path)["placement"]["legal"] is clear
+    board = built(raw, tmp_path)
+    assert (between_parts(board) == []) is clear
+    # and by the project file beside the board
+    placed = Placed(parse_spec(raw), {"C1": (10, 10), "C2": at}, rules=for_board(board))
+    assert placed.apart("C1", "C2") is clear
+
+
+def test_a_mounting_hole_has_the_clearance_of_the_board(tmp_path):
+    board = {
+        "mounting_holes": [{"at_mm": [10, 10], "diameter_mm": 3}],
+        "design_rules": {"min_hole_clearance_mm": 0.6},
+    }
+    raw = spec({"C1": "Square"}, {"A": "C1.1"}, {"C1": (13, 10)}, board=board)
+    assert build(raw, tmp_path)["placement"]["legal"] is False
+    assert between_parts(built(raw, tmp_path)) == ["hole_clearance"]
+
+
+def test_free_parts_are_placed_by_the_clearance_of_a_hole(tmp_path):
+    parts = {"C1": "Pegged", **{f"C{n}": "Square" for n in range(2, 9)}}
+    nets = {"A": "C1.1 " + " ".join(f"C{n}.1" for n in range(2, 5)), "B": "C1.2 C5.1 C6.1"}
+    nets["C"] = "C7.1 C8.1"
+    rules = {"design_rules": {"min_hole_clearance_mm": 1.2}}
+    raw = spec(parts, nets, {"C1": (10, 4)}, (20, 16), board=rules)
+    assert build(raw, tmp_path)["placement"]["legal"] is True
+    assert between_parts(built(raw, tmp_path)) == []
+
+
+def test_a_courtyard_overlap_is_not_hidden_by_a_pad_without_a_net(tmp_path):
+    raw = spec({"C1": "Puck", "C2": "Puck"}, {"A": "C1.1"}, {}, (8.6, 8.6))
+    got = build(raw, tmp_path)
+    assert got["ok"] is False and got["placement"]["legal"] is False
+    (row,) = got["outline_fit"]["placement_collisions"]
+    assert row["kind"] == "courtyards_overlap" and row["pads"] == [["1", "1"]]
+    assert "courtyards_overlap" in between_parts(tmp_path / "b.kicad_pcb")
+
+
+def test_parts_a_plan_was_edited_to_stack_are_placed_again(tmp_path):
+    raw = spec({f"C{n}": "Chip" for n in (1, 2, 3)}, {"A": "C1.1 C3.1", "B": "C2.1"}, {})
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)
+    pose = {k: plan["parts"]["C1"][k] for k in ("x_mm", "y_mm", "rotation_deg")}
+    plan["parts"]["C2"].update(pose)
+    posed, _ = apply_placement_plan(raw, plan)
+    got = build_pcb(posed, tmp_path / "b.kicad_pcb")
+    assert got["placement"]["auto_placed"]["stacked_refs"] == ["C1", "C2"]
+    assert got["placement"]["auto_placed"]["held_refs"] == ["C3"]
+    assert between_parts(tmp_path / "b.kicad_pcb") == []
+    # and stay where they are when that is asked for
+    build_pcb(posed, tmp_path / "c.kicad_pcb", place_board=False)
+    assert between_parts(tmp_path / "c.kicad_pcb")
 
 
 def test_a_catalog_part_is_the_box_it_is_written_with():

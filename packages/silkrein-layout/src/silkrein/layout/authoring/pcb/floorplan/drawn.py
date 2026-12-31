@@ -20,15 +20,15 @@ from silkrein.core import sexpr
 from silkrein.core.analysis.pdn_parse import _num, _parse_at
 from silkrein.parts.authoring.pcb.back_side import mirror_points
 
+from ..clearance_rules import KICAD_DEFAULT_EDGE_MM, KICAD_DEFAULT_HOLE_MM
 from ..courtyard_outline import polygon_pieces
 from ..footprint_geom import _rotate2
 from ..outline_fit import _COURTYARD_EPS_MM as COURTYARDS_MM
-from ..placement_board import KICAD_DEFAULT_EDGE_CLEARANCE_MM
 from .shapes import Rect, around
 
-#: What KiCad keeps between a hole without copper and the copper of others. A slot without copper
-#: is an edge of the board to it, and has the clearance of one.
-HOLE_MM = 0.25
+#: What KiCad keeps between a hole and the copper of others, and between a slot without a plating
+#: and that copper, where the board has no rule of its own: such a slot is an edge to it.
+HOLE_MM, EDGE_MM = KICAD_DEFAULT_HOLE_MM, KICAD_DEFAULT_EDGE_MM
 #: The names of both outer layers in one.
 THROUGH = ("*.Cu", "F&B.Cu")
 #: A hole may be this deep in a courtyard.
@@ -68,7 +68,13 @@ class Land(NamedTuple):
     own: float  # the clearance it asks for itself, 0.0 for none
     bare: bool = False  # a hole without copper
     hole: Shape | None = None  # the drill of one with copper
-    ask: float = 0.0  # what copper of others keeps from that drill
+    slot: bool = False  # its drill is a slot without a plating
+
+    def ask(self, hole: float, edge: float) -> float:
+        """What copper of others keeps from its drill, 0.0 when it has none, by the board's
+        clearance of a hole and of an edge."""
+        least = max(hole, edge) if self.slot else hole
+        return max(self.own, least) if self.bare or self.hole else 0.0
 
     def box_at(self, at) -> Rect:
         shape = self.shape.at(*at)
@@ -92,7 +98,7 @@ class Drawn:
 
     @cached_property
     def own(self) -> float:
-        return max((max(n.own, n.ask) for n in self.lands), default=0.0)
+        return max((n.own for n in self.lands), default=0.0)
 
     @cached_property
     def other(self) -> Drawn:
@@ -171,16 +177,18 @@ def _to_line(at, a, b) -> float:
     return math.hypot(at[0] - a[0] - k * u, at[1] - a[1] - k * v)
 
 
-def _wanted(m: Land, n: Land, asked: float, least: float) -> float:
+def _wanted(m: Land, n: Land, asked: float, least: float, drilled) -> float:
     if m.bare or n.bare:
         # two holes: KiCad has no rule for them, but they may not be one
-        return 0.0 if m.bare and n.bare else (m if m.bare else n).own
+        return 0.0 if m.bare and n.bare else (m if m.bare else n).ask(*drilled)
     # what a pad asks for itself is in place of the rule of its net, also when it is less
     return max(m.own, n.own, least) if m.own or n.own else asked
 
 
-def _from_hole(m: Land, at, n: Land, copper: Shape) -> float:
-    return m.ask - gap(m.hole.at(*at), copper) if m.hole and not n.bare else 0.0
+def _from_hole(m: Land, at, n: Land, copper: Shape, drilled) -> float:
+    if not m.hole or n.bare:
+        return 0.0
+    return max(m.ask(*drilled), n.own) - gap(m.hole.at(*at), copper)
 
 
 def clash(
@@ -193,6 +201,7 @@ def clash(
     least: float = 0.0,
     lands=False,
     live=None,
+    drilled=(HOLE_MM, EDGE_MM),
 ) -> tuple[float, str]:
     """How far two parts of one side are in each other as KiCad sees it, and with what: a clearance
     only when there is nothing worse; ``(0.0, "")`` when it has nothing to say. ``at_a`` and
@@ -200,8 +209,8 @@ def clash(
     ``widest`` at most, or ``None`` for one net, whose copper may touch; ``least``: the one of the
     whole board. ``lands``: tell also of two parts on the same lands, which KiCad does not see where
     one of them draws no courtyard. ``live(pad of a, pad of b)``: whether both have a net, without
-    which it is no short to KiCad."""
-    room = max(a.own, b.own, widest)
+    which it is no short to KiCad. ``drilled``: what the board keeps from a hole and from an edge."""
+    room = max(a.own, b.own, widest, *drilled)
     if gap(rect(a.box).at(*at_a), rect(b.box).at(*at_b)) > room:
         return 0.0, ""
     (ca, ba, da), (cb, bb, db) = (
@@ -233,10 +242,11 @@ def clash(
                     worst = max(worst, (0, deep, LANDS))
                 continue
             far = gap(p, q)
-            short = _wanted(m, n, asked, least) - far if meet else 0.0
+            short = _wanted(m, n, asked, least, drilled) - far if meet else 0.0
             # a drill goes through both sides, and may be nearer to the edge of its pad than what
             # copper keeps from it
-            short = max(short, _from_hole(m, at_a, n, q), _from_hole(n, at_b, m, p))
+            holes = _from_hole(m, at_a, n, q, drilled), _from_hole(n, at_b, m, p, drilled)
+            short = max(short, *holes)
             if short > DUST_MM:
                 touch = bool(far < 0 and m.num and n.num and (not live or live(m.num, n.num)))
                 worst = max(worst, (1 + touch, short, COPPER if touch else CLEARANCE))
@@ -300,19 +310,26 @@ def _land(bp, q, here, there) -> Land:
     on = [bare or not {*THROUGH, f"{s}.Cu"}.isdisjoint(q.layers) for s in (here, there)]
     own = q.own_clearance_mm or 0.0
     if bare:
-        return Land("", _drill(q), *on, max(own, from_drill(q)), True)
+        return Land("", _drill(q), *on, own, True, slot=is_slot(q))
     shape = Shape(corners) if corners else _bar(w / 2 - radius, h / 2 - radius, radius)
     hole = _drill(q) if q.drill_mm > 0 else None
     if hole and q.kind == "thru_hole":
         on = [True, True]  # KiCad compares its ring on both sides, wherever that is drawn
-    ask = max(own, from_drill(q)) if hole else 0.0
-    return Land(q.num, shape.at(x, y, turn), *on, own, hole=hole, ask=ask)
+    return Land(q.num, shape.at(x, y, turn), *on, own, hole=hole, slot=is_slot(q))
 
 
-def from_drill(q) -> float:
-    """What copper of others keeps from the hole of a pad: an unplated slot is an edge."""
-    slot = q.kind == "np_thru_hole" and math.hypot(*q.slot_local) > 1e-9
-    return KICAD_DEFAULT_EDGE_CLEARANCE_MM if slot else HOLE_MM
+def is_slot(q) -> bool:
+    """Whether the hole of a pad is a slot without a plating, which is an edge to KiCad."""
+    return q.kind == "np_thru_hole" and math.hypot(*q.slot_local) > 1e-9
+
+
+def ring_of(q) -> float:
+    """How far the copper of a pad reaches round its hole on every side, 0.0 where that is not
+    plain: round a slot, or beside a hole that is not in the middle."""
+    size = sexpr.first(q.node, "size") if q.node else None
+    if size is None or math.hypot(*q.slot_local) or math.dist(q.local_at, q.copper_local_at) > 1e-6:
+        return 0.0
+    return max(0.0, (min(map(_num, size[1:3])) - q.drill_mm) / 2)
 
 
 def is_bare(q) -> bool:

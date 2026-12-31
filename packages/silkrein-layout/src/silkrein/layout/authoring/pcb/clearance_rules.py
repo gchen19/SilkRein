@@ -16,7 +16,10 @@ What KiCad does with them, and what is done here:
 * two items of two nets (or of none) must be ``max(clearance of the one's
   class, of the other's)`` apart — and at least the board's
   ``design_settings.rules.min_clearance`` (KiCad's default for that is 0);
-* with no ``net_settings`` at all KiCad's own ``Default`` is 0.2 mm.
+* with no ``net_settings`` at all KiCad's own ``Default`` is 0.2 mm;
+* copper of others keeps ``design_settings.rules.min_hole_clearance`` from a hole (KiCad's
+  default: 0.25 mm), and ``min_copper_edge_clearance`` (0.5) from a slot without a plating,
+  which is an edge of the board to it. Read by the verdict on drawn shapes only (#1207).
 
 Not modelled: custom ``.kicad_dru`` rules (isolation / crosstalk spacing), and a
 pad's or footprint's local clearance override — the emitter writes neither on a
@@ -26,12 +29,15 @@ from __future__ import annotations
 
 import fnmatch
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 # KiCad's built-in ``Default`` net class clearance — what DRC uses when the
 # project declares no net classes (or there is no project file).
 KICAD_DEFAULT_CLEARANCE_MM = 0.2
+# What it keeps from a hole, and from the edge of the board, when the project says nothing.
+KICAD_DEFAULT_HOLE_MM = 0.25
+KICAD_DEFAULT_EDGE_MM = 0.5
 
 
 @dataclass(frozen=True)
@@ -40,11 +46,14 @@ class ClearanceRules:
     ``((net pattern, class name), ...)`` in file order; ``min_clearance`` the
     board-wide floor. ``source`` says where the numbers came from:
     ``"project"`` (a ``.kicad_pro`` on disk), ``"build"`` (the net settings the
-    build is about to write) or ``"kicad_default"``."""
+    build is about to write) or ``"kicad_default"``. ``hole``: what copper of
+    others keeps from a hole; ``edge``: from a slot without a plating (#1207)."""
     classes: dict = field(default_factory=lambda: {"Default": KICAD_DEFAULT_CLEARANCE_MM})
     patterns: tuple = ()
     min_clearance: float = 0.0
     source: str = "kicad_default"
+    hole: float = KICAD_DEFAULT_HOLE_MM
+    edge: float = KICAD_DEFAULT_EDGE_MM
 
     def for_net(self, net: str | None) -> float:
         """The clearance of ``net``'s class (``None`` — a pad in no net — is
@@ -80,10 +89,35 @@ def from_net_settings(net_settings: dict | None, design_rules: dict | None = Non
     patterns = [(str(p["pattern"]), str(p["netclass"]))
                 for p in ns.get("netclass_patterns") or []
                 if p.get("pattern") and p.get("netclass")]
-    min_clr = float((design_rules or {}).get("min_clearance") or 0.0)
+    said = design_rules or {}
+    min_clr = float(said.get("min_clearance") or 0.0)
     return ClearanceRules(classes=classes, patterns=tuple(patterns),
                           min_clearance=min_clr,
-                          source=source if net_settings or design_rules else "kicad_default")
+                          source=source if net_settings or design_rules else "kicad_default",
+                          hole=_mm(said, "min_hole_clearance", KICAD_DEFAULT_HOLE_MM),
+                          edge=_mm(said, "min_copper_edge_clearance", KICAD_DEFAULT_EDGE_MM))
+
+
+def _mm(rules: dict, key: str, default: float) -> float:
+    got = rules.get(key)
+    return default if got is None else float(got)
+
+
+def hole_mm(board) -> float:
+    """What copper keeps from a hole on a board that is not written yet. ``build_project`` writes
+    the rule of the spec or its fab; ``build_pcb`` alone writes none, and KiCad then takes its
+    own, so a board has to hold both (#1207)."""
+    if board is None:
+        return KICAD_DEFAULT_HOLE_MM
+    from silkrein.core.authoring.board_spec import resolve_design_rules
+    return max(KICAD_DEFAULT_HOLE_MM, resolve_design_rules(board).min_hole_clearance_mm or 0.0)
+
+
+def from_circuit(circuit) -> ClearanceRules:
+    """The rules of the board a build of ``circuit`` is about to write."""
+    from ..net_settings import _board_net_settings
+    rules = from_net_settings(_board_net_settings(circuit), source="build")
+    return replace(rules, hole=hole_mm(getattr(circuit, "board", None)))
 
 
 def from_project(pro_path: Path | str) -> ClearanceRules | None:
@@ -108,6 +142,5 @@ def for_board(pcb_path: Path | str, circuit=None, *, will_emit_project: bool = T
     if got is not None:
         return got
     if will_emit_project and circuit is not None:
-        from ..net_settings import _board_net_settings
-        return from_net_settings(_board_net_settings(circuit), source="build")
+        return from_circuit(circuit)
     return ClearanceRules()

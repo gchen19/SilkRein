@@ -30,6 +30,11 @@ What it does when it finds a stack:
   the placer as hard anchors at exactly the pose the spec gave them, and only
   the stacked parts are arranged around them.
 
+A board of a ``placement`` block, or of a plan made from one, may have two parts on
+one point that do not touch there, as their shapes say (a frame round a part).
+Those are no stack and stay; parts that do touch are one, also when a plan was
+edited to put them there (#1207).
+
 Either way the caller is told which refs had no position and what was done.
 """
 from __future__ import annotations
@@ -121,17 +126,10 @@ def resolve_stacked_default(
             "place_board (or pass True) to have the board placed by it.")
     stacks = find_stacks(circuit.parts)
     if stacks and (circuit.by_shape or circuit.placement is not None):
-        # #162: the block may put two parts on one point; what is posed is not placed again
+        # #162: the block may put two parts on one point; those that do not touch there stay
         posed = {p.ref for p in circuit.parts if p.pcb_at_mm is not None}
         made = _meeting(circuit, [g for g in stacks if posed.issuperset(g)])
-        stacks = [g for g in stacks if not posed.issuperset(g)]
-        if place_board is False:
-            stacks += made
-        elif made:
-            refs = [r for g in made for r in g]
-            warnings_out.append(
-                f"{len(refs)} part(s) are STACKED on one point and touch there: "
-                f"{_ref_list(refs)}. They are where their pcb_at_mm puts them.")
+        stacks = [g for g in stacks if not posed.issuperset(g)] + made
     if not stacks:
         return place_board, extra_constraints, None
 

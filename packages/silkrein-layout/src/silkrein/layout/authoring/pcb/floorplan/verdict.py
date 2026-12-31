@@ -9,17 +9,16 @@ import math
 from functools import cached_property
 from itertools import combinations
 
-from ...net_settings import _board_net_settings
 from .. import clearance_rules
 from ..footprint_geom import aabb_overlap_area
 from ..keepout_field import HOLE
+from ..outline_fit import _BUILD_FATAL
 from .drawn import (
     CLEARANCE,
     COPPER,
     COURTS,
     DRILL_MM,
     DUST_MM,
-    HOLE_MM,
     HOLES,
     LANDS,
     Shape,
@@ -63,10 +62,9 @@ class Placed:
             self.at[spec.ref] = (x, y, (rotations or {}).get(spec.ref, turn))
         self.stuck = {frozenset(pair[:2]) for pair in stuck}
         self.nets = {r: {q.num: q.net for q in p.pads} for r, p in self.part.items()}
-        self.rules = rules or clearance_rules.from_net_settings(
-            _board_net_settings(circuit), source="build"
-        )
+        self.rules = rules or clearance_rules.from_circuit(circuit)
         self.widest = max(self.rules.min_clearance, *self.rules.classes.values())
+        self.drilled = self.rules.hole, self.rules.edge
         self.holes = list(getattr(circuit.board, "mounting_holes", None) or ())
         self._whole: dict[str, list[Shape]] = {}
 
@@ -109,10 +107,11 @@ class Placed:
         for land in self.part[ref].drawn.lands:
             shape = land.shape.at(*self.at[ref])
             if not land.bare:
-                deep = max(deep, HOLE_MM - gap(shape, drill))
+                deep = max(deep, self.rules.hole - gap(shape, drill))
             if ring.radius > drill.radius:
                 net = self.nets[ref].get(land.num) or None
-                asked = land.own or self.rules.between(net, None)
+                asked = land.ask(*self.drilled) if land.bare else land.own
+                asked = asked or self.rules.between(net, None)
                 deep = max(deep, asked - gap(shape, ring))
         return deep if deep > TOUCH_MM else 0.0
 
@@ -172,7 +171,8 @@ class Placed:
         def live(m, n):
             return bool(ours.get(m) and theirs.get(n))
 
-        return clash(one.drawn, self.at[a], his, self.at[b], need, *rules, lands=same, live=live)
+        more = {"lands": same, "live": live, "drilled": self.drilled}
+        return clash(one.drawn, self.at[a], his, self.at[b], need, *rules, **more)
 
     @cached_property
     def met(self) -> list[tuple[str, str]]:
@@ -181,14 +181,18 @@ class Placed:
 
     def collisions(self, pairs, known=()) -> list[dict]:
         """Those of ``pairs`` that are not apart, as the rows ``known`` of
-        :func:`~..outline_fit.placement_collisions` where it saw them too."""
+        :func:`~..outline_fit.placement_collisions` where it saw them too: by their kind, unless
+        that lets a build pass which the shapes fail (#1207)."""
         rows = {frozenset(row["refs"]): row for row in known}
         out = []
         for a, b in pairs:
             deep, what = self._clash(a, b)
             if deep > DUST_MM:
                 mine = {"refs": [a, b], "kind": KINDS[what], "pads": [], "depth_mm": round(deep, 3)}
-                out.append(rows.get(frozenset((a, b)), mine))
+                seen = rows.get(frozenset((a, b)), mine)
+                if mine["kind"] in _BUILD_FATAL and seen["kind"] not in _BUILD_FATAL:
+                    seen = {**mine, **seen, "kind": mine["kind"]}
+                out.append(seen)
         return out
 
     def overlap(self, a: str, b: str, least: float = 0.0) -> float:

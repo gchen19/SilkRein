@@ -12,6 +12,7 @@ from dataclasses import fields, replace
 
 from silkrein.parts.authoring.pcb.spec_parse import footprint_parts
 
+from .. import clearance_rules
 from ..board_features import _board_keepout_layers
 from ..board_score import score_board
 from ..board_walls import circle_outline
@@ -21,6 +22,7 @@ from ..placer_constraints import _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
 from .brief import EDGES, Brief, BriefError, corners, fits
 from .cost import isolation
+from .drawn import HOLE_MM
 from .problem import Problem, is_ground
 from .solve import Annealer, solve
 from .spec_part import part_of
@@ -48,12 +50,18 @@ def problem_from_circuit(circuit, placed: bool = False) -> Problem:
         for k in board.keepouts
         if k.footprints != "allowed" and "F.Cu" in _board_keepout_layers(k, board.layers)
     ]
+    hole = clearance_rules.hole_mm(board)
     keep += [
-        circle_outline(m.at_mm, max(m.diameter_mm + 0.5, m.blocked_diameter_mm))
+        circle_outline(m.at_mm, max(m.diameter_mm + 2 * hole, m.blocked_diameter_mm))
         for m in board.mounting_holes
     ]
     # what bars both sides is there for the leads of a part and its courtyard on the back
-    behind = [circle_outline(m.at_mm, m.blocked_diameter_mm) for m in board.mounting_holes]
+    # and a lead has the room there that KiCad's own clearance of a hole asks for
+    more = 2 * (hole - HOLE_MM)
+    behind = [
+        circle_outline(m.at_mm, max(m.diameter_mm + more, m.blocked_diameter_mm))
+        for m in board.mounting_holes
+    ]
     behind += [
         corners(k.rect_mm)
         for k in board.keepouts
@@ -65,7 +73,7 @@ def problem_from_circuit(circuit, placed: bool = False) -> Problem:
         getattr(rules, "min_clearance_mm", None) or 0.2
     )
     return Problem(
-        [part_of(p, net_of) for p in circuit.parts],
+        [part_of(p, net_of, hole) for p in circuit.parts],
         outline,
         [list(c.polygon) for c in board.cutouts],
         keep,

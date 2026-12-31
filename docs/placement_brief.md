@@ -92,8 +92,10 @@ where that costs little. It may add a crossing or a few tenths of a mm to a conn
 illegal, breaks a rule or takes a part past a distance limit it was within. `fixed` puts a row where you want it.
 
 A part from a KiCad library takes the room of the courtyard it draws, round or stepped as it is, and of its pads
-and holes, also a locating hole outside the courtyard. `legal`, the outline and the keepouts are judged by the same shapes. No room
-is kept for the reference text; the build moves it where it can. A footprint of the built-in catalog is a rectangle.
+and holes, also a locating hole outside the courtyard. `legal`, the outline and the keepouts are judged by the same shapes.
+Copper keeps `board.design_rules.min_hole_clearance_mm` from a hole, 0.25 mm at least: a rule below that is held to only by a
+project file beside the board.
+No room is kept for the reference text; the build moves it where it can. A footprint of the built-in catalog is a rectangle.
 
 Not covered: placing a part on the back of the board (a spec that asks for it is refused; one you turn over later is judged in its own shape), heights, and a row or a spacing you ask for. A courtyard is full: a
 footprint that is a whole board (header pins round the rim, parts inside) is refused as too big when it draws one round all of it.
