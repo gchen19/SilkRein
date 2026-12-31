@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import collections
 import itertools
+import math
 
 from ..rule_layout.grid import G, point
 from ..rule_layout.scene import Scene
@@ -33,10 +34,19 @@ def _chips(d, on) -> list:
     return [q for q in on if len(d.pins(q.ref)) > 2 and d.kinds.get(q.ref) not in _NO_CHIP]
 
 
+def _is_for(d, kind, q) -> bool:
+    """Is this pin of a chip one that a part of the kind hangs at?"""
+    if kind == "resistor":
+        return q.type == "input" and len(d.pins(q.ref)) == 3
+    return q.type.startswith("power") or (
+        q.type == "output" and "regulator" in (d.kinds.get(q.ref) or "")
+    )
+
+
 def _lacks_one(d, q) -> bool:
-    """Does the row of a chip's pin hold fewer capacitors than supply pins?"""
+    """Does the row of a chip's pin hold fewer capacitors than pins for them?"""
     on = piece_at(d, q.net, q.at)[1]
-    pins = {(o.ref, o.num) for o in _chips(d, on) if o.type.startswith("power")}
+    pins = {(o.ref, o.num) for o in _chips(d, on) if _is_for(d, "capacitor", o)}
     return len({o.ref for o in on if "capacitor" in (d.kinds.get(o.ref) or "")}) < len(pins)
 
 
@@ -54,16 +64,12 @@ def at_their_pin(d, done):
         d.parts,
         key=lambda r: (
             -max((low.get(q.net, -1e9) for q in d.pins(r)), default=0),
-            farads(d.parts[r].value) or 0 if "capacitor" in (d.kinds.get(r) or "") else 0,
+            farads(d.parts[r].value) or math.inf,  # a size that cannot be read counts as large
             r,
         ),
     ):
-        pins = d.pins(ref)
-        if (
-            d.kinds.get(ref) not in kinds
-            or len(pins) != 2
-            or not all(is_rail(d, q.net) for q in pins)
-        ):
+        pins, kind = d.pins(ref), d.kinds.get(ref)
+        if kind not in kinds or len(pins) != 2 or not all(is_rail(d, q.net) for q in pins):
             continue
         ground = [q for q in pins if d.is_ground(q.net)]
         rail = [q for q in pins if not d.is_ground(q.net)]
@@ -72,20 +78,17 @@ def at_their_pin(d, done):
         net = rail[0].net
         on = piece_at(d, net, rail[0].at)[1]
         at_more = any(len(d.pins(q.ref)) > 2 for q in on)
-        if _chips(d, on) or (at_more and d.kinds.get(ref) == "resistor"):
+        if _chips(d, on) or (at_more and kind == "resistor"):
             continue  # it stands at a pin already
-        outside = at_more or any(d.kinds.get(q.ref) == "connector" for q in on)
+        outside = kind != "resistor" and (
+            at_more or any(d.kinds.get(q.ref) == "connector" for q in on)
+        )
         want = [
             q
             for q in _chips(d, all_pins(d))
             if q.net == net
             and q.out[0]
-            and (
-                q.type == "input" and len(d.pins(q.ref)) == 3
-                if d.kinds.get(ref) == "resistor"
-                else q.type.startswith("power")
-                or (q.type == "output" and "regulator" in (d.kinds.get(q.ref) or ""))
-            )
+            and _is_for(d, kind, q)
             and served[q.at] < 2
             and (not outside or _lacks_one(d, q))
         ]

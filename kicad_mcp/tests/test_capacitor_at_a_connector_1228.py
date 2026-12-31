@@ -3,6 +3,7 @@ its pin, is hung on the supply pin of its chip."""
 from __future__ import annotations
 
 import collections
+from dataclasses import replace
 
 import pytest
 from silkrein.schematic.authoring.block_sheets import at_pins
@@ -50,6 +51,22 @@ def test_the_bulk_capacitors_stay_at_the_connector(monkeypatch, tmp_path, connec
     d = switch(monkeypatch, tmp_path, sizes, connector=connector)
     assert _hang(d) == {"C2", "C4"}
     assert _at_the_connector(d)[0] == {"C1", "C3"}
+
+
+def test_a_capacitor_of_unknown_size_counts_as_a_large_one(monkeypatch, tmp_path):
+    sizes = {"C1": "GRM32ER61E226K", "C2": "100nF", "C3": "1uF"}
+    d = switch(monkeypatch, tmp_path, sizes, connector="x2")
+    assert _hang(d) == {"C2", "C3"}
+
+
+def test_the_output_of_a_regulator_takes_the_capacitor_of_a_connector(monkeypatch, tmp_path):
+    """Some symbols have a plain output there, and no power pin on the row."""
+    d = switch(monkeypatch, tmp_path, ["C1"], connector="x2")
+    d.kinds = {**d.kinds, "U1": "regulator"}
+    pins = type(d).pins
+    monkeypatch.setattr(type(d), "pins", lambda self, ref: [
+        replace(q, type="output") if (q.ref, q.num) in _TIED else q for q in pins(self, ref)])
+    assert _hang(d) == {"C1"}
 
 
 def test_a_connector_without_room_for_a_new_symbol_keeps_its_wire(monkeypatch, tmp_path):
