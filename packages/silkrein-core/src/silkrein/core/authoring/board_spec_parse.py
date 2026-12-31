@@ -77,7 +77,7 @@ def _keepout_layers(where: str, value, board_layers: int) -> str:
     return ",".join(dict.fromkeys(names))
 
 
-def _parse_keepout(i: int, raw: dict, board_layers: int) -> Keepout:
+def _parse_keepout(i: int, raw: dict, board_layers: int = 2) -> Keepout:
     if not isinstance(raw, dict):
         raise ValueError(f"board.keepouts[{i}] must be a dict")
     if "name" not in raw or "rect_mm" not in raw:
