@@ -5303,8 +5303,16 @@ inside is one tuning reactance with a Q of 100. Record, with every miss:
   further gain", with the sensitivities to redraw from.
 - **Two layers, one port, one rectangular outline.** No patch over ground, no inner layers, no
   curved copper but as a polygon.
-- **No published trace antenna has been rebuilt with it.** It is checked against a second solver
-  only: `design/antenna_construction_1085_2026-12-29.md`.
+- **Two published antennas have been rebuilt with it: the frequency agreed on one and was 5.8 % low
+  on the other, and the match of the first failed.** On the gate, with nothing tuned, a TI 868 MHz
+  antenna at four lengths came within 2.1 % of its measured dip. It never reached -10 dB, where TI
+  measured -26 to -31 dB, and a millimetre of its arm was worth a third less than measured. The cause
+  is open; the measuring cable is one suspect. A 2.4 GHz antenna was 5.8 % low, and 16 to 36 % too
+  narrow at -10 dB by how its plot is read. Redrawn afterwards with the feed as TI measured it, it was
+  1.1 % low, which is not a judged result. Both are by one maker:
+  `design/antenna_published_1085_2026-12-30.md`.
+- **The board it writes declares a solder mask on the top face only.** The gate then coats that face
+  alone; a fab coats both. What the bottom coat moves has not been measured.
 
 ---
 

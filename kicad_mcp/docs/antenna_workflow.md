@@ -404,6 +404,21 @@ keepout.
 `q` is null where the arm and the ground resonate together: the impedance then hardly turns over
 the band and no single Q describes it. Measured runs: `design/antenna_construction_1085_2026-12-29.md`.
 
+**Rebuilding a published antenna, or comparing with a measurement.** Two TI antennas were
+(`design/antenna_published_1085_2026-12-30.md`; `scripts/antenna_published_bench.py` for more). What it taught:
+
+- Put the port where the measurement was taken, and draw the copper around it as it was then. Moving the
+  port 2.7 mm to where TI soldered its cable, with the pad and the ground opening there, moved a 2.4 GHz
+  dip by 5 %.
+- The frequency agreed within about 2 % on one board at four lengths. The other was 5.8 % low until its
+  feed was redrawn, after the result was known. On a small ground a modelled cable moved a dip by 1 to 6 %.
+- On a ground much smaller than a quarter wave the match did not agree: -5 dB solved, -26 to -31 dB
+  measured. The cause is not known. The measuring cable is one suspect, so ask for a measurement with a
+  choke or ferrites on it before you change the copper, and do not take the solved match as wrong or right.
+- Leave the gate's ring-down as it is. A meandered 868 MHz board took it 1.5 to 2 hours; stopped early, it
+  came out over 0 dB and was refused. `antenna_estimate`'s quick openEMS engine stops at
+  -30 dB, about where that run was cut off, and costs about as much for the same ring-down.
+
 ## 2e. Which ceramic, on this board (#1086)
 
 **`compare_ceramic_antennas(board_mm=[30, 50], band_hz=[2.4e9, 2.4835e9], antenna_depth_mm=8)`**.
