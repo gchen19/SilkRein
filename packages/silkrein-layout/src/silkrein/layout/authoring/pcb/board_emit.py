@@ -1055,9 +1055,12 @@ def _pcb_net_tables(
 
 def placer_warnings(placement_report: dict) -> list[str]:
     """What the placer says of its own board: a far decoupler (SR-2564) and copper it
-    could not bring in from the board's edge (#120)."""
+    could not bring in from the board's edge (#120), and an edge too full for the
+    connectors pinned to it (#1170)."""
     from .placer_edge_guard import edge_warnings
-    return [*far_warnings(placement_report), *edge_warnings(placement_report)]
+    full = (placement_report.get("edge_seats") or {}).get("message")
+    return [*([full] if full else []), *far_warnings(placement_report),
+            *edge_warnings(placement_report)]
 
 
 def _facing_warnings(circuit) -> list[str]:

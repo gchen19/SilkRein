@@ -39,7 +39,8 @@ clear, such as a radio module's antenna. `pcb_at_mm`, a part's `edge`,
 block wins where they contradict it, and what gave way is listed too. What that file says and a brief cannot hold (`edge_pos`, `relative_to`
 without `max_dist_mm`, a rotation without a position, `lock: false`, `side`, `orient`, `layer`) is listed in
 `result["placement"]["constraints_not_applied"]` and in a warning. So are the default placer's options
-(`refine`, `density` and the like), which mean nothing here (`options_not_used`). Connectors, switches and buttons (`J`, `P`, `CN`, `CON`, `X`, `SW`, `BTN`, `KEY`) you say nothing
+(`refine`, `density` and the like), which mean nothing here (`options_not_used`). An edge connector whose
+spec names no edge is on the left one while that has room, else on `any`. Connectors, switches and buttons (`J`, `P`, `CN`, `CON`, `X`, `SW`, `BTN`, `KEY`) you say nothing
 about go to an edge; name one in `regions` or `fixed` to have it elsewhere. They leave the edge where one of
 your rules cannot be kept there or no edge has room.
 
