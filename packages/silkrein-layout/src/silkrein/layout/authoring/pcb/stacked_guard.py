@@ -120,9 +120,9 @@ def fail_overlaps(fit: dict, circuit, nets, shapes, warnings_out: list) -> None:
     rest = [h for h in hits if not any(g.issuperset(h["refs"]) for g in stacks)]
     if rest:
         warnings_out.append(
-            f"{len(rest)} pair(s) of parts of the placement plan are in each other: "
-            f"{'; '.join(_collisions_by_kind(rest))}. They are where their pcb_at_mm puts them. "
-            "Correct the plan, or pass place_board=False to build it as it is.")
+            f"{len(rest)} pair(s) of parts are in each other: "
+            f"{'; '.join(_collisions_by_kind(rest))}. Move one of each pair in the placement plan, "
+            "or give the board more room if the placer put them there.")
 
 
 def resolve_stacked_default(
