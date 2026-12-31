@@ -1,0 +1,22 @@
+[
+ {"kind": "edge", "a": ["J1"], "edge": "left", "why": "The brief puts the load-cell header on the left edge."},
+ {"kind": "edge", "a": ["J2"], "edge": "right", "why": "The brief puts the power/UART header on the right edge."},
+ {"kind": "edge", "a": ["SW1"], "edge": "bottom", "why": "The brief puts the tare button on the bottom edge; it is a right-angle switch, so it must be reachable from outside."},
+ {"kind": "near", "a": ["C7", "C8", "C11"], "b": "U1.1", "mm": 5, "count": 1, "why": "HX711 VSUP needs one of the +5V capacitors at the pin."},
+ {"kind": "near", "a": ["C7", "C11"], "b": "U3.1", "mm": 4, "count": 1, "why": "The regulator needs a 10u input capacitor at VIN for a tight input loop."},
+ {"kind": "near", "a": ["C12"], "b": "U3.5", "mm": 4, "count": 1, "why": "The regulator's 1u output capacitor must be at VOUT for stability."},
+ {"kind": "near", "a": ["C9", "C10"], "b": "U1.16", "mm": 4, "count": 1, "why": "HX711 DVDD needs one 100n decoupler at the pin."},
+ {"kind": "near", "a": ["C9", "C10"], "b": "U2.8", "mm": 4, "count": 1, "why": "ATtiny85 VCC needs one 100n decoupler at the pin."},
+ {"kind": "near", "a": ["C5", "C6"], "b": "U1.3", "mm": 5, "count": 1, "why": "AVDD is the ADC reference and bridge excitation, so one of its capacitors must sit at the AVDD pin."},
+ {"kind": "near", "a": ["C4"], "b": "U1.6", "mm": 4, "count": 1, "why": "The VBG bypass filters the internal reference; a long trace adds noise straight to the reading."},
+ {"kind": "near", "a": ["Q1"], "b": "U1.2", "mm": 7, "count": 1, "why": "The PNP is the pass element of the AVDD control loop, so its base net must stay short."},
+ {"kind": "near", "a": ["R1", "R2"], "b": "U1.4", "mm": 6, "count": 2, "why": "The AVDD feedback divider belongs at VFB because its tap is high-impedance and picks up noise."},
+ {"kind": "near", "a": ["C1", "C2"], "b": "U1.7", "mm": 6, "count": 2, "why": "The differential capacitor and the INA- common-mode capacitor work only close to the ADC input."},
+ {"kind": "near", "a": ["C1", "C3"], "b": "U1.8", "mm": 6, "count": 2, "why": "The differential capacitor and the INA+ common-mode capacitor work only close to the ADC input."},
+ {"kind": "alike", "groups": [["R3", "C2"], ["R4", "C3"]], "mm": 1.5, "why": "The two halves of the bridge input filter should match, so that common-mode noise does not become a differential signal."},
+ {"kind": "near", "a": ["U1"], "b": "J1", "mm": 18, "count": 1, "why": "The ADC belongs to the load-cell header: the millivolt bridge inputs must be short, with room for the filter between."},
+ {"kind": "apart", "a": ["J1", "R3", "R4", "C1", "C2", "C3"], "b": ["U3"], "mm": 10, "why": "The brief keeps the bridge inputs away from the regulator, which is also a heat source that causes thermal EMF drift."},
+ {"kind": "apart", "a": ["R3", "R4", "C1", "C2", "C3"], "b": ["U2", "J2", "R7", "R8", "D1"], "mm": 7, "why": "The brief keeps the bridge inputs away from the digital side: microcontroller, UART and LED drive."},
+ {"kind": "near", "a": ["U3"], "b": "J2.1", "mm": 15, "count": 1, "why": "The regulator belongs at the 5 V entry so that supply current stays out of the analog area."},
+ {"kind": "flow", "parts": ["J1", "U1", "U2", "J2"], "axis": "any", "why": "The signal runs from the load cell through the ADC and microcontroller to the UART header without doubling back."}
+]

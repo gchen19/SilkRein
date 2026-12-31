@@ -1,0 +1,22 @@
+[
+ {"kind": "near", "a": ["C1", "C2"], "b": "U1.3", "mm": 6, "count": 2, "why": "Buck input hot loop: both input capacitors sit at VIN of the AP63205."},
+ {"kind": "near", "a": ["L1", "C3"], "b": "U1.5", "mm": 6, "count": 2, "why": "The switch node stays small: inductor and bootstrap capacitor sit at the SW pin."},
+ {"kind": "near", "a": ["C4", "C5"], "b": "U1.1", "mm": 9, "count": 1, "why": "Fixed-output feedback pin senses 5 V at an output capacitor, which also keeps the output loop short."},
+ {"kind": "near", "a": ["C6", "C7"], "b": "U2", "mm": 4, "count": 2, "why": "The LDO needs its input and output capacitors at its pins to be stable."},
+ {"kind": "near", "a": ["C8", "C6"], "b": "U3.3", "mm": 4, "count": 1, "why": "CAN transceiver VCC decoupler: the driver takes fast current steps from 5 V."},
+ {"kind": "near", "a": ["C9", "C11", "C15"], "b": "U3.5", "mm": 5, "count": 1, "why": "CAN transceiver VIO decoupler."},
+ {"kind": "near", "a": ["C9", "C11", "C15"], "b": "U4.4", "mm": 4, "count": 1, "why": "Microcontroller VDD 100 nF decoupler at its only supply pin."},
+ {"kind": "near", "a": ["C9", "C11", "C15"], "b": "U6.5", "mm": 4, "count": 1, "why": "Current sense amplifier supply decoupler."},
+ {"kind": "near", "a": ["C13"], "b": "U5.5", "mm": 4, "count": 1, "why": "Motor driver hot loop: the 100 nF capacitor carries the PWM edges at VM."},
+ {"kind": "near", "a": ["C14"], "b": "U5.5", "mm": 12, "count": 1, "why": "Bulk capacitor supplies the motor PWM ripple and absorbs regenerated current at VM."},
+ {"kind": "near", "a": ["U6"], "b": "RS1.2", "mm": 10, "count": 1, "why": "Millivolt Kelvin sense lines from the shunt to the amplifier stay short."},
+ {"kind": "near", "a": ["R4", "C16"], "b": "U4.9", "mm": 7, "count": 2, "why": "The RC filter of the current signal belongs at the ADC pin, not at the amplifier."},
+ {"kind": "near", "a": ["D2"], "b": "J1.2", "mm": 12, "count": 1, "why": "CAN ESD diode clamps at the terminal, before the choke and transceiver."},
+ {"kind": "near", "a": ["D1"], "b": "F1.2", "mm": 10, "count": 1, "why": "Supply TVS sits directly behind the input fuse so a surge is clamped at the entry."},
+ {"kind": "apart", "a": ["U4"], "b": ["U5", "J2", "RS1"], "mm": 8, "why": "The brief asks for the motor current and driver heat to stay away from the microcontroller."},
+ {"kind": "apart", "a": ["L1"], "b": ["U6", "U4"], "mm": 6, "why": "The switching inductor couples noise into the current sense amplifier and the ADC."},
+ {"kind": "edge", "a": ["J1"], "edge": "left", "why": "The brief puts the supply and CAN terminal on the left edge."},
+ {"kind": "edge", "a": ["J2"], "edge": "right", "why": "The brief puts the motor terminal on the right edge."},
+ {"kind": "edge", "a": ["J3"], "edge": "top", "why": "The brief puts the SWD header on the top edge."},
+ {"kind": "flow", "parts": ["J1", "FL1", "U3"], "axis": "any", "why": "CAN runs from the terminal through the choke to the transceiver, which belongs to that connector."}
+]

@@ -1,0 +1,22 @@
+[
+ {"kind": "near", "a": ["C15", "C25"], "b": "U2.6", "mm": 4, "count": 1, "why": "Left class-D hot loop: a 1uF supply capacitor must sit at the VDD pin to carry the switching current."},
+ {"kind": "near", "a": ["C15", "C25"], "b": "U3.6", "mm": 4, "count": 1, "why": "Right class-D hot loop: a 1uF supply capacitor must sit at the VDD pin to carry the switching current."},
+ {"kind": "near", "a": ["C16", "C26"], "b": "U2.6", "mm": 8, "count": 1, "why": "One 10uF reservoir per amplifier, close enough to feed the left output stage's audio-rate current."},
+ {"kind": "near", "a": ["C16", "C26"], "b": "U3.6", "mm": 8, "count": 1, "why": "One 10uF reservoir per amplifier, close enough to feed the right output stage's audio-rate current."},
+ {"kind": "near", "a": ["C2", "C3"], "b": "U1.8", "mm": 4, "count": 1, "why": "The op-amp needs a bypass capacitor right at V+ on the filtered 5VA rail."},
+ {"kind": "near", "a": ["R12", "R13"], "b": "U1.2", "mm": 5, "count": 2, "why": "Left feedback node is a high-impedance summing point; both gain resistors belong at the inverting input."},
+ {"kind": "near", "a": ["R22", "R23"], "b": "U1.6", "mm": 5, "count": 2, "why": "Right feedback node is a high-impedance summing point; both gain resistors belong at the inverting input."},
+ {"kind": "near", "a": ["C11", "R11", "C21", "R21", "C2", "C4"], "b": "U1", "mm": 9, "count": 6, "why": "Input coupling, 100k bias, 5VA reservoir and VMID capacitor serve the op-amp; long high-impedance INP/VMID runs pick up class-D noise."},
+ {"kind": "near", "a": ["R14", "R15"], "b": "U2.3", "mm": 5, "count": 2, "why": "Left differential input resistors end at the adjacent IN+/IN- pins; keep the high-impedance side short and paired."},
+ {"kind": "near", "a": ["R24", "R25"], "b": "U3.3", "mm": 5, "count": 2, "why": "Right differential input resistors end at the adjacent IN+/IN- pins; keep the high-impedance side short and paired."},
+ {"kind": "near", "a": ["FB11", "FB12", "C17", "C18"], "b": "U2", "mm": 8, "count": 4, "why": "Left output filter: beads and 220pF capacitors close to the amplifier keep the switching copper and its return loop small."},
+ {"kind": "near", "a": ["FB21", "FB22", "C27", "C28"], "b": "U3", "mm": 8, "count": 4, "why": "Right output filter: beads and 220pF capacitors close to the amplifier keep the switching copper and its return loop small."},
+ {"kind": "near", "a": ["C1"], "b": "J2.1", "mm": 12, "count": 1, "why": "The 220uF bulk capacitor belongs at the 5V entry, before the supply splits to the amplifiers."},
+ {"kind": "apart", "a": ["J1", "U1", "C11", "R11", "R12", "R13", "C21", "R21", "R22", "R23"], "b": ["FB11", "FB12", "FB21", "FB22", "J3", "J4"], "mm": 8, "why": "The brief keeps the input stage away from the class-D outputs: input and feedback nodes must not couple to the switching lines."},
+ {"kind": "edge", "a": ["J1"], "edge": "left", "why": "The brief puts the audio input on the left edge."},
+ {"kind": "edge", "a": ["J2"], "edge": "top", "why": "The brief puts the 5V supply terminal on the top edge."},
+ {"kind": "edge", "a": ["J3", "J4"], "edge": "right", "why": "The brief puts both speaker terminals on the right edge."},
+ {"kind": "alike", "groups": [["U2", "C15", "C16", "R14", "R15", "C13", "C14", "FB11", "FB12", "C17", "C18"], ["U3", "C25", "C26", "R24", "R25", "C23", "C24", "FB21", "FB22", "C27", "C28"]], "mm": 1.0, "why": "The brief asks for both channels laid out alike; each amplifier has its own identical input, supply and output parts."},
+ {"kind": "flow", "parts": ["J1", "U1", "U2", "FB11", "J3"], "axis": "any", "why": "Left signal runs input, buffer, amplifier, bead, speaker without doubling back past the sensitive end."},
+ {"kind": "flow", "parts": ["J1", "U1", "U3", "FB21", "J4"], "axis": "any", "why": "Right signal runs input, buffer, amplifier, bead, speaker without doubling back past the sensitive end."}
+]

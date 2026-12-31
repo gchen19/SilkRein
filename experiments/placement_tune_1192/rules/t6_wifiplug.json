@@ -1,0 +1,22 @@
+[
+{"kind":"edge","a":["J1"],"edge":"left","why":"The brief puts the USB-C receptacle on the left edge; the plug must enter from outside the board."},
+{"kind":"edge","a":["J2"],"edge":"bottom","why":"The brief puts the battery connector on the bottom edge; the horizontal JST-PH needs its mouth at the edge."},
+{"kind":"edge","a":["U1","J3"],"edge":"any","why":"The module antenna must reach a board edge (the brief allows top or right), and the side-entry I2C connector needs an edge for its cable."},
+{"kind":"near","a":["U5"],"b":"J1.A6","mm":8,"count":1,"why":"The USB ESD array must clamp D+/D- right at the connector, before the lines go on to the module."},
+{"kind":"flow","parts":["J1","U5","U1"],"axis":"any","why":"USB data runs connector, ESD array, module, so the pair passes through the protection with no stub or doubling back."},
+{"kind":"near","a":["R1","R2"],"b":"J1","mm":7,"count":2,"why":"The CC pull-downs belong to the USB-C receptacle; short CC lines keep attach detection clean."},
+{"kind":"near","a":["C1","C2"],"b":"U2.4","mm":5,"count":1,"why":"The TP4056 needs a VBUS input capacitor at VCC for stability and against hot-plug ringing; C1 and C2 share the net."},
+{"kind":"near","a":["C3"],"b":"U2.5","mm":5,"count":1,"why":"The 10uF on BAT stabilises the charger's constant-voltage loop and must sit at the BAT pin."},
+{"kind":"near","a":["R3"],"b":"U2.2","mm":6,"count":1,"why":"The PROG resistor sets the charge current through a sensitive feedback node; keep that net short."},
+{"kind":"near","a":["C4"],"b":"U3.1","mm":4,"count":1,"why":"The LDO input capacitor supplies the WiFi current steps and must be at VIN."},
+{"kind":"near","a":["C5","C6"],"b":"U3.5","mm":5,"count":1,"why":"The LDO control loop needs one of the 22uF output capacitors close to VOUT."},
+{"kind":"near","a":["C5","C6"],"b":"U1.2","mm":10,"count":1,"why":"WiFi transmit bursts of several hundred mA need one of the 22uF bulk capacitors near the module supply pin."},
+{"kind":"near","a":["C7","C9"],"b":"U1.2","mm":4,"count":1,"why":"One 100nF must bypass the module 3V3 pin at high frequency."},
+{"kind":"near","a":["C7","C9"],"b":"U4.3","mm":4,"count":1,"why":"The other 100nF must bypass the SHT40 VDD pin."},
+{"kind":"near","a":["C8"],"b":"U1.3","mm":7,"count":1,"why":"The EN reset-delay capacitor filters noise on the enable line, so it belongs at the EN pin."},
+{"kind":"near","a":["D3","Q1"],"b":"U3.1","mm":12,"count":2,"why":"The Schottky and the P-MOSFET merge USB and battery into VSYS, the high-current node feeding the LDO; keep it compact."},
+{"kind":"apart","a":["U4"],"b":["U1","U2","U3","D3"],"mm":8,"why":"The brief keeps the humidity sensor away from the charger, regulator and module; their heat, and that of the power diode, biases the reading."},
+{"kind":"apart","a":["U1"],"b":["J1","J2","J3","H1","H2","H3"],"mm":1,"why":"Connector shells, cables and mounting screws are metal and must stay outside the module and its antenna keep-out."},
+{"kind":"alike","groups":[["D1","R4"],["D2","R5"]],"mm":1.0,"why":"The two charger status LEDs are equal channels and should have the same LED-to-resistor arrangement."},
+{"kind":"near","a":["SW1"],"b":"SW2","mm":20,"count":1,"why":"Reset and boot are pressed together to enter download mode, so they should be grouped within easy reach."}
+]

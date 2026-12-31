@@ -1,0 +1,382 @@
+{
+ "parts": [
+  {
+   "ref": "C1",
+   "value": "10uF 16V X7R",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C2",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C3",
+   "value": "4.7uF 25V X7R",
+   "footprint": "Capacitor_SMD:C_1206_3216Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C4",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "D1",
+   "value": "SM712",
+   "footprint": "Package_TO_SOT_SMD:SOT-23",
+   "symbol": "Diode:SM712_SOT23"
+  },
+  {
+   "ref": "J1",
+   "value": "LOGIC 3V3-GND-RX-DIR-TX",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Horizontal",
+   "symbol": "Connector_Generic:Conn_01x05",
+   "edge": "left"
+  },
+  {
+   "ref": "J2",
+   "value": "A-B-GND_ISO",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",
+   "symbol": "Connector:Screw_Terminal_01x03",
+   "edge": "right"
+  },
+  {
+   "ref": "JP1",
+   "value": "TERM",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+   "symbol": "Jumper:Jumper_2_Open"
+  },
+  {
+   "ref": "PS1",
+   "value": "MEE1S0305DC",
+   "footprint": "Converter_DCDC:Converter_DCDC_Murata_CRE1xxxxxxDC_THT",
+   "symbol": "Converter_DCDC_Isolated:CRE1S0505DC"
+  },
+  {
+   "ref": "R1",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R2",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R3",
+   "value": "560",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R4",
+   "value": "560",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R5",
+   "value": "120 0.25W",
+   "footprint": "Resistor_SMD:R_1206_3216Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R6",
+   "value": "470",
+   "footprint": "Resistor_SMD:R_0805_2012Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "U1",
+   "value": "ISO3082DW",
+   "footprint": "Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm",
+   "symbol": "Interface_UART:ISO3082DW"
+  }
+ ],
+ "nets": [
+  {
+   "name": "+3V3",
+   "nodes": [
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "J1",
+     "5"
+    ],
+    [
+     "PS1",
+     "4"
+    ],
+    [
+     "R1",
+     "1"
+    ],
+    [
+     "U1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "+5V_ISO",
+   "nodes": [
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "PS1",
+     "5"
+    ],
+    [
+     "R3",
+     "1"
+    ],
+    [
+     "R6",
+     "1"
+    ],
+    [
+     "U1",
+     "16"
+    ]
+   ]
+  },
+  {
+   "name": "DIR",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "R2",
+     "1"
+    ],
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "U1",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "J1",
+     "4"
+    ],
+    [
+     "PS1",
+     "1"
+    ],
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "U1",
+     "8"
+    ]
+   ]
+  },
+  {
+   "name": "GND_ISO",
+   "nodes": [
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "D1",
+     "3"
+    ],
+    [
+     "J2",
+     "3"
+    ],
+    [
+     "PS1",
+     "7"
+    ],
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "U1",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "RS485_A",
+   "nodes": [
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "R5",
+     "1"
+    ],
+    [
+     "U1",
+     "12"
+    ]
+   ]
+  },
+  {
+   "name": "RS485_B",
+   "nodes": [
+    [
+     "D1",
+     "2"
+    ],
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "JP1",
+     "1"
+    ],
+    [
+     "R4",
+     "1"
+    ],
+    [
+     "U1",
+     "13"
+    ]
+   ]
+  },
+  {
+   "name": "RX",
+   "nodes": [
+    [
+     "J1",
+     "3"
+    ],
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "U1",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "TERM",
+   "nodes": [
+    [
+     "JP1",
+     "2"
+    ],
+    [
+     "R5",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "TX",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "U1",
+     "6"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "size_mm": [
+   55,
+   35
+  ],
+  "layers": 2,
+  "fab_profile": "jlcpcb_2layer",
+  "mounting_holes": [
+   {
+    "at_mm": [
+     51.4,
+     3.6
+    ],
+    "diameter_mm": 3.2
+   },
+   {
+    "at_mm": [
+     3.6,
+     31.4
+    ],
+    "diameter_mm": 3.2
+   }
+  ]
+ }
+}

@@ -49,7 +49,7 @@ _REPORT_KEYS = ("legal", "courtyard_overlaps", "off_board_parts", "locked_overla
                 "locked_collisions", "movable_overlaps", "locked_off_board", "hpwl",
                 "locked_anchors", "held_explicit_pose", "auto_placed",
                 "decouplers_far", "pcb_pose_overridden", "constraints",
-                "constraints_not_applied", "options_not_used")
+                "constraints_not_applied", "options_not_used", "channels", "isolation")
 
 
 class PlacementPlanError(ValueError):
@@ -247,11 +247,11 @@ def check_placement_plan(spec: dict, plan: dict, out_path, **build_pcb_kwargs) -
     posed, applied = apply_placement_plan(spec, plan)
     kw = dict(build_pcb_kwargs, place_board=False)
     bp = plan_board(posed, out_path, **kw)
-    rows, overridden = None, ()
+    rows, overridden, gap = None, (), None
     if spec.get("placement") is not None:  # #162: the poses changed, the constraints did not
         from .floorplan.from_circuit import brief_warnings, rows_at
         circuit = dataclasses.replace(bp.circuit, placement=spec["placement"])
-        rows, overridden = rows_at(circuit, _sidecar(Path(out_path)))
+        rows, overridden, gap = rows_at(circuit, _sidecar(Path(out_path)))
     out = plan_from_board_plan(bp, out_path, overridden=overridden)
     old = plan.get("parts") or {}
     for ref, row in out["parts"].items():
@@ -260,7 +260,7 @@ def check_placement_plan(spec: dict, plan: dict, out_path, **build_pcb_kwargs) -
     out["sources"] = dict(sorted(Counter(r["source"] for r in out["parts"].values()).items()))
     out["applied"] = applied
     if rows is not None:
-        out["placement"] = {"strategy": "floorplan", "constraints": rows}
+        out["placement"] = {"strategy": "floorplan", "constraints": rows, "isolation": gap}
         out["build_warnings"] += brief_warnings(out["placement"])
     if applied["not_in_plan"]:
         out["build_warnings"].append(

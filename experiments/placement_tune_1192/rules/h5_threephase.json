@@ -1,0 +1,22 @@
+[
+ {"kind": "near", "a": ["C3", "C6", "C9"], "b": "Q1.6", "mm": 7, "count": 1, "why": "Hot loop, phase U: one of the three equal 10uF ceramics sits at the high-side drain, so the switched current does not run back to the bulk capacitor."},
+ {"kind": "near", "a": ["C3", "C6", "C9"], "b": "Q3.6", "mm": 7, "count": 1, "why": "Hot loop, phase V: one of the three equal 10uF ceramics sits at the high-side drain, so the switched current does not run back to the bulk capacitor."},
+ {"kind": "near", "a": ["C3", "C6", "C9"], "b": "Q5.6", "mm": 7, "count": 1, "why": "Hot loop, phase W: one of the three equal 10uF ceramics sits at the high-side drain, so the switched current does not run back to the bulk capacitor."},
+ {"kind": "near", "a": ["C1", "C4", "C7"], "b": "U1.1", "mm": 5, "count": 1, "why": "Phase U: one of the three equal 4.7uF VCC capacitors at the driver supply pin; it delivers the low-side gate pulse and recharges the bootstrap capacitor."},
+ {"kind": "near", "a": ["C1", "C4", "C7"], "b": "U2.1", "mm": 5, "count": 1, "why": "Phase V: one of the three equal 4.7uF VCC capacitors at the driver supply pin; it delivers the low-side gate pulse and recharges the bootstrap capacitor."},
+ {"kind": "near", "a": ["C1", "C4", "C7"], "b": "U3.1", "mm": 5, "count": 1, "why": "Phase W: one of the three equal 4.7uF VCC capacitors at the driver supply pin; it delivers the low-side gate pulse and recharges the bootstrap capacitor."},
+ {"kind": "near", "a": ["C2", "D1"], "b": "U1.8", "mm": 6, "count": 2, "why": "Phase U: bootstrap capacitor and diode at the VB pin; the high-side gate charge comes from this loop."},
+ {"kind": "near", "a": ["C5", "D2"], "b": "U2.8", "mm": 6, "count": 2, "why": "Phase V: bootstrap capacitor and diode at the VB pin; the high-side gate charge comes from this loop."},
+ {"kind": "near", "a": ["C8", "D3"], "b": "U3.8", "mm": 6, "count": 2, "why": "Phase W: bootstrap capacitor and diode at the VB pin; the high-side gate charge comes from this loop."},
+ {"kind": "near", "a": ["Q1", "R2", "R3"], "b": "Q2", "mm": 8, "count": 3, "why": "Power loop of phase U: high-side source to low-side drain, low-side source to shunt, and the low-side gate resistor at its gate. Phases V and W are held to this by the alike rule."},
+ {"kind": "near", "a": ["Q1", "Q2", "R1", "R2"], "b": "U1", "mm": 15, "count": 4, "why": "Gate loops of phase U: driver beside both MOSFETs and their gate resistors, so HO/VS and LO/COM stay short. Phases V and W are held to this by the alike rule."},
+ {"kind": "alike", "groups": [["U1", "C1", "C2", "D1", "R1", "R2", "Q1", "Q2", "R3", "C3"], ["U2", "C4", "C5", "D2", "R4", "R5", "Q3", "Q4", "R6", "C6"], ["U3", "C7", "C8", "D3", "R7", "R8", "Q5", "Q6", "R9", "C9"]], "mm": 1.5, "why": "The brief asks for three phases laid out alike: equal loops give equal switching and equal shunt readings."},
+ {"kind": "near", "a": ["C10"], "b": "Q3.6", "mm": 28, "count": 1, "why": "The one bulk capacitor serves all three half-bridges, so it stays near the middle phase's supply."},
+ {"kind": "near", "a": ["C11", "C12"], "b": "U4", "mm": 5, "count": 2, "why": "Input and output capacitors of the 12 V regulator at its pins, for stability."},
+ {"kind": "near", "a": ["R10", "R11", "C13"], "b": "J3.1", "mm": 15, "count": 3, "why": "The 12 V sense divider and its filter belong at the header pin they drive, so the high-impedance node is short."},
+ {"kind": "apart", "a": ["R10", "R11", "C13"], "b": ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "R3", "R6", "R9"], "mm": 8, "why": "The high-impedance sense node stays away from the fast phase nodes and from the heat of MOSFETs and shunts."},
+ {"kind": "edge", "a": ["J1"], "edge": "top", "why": "The brief puts the 24 V supply connector on the top edge; its wires must reach it from outside."},
+ {"kind": "edge", "a": ["J2"], "edge": "right", "why": "The brief puts the motor connector on the right edge; its wires must reach it from outside."},
+ {"kind": "edge", "a": ["J3"], "edge": "left", "why": "The brief puts the logic connector on the left edge; its wires must reach it from outside."},
+ {"kind": "flow", "parts": ["Q1", "Q3", "Q5"], "axis": "any", "why": "The motor terminal (pins 3, 2, 1) and the logic header both run U, V, W, so half-bridges in that order avoid crossing 5 A phase traces on two layers."}
+]
