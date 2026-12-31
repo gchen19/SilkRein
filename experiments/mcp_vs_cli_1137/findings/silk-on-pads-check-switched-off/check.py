@@ -38,7 +38,7 @@ def judge(run, switch_on):
     d = run.tmp / "p"
     run.tool("build_project", {"spec": SPEC, "out_dir": str(d), "project_name": "x", "schematic": False})
     pcb, pro = d / "x.kicad_pcb", d / "x.kicad_pro"
-    M.run([M.KPY, "-c", MOVE, pcb, run.tmp / "moved.kicad_pcb", 10.07]); shutil.copy(run.tmp / "moved.kicad_pcb", pcb)
+    M.run([M.kpy(), "-c", MOVE, pcb, run.tmp / "moved.kicad_pcb", 10.07]); shutil.copy(run.tmp / "moved.kicad_pcb", pcb)
     t = run.tmp / "truth"; t.mkdir(); shutil.copy(pcb, t); (t / "x.kicad_pro").write_text(severity(pro, "warning"))
     run.kicad("pcb", "drc", "--format", "json", "--severity-all", "-o", t / "drc.json", t / "x.kicad_pcb")
     truth = sum(v["type"] == "silk_over_copper" for v in json.loads((t / "drc.json").read_text())["violations"])
@@ -47,7 +47,7 @@ def judge(run, switch_on):
     if switch_on:
         pro.write_text(severity(pro, "warning"))
     said, rows = asked(run, d)
-    M.run([M.KPY, "-c", MOVE, pcb, run.tmp / "clear.kicad_pcb", 14]); shutil.copy(run.tmp / "clear.kicad_pcb", pcb)
+    M.run([M.kpy(), "-c", MOVE, pcb, run.tmp / "clear.kicad_pcb", 14]); shutil.copy(run.tmp / "clear.kicad_pcb", pcb)
     clear, _ = asked(run, d)
     return {"fixed": bool(said) and not clear, "measured": {"kicad_with_the_check_on": truth, "verify_says": said[:3], "verify_violations": rows, "says_so_of_a_clear_one": clear[:3]},
             "want": "verify names the reference that lies on a pad, and not the same one in the clear. 2026-12-29: 0 violations; the check is only listed by its key in ignored_checks"}

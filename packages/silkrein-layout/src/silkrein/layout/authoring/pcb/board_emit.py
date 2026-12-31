@@ -988,8 +988,8 @@ def _pcb_outline(
     Extracted verbatim from ``build_pcb`` (SR-1812).
     """
     # Phase 14a board config. When ``board`` is None every choice below
-    # collapses to the historical 2-layer / bbox-outline / 1.6mm emission,
-    # keeping output byte-identical for every pre-14a spec.
+    # collapses to the historical 2-layer / bbox-outline / 1.6mm emission
+    # (the references are arranged there too, #1153).
     board = circuit.board
 
     # Edge.Cuts outline. An explicit BoardSpec.outline_polygon wins, then
@@ -1059,9 +1059,18 @@ def _pcb_net_tables(
 
 def placer_warnings(placement_report: dict) -> list[str]:
     """What the placer says of its own board: a far decoupler (SR-2564) and copper it
-    could not bring in from the board's edge (#120)."""
+    could not bring in from the board's edge (#120), and an edge too full for the
+    connectors pinned to it (#1170)."""
     from .placer_edge_guard import edge_warnings
-    return [*far_warnings(placement_report), *edge_warnings(placement_report)]
+    full = (placement_report.get("edge_seats") or {}).get("message")
+    return [*([full] if full else []), *far_warnings(placement_report),
+            *edge_warnings(placement_report)]
+
+
+def _facing_warnings(circuit, constraints, placement_report: dict) -> list[str]:
+    """#1150, #1234: the terminal blocks on an edge whose wire side is not known."""
+    from .terminal_facing import edge_facing_warnings
+    return edge_facing_warnings(circuit, constraints, placement_report)
 
 
 def far_warnings(placement_report: dict) -> list[str]:
@@ -1198,7 +1207,8 @@ def _pcb_place(
                 circuit, refine=refine, constraints=constraints)
         placement_report = dict(_placement.report)
         # SR-2564: a decoupler that landed far from its pin is a warning.
-        warnings_out.extend(placer_warnings(placement_report))
+        warnings_out.extend([*placer_warnings(placement_report),
+                             *_facing_warnings(circuit, constraints, placement_report)])
         # SR-1899: the placer's own tiered verdict (courtyard overlaps, off-board
         # parts, connector-off-edge) was computed and then dropped here.
         placement_report["board_score"] = _placement.score.to_dict()

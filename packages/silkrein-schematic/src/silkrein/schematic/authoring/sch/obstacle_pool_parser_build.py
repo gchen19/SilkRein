@@ -29,6 +29,18 @@ from .obstacle_pool_parser_sexpr import (
 )
 
 
+def _record_sheet_box(node: list, pool: ObstaclePool) -> None:
+    """The box of a sub-sheet and its pins, as facts. The box is no obstacle here (#1164); a wire
+    may end on a pin, and a crossing at the box is not a plain one (#1220)."""
+    at, size = _find_atom(node, "at"), _find_atom(node, "size")
+    if at is not None and size is not None:
+        (x, y), (w, h) = _xy(at), _xy(size)
+        pool.sheet_boxes.append((x, y, x + w, y + h))
+    pool.sheet_pins.extend(
+        _xy(pin_at) for pin in node[1:] if isinstance(pin, list) and tag_of(pin) == "pin"
+        and (pin_at := _find_atom(pin, "at")) is not None)
+
+
 def build_pool_from_sch(
     sch_path: Path | str | None = None,
     *,
@@ -111,6 +123,8 @@ def build_pool_from_sch(
             at_node = _find_atom(node, "at")
             if at_node is not None:
                 pool.add_junction(_xy(at_node))
+        elif head == "sheet":
+            _record_sheet_box(node, pool)
         elif head == "label":
             _register_label(node, pool, label_idx=label_idx, kind=Kind.LABEL)
             label_idx += 1

@@ -192,13 +192,8 @@ def _hung(d, ref, rail, ground, pin, k, turn):
     new = _taken_down(d, ref, rail, ground, pin)
     if new is None:
         return None
-    row = _bare_row(new, pin)
+    row = _bare_row(new, pin)  # what is left holds other pins: the wire between tied pins stays
     tip = (max if pin.out[0] > 0 else min)([p for p in row if p[1] == pin.at[1]])
-    if not any(len(new.pins(o.ref)) == 2 for o in piece_at(new, pin.net, pin.at)[1]):
-        new.wires = [
-            w for w in new.wires if w[0] != pin.net or w[1] not in row
-        ]  # only its own lead
-        tip = pin.at
     at = point((tip[0] + pin.out[0] * k * G, pin.at[1]))
     if not stand_up(new, ref, rail.num, at):
         return None

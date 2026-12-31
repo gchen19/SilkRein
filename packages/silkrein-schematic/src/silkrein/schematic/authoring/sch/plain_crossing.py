@@ -6,7 +6,8 @@ finding. LETHAL is for what misleads a reader, so everything that is not *plain*
 
 **Plain** (:func:`is_plain`): the ``inter_net_wire_crossing`` of two straight wires with nothing
 else drawn within :data:`CLEAR_MM` of the crossing point: no pin, pin line or pin text, no
-junction dot, no label, power symbol, caption, no-connect or symbol body, and no third wire. The
+junction dot, no label, power symbol, caption, no-connect or symbol body, no third wire, and no
+box of a sub-sheet with its pins (#1220). The
 frame of a subsystem is no obstacle: it lies around everything in it. On KiCad's 1.27 mm grid
 that reads "one grid step away from everything else".
 
@@ -32,10 +33,13 @@ CLEAR_MM = 0.5
 
 
 def drawn_by_rule(sch_path: Path | str) -> bool:
-    """Whether the rule layout drew this sheet, by the mark on its lock. A sheet without its lock
-    beside it (a copy, a hand-drawn sheet) counts as not."""
-    from .rule_bridge import read_mark
-    return (read_mark(sch_path) or {}).get("drawn_by") == "rule"
+    """Whether the rule layout drew this sheet: by its header, which names ``compose_sheets``
+    (#1164: it draws each block by the rule layout and writes no lock), else by the mark on its
+    lock. The header goes first (#1220): ``build_project`` writes its own, so a lock beside a
+    composed page tells of the sheet that was there before. A sheet with neither counts as not: a
+    copy without its lock, a hand-drawn sheet, a composed page that KiCad has saved again."""
+    from .rule_bridge import is_composed, read_mark
+    return is_composed(sch_path) or (read_mark(sch_path) or {}).get("drawn_by") == "rule"
 
 
 def _gap(point, bbox) -> float:
@@ -50,6 +54,8 @@ def is_plain(violation, pool) -> bool:
         return False
     at = violation.location
     if pool.has_junction_at(at, tol=CLEAR_MM):
+        return False
+    if any(_gap(at, box) < CLEAR_MM for box in pool.sheet_boxes):
         return False
     # A label's text stands beside its anchor, and it is the anchor that joins the wire.
     return not any(min(_gap(at, ob.bbox), math.dist(at, ob.anchor)) < CLEAR_MM

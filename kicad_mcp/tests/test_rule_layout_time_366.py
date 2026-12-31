@@ -392,6 +392,7 @@ def test_a_sheet_the_clock_cut_short_and_a_check_dropped_leaves_the_search_its_t
     """The search engine starts under the deadline the budget set, not a new one, and unstopped."""
     seen, left = _dropping(monkeypatch, 99), []
     monkeypatch.setattr(rule_sheet_stage, "_SHARE", 0.05)
+    monkeypatch.setattr(rule_sheet_stage, "_MIN_SECONDS", 0.1)  # a slow machine leaves under 2 s
     real = rule_sheet_stage._searched
 
     def searched(*args):

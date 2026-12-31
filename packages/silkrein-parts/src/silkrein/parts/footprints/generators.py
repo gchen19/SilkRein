@@ -38,10 +38,11 @@ tiers:
 
 3. **Deliberately internal**: :func:`land_pattern` / :class:`PadSite` (the
    low-level primitive the others build on) and the hard-coded one-off
-   footprints: :func:`qfn18_udcf` here, and those read off TI's drawings in
-   ``land_patterns_ti.py`` (#445, #1114), two of which :func:`wqfn_fcrlf33` and
-   :func:`vqfn_rhl0020a` name — specific real parts with irregular pad maps, not
-   families; they take no meaningful parameters.
+   footprints, read off the makers' drawings in ``land_patterns_ti.py`` and
+   ``land_patterns_adi.py`` (#445, #1114); :func:`wqfn_fcrlf33`,
+   :func:`vqfn_rhl0020a` and :func:`qfn18_udcf` here name three of them — specific
+   real parts with irregular pad maps, not families; they take no meaningful
+   parameters.
 """
 from __future__ import annotations
 
@@ -1290,24 +1291,6 @@ def land_pattern(
     return with_mount_attr(fp)
 
 
-def _row(
-    numbers: Sequence[object], *, x0: float, y0: float,
-    dx: float = 0.0, dy: float = 0.0,
-    size_x: float, size_y: float,
-) -> list[PadSite]:
-    """Pad sites for a straight row: pin ``numbers[i]`` at
-    ``(x0 + i*dx, y0 + i*dy)``. A ``None`` entry skips that position —
-    that's how depopulated pin numbers (LT8640 UDCF pins 5/12) keep the
-    remaining pins on-grid."""
-    return [
-        PadSite(
-            number=str(n), x_mm=x0 + i * dx, y_mm=y0 + i * dy,
-            size_x_mm=size_x, size_y_mm=size_y,
-        )
-        for i, n in enumerate(numbers) if n is not None
-    ]
-
-
 def wqfn_fcrlf33(*, name: str = "WQFN-FCRLF-33") -> Footprint:
     """TI WQFN-FCRLF-33 VBD0033A, the TPS546C25's package: the land of
     :func:`~silkrein.parts.footprints.land_patterns_ti.wqfn_fcrlf33_vbd0033a`, which
@@ -1338,46 +1321,16 @@ def vqfn_rhl0020a(*, name: str = "RHL0020A") -> Footprint:
 
 
 def qfn18_udcf(*, name: str = "QFN18_UDCF") -> Footprint:
-    """ADI/LTC UDC-package QFN-18 (4×3 mm, 0.5 mm pitch) — LT8640 (UDCF).
+    """Analog Devices UDCF, the LT8640's package: another name for
+    :func:`~silkrein.parts.footprints.land_patterns_adi.qfn18_udcf_05081617`, which is made
+    from the data sheet's package drawing and says where each dimension is printed.
 
-    Irregular in two ways: pin numbers 5 and 12 are DEPOPULATED (numbering
-    runs 1-20 over 18 perimeter pads, keeping the remaining pins on-grid)
-    and there are two odd interior EP-style pads (21/22) that are neither a
-    centered thermal slug nor perimeter pins. No regular generator models
-    either trait.
-
-    Dimensions measured from the golden
-    ``lt8640/footprints/LT8640_UDCF.kicad_mod`` (LCSC C580326,
-    easyeda2kicad conversion of the LTC DWG): 4.0×3.0 mm body, perimeter
-    pads 0.3×0.75 (top/bottom rows) and 0.75×0.28 (side columns).
+    Turned as the data sheet's pin configuration draws it, pin 1 at the top of the left
+    column. Until this name was pointed there it drew the package a quarter turn
+    counter-clockwise from that (pins 1-6 along the bottom), with lands up to 0.1 mm from
+    the drawing's, so a part laid out on the earlier land needs 90 degrees more in its
+    rotation.
     """
-    sites = (
-        # Bottom row: pins 1-6 left→right with pin 5's position depopulated.
-        _row([1, 2, 3, 4, None, 6], x0=-1.25, y0=1.50, dx=0.5,
-             size_x=0.3, size_y=0.75)
-        # Right column: pins 7-10 bottom→top.
-        + _row([7, 8, 9, 10], x0=2.00, y0=0.75, dy=-0.5,
-               size_x=0.75, size_y=0.28)
-        # Top row: pins 11-16 right→left with pin 12's position depopulated.
-        + _row([11, None, 13, 14, 15, 16], x0=1.25, y0=-1.50, dx=-0.5,
-               size_x=0.3, size_y=0.75)
-        # Left column: pins 17-20 top→bottom.
-        + _row([17, 18, 19, 20], x0=-2.00, y0=-0.75, dy=0.5,
-               size_x=0.75, size_y=0.28)
-        # Interior EP-style pads (GND lands under the body, off-center).
-        + [
-            PadSite("21", 1.07, 0.0, 0.5, 0.25),
-            PadSite("22", 0.30, 0.0, 0.5, 0.25),
-        ]
-    )
-    return land_pattern(
-        name=name, pad_sites=sites,
-        body_length_mm=4.0, body_width_mm=3.0,
-        pin1_marker_xy_mm=(-1.75, 2.0),           # golden's silk dot position
-        description=(
-            "ADI/LTC QFN-18 UDC land pattern — LT8640 (UDCF suffix). "
-            "Depopulated pin numbers 5/12, two interior EP-style pads "
-            "(21/22)."
-        ),
-        tags="QFN UDC 18 LT8640 ADI LTC depopulated",
-    )
+    from silkrein.parts.footprints.land_patterns_adi import qfn18_udcf_05081617
+
+    return qfn18_udcf_05081617(name=name)

@@ -306,7 +306,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
 
     check_net_constraints(nets)                                        # #702
 
-    # Phase 14a: board-level config. Absent ⇒ None (byte-identical emission).
+    # Phase 14a: board-level config. Absent ⇒ None: the defaults.
     # ``parse_board_spec`` validates structure AND hard fab violations, so a
     # sub-minimum trace fails here rather than at fab time.
     board_raw = obj.get("board")

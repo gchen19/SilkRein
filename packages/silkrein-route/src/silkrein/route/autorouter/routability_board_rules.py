@@ -298,7 +298,9 @@ def hole_clearance_guard(pcb_in: Path | str, workdir: Path, *, grid_step: float,
     board KRT beats Freerouting on), tps546c23 7 → 6 on the key, lmr33630 and
     max38641 unchanged. So it ships **opt-in** (``options["hole_clearance_guard"]
     = True``); :func:`hole_clearance_risk` is always on the result and names
-    the vias that make it worth switching on for a given board.
+    the vias that make it worth switching on for a given board. Since #1018 a run without
+    the guard has the board's hole clearance as a rule instead (:mod:`.krt_hole_rule`), which
+    left fewer nets open on 4 of 14 boards, as many on 8 and more on 2 ball-grid boards.
 
     Returns ``{needed, applied, clearance_file, nets, ...board_hole_rules}``;
     ``applied`` False (and no file) when the board's classes already cover the

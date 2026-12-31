@@ -484,7 +484,9 @@ def fanout_then_krt(
         # route_pcb otherwise forces a 0.05 mm grid + 8 rip-ups, ~4x slower —
         # enough to time out a 1095-net board. Default to route.py's own
         # defaults (0.1 mm / 3), which route the escaped kit in <3 min.
-        opts = {"grid_step": 0.1, "max_ripup": 3, **(options or {})}
+        # No hole rule (#1018): the board's own .kicad_dru is not here, and a rule in it may
+        # allow less than Board Setup, which KRT would then hold alone.
+        opts = {"grid_step": 0.1, "max_ripup": 3, "hole_clearance_rule": False, **(options or {})}
         backend = KiCadRoutingToolsBackend(krt_dir=krt_dir, python=krt_python)
         br = backend.route_pcb(staged, out_pcb, nets=nets, options=opts,
                                timeout_s=timeout_s)

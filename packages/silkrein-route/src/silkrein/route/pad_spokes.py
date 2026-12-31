@@ -16,7 +16,9 @@ from __future__ import annotations
 import math
 import re
 import tempfile
+import time
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +30,8 @@ REACH_MM, INTO_MM = 2.5, 0.1
 #: Spacing of the points a way is judged by, and how much of it must cross bare board.
 STEP_MM, GAP_MM = 0.025, 0.05
 ANGLES = range(0, 360, 15)
+#: What the step may take of a route's budget (31 s for 20 pads of a 115-part board).
+STEP_S = 120.0
 #: Ways tried per pad: each round of them costs one or two DRC runs, for all pads together.
 MAX_WAYS = 12
 _NAMED = re.compile(r"\[(.*)\]")
@@ -239,16 +243,17 @@ def _blames(problems: list[dict], tracks: dict) -> tuple[set, bool]:
     return named, stray
 
 
-def _search(b: _Board, was: dict, starved: list[dict], ways_of) -> dict[tuple, dict]:
+def _search(b: _Board, was: dict, starved: list[dict], ways_of,
+            until: float = math.inf) -> dict[tuple, dict]:
     """``{pad and layer: the track that joins it}``. All pads try one way each at a time, so the
-    work is a few DRC runs whatever their number."""
+    work is a few DRC runs whatever their number. No new round of them starts after ``until``."""
     kept: dict[tuple, dict] = {}
     base = was
     waiting = {_key(p): [_track(p, w, b.tokens[p["net"]]) for w in ways_of(p)]
                for p in starved if "half" in p and p["net"] in b.tokens}
     for turn in range(MAX_WAYS):
         good = {k: ways[turn] for k, ways in waiting.items() if k not in kept and turn < len(ways)}
-        while good:
+        while good and time.monotonic() < until:
             now, still = b.graded([*kept.values(), *good.values()])
             named, stray = _blames(_worse(base, now), good)
             bad = named | ({_key(p) for p in still} & set(good))
@@ -260,11 +265,27 @@ def _search(b: _Board, was: dict, starved: list[dict], ways_of) -> dict[tuple, d
     return kept
 
 
-def add_pad_spokes(board: Path | str, *, rules_from: Path | str, cli) -> dict:
+def within(deadline, *, rules_from: Path | str, cli) -> Callable[[Path], dict]:
+    """:func:`add_pad_spokes` inside what is left of a route's ``deadline`` (``None``: no
+    limit): not started, and said so, when that is too little."""
+    def add(board: Path) -> dict:
+        granted = deadline.grant("pad_spokes", STEP_S) if deadline is not None else STEP_S
+        if granted is None:
+            return {"checked": False, "reason": deadline.spent_reason("pad_spokes"),
+                    "starved": 0, "joined": [], "left": []}
+        return add_pad_spokes(board, rules_from=rules_from, cli=cli, timeout_s=granted)
+    return add
+
+
+def add_pad_spokes(board: Path | str, *, rules_from: Path | str, cli,
+                   timeout_s: float = math.inf) -> dict:
     """Add the tracks to ``board``, in place, graded under ``rules_from``'s rules.
 
     ``{"checked", "starved", "joined": [{pad, net, layer, width_mm, length_mm}], "left": [pad]}``.
-    The pours are left as they were: refill the board, or grade it with a refill."""
+    The pours are left as they were: refill the board, or grade it with a refill. After
+    ``timeout_s`` it keeps what it has found and says so in ``reason``; with nothing found the
+    pads were not all tried, so ``checked`` is false."""
+    until = time.monotonic() + timeout_s
     from .explain_errors import board_rules, class_values, classes_of
     board, rules_from = Path(board), Path(rules_from)
     rules = board_rules(rules_from)
@@ -278,12 +299,16 @@ def add_pad_spokes(board: Path | str, *, rules_from: Path | str, cli) -> dict:
         try:
             b = _Board(board, rules_from, cli, Path(td))
             was, starved = b.graded([])
-            kept = _search(b, was, starved, ways_of) if starved else {}
+            kept = _search(b, was, starved, ways_of, until) if starved else {}
         except DrcFailedError as exc:
             return {"checked": False, "reason": str(exc), "starved": 0, "joined": [], "left": []}
     if kept:
         board.write_text(_with(b.text, list(kept.values())))
-    return {"checked": True, "starved": len(starved),
+    left = sorted({p["pad"] for p in starved if _key(p) not in kept})
+    cut = bool(left) and time.monotonic() >= until
+    return {"checked": bool(kept) or not cut, "starved": len(starved),
             "joined": [{k: t[k] for k in ("pad", "net", "layer", "width_mm", "length_mm")}
                        for t in kept.values()],
-            "left": sorted({p["pad"] for p in starved if _key(p) not in kept})}
+            "left": left,
+            **({"reason": f"stopped after its {timeout_s:.0f} s: not every way was tried for the "
+                          "pads in left"} if cut else {})}

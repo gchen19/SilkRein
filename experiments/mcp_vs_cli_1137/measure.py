@@ -3,6 +3,7 @@
 usage: measure.py PROJECT_DIR [OUT_DIR]     KICAD_PY or KICAD_BUNDLED_PYTHON: the Python that
 has pcbnew, needed off macOS; writes OUT_DIR/measure.json + PNGs"""
 import collections
+import functools
 import json
 import os
 import re
@@ -21,6 +22,23 @@ os.environ["PATH"] += os.pathsep + "/Applications/KiCad/KiCad.app/Contents/MacOS
 def run(cmd, t=240):
     r = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, timeout=t, check=False, cwd=HERE)
     return r.returncode, r.stdout, r.stderr
+
+class NoPcbnew(RuntimeError):
+    """There is no Python with KiCad's pcbnew here, so what needs one was not judged."""
+
+@functools.cache
+def _pcbnew_missing():
+    try:
+        rc, _o, e = run([KPY, "-c", "import pcbnew"])
+    except OSError as x:
+        rc, e = 1, str(x)
+    return "" if rc == 0 else (e.strip().splitlines() or [f"exit {rc}"])[-1]
+
+def kpy():
+    """The Python that has pcbnew. Raises NoPcbnew, in one line, when KPY is none."""
+    if why := _pcbnew_missing():
+        raise NoPcbnew(f"needs KiCad's pcbnew: set KICAD_PY to a Python that has it, on Linux usually /usr/bin/python3 ({why})")
+    return KPY
 
 def make(target, cmd):
     """Run cmd, which must write target (a file, or a pattern for several). What an earlier run left is removed first."""

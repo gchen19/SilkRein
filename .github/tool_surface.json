@@ -1962,6 +1962,7 @@
   "render_pcb": {
    "crop": {"default": false, "type": "boolean"},
    "dpi": {"default": 150, "type": "integer"},
+   "layers": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "out_png": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "pcb_path": {"required": true, "type": "string"},
    "per_layer": {"default": false, "type": "boolean"},

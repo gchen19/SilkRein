@@ -1,7 +1,8 @@
 # Printing references where they can be read (#1153)
 
 A library footprint brings its reference at a fixed place. On a filled board that is often a neighbour's pad
-or outline. `board.silk_references` lets a build do something about it: `"arrange"`, `"auto"` or `"none"`.
+or outline. `board.silk_references` says what a build does about it: `"auto"` (the default), `"arrange"`,
+`"none"`, or `"library"` for nothing.
 It works on the finished board and never moves a part.
 
 ```

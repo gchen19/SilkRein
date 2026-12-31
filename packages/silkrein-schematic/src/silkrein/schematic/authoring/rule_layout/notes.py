@@ -72,6 +72,21 @@ def _span(refs):
     return ", ".join(refs)
 
 
+_SERVES = re.compile(r"(\S+(?:, \S+)*): (?:at|bypass) ")
+
+
+def served_in(texts):
+    """The capacitors that the notes of :func:`_bypass` among these texts put at a pin or a part:
+    ``C4, C5: at U2 pin 6``."""
+    out = set()
+    for text in texts:
+        for names in _SERVES.findall(" ".join(text.split())):  # it may be broken anywhere
+            for name in names.split(", "):
+                m = re.fullmatch(r"([A-Za-z]+)(\d+)-\1(\d+)", name)
+                out |= {f"{m[1]}{k}" for k in range(int(m[2]), int(m[3]) + 1)} if m else {name}
+    return out
+
+
 def _run_mm(d, net, a, b):
     """Shortest way along the drawn wires of `net` from a to b, mm; None when they are not
     joined."""

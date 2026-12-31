@@ -30,6 +30,8 @@ Three arms, one grader, one selector:
   DRC errors to 0 on all four frontier boards, but open nets up on three —
   on the M5 key it wins tps65263 only (6u/0e vs 6u/4e). So it is an ARM the
   selector arbitrates (opt-in via ``best_arms``), not a default of ``krt``.
+  Since #1018 ``krt`` holds the board's hole clearance too, by a rule KRT routes to
+  (:mod:`.krt_hole_rule`): fewer open nets than the guard on 4 of 14 boards, more on 2.
 * ``best`` — run a list of arms (default: :data:`DEFAULT_BEST_ARMS`)
   on the SAME input and keep the board with the lowest
   :func:`fab_key` — the M5 key behind a DRC-error VETO tier (SR-1721): a board with
@@ -629,7 +631,7 @@ def route_krt_then_fr(
                            "pcb_out": str(out_pcb),
                            "krt": {k2: k.get(k2) for k2 in ("backend_version", "escalation",
                                                              "design_rules", "sub_rule_rescued",
-                                                             "route_secs")}})
+                                                             "hole_clearance_rule", "route_secs")}})
             if out_pcb.with_suffix(".kicad_pro").exists():
                 result["pro_out"] = str(out_pcb.with_suffix(".kicad_pro"))
             return confirm_routed(result, pcb, confirm_pour, cli=cli, backend=krt_backend,
@@ -650,7 +652,8 @@ def route_krt_then_fr(
         result.update({
             "engine": "krt_then_fr", "pcb_in": str(pcb),
             "krt": {k2: k.get(k2) for k2 in ("backend_version", "escalation", "design_rules",
-                                              "sub_rule_rescued", "route_secs")},
+                                              "sub_rule_rescued", "hole_clearance_rule",
+                                              "route_secs")},
             "krt_locked": lock_summary,
             "budget": {**(fr.get("budget") or {}), "timeout_s": timeout_s},
         })

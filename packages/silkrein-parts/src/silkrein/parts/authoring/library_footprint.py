@@ -556,6 +556,57 @@ def _place_board_frame_children(kept: list, part, bx: float, by: float, brot: fl
             c.append([_sym("uuid"), _instance_uuid(part.ref, f"{tag}:{nth}")])
 
 
+#: A footprint's two named texts, in the KiCad 6 / 7 spelling and as the field they are now.
+_NAMED_TEXTS = {"reference": "Reference", "value": "Value"}
+
+
+def _as_field(node):
+    """An ``(fp_text reference …)`` / ``(fp_text value …)`` as the ``property`` it is since
+    KiCad 8; any other node as it is. A bare ``hide`` is the old ``(hide yes)``."""
+    if sexpr.tag_of(node) != "fp_text" or len(node) < 3:
+        return node
+    name = _NAMED_TEXTS.get(str(sexpr._sym(node[1]) or node[1]))
+    if name is None:
+        return node
+    return [_sym("property"), name, node[2],
+            *([_sym("hide"), _sym("yes")] if sexpr._sym(a) == "hide" else a for a in node[3:])]
+
+
+def _name_the_part(kept: list, part) -> list:
+    """``kept`` with the part's reference and value written into it (#1203).
+
+    KiCad 6 and 7 store the two as ``(fp_text reference …)`` / ``(fp_text value …)``,
+    KiCad 8 on as ``(property "Reference" …)`` / ``(property "Value" …)``. KiCad reads
+    either on a board, but the board readers here look for the property, so the old
+    form is written as the new one, at the library's place and with its own look: what
+    KiCad itself writes when it saves such a footprint. A file with neither form
+    gets a hidden property; KiCad would otherwise call the part ``""``."""
+    wanted = {"Reference": str(part.ref), "Value": str(part.value)}
+    out = [_as_field(c) for c in kept]
+    have = set()
+    for c in out:
+        if (sexpr.tag_of(c) == "property" and len(c) >= 3
+                and isinstance(c[1], str) and c[1] in wanted):
+            c[2] = wanted[c[1]]
+            have.add(c[1])
+    side = "B" if _back_side.is_back(part) else "F"
+    missing = [
+        [_sym("property"), name, text, [_sym("at"), 0, 0], [_sym("layer"), f"{side}.Fab"],
+         [_sym("hide"), _sym("yes")],
+         [_sym("uuid"), f"property:{name}"]]     # _rekey_child_uuids makes it the part's
+        for name, text in wanted.items() if name not in have]
+    return [*missing, *out]
+
+
+def _kicad_5_error(fp_id: str) -> FootprintResolutionError:
+    """The refusal of a footprint file whose first word is ``module`` (#1203)."""
+    msg = (f"library footprint {fp_id!r} is in the KiCad 5 format: its file starts with "
+           "(module …) and a board needs (footprint …). KiCad 6 and later formats are "
+           "accepted. Convert the library with `kicad-cli fp upgrade <library>.pretty`, "
+           "or open the footprint in KiCad's Footprint Editor and save it.")
+    return FootprintResolutionError(fp_id, [], message=msg)
+
+
 def emit_library_footprint(part, cat: dict, pad_net_assignments: dict,
                            bx: float, by: float, brot: float, fp_uuid: str) -> str:
     """Render a resolved library footprint as a board ``(footprint …)`` block.
@@ -568,6 +619,8 @@ def emit_library_footprint(part, cat: dict, pad_net_assignments: dict,
     and ``point`` items — are moved to that pose here (SR-3511).
     """
     root = sexpr.loads(cat["library_source_text"])
+    if sexpr.tag_of(root) == "module":
+        raise _kicad_5_error(cat.get("library_fp_id", part.footprint))
     if sexpr.tag_of(root) != "footprint":
         raise FootprintResolutionError(
             cat.get("library_fp_id", part.footprint),
@@ -586,17 +639,13 @@ def emit_library_footprint(part, cat: dict, pad_net_assignments: dict,
         for c in kept:
             _flip_to_back(c)
 
-    # Rewrite Reference/Value property values and inject per-pad nets in place.
+    kept = _name_the_part(kept, part)
+    # Inject per-pad nets in place.
     for c in kept:
         if not isinstance(c, list):
             continue
         tag = sexpr.tag_of(c)
-        if tag == "property" and len(c) >= 3 and isinstance(c[1], str):
-            if c[1] == "Reference":
-                c[2] = part.ref
-            elif c[1] == "Value":
-                c[2] = part.value
-        elif tag == "pad":
+        if tag == "pad":
             pad_name = str(c[1]) if len(c) >= 2 else ""
             assign = pad_net_assignments.get(pad_name)
             if assign is not None:

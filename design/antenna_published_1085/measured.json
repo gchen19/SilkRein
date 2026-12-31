@@ -1,0 +1,225 @@
+{
+ "schema": "silkrein.published_antennas/1",
+ "about": "Published antennas with a measured S11, as read from their documents before anything was solved, but for what `corrections` lists. Figures only: the documents and plots stay with their publisher.",
+ "rule": {
+  "written_before_solving": true,
+  "judged_on": "openems_antenna_gate at its default cell, on the board construct_antenna writes from the drawing, untuned, eps_r 4.5, tan delta 0.02, a solder mask of the thickness JLCPCB publishes",
+  "dip_frequency_pct": {
+   "agrees": 3.0,
+   "close": 6.0
+  },
+  "bandwidth_at_-10_db_pct": 30.0,
+  "trend_mhz_per_mm_pct": 15.0,
+  "depth": "not judged beyond reaching -10 dB: under -20 dB a change of 2 ohm moves it by several dB, and TI gives its own cable 3 to 4 dB"
+ },
+ "antennas": {
+  "dn023": {
+   "drawing": "dn023.json",
+   "document": "Texas Instruments DN023, SWRA228C",
+   "sha256": "40c48e497e30d6f7a6a8991041767fb52e073894597029ed6a34391b65a3ed8b",
+   "url": "https://www.ti.com/lit/an/swra228c/swra228c.pdf",
+   "geometry_from": "figure 2 and table 1, page 4; laminate 0.8 mm FR-4, page 3",
+   "measured_from": "figure 10, page 9: at the end of a 15 mm 50 ohm line",
+   "read": "a 600 dpi render of a 511 x 390 pixel plot, axes from the tick marks; a pixel of the plot is 0.76 MHz and 0.11 dB",
+   "reading_error": {
+    "mhz": 1.0,
+    "db": 0.3
+   },
+   "band_hz": [
+    863000000.0,
+    870000000.0
+   ],
+   "sweep_hz": [
+    700000000.0,
+    1000000000.0
+   ],
+   "not_stated": [
+    "eps_r of the laminate",
+    "that figure 10 was taken on the 45 x 31 mm ground with a soldered cable: AN058 (SWRA161B, page 19) gives that as TI's method, DN023 does not say it",
+    "any ferrite on the cable",
+    "solder mask thickness",
+    "copper of the back layer"
+   ],
+   "cases": {
+    "L6=11": {
+     "values": {
+      "L6": 11.0
+     },
+     "dip_mhz": 849.0,
+     "dip_db": -27.1,
+     "edges_-10_mhz": [
+      823.6,
+      874.4
+     ],
+     "edges_-6_mhz": [
+      807.0,
+      894.5
+     ]
+    },
+    "L6=9": {
+     "values": {
+      "L6": 9.0
+     },
+     "dip_mhz": 861.4,
+     "dip_db": -31.3,
+     "edges_-10_mhz": [
+      835.6,
+      888.1
+     ],
+     "edges_-6_mhz": [
+      817.6,
+      908.3
+     ]
+    },
+    "L6=3": {
+     "values": {
+      "L6": 3.0
+     },
+     "dip_mhz": 897.2,
+     "dip_db": -30.6,
+     "edges_-10_mhz": [
+      869.4,
+      924.4
+     ],
+     "edges_-6_mhz": [
+      850.0,
+      943.8
+     ]
+    },
+    "L6=1": {
+     "values": {
+      "L6": 1.0
+     },
+     "dip_mhz": 911.2,
+     "dip_db": -26.2,
+     "edges_-10_mhz": [
+      883.7,
+      938.5
+     ],
+     "edges_-6_mhz": [
+      863.7,
+      957.5
+     ]
+    }
+   },
+   "cable": {
+    
+    "side": "bottom",
+    "leaves": "-y",
+    "seen_in": null
+   }
+  },
+  "cc2430db": {
+   "drawing": "cc2430db.json",
+   "document": "Texas Instruments, 2.4-GHz Inverted F Antenna, SWRU120D",
+   "sha256": "171aee519c0ed50ce162970b0135c2303762d2f1f6e36cedf79f6449e86a7529",
+   "url": "https://www.ti.com/lit/an/swru120d/swru120d.pdf",
+   "geometry_from": "table 1-1, and layer 1, 2, 4 and drill gerbers of the CC2430DB, SWRR034, sha256 9a9ed115099cc1492131ad04e5153f858e915e2bddf7aa2016a96445021c6c7b",
+   "measured_from": "figure 2-8, page 10: at the feed point of the antenna",
+   "read": "the plot at its own size, 626 x 610 pixels between the axes",
+   "reading_error": {
+    "mhz": 3.0,
+    "db": 0.3
+   },
+   "band_hz": [
+    2400000000.0,
+    2483500000.0
+   ],
+   "sweep_hz": [
+    2000000000.0,
+    3000000000.0
+   ],
+   "not_stated": [
+    "whether the two AA cells and the headers were on the board",
+    "how the cable was fixed",
+    "solder mask thickness"
+   ],
+   "cable": {
+    "side": "bottom",
+    "leaves": "-y",
+    "seen_in": null
+   },
+   "cases": {
+    "as built": {
+     "values": {},
+     "dip_mhz": 2424.1,
+     "dip_db": -24.2,
+     "edges_-10_mhz": [
+      2259.6,
+      2638.0
+     ],
+     "edges_-15_mhz": [
+      2349.9,
+      2507.3
+     ],
+     "note": "a shelf within 0.3 dB of -10 dB from 2184 to 2260 MHz: 0.3 dB of reading moves the width at -10 dB from 358 to 471 MHz",
+     "edges_-6_mhz": [
+      2051.5,
+      2826.6
+     ]
+    }
+   }
+  },
+  "cc2430db_feed_point": {
+   "drawing": "cc2430db_feed_point.json",
+   "document": "Texas Instruments, 2.4-GHz Inverted F Antenna, SWRU120D",
+   "sha256": "171aee519c0ed50ce162970b0135c2303762d2f1f6e36cedf79f6449e86a7529",
+   "url": "https://www.ti.com/lit/an/swru120d/swru120d.pdf",
+   "geometry_from": "table 1-1, and layer 1, 2, 4 and drill gerbers of the CC2430DB, SWRR034, sha256 9a9ed115099cc1492131ad04e5153f858e915e2bddf7aa2016a96445021c6c7b",
+   "measured_from": "figure 2-8, page 10: at the feed point of the antenna",
+   "read": "the plot at its own size, 626 x 610 pixels between the axes",
+   "reading_error": {
+    "mhz": 3.0,
+    "db": 0.3
+   },
+   "band_hz": [
+    2400000000.0,
+    2483500000.0
+   ],
+   "sweep_hz": [
+    2000000000.0,
+    3000000000.0
+   ],
+   "not_stated": [
+    "whether the two AA cells and the headers were on the board",
+    "how the cable was fixed",
+    "solder mask thickness"
+   ],
+   "cases": {
+    "as built": {
+     "values": {},
+     "dip_mhz": 2424.1,
+     "dip_db": -24.2,
+     "edges_-10_mhz": [
+      2259.6,
+      2638.0
+     ],
+     "edges_-15_mhz": [
+      2349.9,
+      2507.3
+     ],
+     "note": "a shelf within 0.3 dB of -10 dB from 2184 to 2260 MHz: 0.3 dB of reading moves the width at -10 dB from 358 to 471 MHz",
+     "edges_-6_mhz": [
+      2051.5,
+      2826.6
+     ]
+    }
+   },
+   "drawn_after_the_first_result": true,
+   "cable": {
+    "from_mm": [
+     10.2,
+     89.4
+    ],
+    "side": "top",
+    "leaves": "-x",
+    "seen_in": "SWRA161B figure 14, page 19"
+   }
+  }
+ },
+ "corrections": [
+  "The rule, the drawings dn023.json and cc2430db.json and the dips are as committed before the first solve.",
+  "Corrected after an independent reading, still before the judged results: cc2430db edges_-10_mhz was [2266.8, 2639.0]; edges_-6_mhz was not recorded; the plot's resolution was that of its enlargement.",
+  "The rule's '3 to 4 dB' is what TI says of its cable in AN043 (SWRA117D, page 5), about another board."
+ ]
+}

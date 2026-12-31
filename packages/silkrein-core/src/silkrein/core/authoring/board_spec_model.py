@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Optional
 
+from . import silk_references as _silk_references
 from .outline_shape import Cutout, OutlineEdge
 
 # --- spec dataclasses ------------------------------------------------------
@@ -32,7 +33,7 @@ class Keepout:
     """
     name: str
     rect_mm: tuple[float, float, float, float]   # (x0, y0, x1, y1)
-    layers: str = "all_copper"                   # or "F.Cu" / "F.Cu,B.Cu"
+    layers: str = "all_copper"                   # or "F.Cu" / "F.Cu,B.Cu"; a spec may list them
     tracks: str = "not_allowed"
     vias: str = "not_allowed"
     pads: str = "allowed"
@@ -369,4 +370,4 @@ class BoardSpec:
     enforce_antenna_corners: bool = False
 
     # #1153: where the references are printed (:mod:`.silk_references`).
-    silk_references: str = "library"
+    silk_references: str = _silk_references.DEFAULT

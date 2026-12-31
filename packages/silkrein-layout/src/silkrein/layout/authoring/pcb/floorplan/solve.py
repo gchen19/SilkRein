@@ -18,7 +18,7 @@ from .brief import EDGES, MET_MM, Brief, corners_at
 from .cost import Forbidden, State, isolation
 from .edges import RASTER, Edge
 from .intents import SMALL_PINS, is_crystal
-from .problem import edge_turns
+from .problem import edge_turns, facing_unknown
 from .tidy import line_up
 
 T_START, T_END = 30.0, 0.15
@@ -540,6 +540,8 @@ class Annealer:
                     "constraint": f"edge: {ref} {edge}",
                     "met": off <= 0.05,
                     "broken_by_mm": round(off, 2),
+                    # the row is about the place: which way round is right, nobody could say
+                    **({"facing": "not known"} if facing_unknown(self.s.parts[i]) else {}),
                 }
             )
         return out

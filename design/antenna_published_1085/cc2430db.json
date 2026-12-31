@@ -1,0 +1,447 @@
+{
+ "name": "TI SWRU120 inverted-F on the CC2430DB",
+ "note": "Texas Instruments SWRU120D table 1-1; the copper and its place on the board are read from the CC2430DB gerbers (SWRR034), whose table lengths they repeat to 0.03 mm. Two layers stand for four: the inner planes stop 24 mm short of the ground's edge. TI's routing and parts are left out.",
+ "board_mm": [
+  48.06,
+  98.17
+ ],
+ "substrate": {
+  "material": "FR4",
+  "eps_r": 4.5,
+  "loss_tangent": 0.02,
+  "thickness_mm": 1.052,
+  "copper_mm": 0.035,
+  "edge_mm": 0.35,
+  "coverlay": {
+   "thickness_mm": 0.01524,
+   "epsilon_r": 3.8,
+   "over_laminate_mm": 0.03048
+  }
+ },
+ "params": {
+  "g": 90.68,
+  "xl": 0.51,
+  "xr": 46.94,
+  "yb": 1.73,
+  "wt": 0.46,
+  "yp": "g-3"
+ },
+ "copper": [
+  {
+   "role": "ground",
+   "layer": "B.Cu",
+   "rect": [
+    "xl",
+    "yb",
+    "xr",
+    "g"
+   ]
+  },
+  {
+   "role": "ground",
+   "layer": "F.Cu",
+   "rect": [
+    "xl",
+    "yb",
+    13.03,
+    "g"
+   ]
+  },
+  {
+   "role": "ground",
+   "layer": "F.Cu",
+   "rect": [
+    17.4,
+    "yb",
+    "xr",
+    "g"
+   ]
+  },
+  {
+   "role": "ground",
+   "layer": "F.Cu",
+   "rect": [
+    12.5,
+    "yb",
+    18,
+    "yp-1"
+   ]
+  },
+  {
+   "role": "pad",
+   "net": "ground",
+   "layer": "F.Cu",
+   "rect": [
+    9.68,
+    "g",
+    11.03,
+    "g+0.71"
+   ]
+  },
+  {
+   "role": "pad",
+   "net": "ground",
+   "layer": "F.Cu",
+   "rect": [
+    11.83,
+    "g",
+    13.03,
+    "g+0.71"
+   ]
+  },
+  {
+   "role": "radiator",
+   "layer": "F.Cu",
+   "rect": [
+    2.85,
+    "g+0.71",
+    13.03,
+    "g+2.0"
+   ]
+  },
+  {
+   "role": "radiator",
+   "layer": "F.Cu",
+   "rect": [
+    2.85,
+    "g+0.71",
+    5.03,
+    "g+6.88"
+   ]
+  },
+  {
+   "role": "radiator",
+   "layer": "F.Cu",
+   "rect": [
+    2.85,
+    "g+4.66",
+    12.03,
+    "g+6.88"
+   ]
+  },
+  {
+   "role": "radiator",
+   "layer": "F.Cu",
+   "rect": [
+    2.85,
+    "g+5.67",
+    28.45,
+    "g+6.88"
+   ]
+  },
+  {
+   "role": "radiator",
+   "layer": "F.Cu",
+   "rect": [
+    10.83,
+    "g+3.8",
+    12.03,
+    "g+5.8"
+   ]
+  },
+  {
+   "role": "radiator",
+   "layer": "F.Cu",
+   "rect": [
+    9.83,
+    "g+2.67",
+    13.03,
+    "g+3.87"
+   ]
+  },
+  {
+   "role": "radiator",
+   "layer": "F.Cu",
+   "width": "wt",
+   "path": [
+    [
+     12.87,
+     "g+3.02"
+    ],
+    [
+     13.72,
+     "g+2.17"
+    ],
+    [
+     13.72,
+     "g+0.5"
+    ]
+   ]
+  },
+  {
+   "role": "pad",
+   "net": "feed",
+   "layer": "F.Cu",
+   "rect": [
+    "13.72-wt/2",
+    "g",
+    "13.72+wt/2",
+    "g+0.5"
+   ]
+  },
+  {
+   "role": "feed",
+   "layer": "F.Cu",
+   "rect": [
+    "13.72-wt/2",
+    "yp",
+    "13.72+wt/2",
+    "g"
+   ]
+  }
+ ],
+ "vias": [
+  {
+   "at": [
+    1.6,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    5,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    8.5,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    18.2,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    23,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    28,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    33,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    38,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    42,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    45.8,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    1.6,
+    3
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    45.8,
+    3
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    1.6,
+    12
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    45.8,
+    12
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    1.6,
+    22
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    45.8,
+    22
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    1.6,
+    32
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    45.8,
+    32
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    1.6,
+    42
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    45.8,
+    42
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    1.6,
+    52
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    45.8,
+    52
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    1.6,
+    62
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    45.8,
+    62
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    1.6,
+    72
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    45.8,
+    72
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    1.6,
+    81
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    45.8,
+    81
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    12,
+    3
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    23,
+    3
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    34,
+    3
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    12.2,
+    "g-1"
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    18.2,
+    84
+   ],
+   "net": "ground"
+  },
+  {
+   "at": [
+    12.2,
+    85
+   ],
+   "net": "ground"
+  }
+ ],
+ "port": {
+  "at": [
+   13.72,
+   "yp"
+  ],
+  "width_mm": "wt",
+  "axis": "x"
+ },
+ "keepout": [
+  0,
+  "g",
+  "W",
+  "L"
+ ]
+}

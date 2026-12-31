@@ -326,6 +326,11 @@ def _apply_keep_together(circuit: CircuitSpec) -> CircuitSpec:
     return replace(circuit, parts=new_parts)
 
 
+#: The ``reason`` of an edge connector whose spec names no edge: it goes to the left one
+#: while that has room, and the placer may send it to another (#1170).
+UNNAMED_EDGE = "edge connector (no edge named)"
+
+
 def _edge_connector_constraints(circuit: CircuitSpec) -> "dict[str, Constraint]":
     """Synthesize hard edge anchors (SR-337 M4) for every edge connector in the
     spec — a part that (a) carries its own ``edge`` field, (b) has
@@ -333,7 +338,7 @@ def _edge_connector_constraints(circuit: CircuitSpec) -> "dict[str, Constraint]"
     ``placement_prefs.edge_connectors``.
 
     Each becomes a locked :class:`Constraint` pinned to its edge (explicit
-    ``part.edge`` else the ``left`` default) with a pads-outward
+    ``part.edge`` else the ``left`` default, marked :data:`UNNAMED_EDGE`) with a pads-outward
     ``rotation_deg``. The board placer resolves these to a courtyard flush to the
     Edge.Cuts boundary before the general placer runs, and never moves them.
     Returns ``{}`` when the spec names no edge connector (byte-identical).
@@ -355,7 +360,7 @@ def _edge_connector_constraints(circuit: CircuitSpec) -> "dict[str, Constraint]"
         # An un-annotated spec is exactly the auto-outline case, so inferring
         # here would raise on the very boards the inference exists to help.
         # The inference feeds the placer's CONNECTOR ARRANGEMENT instead (see
-        # `_is_conn` in place_board), which runs before the outline is fixed.
+        # `terminal_facing.is_connector`), which runs before the outline is fixed.
         # Explicit annotation is unchanged and still pins hard.
         is_ec = ((p.edge is not None) or (p.role == "edge_connector")
                  or (p.ref in listed))
@@ -365,7 +370,7 @@ def _edge_connector_constraints(circuit: CircuitSpec) -> "dict[str, Constraint]"
         out[p.ref] = Constraint(
             ref=p.ref, edge=edge, lock=True,
             rotation_deg=_orient_pads_outward(p, edge),
-            reason="edge connector (placement_prefs)",
+            reason=UNNAMED_EDGE if p.edge is None else "edge connector (placement_prefs)",
         )
     return out
 

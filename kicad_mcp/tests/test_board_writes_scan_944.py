@@ -124,6 +124,7 @@ LEDGER: dict[str, list[str | tuple[str, int]]] = {
         _CORE + "zone_fill_transplant:transplant_unchanged_fills: board.write_text",
         # #1018: the rules file beside KRT's own copy, put back when the run is over
         (_KRT + "krt_hole_rule:held: dru.write_bytes", 2),
+        _KRT + "krt_hole_rule:_callers_rules: dru.write_bytes",
         _KRT + "krt_pth_layers:restore: pcb.write_text",
         _KRT + "krt_run:_Watcher: tmp.replace -> self.ckpt",
         _KRT + "krt_run:_Watcher: tmp.write_text",

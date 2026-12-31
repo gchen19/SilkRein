@@ -44,6 +44,8 @@ Short wires are not the whole of it: the floorplan nearly matches the length and
 are 35 % shorter, and it puts the sensors next to the regulator the brief wants them away from.
 
 Time from start to finish, median: 17.7 min with SilkRein, 10.5 min without. SilkRein was slower on all eight.
+Measured from the first to the last entry of each agent's own log, which is not kept here. `minutes_estimate` in
+`data/builders_*.json` is what the agents guessed: 15.5 and 8 min.
 
 ### The boards again, without any silkscreen
 
@@ -76,7 +78,8 @@ and silkscreen is an optimisation of its own after that.
 ## Backtest: is a finding still there?
 
 No model runs. From this folder, with the environment of `CONTRIBUTING.md`. Off macOS also set `KICAD_BUNDLED_PYTHON` (or
-`KICAD_PY`) to the Python that has KiCad's `pcbnew`, on Linux usually `/usr/bin/python3`; without it checks say BROKEN:
+`KICAD_PY`) to the Python that has KiCad's `pcbnew`, on Linux usually `/usr/bin/python3`; without it the checks that need it say
+`NOT RUN` and why, and the exit code is 2:
 
     python backtest.py                                every finding on this checkout; exit 0 when all are fixed
     python backtest.py edge-terminal-faces-inward     one finding

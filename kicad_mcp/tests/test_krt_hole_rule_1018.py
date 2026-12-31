@@ -110,7 +110,7 @@ def test_the_file_is_put_back_byte_for_byte_whatever_the_run_did(tmp_path):
 
 
 @pytest.mark.parametrize("hole_mm, kw, why", [
-    (0.0, {}, "asks for no hole clearance"), (0.25, {"enabled": False}, "not asked for"),
+    (0.0, {}, "asks for no hole clearance"), (0.25, {"off": "turned off"}, "turned off"),
     (0.25, {"reads_rules": False}, "does not route to")])
 def test_a_run_without_the_rule_says_why(tmp_path, hole_mm, kw, why):
     pcb = tmp_path / "b.kicad_pcb"
@@ -173,18 +173,163 @@ def test_a_run_has_the_rule_and_the_routed_board_does_not(tmp_path, fake_krt):
     assert not shipped.exists() and not (tmp_path / "in.kicad_dru").exists()
 
 
-def test_only_a_run_that_asks_has_the_rule(tmp_path, fake_krt, monkeypatch):
-    """It closes fewer nets on some boards. On by default it still would not be put on top
-    of the guard, which adds nothing to it (measured on solar_charger)."""
+def test_a_run_has_the_rule_unless_it_says_no_or_has_the_guard(tmp_path, fake_krt):
+    """On top of the guard it adds nothing (measured on solar_charger)."""
     backend, seen = fake_krt
-    assert _route(backend, tmp_path)[0]["applied"] is False
-    monkeypatch.setattr(krt_hole_rule, "ON_BY_DEFAULT", True)
     assert _route(backend, tmp_path)[0]["applied"] is True
-    assert _route(backend, tmp_path, hole_clearance_guard=True)[0]["applied"] is False
+    guarded = _route(backend, tmp_path, hole_clearance_guard=True)[0]
+    assert guarded["applied"] is False and "guard" in guarded["reason"]
     assert _route(backend, tmp_path, hole_clearance_guard=True,
                   hole_clearance_rule=True)[0]["applied"] is True
     assert _route(backend, tmp_path, hole_clearance_rule=False)[0]["applied"] is False
-    assert [bool(s) for s in seen] == [False, True, False, True, False]
+    assert [bool(s) for s in seen] == [True, False, True, False]
+
+
+def test_a_guard_that_does_not_apply_leaves_the_rule_on(tmp_path, fake_krt):
+    """A clearance as wide as the guard's own: it writes nothing, and KRT's ``--clearance``
+    is the Default class only."""
+    backend, seen = fake_krt
+    did, _ = _route(backend, tmp_path, hole_clearance_guard=True, clearance=0.6)
+    assert did["applied"] is True and RULE in seen[0]
+
+
+def test_a_run_whose_rules_krt_writes_back_is_left_alone(tmp_path, fake_krt):
+    """``relax_drc_settings`` lets KRT write the rules file; putting it back would undo that."""
+    backend, seen = fake_krt
+    did, _ = _route(backend, tmp_path, relax_drc_settings=True)
+    assert did["applied"] is False and seen == [None]
+
+
+def test_a_check_the_project_ignores_is_not_held(tmp_path):
+    pcb = tmp_path / "b.kicad_pcb"
+    _project(pcb)
+    pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+    for severity, applied in (("ignore", False), ("warning", True)):
+        pro["board"]["design_settings"]["rule_severities"] = {"hole_clearance": severity}
+        pcb.with_suffix(".kicad_pro").write_text(json.dumps(pro))
+        with krt_hole_rule.held(pcb, pcb) as did:
+            assert did["applied"] is applied
+
+
+@pytest.mark.parametrize("own", [None, OWN])
+@pytest.mark.parametrize("off", [None, "turned off"])
+def test_what_a_killed_run_left_is_not_the_callers(tmp_path, own, off):
+    """A kill skips the restore. The old value stood after the new one, so it won, and the
+    file kept it for good."""
+    pcb, out = tmp_path / "b.kicad_pcb", tmp_path / "o.kicad_pcb"
+    _project(pcb, 0.15)
+    if own:
+        pcb.with_suffix(".kicad_dru").write_bytes(own.encode())
+    dru = out.with_suffix(".kicad_dru")
+    dru.write_bytes(krt_hole_rule.with_rule(own or "(version 1)\n", 0.25).encode())
+    with krt_hole_rule.held(out, pcb, off=off):
+        seen = dru.read_bytes().decode() if dru.exists() else ""
+        assert "0.25mm" not in seen and seen.count(RULE) == (off is None)
+    assert (dru.read_bytes().decode() if dru.exists() else None) == own
+
+
+def test_rules_written_after_a_killed_run_are_the_ones_used(tmp_path):
+    """The killed run had made the file, so the copy of the board's own was skipped over it."""
+    pcb, out = tmp_path / "b.kicad_pcb", tmp_path / "o.kicad_pcb"
+    _project(pcb, 0.15)
+    dru = out.with_suffix(".kicad_dru")
+    dru.write_bytes(krt_hole_rule.with_rule("(version 1)\n", 0.25).encode())
+    pcb.with_suffix(".kicad_dru").write_bytes(OWN.encode())
+    with krt_hole_rule.held(out, pcb):
+        assert dru.read_bytes().decode() == krt_hole_rule.with_rule(OWN, 0.15)
+    assert dru.read_bytes().decode() == OWN
+
+
+def test_the_users_empty_rules_file_stays(tmp_path):
+    pcb = tmp_path / "b.kicad_pcb"
+    _project(pcb)
+    pcb.with_suffix(".kicad_dru").write_text("(version 1)\n")
+    with krt_hole_rule.held(pcb, pcb) as did:
+        assert did["applied"]
+    assert pcb.with_suffix(".kicad_dru").read_text() == "(version 1)\n"
+
+
+def test_a_result_names_only_the_users_rules_beside_open_nets():
+    ours = {"rule": krt_hole_rule.RULE_NAME, "nets": ["X"]}
+    own = {"rule": "tight_bga", "nets": ["X"]}
+    both = krt_hole_rule.without_ours({"design_rules": {"held_open": [ours, own], "a": 1}})
+    assert both == {"design_rules": {"held_open": [own], "a": 1}}
+    assert krt_hole_rule.without_ours({"design_rules": {"held_open": [ours]}}) == {
+        "design_rules": {}}
+    assert krt_hole_rule.without_ours(None) is None
+
+
+def test_the_ways_a_krt_run_is_reported_say_if_it_had_the_rule():
+    from silkrein.route.autorouter import cooperative, hybrid
+    did = {"applied": True, "hole_clearance": 0.25}
+    br = type("R", (), {"stats": {"hole_clearance_rule": did}})()
+    assert cooperative._rules_integrity(br) == {"hole_clearance_rule": did}
+    assert hybrid._stage_summary({"hole_clearance_rule": did}) == {"hole_clearance_rule": did}
+
+
+def test_the_fanout_run_does_not_hold_a_rule_the_board_may_loosen(tmp_path, fake_krt, monkeypatch):
+    """Its board has no ``.kicad_dru`` beside it, so an own rule that allows less would be lost."""
+    from silkrein.route.autorouter import fanout_prepass, routability
+    backend, seen = fake_krt
+    pcb = _channel(tmp_path / "in.kicad_pcb")
+    pcb.with_suffix(".kicad_dru").write_bytes(OWN.encode())
+    monkeypatch.setattr(routability, "KiCadRoutingToolsBackend", lambda **kw: backend)
+    monkeypatch.setattr(fanout_prepass, "generate_fanout", lambda *a, **kw: type(
+        "F", (), {"ok": False, "copper": None, "to_dict": lambda self: {}})())
+    fanout_prepass.fanout_then_krt(pcb, tmp_path / "f" / "o.kicad_pcb", options={"refill": False})
+    assert len(seen) == 1 and RULE not in (seen[0] or "")
+
+
+@pytest.mark.parametrize(("open_without_fanout", "whose"), [(0, "base"), (1, "fanout")])
+def test_a_netclass_route_says_what_its_fine_pitch_copper_was_held_to(
+        tmp_path, monkeypatch, open_without_fanout, whose):
+    """The finish has the rule, the copper it is locked around has not."""
+    from types import SimpleNamespace as Ns
+
+    from silkrein.route.autorouter import cooperative as co
+    pcb = _channel(tmp_path / "in.kicad_pcb")
+    off = {w: {"applied": False, "reason": w} for w in ("base", "fanout")}
+    on = {"applied": True, "hole_clearance": 0.25}
+
+    def route(pcb_in, out, *, options, **_kw):
+        Path(out).write_bytes(Path(pcb_in).read_bytes())
+        held = off["base"] if options.get("hole_clearance_rule") is False else on
+        return Ns(ok=True, reason=None, stats={"hole_clearance_rule": held})
+
+    def fanned(pcb_in, out, **_kw):
+        Path(out).write_bytes(Path(pcb_in).read_bytes())
+        return {"ok": True, "backend_result": {"stats": {"hole_clearance_rule": off["fanout"]}}}
+
+    router = Ns(version="0", available=lambda: (True, None), route_pcb=route)
+    monkeypatch.setattr(co, "generate_fanout",
+                        lambda *a, timeout_s=180.0, **kw: Ns(ok=True, copper=[1], to_dict=dict))
+    monkeypatch.setattr(co, "_fine_pitch_nets", lambda copper: ["A", "B"])
+    monkeypatch.setattr(co, "fanout_then_krt", fanned)
+    monkeypatch.setattr(co, "_fp_unrouted",
+                        lambda b, *a: open_without_fanout if "base" in b.name else 0)
+    monkeypatch.setattr(co, "_open_nets", lambda *a: ["C"])
+    out = co.cooperative_route_netclass(pcb, out_pcb=tmp_path / "o" / "r.kicad_pcb",
+                                        fr_backend=router, krt_backend=router, cli=Ns())
+    assert out["stage"] == "netclass_finished" and out["hole_clearance_rule"] == on
+    assert out["gate"]["hole_clearance_rule"] == off[whose]
+
+
+def test_explain_route_probes_with_the_rule(tmp_path, monkeypatch):
+    """A probe without it closes a net only by breaking the board's own hole clearance, and
+    calls it unfinished."""
+    from silkrein.route import explain
+    pcb = _channel(tmp_path / "in.kicad_pcb")
+    seen = []
+
+    def probe(rows, routed, bare, facts, **kw):
+        seen.extend(b.with_suffix(".kicad_dru").read_text() for b in (routed, bare))
+        return []
+
+    monkeypatch.setattr(explain, "_probe_staged", probe)
+    explain._probe_opens([{"nets": ["X"]}], pcb, pcb, {"plane_layers": {"layers": []}},
+                         timeout_s=1, backend=None)
+    assert len(seen) == 2 and all(RULE in s for s in seen)
+    assert not pcb.with_suffix(".kicad_dru").exists()
 
 
 # --- real KRT, graded by KiCad ------------------------------------------------
