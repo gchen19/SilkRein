@@ -63,7 +63,8 @@ their features. Two main boards have few connections (about 200), so `one` may b
 # Results (2026-12-31)
 
 24 agents, all with a working router, 6.2 M tokens. 288 graded runs, none crashed. Rows, reports and the key are in
-`design/router_bench/2026-12-31-1257-practice-boards/`. Both rounds and the grading ran at 1.03 to 1.05 s of wall time for each CPU second.
+`design/router_bench/2026-12-31-1257-practice-boards/`. Both rounds and the planned
+grading ran at 1.03 to 1.05 s of wall time for each CPU second. The second set of runs, below, did not.
 
 **Neither is shown to help.** Faults with the change / without it, geometric mean over the unseen boards. Brackets: what the
 sign-flip test does not refuse at 0.025.
@@ -80,6 +81,11 @@ script of #1054's trial takes it out, and this trial used it again. `export_rout
 nothing else and kept 7 to 10 % of the pairs. All three are `one-ready`, on main boards without a judged pair, so the grader could not warn
 their agents. `with_list.py` ran all 24 routers again on the ten boards that have pairs. The three then kept 83 to 88 %. The right-hand column is
 not what was planned, but it is the better answer; neither column says yes.
+
+**The second set ran on a loaded machine.** 1.44 s of wall time for each CPU second in the middle run, 3.14 at most; 113 of the
+195 new runs that used more than 10 CPU seconds were over 1.3. The limit is CPU time, no run was killed, and the four groups met about the same
+load (1.36 to 1.49), since the runs went board by board. On the loaded runs open connections and errors for each connection were
+as before (0.0226 against 0.0222). Still, a part of the difference between the two columns may come from load and not from the list.
 
 ## Leads, not results
 

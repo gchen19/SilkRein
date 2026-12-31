@@ -8,7 +8,8 @@
 | distances on each object instead of rules where KiCad keeps them | x 1.04 [0.76, 1.43] | 0.76 |
 
 These are the runs with a fault of the test files put right after the results were seen (a missing list of pairs). As planned
-beforehand: x 0.85 [0.60, 1.21] and x 1.22 [0.82, 1.84], also not shown.
+beforehand: x 0.85 [0.60, 1.21] and x 1.22 [0.82, 1.84], also not shown. The corrected runs met a loaded machine, all
+groups about alike; the planned ones did not.
 
 - A file has to hold **all** rules. Whether they stand on each object or once in a table made no visible difference to agents
   that write a new router.
