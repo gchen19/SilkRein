@@ -44,7 +44,7 @@ def judge(run, pcb):
     run.kicad("pcb", "drc", "--format", "json", "--severity-all", "-o", d / "drc.json", b)
     rows = [v for v in json.loads((d / "drc.json").read_text())["violations"]
             if v["type"].startswith("silk") and any(i["description"].startswith("Reference field") for i in v["items"])]
-    parts = json.loads(M.run([M.KPY, "-c", READ, b])[1].split("@@")[1])
+    parts = json.loads(M.run([M.kpy(), "-c", READ, b])[1].split("@@")[1])
     def near(ref):  # the part whose pad is nearest to the text
         x, y = parts[ref]["at"]
         return min((min((x - a) ** 2 + (y - c) ** 2 for a, c in q["pads"]), k) for k, q in parts.items())[1]
@@ -71,6 +71,6 @@ def check(run):
 def control(run):
     """The same board with the references placed by hand."""
     pcb = build(run, "hand"); moved = run.tmp / "moved.kicad_pcb"
-    M.run([M.KPY, "-c", MOVE, pcb, moved, json.dumps({"U1": [10, 6.4], "R1": [18.8, 8.2], "R2": [18.8, 10], "R3": [18.8, 11.8], "C1": [10, 15.6]})])
+    M.run([M.kpy(), "-c", MOVE, pcb, moved, json.dumps({"U1": [10, 6.4], "R1": [18.8, 8.2], "R2": [18.8, 10], "R3": [18.8, 11.8], "C1": [10, 15.6]})])
     shutil.copy(moved, pcb)
     return result({"by_hand": judge(run, pcb)})

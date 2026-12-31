@@ -78,7 +78,8 @@ and silkscreen is an optimisation of its own after that.
 ## Backtest: is a finding still there?
 
 No model runs. From this folder, with the environment of `CONTRIBUTING.md`. Off macOS also set `KICAD_BUNDLED_PYTHON` (or
-`KICAD_PY`) to the Python that has KiCad's `pcbnew`, on Linux usually `/usr/bin/python3`; without it checks say BROKEN:
+`KICAD_PY`) to the Python that has KiCad's `pcbnew`, on Linux usually `/usr/bin/python3`; without it the checks that need it say
+`NOT RUN` and why, and the exit code is 2:
 
     python backtest.py                                every finding on this checkout; exit 0 when all are fixed
     python backtest.py edge-terminal-faces-inward     one finding
