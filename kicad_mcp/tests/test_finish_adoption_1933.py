@@ -281,27 +281,26 @@ def test_other_errors_go_back_first_and_a_starved_pad_blames_nothing(tmp_path):
     assert all(blk in adopt.read_text() for blk in BAD_B)
 
 
-@pytest.mark.parametrize("joined", [True, False])
-def test_a_pad_no_spoke_can_reach_refuses_the_finish_as_it_is(tmp_path, joined):
-    """Nothing goes back for it: GND's copper is the spokes that were just added."""
-    ran: list = []
-    adopt, s, seen = _judge(tmp_path, {
-        f"x.finished{k}.kicad_pcb": rep([STARVED], 1) for k in ("", ".spokes")},
-        spokes=_spokes(joined, ran))
-    assert adopt is None and "starved_thermal" in s["rejected_reason"] and len(ran) == 1
-    assert len(seen) == 1 + joined
-    assert s["rolled_back_closures"] == [] and s["rolled_back_nets"] == []
-
-
-def test_a_spokes_step_that_did_not_run_leaves_the_rollback_its_try(tmp_path):
-    """No time left, or no DRC: no pad got a spoke, so there is none to lose."""
-    adopt, s, _ = _judge(tmp_path, {
-        "x.finished.kicad_pcb": rep([STARVED], 1),
-        "x.finished.cl1.kicad_pcb": rep([], 2)},
-        spokes=lambda b: {"checked": False, "reason": "no time", "joined": [], "left": []})
-    assert adopt.name == "x.finished.cl1.kicad_pcb"
+@pytest.mark.parametrize("did", [
+    {"checked": True, "joined": []},
+    {"checked": True, "joined": [{"pad": "J2.1"}]},
+    {"checked": False, "reason": "no time", "joined": []}], ids=["none fits", "not all", "no time"])
+def test_a_finish_the_spokes_do_not_save_is_rolled_back_as_without_them(tmp_path, did):
+    """From the board before the spokes, or the rollback of GND would take those out too."""
+    def add(pcb_file: Path) -> dict:
+        text = pcb_file.read_text().rstrip()[:-1]
+        pcb_file.write_text(text + krt_seg("GND", 90, 90, 91, 90) + ")")
+        return dict(did)
+    grades = {"x.finished.kicad_pcb": rep([STARVED], 1), "x.finished.cl1.kicad_pcb": rep([], 2)}
+    plain, p, _ = _judge(tmp_path, grades)
+    text = plain.read_text()
+    adopt, s, seen = _judge(
+        tmp_path, grades | {"x.finished.spokes.kicad_pcb": rep([STARVED], 1)}, spokes=add)
+    assert adopt.name == "x.finished.cl1.kicad_pcb" and adopt.read_text() == text
     assert [c["net"] for c in s["rolled_back_closures"]] == ["GND"]
-    assert s["pad_spokes"]["reason"] == "no time"
+    assert s["rolled_back_closures"] == p["rolled_back_closures"]
+    assert ("x.finished.spokes.kicad_pcb" in seen) == bool(did["joined"])
+    assert s["pad_spokes"].get("kept") == (False if did["joined"] else None)
 
 
 def test_a_caller_without_spokes_rolls_back_as_before(tmp_path):

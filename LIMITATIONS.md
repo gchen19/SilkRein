@@ -2238,7 +2238,8 @@ router reported back.
   starved pads can already have lost to one with open nets, so name that engine to have the
   step on it. **A KRT finish gets it unasked (#1138)**, when starved pads are all that would
   refuse it: `cooperative.pad_spokes` (`adoption.pad_spokes` of `cooperative_route`) names the
-  pads, and `pad_spokes: false` in the intent does not switch that off.
+  pads, and `pad_spokes: false` in the intent does not switch that off. `kept: false` there: the
+  tracks were not enough, and the board does not have them.
 - **`patch_route` routes the original board again.** Nothing of the round before is
   kept, so a round can be worse; `best` names the board to use.
 - **A hard keep-out binds Freerouting, not the KRT finish after it.** `intent_ignored`
