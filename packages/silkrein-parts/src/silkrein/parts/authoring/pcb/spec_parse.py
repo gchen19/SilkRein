@@ -41,6 +41,7 @@ from silkrein.core.lib_id_policy import LibIdRefused
 from silkrein.parts.authoring import distributor_pn
 from silkrein.parts.authoring import library_footprint as _library_footprint
 from silkrein.parts.authoring.pcb.cluster_parse import parse_clusters
+from silkrein.parts.authoring.pcb.decouple_targets import check_decoupled_pins
 from silkrein.parts.authoring.pcb.footprint_catalog import FOOTPRINT_CATALOG
 from silkrein.parts.authoring.pcb.footprint_registry import (
     UnregisteredFootprintError,
@@ -276,6 +277,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
     _parse_check_decouples(
         parts=parts, seen_units=seen_units
     )
+    check_decoupled_pins(parts, obj.get("_lib_symbols"))               # #1254
 
     nets: list[NetSpec] = []
     seen_net_names: set[str] = set()
