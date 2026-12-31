@@ -16,7 +16,11 @@ from silkrein.authoring.authoring.authored_split_gate import (
     check_auto_split,
     gate_authored_splits,
 )
-from silkrein.authoring.authoring.board_keep import guard_edited_board, settle_and_record
+from silkrein.authoring.authoring.board_keep import (
+    guard_edited_board,
+    note_dead_rules,
+    settle_and_record,
+)
 from silkrein.authoring.authoring.board_verdict_first import (
     board_only_refusal,
     outline_error_first,
@@ -391,6 +395,7 @@ def _emit_kept_board(kept, opts, circuit, rules, *args, **kwargs):
         settle_and_record(list(kept), board.pcb_result, rules.pcb_path, rules.pro_path,
                           board.dru_path, names=opts.engine == "rule",          # #366
                           dru_rules=board.dru_rules)
+        note_dead_rules(board.pcb_result, rules.pcb_path)                      # #1246
     return board
 
 
