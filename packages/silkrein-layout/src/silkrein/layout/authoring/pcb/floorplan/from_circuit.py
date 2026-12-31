@@ -16,6 +16,7 @@ from threading import Lock
 
 from silkrein.parts.authoring.pcb.spec_parse import footprint_parts
 
+from .. import clearance_rules
 from ..board_features import _board_keepout_layers
 from ..board_score import score_board
 from ..board_walls import circle_outline
@@ -26,15 +27,20 @@ from ..placer_types import BoardPlacement, BoardPlacerConfig
 from . import cost
 from .brief import EDGES, Brief, BriefError, corners, fits
 from .cost import isolation
+from .drawn import HOLE_MM
 from .edge_room import without_room
 from .problem import Problem, is_ground
 from .solve import Annealer, Solution, solve
 from .spec_part import part_of
 from .verdict import Placed
 
+#: How often a board is placed again for a clearance of a hole wider than KiCad's own.
+AGAIN = 3
 
-def problem_from_circuit(circuit, placed: bool = False) -> Problem:
-    """``placed``: the parts are where they are, so one may be on the back."""
+
+def problem_from_circuit(circuit, placed: bool = False, wide=()) -> Problem:
+    """``placed``: the parts are where they are, so one may be on the back; ``wide``: the refs, and
+    the numbers of the mounting holes, that get the room of the board's own clearance of a hole."""
     board = circuit.board
     if board is None or (board.size_mm is None and board.outline_polygon is None):
         raise BriefError(["a placement block needs board.size_mm or board.outline_polygon"])
@@ -54,12 +60,20 @@ def problem_from_circuit(circuit, placed: bool = False) -> Problem:
         for k in board.keepouts
         if k.footprints != "allowed" and "F.Cu" in _board_keepout_layers(k, board.layers)
     ]
+    rule = clearance_rules.hole_mm(board)
+    rooms = [rule if n in wide else HOLE_MM for n in range(len(board.mounting_holes))]
     keep += [
-        circle_outline(m.at_mm, max(m.diameter_mm + 0.5, m.blocked_diameter_mm))
-        for m in board.mounting_holes
+        circle_outline(m.at_mm, max(m.diameter_mm + 2 * room, m.blocked_diameter_mm))
+        for m, room in zip(board.mounting_holes, rooms, strict=True)
     ]
     # what bars both sides is there for the leads of a part and its courtyard on the back
-    behind = [circle_outline(m.at_mm, m.blocked_diameter_mm) for m in board.mounting_holes]
+    # and a lead has the room there that KiCad's own clearance of a hole asks for
+    behind = [
+        circle_outline(
+            m.at_mm, max(m.diameter_mm + 2 * (room - HOLE_MM), m.blocked_diameter_mm)
+        )
+        for m, room in zip(board.mounting_holes, rooms, strict=True)
+    ]
     behind += [
         corners(k.rect_mm)
         for k in board.keepouts
@@ -71,7 +85,7 @@ def problem_from_circuit(circuit, placed: bool = False) -> Problem:
         getattr(rules, "min_clearance_mm", None) or 0.2
     )
     return Problem(
-        [part_of(p, net_of) for p in circuit.parts],
+        [part_of(p, net_of, rule if p.ref in wide else HOLE_MM) for p in circuit.parts],
         outline,
         [list(c.polygon) for c in board.cutouts],
         keep,
@@ -326,20 +340,21 @@ def _regions(brief, box) -> dict[str, list[float]]:
     return dict(sorted(out.items()))
 
 
-def _read(circuit, constraints) -> tuple:
-    """``(circuit, constraints, problem, brief, what the block overrides)``."""
+def _held(circuit, constraints) -> tuple:
+    """``(circuit, constraints)`` with the parts that have a footprint and the spec's own poses."""
     circuit = replace(circuit, parts=footprint_parts(circuit.parts))
     # ``build_pcb`` has done this already; the ``place_board`` tool has not
     constraints, _ = hold_explicit_poses(
         circuit, place_board=True, extra_constraints=constraints, out_path=""
     )
-    problem = problem_from_circuit(circuit)
-    return circuit, constraints, problem, *whole_brief(circuit, constraints, problem)
+    return circuit, constraints
 
 
 def unheld(circuit, constraints=None) -> list[str]:
     """What the spec and its sidecar ask for that a floorplan of this circuit would not hold."""
-    _, constraints, problem, brief, _ = _read(circuit, constraints)
+    circuit, constraints = _held(circuit, constraints)
+    problem = problem_from_circuit(circuit)
+    brief, _ = whole_brief(circuit, constraints, problem)
     return not_applied(constraints, brief, problem)
 
 
@@ -364,15 +379,50 @@ def _solved(problem, brief, declared) -> Solution:
     return deepcopy(got)
 
 
+def _search(circuit, constraints, declared):
+    """The board placed with the room KiCad's own clearance of a hole asks for. Where that breaks a
+    wider one of the board it is placed again, with the room of that one for the parts and mounting
+    holes it was broken at, and no others: the room is round whole parts, where the clearance is
+    one of copper, and it may be more than the board has. A placement that is worse in anything
+    else is not taken (#1207)."""
+
+    def placed_with(wide):
+        problem = problem_from_circuit(circuit, wide=wide)
+        brief, lost = whole_brief(circuit, constraints, problem)
+        got = _solved(problem, brief, declared)
+        placed = Placed(circuit, got.positions, got.rotations, got.report["overlaps"])
+        return problem, brief, lost, got, placed
+
+    def amiss(one):
+        told = one[3].report
+        unmet = sum(not c["met"] for c in told["constraints"])
+        return one[4].faults, len(told["overlaps"]), len(told["off_board"]), unmet
+
+    best = last = placed_with(frozenset())
+    wide = frozenset()
+    for _ in range(AGAIN):
+        more = wide | last[4].short_of_room(HOLE_MM, last[1].fixed)
+        if more == wide:
+            break
+        wide = more
+        try:
+            last = placed_with(wide)
+        except BriefError:  # the fixed parts leave no room for it
+            break
+        now, before = amiss(last), amiss(best)
+        if now[0] < before[0] and all(a <= b for a, b in zip(now, before, strict=True)):
+            best = last
+    return best
+
+
 def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPlacement:
     """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block. ``others``
     are its other options, which mean nothing here and are named when they are given."""
-    circuit, constraints, problem, brief, lost = _read(circuit, constraints)
+    circuit, constraints = _held(circuit, constraints)
     parts, resolved = with_supply_pins(circuit.parts, circuit.nets)
     declared = {p.ref: str(p.decouples) for p in parts if p.decouples}
-    got = _solved(problem, brief, declared)
+    problem, brief, lost, got, placed = _search(circuit, constraints, declared)
     box = problem.rect
-    placed = Placed(circuit, got.positions, got.rotations, got.report["overlaps"])
     score = score_board(
         circuit.parts,
         got.positions,
