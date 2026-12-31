@@ -40,7 +40,7 @@ def _osc_spec(y_pin_part: bool = False) -> dict:
         "parts": [
             {"ref": "U1", "value": "MCU", "footprint": "QFN-32",
              "symbol": "MCU_Microchip_ATmega:ATmega328P-A",
-             "at_mm": [120, 100]},
+             "at_mm": [120, 100], "no_connect": {"18": "AVCC, not the subject"}},
             two_pin,
             {"ref": "C1", "value": "12p", "footprint": "0402",
              "symbol": "Device:C", "at_mm": [150, 95]},

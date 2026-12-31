@@ -903,6 +903,8 @@ def _parse_and_gate(opts: _BuildOptions, spec) -> tuple[_BuildOptions, CircuitSp
         check_no_connect_pins(opts, circuit, extra_lib_symbols)     # #620
         from silkrein.authoring.authoring.pad_binding_gate import check_nodes_have_pads
         check_nodes_have_pads(opts, circuit, extra_lib_symbols)     # #693
+        from silkrein.authoring.authoring.supply_pin_gate import check_supply_pins
+        check_supply_pins(opts, circuit, extra_lib_symbols)         # #854
 
     # SR-749 / SR-750 — electrical-safety isolation. Runs on EVERY build (it is
     # inert on a spec with no domain tags) and BEFORE any file is written, so
