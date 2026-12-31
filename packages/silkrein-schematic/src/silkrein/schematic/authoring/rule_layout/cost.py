@@ -48,6 +48,7 @@ COST = {
     "upended": 40.0,
     "flow": 5.0,
     "fb": 6.0,
+    "outward": 24.0,  # the name of an output anywhere but behind the part that gives it (#1217)
     "gnd": 9.0,
     "sup": 7.0,
     "twin": 0.6,
@@ -628,7 +629,18 @@ def _against_flow(sv, s, opt):
             if dev in s.at:
                 away = min(2, abs(s.at[n] - s.at[dev]))
                 cost += COST["fb"] * away * (2 if sv.loop(n) else 1)
-    return cost
+    return cost + COST["outward"] * len(inward(sv, s.at)) * sv.outward
+
+
+def inward(sv, at):
+    """The open ends of outputs that do not stand behind the part that gives the output."""
+    m, out = sv.m, []
+    for n in sv.names:
+        nd = m.nodes[n]
+        if nd.kind == "T" and nd.side == "R":
+            src = [at[r] for r in m.drv[nd.net] if r in at]
+            out += [n] if src and at[n] <= max(src) else []
+    return out
 
 
 def _supply_side(m, chip, net, opt):
