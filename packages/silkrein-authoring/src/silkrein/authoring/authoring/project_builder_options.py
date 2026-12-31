@@ -378,6 +378,10 @@ class _BuildOptions:
     without the caller hand-listing them. Explicit ``layout_recipes`` win (an
     auto-picked recipe for a part the caller already passed is dropped, never
     doubled). Off ⇒ byte-identical.
+    A recipe whose parts do not fit where it seats them (#1169): the regulator and those
+    parts are moved as one body (``placement["recipe_groups"]``), and when that is not
+    legal either the board is placed without the recipe's seats, with a warning and
+    ``placement["recipe_dropped"]``. Never with ``layout_recipes_hard``.
 
     ``place_intent`` (Phase 19 R4) steers the placement refine by the datasheet-
     **intent objective**: it builds an ``IntentPlan`` per bound IC and makes

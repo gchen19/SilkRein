@@ -1063,12 +1063,13 @@ def _pcb_net_tables(
 
 def placer_warnings(placement_report: dict) -> list[str]:
     """What the placer says of its own board: a far decoupler (SR-2564) and copper it
-    could not bring in from the board's edge (#120), and an edge too full for the
-    connectors pinned to it (#1170)."""
+    could not bring in from the board's edge (#120), an edge too full for the
+    connectors pinned to it (#1170) and a layout recipe it did without (#1169)."""
     from .placer_edge_guard import edge_warnings
+    from .recipe_fallback import dropped_warnings
     full = (placement_report.get("edge_seats") or {}).get("message")
-    return [*([full] if full else []), *far_warnings(placement_report),
-            *edge_warnings(placement_report)]
+    return [*dropped_warnings(placement_report), *([full] if full else []),
+            *far_warnings(placement_report), *edge_warnings(placement_report)]
 
 
 def _facing_warnings(circuit, constraints, placement_report: dict) -> list[str]:
@@ -1203,12 +1204,15 @@ def _pcb_place(
         # netlist-derived decouple pre-pass (SR-1230) inferred — and chaining
         # dropped it on the floor, so a caller of ``build_project`` could not
         # tell whether inference had fired at all.
-        if placer is not None:
-            _placement = _place_board(
-                circuit, config=placer, constraints=constraints)
-        else:
-            _placement = _place_board(
-                circuit, refine=refine, constraints=constraints)
+        from . import clearance_rules as _clr
+        from .outline_fit import with_no_connect_nets
+        from .recipe_fallback import place_with_recipe
+        _placement = place_with_recipe(      # #1169: when a recipe does not fit
+            _place_board, circuit, constraints, extra_constraints, config=placer,
+            refine=refine if placer is None else None,
+            nets=with_no_connect_nets(circuit.nets, no_connect_nets),
+            clearance=(clearance if clearance is not None
+                       else _clr.for_board(out_path, circuit, will_emit_project=emit_project)))
         placement_report = dict(_placement.report)
         # SR-2564: a decoupler that landed far from its pin is a warning.
         warnings_out.extend([*placer_warnings(placement_report),
@@ -1227,7 +1231,6 @@ def _pcb_place(
         from .outline_fit import (
             label_placement_notes,
             placement_legality,
-            with_no_connect_nets,
         )
         # SR-2448: judged against the nets the board will carry — a no-connect pad
         # a later parity sync names ``unconnected-(…)`` is a net to KiCad.
@@ -1235,7 +1238,6 @@ def _pcb_place(
         _outline = _requested_outline(_placement, getattr(circuit, "board", None))
         # SR-2031: pads of two nets closer than the board's clearance rule are a
         # KiCad ``clearance`` error; judge them at the rules DRC will use.
-        from . import clearance_rules as _clr
         _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
                   else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
         from .floorplan.verdict import by_shape
