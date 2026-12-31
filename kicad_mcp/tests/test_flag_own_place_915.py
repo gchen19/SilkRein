@@ -9,13 +9,13 @@ from dataclasses import replace
 
 import pytest
 from silkrein.core.cli import KiCadCli
+from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw, sheet_text
 from silkrein.schematic.authoring.rule_layout import flags as rule_flags
 from silkrein.schematic.authoring.rule_layout.scene import Scene
 from silkrein.schematic.authoring.sch.bbox_touch import overlap_area
 from silkrein.schematic.authoring.sch.label_geometry import bboxes_for_power_symbol_rotations
-from silkrein.schematic.authoring.sch.symbol_catalog import SymbolCatalog
 from silkrein.schematic.authoring.sch_gd import serialize_emit
 from silkrein.schematic.authoring.sch_gd.flag_own_place import (
     REACH_MM,
