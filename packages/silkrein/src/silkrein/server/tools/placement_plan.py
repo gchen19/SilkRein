@@ -57,7 +57,7 @@ def plan_placement(
       ``crystal_far`` (> 12 mm), ``companion_far`` (> 5 mm),
       ``edge_connector``, ``keep_together``.
     * ``measured`` — every decoupler, crystal, companion and connector
-      distance, passing ones too. ``placement`` — the placer's verdict.
+      distance, passing too. ``placement`` — the placer's verdict.
     Refusals: as ``build_project``.
 
     ``ok`` is ``errors == 0``. The verdict is the placer's (pads + courtyard +
