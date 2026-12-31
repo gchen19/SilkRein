@@ -74,7 +74,8 @@ def _build(folder: Path, home: Path, name: str = "sheet") -> dict:
         # The board's own checks (missing footprints, pins without a pad) must not hide a sheet. The
         # rule stage still refuses joined nets, and the netlist is compared below in any case.
         got = build_project(spec, home / name, project_name="sheet", place_board=False,
-                            strict_footprints=False, strict_net_merge=False)
+                            strict_footprints=False, strict_net_merge=False,
+                            strict_supply_pins=False)
         block = got["sheet_layout"]
         row = {"drawn_by": block["drawn_by"]}
     except Exception as e:  # noqa: BLE001 - a circuit that crashes is a result too

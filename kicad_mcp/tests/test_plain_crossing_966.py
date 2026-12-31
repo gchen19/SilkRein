@@ -343,8 +343,9 @@ def test_the_scorer_and_the_diagnosis_have_it_lethal_by_default(tmp_path):
 def test_the_search_engine_never_asks_for_it():
     """Every product module that names the switch or the module. The scorer and the diagnosis hand
     it through; the others read a finished sheet. A new name here must not decide a drawing:
-    ``schematic_edit_drawing`` (#1168) compares two sheets that differ in captions alone, so
-    their crossings are the same on both sides."""
+    ``schematic_edit_drawing`` (#1168) compares the sheet before and after an edit only to decide
+    whether to re-place captions and what to say in ``warnings``; where it picks between two
+    sheets they differ in captions alone, so their crossings are the same on both sides."""
     named = {p.name for p in product_files().values()
              if {"plain_crossing_soft", "plain_crossing"} & {
                  str(name).rpartition(".")[2]
