@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 import re
 import shutil
 import subprocess
@@ -12,8 +13,10 @@ import pytest
 from silkrein.authoring.authoring import project_builder_stages as stages
 from silkrein.authoring.authoring.project_builder import build_project
 from silkrein.authoring.authoring.project_builder_recipes import _RecipePlan
+from silkrein.core.authoring.board_spec_model import BoardSpec
 from silkrein.core.authoring.board_spec_parse import parse_board_spec
 from silkrein.layout.authoring.pcb import board_emit, silk_refs
+from silkrein.layout.authoring.pcb.silk_board import _beyond, _line_to_box
 from silkrein.layout.authoring.pcb.silk_refs import arrange_references, text_box
 from silkrein.layout.authoring.pcb_writer import build_pcb
 
@@ -539,7 +542,7 @@ def test_a_mode_nobody_knows_is_refused():
         parse_board_spec({"silk_references": "off"})
     with pytest.raises(ValueError, match="not one of"):
         arrange_references(board(), "off")
-    assert parse_board_spec({}).silk_references == "library"
+    assert parse_board_spec({}).silk_references == BoardSpec().silk_references == "auto"
 
 
 def _spec(**board_keys):
@@ -563,11 +566,39 @@ def _spec(**board_keys):
     }
 
 
-def test_a_build_without_the_key_writes_the_board_it_always_wrote(tmp_path):
-    a = build_pcb(_spec(), tmp_path / "a.kicad_pcb", place_board=False)
-    build_pcb(_spec(silk_references="library"), tmp_path / "b.kicad_pcb", place_board=False)
-    assert (tmp_path / "a.kicad_pcb").read_bytes() == (tmp_path / "b.kicad_pcb").read_bytes()
-    assert "silk_references" not in a
+def test_a_build_without_the_key_arranges_the_references(tmp_path):
+    auto, library = {"silk_references": "auto"}, {"silk_references": "library"}
+    files = {}
+    for name, keys in {"none": {}, "auto": auto, "library": library}.items():
+        path = tmp_path / name / "b.kicad_pcb"
+        path.parent.mkdir()
+        result = build_pcb(_spec(**keys), path, place_board=False)
+        files[name] = path.read_bytes()
+        assert ("silk_references" in result) is (name != "library")
+    assert files["none"] == files["auto"] != files["library"]
+
+
+def test_a_line_is_passed_over_only_where_it_is_far_enough():
+    """The quick look at a line may not differ from the distance it saves working out."""
+    rng, box, passed = random.Random(3), (0.0, 0.0, 3.0, 1.2), 0
+    for _ in range(4000):
+        a, b = ((rng.uniform(-4, 7), rng.uniform(-4, 5)) for _ in range(2))
+        far = rng.choice([0.1, 0.3, 1.0])
+        if _beyond(a, b, box, far):
+            passed += 1
+            assert _line_to_box(a, b, box) >= far - 1e-12
+    assert passed > 500
+
+
+def test_a_spec_with_no_board_block_has_the_same_default(tmp_path):
+    """Review of #1208: it kept the library's places, and nothing said so."""
+    spec = _spec()
+    del spec["board"]
+    said = build_pcb(spec, tmp_path / "a.kicad_pcb", place_board=False)["silk_references"]
+    assert said["mode"] == "auto" and said["moved"]
+    spec["board"] = {}
+    empty = build_pcb(spec, tmp_path / "b.kicad_pcb", place_board=False)
+    assert empty["silk_references"] == said
 
 
 @needs_cli

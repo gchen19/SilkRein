@@ -984,8 +984,8 @@ def _pcb_outline(
     Extracted verbatim from ``build_pcb`` (SR-1812).
     """
     # Phase 14a board config. When ``board`` is None every choice below
-    # collapses to the historical 2-layer / bbox-outline / 1.6mm emission,
-    # keeping output byte-identical for every pre-14a spec.
+    # collapses to the historical 2-layer / bbox-outline / 1.6mm emission
+    # (the references are arranged there too, #1153).
     board = circuit.board
 
     # Edge.Cuts outline. An explicit BoardSpec.outline_polygon wins, then

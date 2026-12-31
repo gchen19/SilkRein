@@ -79,7 +79,9 @@ def _spec() -> dict:
     for r, fp, *_ in _PARTS:
         pads = sorted({p[0] for p in pcb_writer.FOOTPRINT_CATALOG[fp]["pads"]})
         nets += [{"name": f"{r}_{p}", "nodes": [[r, p]]} for p in pads]
-    return {"board": {"layers": 2, "size_mm": [45, 32]}, "parts": rows, "nets": nets}
+    # the references keep the library's place: where a build puts them depends on the Fab outlines
+    board = {"layers": 2, "size_mm": [45, 32], "silk_references": "library"}
+    return {"board": board, "parts": rows, "nets": nets}
 
 
 def _build(path: Path) -> Path:
