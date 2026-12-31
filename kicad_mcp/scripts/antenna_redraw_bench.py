@@ -136,11 +136,21 @@ def by_openems(pcb: Path, port: dict) -> dict:
     if void := void_reasons(r["reasons"]):          # its figures are filled in all the same
         return {"ok": False, "error": "; ".join(void)}
     health = r["engine_health"]
-    return {"ok": True, "dip_hz": r["resonance"]["f_hz"], "worst_db": r["s11"]["in_band_max_db"],
-            "passed": r["passed"], "reasons": r["reasons"], "s11": r["s11"], "port": r["port"],
+    return {"ok": True, "dip_hz": (r["resonance"] or {}).get("f_hz"),
+            "worst_db": r["s11"]["in_band_max_db"], "passed": r["passed"],
+            "reasons": r["reasons"], "s11": r["s11"], "port": r["port"],
             "cells": r["mesh"]["estimated_cells"],
             "edges_off_line": (r["mesh"].get("edges_off_line") or {}).get("count"),
             "health": {k: health[k] for k in ("last_timestep", "final_energy_db", "verdict")}}
+
+
+def judgeable(row: dict) -> dict:
+    """The row, refused when its sweep has no resonance to compare. It keeps the figures it has,
+    which took a solve to get."""
+    if row["ok"] and row["dip_hz"] is None:
+        why = "; ".join(row.get("reasons") or ["no resonance in the sweep"])
+        return {**row, "ok": False, "error": why}
+    return row
 
 
 ENGINES = {"emerge": by_emerge, "openems": by_openems}
@@ -155,9 +165,9 @@ def solve(args: argparse.Namespace) -> int:
         with tempfile.TemporaryDirectory(prefix="redraw_") as tmp:
             started = time.monotonic()
             got = ENGINES[args.engine](*board(which, Path(tmp)))
-            row = {"board": which, "engine": args.engine,
-                   "seconds": round(time.monotonic() - started), **got}
-        failed += not got["ok"]
+            row = judgeable({"board": which, "engine": args.engine,
+                             "seconds": round(time.monotonic() - started), **got})
+        failed += not row["ok"]
         with args.rows.open("a") as out:
             out.write(json.dumps(row) + "\n")
         print(json.dumps(row), flush=True)
@@ -181,7 +191,7 @@ def scatter(args: argparse.Namespace) -> int:
                "laminate + 0.002 mm": lambda m: grown(m, 0.002), "no via ring": ringless}
     with tempfile.TemporaryDirectory(prefix="redraw_") as tmp:
         pcb, port = board("committed", Path(tmp))
-        req = _request(pcb, "AE1", F0_HZ, BAND_HZ, BAR_DB, port, 900.0)
+        failed, req = 0, _request(pcb, "AE1", F0_HZ, BAND_HZ, BAR_DB, port, 900.0)
         for what, change in changes.items():
             model = board_model(pcb, port, f0_hz=F0_HZ)
             change(model)
@@ -190,13 +200,14 @@ def scatter(args: argparse.Namespace) -> int:
                 print(f"{what}: {sweep.get('error')}", file=sys.stderr)
                 return 1
             r = _reading(sweep, req["elements"], req, None)
-            row = {"board": f"committed, {what}", "engine": "emerge", "ok": True,
-                   "dip_hz": r["f_dip_hz"], "worst_db": r["worst_in_band_db"],
-                   "efficiency": r["efficiency"]["radiation_efficiency"]}
+            row = judgeable({"board": f"committed, {what}", "engine": "emerge", "ok": True,
+                             "dip_hz": r["f_dip_hz"], "worst_db": r["worst_in_band_db"],
+                             "efficiency": r["efficiency"]["radiation_efficiency"]})
+            failed += not row["ok"]
             with args.rows.open("a") as out:
                 out.write(json.dumps(row) + "\n")
             print(json.dumps(row), flush=True)
-    return 0
+    return int(bool(failed))
 
 
 def tune(args: argparse.Namespace) -> int:
@@ -243,17 +254,25 @@ def report(args: argparse.Namespace) -> int:
                 print(f"{engine} {which}: REFUSED: {r['error']}")
                 continue
             print(f"{engine} {which}: dip {r['dip_hz'] / 1e6:.1f} MHz, worst {r['worst_db']} dB")
-            if which != "committed" and mine.get("committed", {}).get("ok"):
-                for what, (off, bar) in misses(mine["committed"], r).items():
-                    print(f"    {what}: {off:+.2f}, allowed {bar}: "
-                          f"{'holds' if abs(off) <= bar else 'FAILS'}")
+            if which == "committed":
+                continue
+            if not mine.get("committed", {}).get("ok"):
+                print("    NOT COMPARED: the committed board has no result to compare with")
+                continue
+            off_by = misses(mine["committed"], r)
+            for what, (off, bar) in off_by.items():
+                print(f"    {what}: {off:+.2f}, allowed {bar}: "
+                      f"{'holds' if abs(off) <= bar else 'FAILS'}")
+            if "efficiency, points" not in off_by:
+                print("    efficiency: not compared, not both rows have one")
     for r in rows:
         if r["board"] == "tuned" and not r["ok"]:
             print(f"tuned: REFUSED: {r['error']}")
         elif r["board"] == "tuned":
-            print(f"tuned from {r['from']} to {r['to']} in {r['solves']} solves: "
-                  f"dip {r['bands'][0]['dip_hz'] / 1e6:.1f} MHz, "
-                  f"worst {r['bands'][0]['worst_db']} dB, "
+            band = r["bands"][0]
+            dip = f"dip {band['dip_hz'] / 1e6:.1f} MHz" if band["dip_hz"] else "no resonance"
+            print(f"tuned from {r['from']} to {r['to']} in {r['solves']} solves: {dip}, "
+                  f"worst {band['worst_db']} dB, "
                   f"the bar is {'held' if r['met'] else 'MISSED'}")
     return 0
 

@@ -94,6 +94,8 @@ def test_the_report_says_what_fails(tmp_path: Path, capsys: pytest.CaptureFixtur
         {"board": "committed", "engine": "emerge", "ok": True, "dip_hz": 2.47e9, "worst_db": -14.0},
         {"board": "rim", "engine": "emerge", "ok": True, "dip_hz": 2.40e9, "worst_db": -13.0},
         {"board": "flush", "engine": "openems", "ok": False, "error": "no port"},
+        *({"board": b, "engine": "openems", "ok": True, "dip_hz": 2.4e9, "worst_db": -13.0,
+           "efficiency": 0.9} for b in ("committed", "rim")),
         {"board": "tuned", "engine": "t", "ok": False, "error": "no gain"},
         {"board": "tuned", "engine": "t", "ok": True, "met": False, "from": 1, "to": 2,
          "solves": 3, "bands": [{"dip_hz": 2.6e9, "worst_db": -4.0}]})))
@@ -104,6 +106,57 @@ def test_the_report_says_what_fails(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert "openems flush: REFUSED: no port" in out
     assert "tuned: REFUSED: no gain" in out
     assert "worst -4.0 dB, the bar is MISSED" in out
+    assert out.count("efficiency: not compared") == 1          # neither emerge row has one
+    assert out.count(", allowed ") == 5                        # the committed board has no line
+    assert "NOT COMPARED" not in out
+
+
+@pytest.mark.parametrize("first", [None, {"ok": False, "error": "busy"}])
+def test_the_report_says_when_there_is_nothing_to_compare_with(
+        tmp_path: Path, capsys: pytest.CaptureFixture, first: dict | None) -> None:
+    rows = tmp_path / "rows.jsonl"
+    rows.write_text("".join(json.dumps(r) + "\n" for r in (
+        *([{"board": "committed", "engine": "openems", **first}] if first else []),
+        {"board": "rim", "engine": "openems", "ok": True, "dip_hz": 2.4e9, "worst_db": -13.0},
+        {"board": "tuned", "engine": "t", "ok": True, "met": False, "from": 1, "to": 2,
+         "solves": 3, "bands": [{"dip_hz": None, "worst_db": -1.0}]})))
+    assert bench.main(["--rows", str(rows), "report"]) == 0
+    out = capsys.readouterr().out
+    assert "NOT COMPARED" in out
+    assert "holds" not in out
+    assert "3 solves: no resonance, worst -1.0 dB, the bar is MISSED" in out
+
+
+@pytest.mark.parametrize("engine", list(bench.ENGINES))
+def test_a_solve_without_a_resonance_is_kept_and_the_next_board_solved(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture,
+        engine: str) -> None:
+    from silkrein.em.openems import server
+    why = "no resonance feature anywhere in 1.343-3.541 GHz"
+    monkeypatch.setattr(server, "openems_antenna_gate",
+                        lambda *_a, **_k: {**_gate([why]), "resonance": None})
+    monkeypatch.setattr(bench, "antenna_estimate", lambda *_a, **_k: {
+        "ok": True, "f_dip_hz": None, "worst_in_band_db": -13.0, "structure_class": "trace",
+        "efficiency": {"radiation_efficiency": 0.9}, "z_at_f0_ohm": [1, 2]})
+    rows = tmp_path / "rows.jsonl"
+    assert bench.main(["--rows", str(rows), "solve", "--engine", engine,
+                       "--boards", "committed,rim"]) == 1
+    got = [json.loads(line) for line in rows.read_text().splitlines()]
+    assert [r["board"] for r in got] == ["committed", "rim"]
+    assert all(not r["ok"] and "no resonance" in r["error"] and r["worst_db"] == -13.0
+               for r in got)
+    assert bench.main(["--rows", str(rows), "report"]) == 0
+    assert capsys.readouterr().out.count("REFUSED: no resonance") == 2
+
+
+def test_a_scatter_solve_without_a_resonance_is_kept(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bench, "emerge_solve", lambda *_a, **_k: {"ok": True})
+    monkeypatch.setattr(bench, "_reading", lambda *_a: {
+        "f_dip_hz": None, "worst_in_band_db": -1.0, "efficiency": {"radiation_efficiency": 0.9}})
+    rows = tmp_path / "rows.jsonl"
+    assert bench.main(["--rows", str(rows), "scatter"]) == 1
+    assert [json.loads(line)["ok"] for line in rows.read_text().splitlines()] == [False] * 3
 
 
 def _gate(reasons: list[str]) -> dict:
