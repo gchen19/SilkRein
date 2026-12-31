@@ -209,7 +209,7 @@ def clash(
     ``widest`` at most, or ``None`` for one net, whose copper may touch; ``least``: the one of the
     whole board. ``lands``: tell also of two parts on the same lands, which KiCad does not see where
     one of them draws no courtyard. ``live(pad of a, pad of b)``: whether both have a net, without
-    which it is no short to KiCad. ``drilled``: what the board keeps from a hole and from an edge."""
+    which it is no short to KiCad. ``drilled``: what the board keeps from a hole and an edge."""
     room = max(a.own, b.own, widest, *drilled)
     if gap(rect(a.box).at(*at_a), rect(b.box).at(*at_b)) > room:
         return 0.0, ""
