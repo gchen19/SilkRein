@@ -32,9 +32,10 @@ _OPEN_PIN = FAULTS["structure.supply_pin_unwired"][0]
     (sensor(), (), 0, "DONE"),
     (sensor(put("R1", value="banana")), (), 0, "DONE"),
     (FAULTS["netplan.rail_without_source"][0], (), 1, "FINDINGS: spec check"),
-    (_OPEN_PIN, ("--no-strict_net_merge",), 1, "FINDINGS: spec check"),
+    (_OPEN_PIN, ("--no-strict_supply_pins",), 1, "FINDINGS: spec check"),
+    (_OPEN_PIN, ("--no-strict_net_merge",), 2, "supply_pin_unwired"),
     (_OPEN_PIN, (), 2, "supply_pin_unwired"),
-], ids=["clean", "warnings only", "error", "refusal off", "refused"])
+], ids=["clean", "warnings only", "error", "refusal off", "another refusal off", "refused"])
 def test_the_exit_code_of_a_build(tmp_path, spec, flags, code, said):
     (tmp_path / "spec.json").write_text(json.dumps(spec))
     out = silkrein("build_project", f"@{tmp_path / 'spec.json'}", tmp_path / "out", *flags)

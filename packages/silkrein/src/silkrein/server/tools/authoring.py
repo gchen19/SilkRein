@@ -456,7 +456,7 @@ def build_project(
     strict_wire_on_pin: bool | None = None,
     strict_visual_short: bool | None = None,
     strict_wire_on_body: bool | None = None,
-    strict_net_merge: bool | None = None,
+    strict_net_merge: bool | None = None, strict_supply_pins: bool = True,
     place_board: bool | None = None,
     placement: str = "cascade",
     generate_pours: bool | None = None,
@@ -623,7 +623,7 @@ def build_project(
             "mounting_holes": [{"at_mm": [5, 5], "diameter_mm": 3.2,
                                 "keepout_diameter_mm": 7}],
             "design_rules": {"default_track_width_mm": 0.25},  # else fab defaults
-            "controlled_impedance": True,      # solve the trace widths
+            "controlled_impedance": True,
             "impedance_targets": [{"net": "HS_CLK", "z0": 50}]
         }
 
@@ -661,7 +661,7 @@ def build_project(
     * ``place_considerations`` (default off, preferred): optimise for the datasheet's written rules,
       as ``grade_layout_considerations`` scores them. ``place_intent`` (default on for recipes):
       resemble its figure. ``layout_recipes.placement_mode`` says which ran; ``"cascade"`` =
-      neither, as when no recipe matched. ``place_by_rules`` tries several floorplans.
+      neither. ``place_by_rules`` tries several floorplans.
     * ``wide_net_vias``: joins a recipe's inner-layer net with vias. ``return_vias``: a GND via at
       each ``gnd_stitch`` cap; ``None`` = only where GND is poured on one layer.
     * ``thermal_via_field=True``: stamps the recipe's via field under the exposed pad; off, a
@@ -670,11 +670,12 @@ def build_project(
     * ``hdi_via_escape``: microvia-in-pad escapes; ``requires_hdi: true`` = the fab must offer HDI.
 
     **Gates.** ``strict_net_merge`` and ``strict_wire_on_pin`` refuse by default;
-    ``strict_visual_short`` and ``strict_wire_on_body`` only report unless ``True``. ``False``
-    always reports only. ``strict_defaults`` says what applied; a refusing gate also refuses a sheet
-    it could not read (``scans_unchecked``). ``strict_footprints`` (default on) refuses, before
-    anything is written, a footprint not in the catalog; ``False`` leaves those parts OFF the board
-    (``skipped_parts``).
+    ``strict_visual_short`` and ``strict_wire_on_body`` only if ``True``. ``False`` only reports.
+    ``strict_defaults``: what applied; a refusing gate also refuses a sheet it could not read
+    (``scans_unchecked``).
+    Refused before anything is written: a supply pin in no net (meant so: the part's ``no_connect:
+    {pin: reason}``; ``strict_supply_pins=False`` only warns); a footprint not in the catalog
+    (``strict_footprints=False`` leaves the part OFF the board, ``skipped_parts``).
 
     **Read in the result.**
     * ``warnings`` (also names parts shipped without an MPN because no parts source is set up:
@@ -684,7 +685,7 @@ def build_project(
       spec. ``merged`` = short, ``split`` = open, ``renamed`` = net name differs on the board (only
       warns).
     * ``lethal_wire_on_pin``, ``lethal_visual_short`` (``plain_crossings`` is no defect),
-      ``lethal_wire_on_body``, ``lethal_other``: drawing defects; non-zero = fix the sheet.
+      ``lethal_wire_on_body``, ``lethal_other``: drawing defects.
     * ``lever_selection`` ``{ran, reason, parts, max_parts, combo}``, per sheet under
       ``sub_sheets[i]``: ``"selected"``, ``"size_gate"`` (not searched), ``"budget_exhausted"``
       (best so far), ``"budget_too_small"``, ``"explicit_levers"``, ``"malformed_spec"``.
@@ -743,7 +744,7 @@ def build_project(
                 strict_wire_on_pin=strict_wire_on_pin,
                 strict_visual_short=strict_visual_short,
                 strict_wire_on_body=strict_wire_on_body,
-                strict_net_merge=strict_net_merge,
+                strict_net_merge=strict_net_merge, strict_supply_pins=strict_supply_pins,
                 place_board=place_board,
                 placer=_placer_config(placement),
                 generate_pours=generate_pours,

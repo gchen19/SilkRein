@@ -50,7 +50,7 @@ def test_a_unit_without_a_wired_pin_is_left_out_and_told(tmp_path):
     assert {u: set(pads) for u, pads in report.left_out["U1"].items()} == {
         "B": {"5", "6", "7"}, "C": {"4", "8"}}
     r = project_builder.build_project(ONE_GATE, tmp_path, project_name="p",
-                                      strict_net_merge=False)   # #854: the supply is open
+                                      strict_supply_pins=False)   # #854: the supply is open
     block = r["sheet_layout"]
     assert block["drawn_by"] == "rule", block
     assert set(block["units_left_out"]["U1"]) == {"B", "C"}
@@ -99,6 +99,6 @@ def test_a_unit_the_spec_lists_is_drawn(units, drawn, left):
 
 def test_a_listed_unit_reaches_the_sheet_of_a_build(tmp_path):
     r = project_builder.build_project(_listing(1, 2, 3), tmp_path, project_name="p",
-                                      strict_net_merge=False)   # #854: the supply is open
+                                      strict_supply_pins=False)   # #854: the supply is open
     assert r["sheet_layout"]["drawn_by"] == "rule", r["sheet_layout"]
     assert not r["sheet_layout"].get("units_left_out")

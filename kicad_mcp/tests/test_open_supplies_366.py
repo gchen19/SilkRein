@@ -41,7 +41,7 @@ def _told(spec) -> dict[str, str]:
 def _built(spec, out):
     """With the refusal of an open supply pin off (#854)."""
     return build_project(spec, out, project_name="p", build_budget_seconds=60,
-                         strict_net_merge=False)
+                         strict_supply_pins=False)
 
 
 def test_a_package_without_a_supply_has_one_plain_warning(tmp_path):

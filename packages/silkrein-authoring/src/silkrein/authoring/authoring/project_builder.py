@@ -106,6 +106,7 @@ def build_project(
     # and SR-707 re-measured the sch_gd corpus — see resolve_strict_defaults.
     # Legacy keeps the report-only default; its corpus is still not at zero.
     strict_net_merge: bool | None = None,
+    strict_supply_pins: bool = True,    # #1187: a supply pin in no net, apart from the above
     # SR-749: unlike its strict_* siblings this defaults ON — see _isolation_gate.
     strict_isolation: bool = True,
     isolation_standard: str = "iec60601-1",
