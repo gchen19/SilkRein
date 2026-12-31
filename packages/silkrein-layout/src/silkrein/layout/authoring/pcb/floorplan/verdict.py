@@ -156,6 +156,19 @@ class Placed:
         do not stand on the same lands."""
         return self._clash(a, b)[0] <= DUST_MM
 
+    def touch(self, a: str, b: str) -> bool:
+        """Whether the two are in each other, or on the same lands, whatever the clearances."""
+        one, two = self.part[a], self.part[b]
+        same = one.side == two.side
+        his = two.drawn.plain if same else two.drawn.plain.other
+
+        def need(m, n):
+            net = self.nets[a].get(m)
+            return None if net and net == self.nets[b].get(n) else 0.0
+
+        plain = {"lands": same, "drilled": (0.0, 0.0)}
+        return clash(one.drawn.plain, self.at[a], his, self.at[b], need, **plain)[0] > DUST_MM
+
     def _clash(self, a: str, b: str) -> tuple[float, str]:
         ours, theirs = self.nets[a], self.nets[b]
 
@@ -178,6 +191,12 @@ class Placed:
     def met(self) -> list[tuple[str, str]]:
         """All pairs that are not :meth:`apart`."""
         return [pair for pair in combinations(sorted(self.part), 2) if not self.apart(*pair)]
+
+    @cached_property
+    def faults(self) -> int:
+        """How many pairs are not :meth:`apart`, and parts too near to a mounting hole."""
+        near = sum(self._on_hole(ref, hole) > 0 for ref in self.part for hole in self.holes)
+        return len(self.met) + near
 
     def collisions(self, pairs, known=()) -> list[dict]:
         """Those of ``pairs`` that are not apart, as the rows ``known`` of

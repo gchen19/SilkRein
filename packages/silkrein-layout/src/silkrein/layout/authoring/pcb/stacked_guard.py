@@ -32,8 +32,9 @@ What it does when it finds a stack:
 
 A board of a ``placement`` block, or of a plan made from one, may have two parts on
 one point that do not touch there, as their shapes say (a frame round a part).
-Those are no stack and stay; parts that do touch are one, also when a plan was
-edited to put them there (#1207).
+Those are no stack. Parts that do touch, as an edited plan can put them, stay as
+well, since the placer that would part them knows nothing of the block; but the
+build is not ``ok`` then (#1207, :func:`fail_stacks`).
 
 Either way the caller is told which refs had no position and what was done.
 """
@@ -46,6 +47,7 @@ from silkrein.core.constraints import Constraint, Constraints
 from silkrein.core.unrun_check import mark
 
 from .emit_geom import _effective_pose
+from .outline_fit import _BUILD_FATAL, placement_collisions
 
 # Two origins closer than this are the same point. The emitter prints poses at
 # 4 decimals, so anything tighter is indistinguishable in the file anyway.
@@ -85,14 +87,29 @@ def _ref_list(refs: list[str]) -> str:
 
 
 def _meeting(circuit, stacks) -> list[list[str]]:
-    """#162: the parts of the ``stacks`` that meet another one there, where the real shapes are
+    """#162: the parts of the ``stacks`` that touch another one there, where the real shapes are
     known; else all."""
     from .floorplan.verdict import by_shape
     shapes = by_shape(circuit) if stacks else None
     if shapes is None:
         return stacks
-    met = [{r for p in combinations(g, 2) if not shapes.apart(*p) for r in p} for g in stacks]
+    met = [{r for p in combinations(g, 2) if shapes.touch(*p) for r in p} for g in stacks]
     return [[r for r in g if r in m] for g, m in zip(stacks, met, strict=True) if m]
+
+
+def fail_stacks(fit: dict, circuit, nets, shapes) -> None:
+    """#1207: parts with a pose that touch on one point fail a build that did not ask for its
+    coordinates as they are (``place_board=False``): ``fit``, its ``outline_fit``, gets them as
+    :func:`~.outline_fit.apply_placement_verdict` names what the placer could not part."""
+    if shapes is None:
+        return
+    pairs = [list(p) for g in find_stacks(circuit.parts) for p in combinations(g, 2)]
+    hits = shapes.collisions(pairs, placement_collisions(circuit.parts, nets, pairs))
+    hits = [h for h in hits if h["kind"] in _BUILD_FATAL]
+    if hits:
+        fit.update(ok=False, severity="error", placement_collisions=hits,
+                   placement_courtyard_overlaps=len(hits),
+                   placement_overlap_refs=[h["refs"] for h in hits])
 
 
 def resolve_stacked_default(
@@ -126,10 +143,19 @@ def resolve_stacked_default(
             "place_board (or pass True) to have the board placed by it.")
     stacks = find_stacks(circuit.parts)
     if stacks and (circuit.by_shape or circuit.placement is not None):
-        # #162: the block may put two parts on one point; those that do not touch there stay
+        # #162: the block may put two parts on one point; what is posed is not placed again
         posed = {p.ref for p in circuit.parts if p.pcb_at_mm is not None}
         made = _meeting(circuit, [g for g in stacks if posed.issuperset(g)])
-        stacks = [g for g in stacks if not posed.issuperset(g)] + made
+        stacks = [g for g in stacks if not posed.issuperset(g)]
+        if place_board is False:
+            stacks += made
+        elif made:
+            refs = [r for g in made for r in g]
+            warnings_out.append(
+                f"{len(refs)} part(s) are STACKED on one point and touch there: "
+                f"{_ref_list(refs)}. They are where their pcb_at_mm puts them: the default "
+                "placer does not know the placement block they come from. Correct the plan, or "
+                "place the spec with its block again.")
     if not stacks:
         return place_board, extra_constraints, None
 

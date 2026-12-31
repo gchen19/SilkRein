@@ -106,7 +106,8 @@ def _mm(rules: dict, key: str, default: float) -> float:
 def hole_mm(board) -> float:
     """What copper keeps from a hole on a board that is not written yet. ``build_project`` writes
     the rule of the spec or its fab; ``build_pcb`` alone writes none, and KiCad then takes its
-    own, so a board has to hold both (#1207)."""
+    own, so a board has to hold both (#1207). The larger one also stands in for a project file
+    that does not say it."""
     if board is None:
         return KICAD_DEFAULT_HOLE_MM
     from silkrein.core.authoring.board_spec import resolve_design_rules
@@ -120,14 +121,18 @@ def from_circuit(circuit) -> ClearanceRules:
     return replace(rules, hole=hole_mm(getattr(circuit, "board", None)))
 
 
-def from_project(pro_path: Path | str) -> ClearanceRules | None:
+def from_project(pro_path: Path | str, hole: float = KICAD_DEFAULT_HOLE_MM
+                 ) -> ClearanceRules | None:
     """Rules from the ``.kicad_pro`` at ``pro_path``; ``None`` when it is
-    missing or not JSON."""
+    missing or not JSON. ``hole``: the clearance of a hole when the file has none,
+    as the one ``build_pcb`` writes has not."""
     try:
         data = json.loads(Path(pro_path).read_text())
     except (OSError, ValueError):
         return None
-    rules = ((data.get("board") or {}).get("design_settings") or {}).get("rules")
+    rules = ((data.get("board") or {}).get("design_settings") or {}).get("rules") or {}
+    if rules.get("min_hole_clearance") is None:
+        rules = {**rules, "min_hole_clearance": hole}
     return from_net_settings(data.get("net_settings"), rules, source="project")
 
 
@@ -138,7 +143,8 @@ def for_board(pcb_path: Path | str, circuit=None, *, will_emit_project: bool = T
     being built and its project is not written yet — the net settings
     ``build_pcb`` writes for ``circuit`` (when ``will_emit_project``); else
     KiCad's defaults."""
-    got = from_project(Path(pcb_path).with_suffix(".kicad_pro"))
+    got = from_project(Path(pcb_path).with_suffix(".kicad_pro"),
+                       hole_mm(getattr(circuit, "board", None)))
     if got is not None:
         return got
     if will_emit_project and circuit is not None:

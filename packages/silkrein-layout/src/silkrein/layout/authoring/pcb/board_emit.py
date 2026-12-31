@@ -425,7 +425,9 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             outline_fit_warnings,
             with_no_connect_nets,
         )
+        from .stacked_guard import fail_stacks
         shapes = by_shape(circuit)
+        nets = with_no_connect_nets(circuit.nets, no_connect_nets)
         outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon,
                                         [c.polygon for c in board.cutouts], shapes)
         if placement_report is not None:
@@ -433,8 +435,9 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             # so parts that do not fit come back stacked, not off the board.
             # SR-1914: on a board THIS build placed, that is not ``ok``.
             apply_placement_verdict(outline_fit, placement_report.get("board_score"),
-                                    circuit.parts,
-                                    with_no_connect_nets(circuit.nets, no_connect_nets), shapes)
+                                    circuit.parts, nets, shapes)
+        elif place_board is None:
+            fail_stacks(outline_fit, circuit, nets, shapes)
         warnings_out.extend(outline_fit_warnings(outline_fit))
     return _BoardPlan(circuit, warnings_out, skipped_parts, pin_pad_report, place_board,
                       placement_report, net_entries, per_part_pad_nets, board, outline_bbox,

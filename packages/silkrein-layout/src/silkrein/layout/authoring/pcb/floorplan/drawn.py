@@ -106,6 +106,12 @@ class Drawn:
         lands = [n._replace(here=n.behind, behind=n.here) for n in self.lands]
         return Drawn(self.backs, self.courts, lands, self.drills)
 
+    @cached_property
+    def plain(self) -> Drawn:
+        """The same without the clearances its pads ask for."""
+        lands = [n._replace(own=0.0) for n in self.lands]
+        return Drawn(self.courts, self.backs, lands, self.drills)
+
     def mirrored(self) -> Drawn:
         """As the board file has it on the back (:mod:`silkrein.parts.authoring.pcb.back_side`)."""
         lands = [
@@ -261,10 +267,10 @@ def as_box(box: Rect, pads, cores, meta) -> Drawn:
         shape = rect((q.x - q.w / 2, q.y - q.h / 2, q.x + q.w / 2, q.y + q.h / 2))
         if isinstance(core, tuple):
             shape = _bar(core[2], core[3], radius).at(core[0], core[1], core[4])
-        lands.append(Land(q.num, shape, True, q.through, 0.0))
         drill = (meta.get(num) or {}).get("drill_mm")
-        if q.through and drill:
-            drills.append(Shape([(q.x, q.y)], drill / 2))
+        hole = Shape([(q.x, q.y)], drill / 2) if q.through and drill else None
+        lands.append(Land(q.num, shape, True, q.through, 0.0, hole=hole))
+        drills += [hole] if hole else []
     return Drawn([rect(box)], [], lands, drills)
 
 

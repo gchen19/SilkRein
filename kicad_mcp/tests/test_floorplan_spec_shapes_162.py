@@ -104,6 +104,8 @@ FOOTPRINTS = {
     ],
     # a land that comes near to the round courtyard about it
     "Puck": [LAND.format(1, "rect", 0, 0, 4, 4), ROUND.format(3)],
+    "Frame": [LAND.format(1, "rect", -3, 0, 1, 6), LAND.format(2, "rect", 3, 0, 1, 6)],
+    "Core": [LAND.format(1, "rect", 0, 0, 4.4, 4)],
     "Lead": [LEAD.format(1, 0), RECT.format(-1, -1, 1, 1)],
     "Chip": [
         LAND.format(1, "rect", -0.8, 0, 0.8, 0.9),
@@ -611,14 +613,52 @@ def test_a_mounting_hole_has_the_clearance_of_the_board(tmp_path):
     assert between_parts(built(raw, tmp_path)) == ["hole_clearance"]
 
 
-def test_free_parts_are_placed_by_the_clearance_of_a_hole(tmp_path):
-    parts = {"C1": "Pegged", **{f"C{n}": "Square" for n in range(2, 9)}}
-    nets = {"A": "C1.1 " + " ".join(f"C{n}.1" for n in range(2, 5)), "B": "C1.2 C5.1 C6.1"}
-    nets["C"] = "C7.1 C8.1"
-    rules = {"design_rules": {"min_hole_clearance_mm": 1.2}}
-    raw = spec(parts, nets, {"C1": (10, 4)}, (20, 16), board=rules)
+@pytest.mark.parametrize(
+    "peg, rule, board",
+    [
+        ({"C1": "Pegged"}, 1.2, {}),
+        ({}, 0.8, {"mounting_holes": [{"at_mm": [10, 10], "diameter_mm": 2}]}),
+    ],
+)
+def test_a_free_part_is_placed_by_the_clearance_of_a_hole(peg, rule, board, tmp_path):
+    # C4 belongs between C2 and C3, where the hole is
+    side = 5 if peg else 4
+    at = {"C2": (10 - side, 10), "C3": (10 + side, 10), **dict.fromkeys(peg, (10, 4))}
+    nets = {"A": "C2.1 C3.1 C4.1", **({"B": "C1.1"} if peg else {})}
+    parts = {**peg, **dict.fromkeys(("C2", "C3", "C4"), "Square")}
+    board = {**board, "design_rules": {"min_hole_clearance_mm": rule}}
+    raw = spec(parts, nets, at, (20, 20), board=board)
     assert build(raw, tmp_path)["placement"]["legal"] is True
     assert between_parts(built(raw, tmp_path)) == []
+
+
+def test_the_room_of_a_hole_refuses_no_board_kicad_accepts(tmp_path):
+    # the courtyard of the part may be nearer to the holes than its copper
+    holes = [{"at_mm": [x, y], "diameter_mm": 3} for x in (2, 15.5) for y in (2, 10)]
+    board = {"mounting_holes": holes, "design_rules": {"min_hole_clearance_mm": 0.6}}
+    raw = spec({"C1": "Can"}, {"A": "C1.1"}, {}, (17.5, 12), board=board)
+    assert build(raw, tmp_path)["placement"]["legal"] is True
+    assert between_parts(built(raw, tmp_path)) == []
+
+
+def test_a_second_build_judges_by_the_same_clearance_of_a_hole(tmp_path):
+    from kicad_mcp.server import place_board as tool
+
+    at = {"C1": (10, 10), "C2": (10, 18.3)}
+    rules = {"design_rules": {"min_hole_clearance_mm": 0.4}}
+    raw = spec({"C1": "Pegged", "C2": "Square"}, {"A": "C1.1", "B": "C2.1"}, at, board=rules)
+    # the project file of the first build has no such rule
+    assert [build(raw, tmp_path)["placement"]["legal"] for _ in "ab"] == [False, False]
+    assert tool(raw, str(tmp_path / "t.kicad_pcb"))["legality"]["legal"] is False
+
+
+def test_the_drill_of_a_catalog_part_has_the_clearance_of_the_board(tmp_path):
+    rules = {"design_rules": {"min_hole_clearance_mm": 0.9}}
+    at = {"C1": (10, 10), "C2": (10, 12.3)}
+    raw = spec({"C1": "Pegged", "C2": "Dot"}, {"A": "C1.2", "B": "C2.1"}, at, board=rules)
+    raw["parts"][0]["footprint"] = "TO-220"
+    assert build(raw, tmp_path)["placement"]["legal"] is False
+    assert between_parts(built(raw, tmp_path)) == ["hole_clearance"]
 
 
 def test_a_courtyard_overlap_is_not_hidden_by_a_pad_without_a_net(tmp_path):
@@ -630,19 +670,36 @@ def test_a_courtyard_overlap_is_not_hidden_by_a_pad_without_a_net(tmp_path):
     assert "courtyards_overlap" in between_parts(tmp_path / "b.kicad_pcb")
 
 
-def test_parts_a_plan_was_edited_to_stack_are_placed_again(tmp_path):
+def test_parts_a_plan_was_edited_to_stack_fail_the_build(tmp_path):
     raw = spec({f"C{n}": "Chip" for n in (1, 2, 3)}, {"A": "C1.1 C3.1", "B": "C2.1"}, {})
+    raw["placement"]["keepouts"] = [{"rect_mm": [0, 0, 15, 30]}]
     plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)
     pose = {k: plan["parts"]["C1"][k] for k in ("x_mm", "y_mm", "rotation_deg")}
     plan["parts"]["C2"].update(pose)
     posed, _ = apply_placement_plan(raw, plan)
     got = build_pcb(posed, tmp_path / "b.kicad_pcb")
-    assert got["placement"]["auto_placed"]["stacked_refs"] == ["C1", "C2"]
-    assert got["placement"]["auto_placed"]["held_refs"] == ["C3"]
-    assert between_parts(tmp_path / "b.kicad_pcb") == []
-    # and stay where they are when that is asked for
-    build_pcb(posed, tmp_path / "c.kicad_pcb", place_board=False)
-    assert between_parts(tmp_path / "c.kicad_pcb")
+    assert got["ok"] is False and "C1/C2" in got["reason"]
+    assert got["outline_fit"]["placement_collisions"][0]["refs"] == ["C1", "C2"]
+    assert any("STACKED" in w and "C1, C2" in w for w in got["warnings"])
+    assert "shorting_items" in between_parts(tmp_path / "b.kicad_pcb")
+    # nothing is moved: the placer that would do it does not know the keepout
+    at = {r: tuple(round(plan["parts"][r][k], 3) for k in ("x_mm", "y_mm")) for r in plan["parts"]}
+    parts = read_placed_board(tmp_path / "b.kicad_pcb").parts
+    parts = parts if isinstance(parts, dict) else {p.ref: p for p in parts}
+    assert {r: tuple(round(v, 3) for v in p.at) for r, p in parts.items()} == at
+    # who asks for these coordinates gets them
+    assert build_pcb(posed, tmp_path / "c.kicad_pcb", place_board=False)["ok"] is True
+
+
+def test_parts_on_one_point_with_a_gap_between_are_no_stack(tmp_path):
+    at = {"C1": (10, 10), "C2": (10, 10)}
+    rules = {"design_rules": {"default_clearance_mm": 0.5}}
+    raw = spec({"C1": "Frame", "C2": "Core"}, {"A": "C1.1", "B": "C2.1"}, at, board=rules)
+    plan = plan_placement(raw, tmp_path / "b.kicad_pcb", place_board=True)
+    got = build_pcb(apply_placement_plan(raw, plan)[0], tmp_path / "b.kicad_pcb")
+    # nearer than the clearance, and still two parts side by side
+    assert between_parts(tmp_path / "b.kicad_pcb") == ["clearance", "clearance"]
+    assert not any("STACKED" in w for w in got.get("warnings", ()))
 
 
 def test_a_catalog_part_is_the_box_it_is_written_with():
