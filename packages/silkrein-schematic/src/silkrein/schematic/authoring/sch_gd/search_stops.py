@@ -6,7 +6,9 @@ own (the lane, comb and pin-pose searches, the fallback probes of the ship-frame
 stopped without a word, as did a candidate that failed to build and a lane search or
 rescue ladder that did not run. Each now says so with :func:`note`, and
 ``lever_selection["stopped_early"]`` lists them: ``{stage, reason, count, limit, unit,
-detail}``, absent when nothing was left untried.
+detail, candidate}``, absent when nothing was left untried. ``candidate`` is the lever combo
+whose sheet was being searched (:func:`about`), which need not be the one that shipped; a
+row without it is about the whole search.
 
 Report only: nothing in the search reads a note, so no selection depends on one. A memo
 that answers for a search replays the notes that search made (:func:`replay`).
@@ -20,15 +22,20 @@ from contextvars import ContextVar
 
 #: every open collector; a note goes to all of them
 _OPEN: ContextVar[tuple[dict, ...]] = ContextVar("sch_gd_search_stops", default=())
+#: the candidate the notes are about (:func:`about`)
+_ABOUT: ContextVar[str | None] = ContextVar("sch_gd_search_stops_about", default=None)
 
 
 def note(stage: str, reason: str, *, count: int | None = None, limit: int | None = None,
-         unit: str = "", detail: str = "") -> None:
+         unit: str = "", detail: str = "", whole_build: bool = False) -> None:
     """``stage`` left work untried because of ``reason``. One row per (stage, reason):
-    the last note stands."""
+    the last note stands. ``whole_build``: the build stopped, whatever candidate it was on."""
     row = {"stage": stage, "reason": reason}
     row.update({k: v for k, v in (("count", count), ("limit", limit)) if v is not None})
     row.update({k: v for k, v in (("unit", unit), ("detail", detail)) if v})
+    candidate = _ABOUT.get()
+    if candidate is not None and not whole_build:
+        row["candidate"] = candidate
     replay([row])
 
 
@@ -55,6 +62,30 @@ def collecting() -> Iterator[dict]:
         yield got
     finally:
         _OPEN.reset(token)
+
+
+@contextmanager
+def about(combo: dict) -> Iterator[None]:
+    """Notes made inside belong to the sheet of ``combo`` and say so."""
+    token = _ABOUT.set("+".join(sorted(combo or {})) or "{}")
+    try:
+        yield
+    finally:
+        _ABOUT.reset(token)
+
+
+@contextmanager
+def only_compared() -> Iterator[None]:
+    """The block searches sheets to compare them, and the one that ships is searched (or its
+    notes replayed) again when it does. So a note about a candidate goes no further than
+    this block; one about the whole build does."""
+    got: dict = {}
+    token = _OPEN.set((got,))
+    try:
+        yield
+    finally:
+        _OPEN.reset(token)
+        replay(row for row in got.values() if "candidate" not in row)
 
 
 def reported(select):

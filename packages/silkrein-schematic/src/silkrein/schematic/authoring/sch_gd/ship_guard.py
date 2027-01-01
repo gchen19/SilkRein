@@ -52,6 +52,9 @@ SHIPPED_LEX_CACHE: dict = {}
 #: (``serialize_shipped`` mutates its input).
 SHIPPED_TEXT_CACHE: dict = {}
 
+#: a :data:`SHIPPED_LEX_CACHE` key whose answer is ``None`` -> why it is.
+UNMEASURED: dict = {}
+
 #: (spec_key, sorted INPUT combo items) -> the ink-lens lex of that pick's
 #: post-rescue shipped sheet, recorded by :func:`guard_fires` when it fires.
 PICK_INK_LEX: dict = {}
@@ -78,6 +81,23 @@ def _key(spec, combo):
     return (_spec_key(spec), tuple(sorted((combo or {}).items())))
 
 
+def _unmeasured(combo, key, why: str) -> None:
+    """The sheet ``combo`` ships has no lex, for the reason ``why``: each selection that
+    asks is told (``stopped_early``), also when the memo answers. A caller reads ``None`` as
+    "unmeasured", never as a clean or a worse sheet."""
+    UNMEASURED[key] = why
+    with search_stops.about(combo):
+        search_stops.note("ship_guard", "shipped_sheet_not_measured", detail=why)
+
+
+def _remembered(combo, key):
+    """``SHIPPED_LEX_CACHE[key]``, with the reason said again when it is ``None``."""
+    val = SHIPPED_LEX_CACHE[key]
+    if val is None:
+        _unmeasured(combo, key, UNMEASURED.get(key, "not measured when first asked"))
+    return val
+
+
 def shipped_diag_lex(spec, combo, res=None):
     """The full diagnose ``(lethal, hard, soft, cosmetic)`` lex of the sheet
     ``combo`` SHIPS: the full-default build (``cached_run_once`` — pierce
@@ -88,7 +108,10 @@ def shipped_diag_lex(spec, combo, res=None):
     ``res`` lets a caller hand in the build it already holds (the rescue's
     returned build) instead of re-fetching it; it is shipped and serialized in
     place, so it must be a private copy. ``None`` when the sheet can't be built
-    or scored — the guard then keeps the incumbent rather than guessing.
+    or scored — the guard then keeps the incumbent rather than guessing, and the
+    sheet is on record as not measured (:func:`_unmeasured`). A programming error
+    (``RESCUE_BUG_EXCEPTIONS``) is raised: as ``None`` it would switch the guard off
+    without a word. Both hold for the ink and production readers below too.
 
     SR-2580: ``res`` goes through ``golden.shipped_text`` — the SAME ship step
     ``golden.emit_shipped`` takes (SR-2124's member-body repair rebuild, SR-2209's
@@ -102,7 +125,8 @@ def shipped_diag_lex(spec, combo, res=None):
     from pathlib import Path
     key = _key(spec, combo)
     if key[0] is not None and key in SHIPPED_LEX_CACHE:
-        return SHIPPED_LEX_CACHE[key]
+        return _remembered(combo, key)
+    from .registry_rescue import RESCUE_BUG_EXCEPTIONS
     try:
         from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
@@ -123,8 +147,11 @@ def shipped_diag_lex(spec, combo, res=None):
             out = Path(td) / "shipped.kicad_sch"
             out.write_text(text)
             val = tuple(diagnose(out, circuit, ink_overlaps=ink)["lex"])
-    except Exception:
+    except RESCUE_BUG_EXCEPTIONS:
+        raise
+    except Exception as exc:
         val, text = None, None
+        _unmeasured(combo, key, f"diag lens: {type(exc).__name__}: {exc}")
     if key[0] is not None:
         SHIPPED_LEX_CACHE[key] = val
         SHIPPED_TEXT_CACHE[key] = text
@@ -140,23 +167,28 @@ def shipped_ink_lex(spec, combo, res=None):
     from pathlib import Path
     key = ("ink", *_key(spec, combo))
     if key[1] is not None and key in SHIPPED_LEX_CACHE:
-        return SHIPPED_LEX_CACHE[key]
+        return _remembered(combo, key)
     if shipped_diag_lex(spec, combo, res) is None:
         return None
+    from .registry_rescue import RESCUE_BUG_EXCEPTIONS
     try:
         from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
         from .verification.corpus_render import diagnose
         text = SHIPPED_TEXT_CACHE.get(_key(spec, combo))
         if text is None:
+            _unmeasured(combo, key, "ink lens: the sheet's text was not kept")
             return None
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "shipped.kicad_sch"
             out.write_text(text)
             val = tuple(diagnose(out, parse_spec(spec, strict=False),
                                  ink_overlaps=True)["lex"])
-    except Exception:
+    except RESCUE_BUG_EXCEPTIONS:
+        raise
+    except Exception as exc:
         val = None
+        _unmeasured(combo, key, f"ink lens: {type(exc).__name__}: {exc}")
     if key[1] is not None:
         SHIPPED_LEX_CACHE[key] = val
     return val
@@ -183,23 +215,28 @@ def shipped_prod_lex(spec, combo, res=None):
     from pathlib import Path
     key = ("prod", *_key(spec, combo))
     if key[1] is not None and key in SHIPPED_LEX_CACHE:
-        return SHIPPED_LEX_CACHE[key]
+        return _remembered(combo, key)
     if shipped_diag_lex(spec, combo, res) is None:
         return None
+    from .registry_rescue import RESCUE_BUG_EXCEPTIONS
     try:
         from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
         from ..sch.boundary_score import score_schematic
         text = SHIPPED_TEXT_CACHE.get(_key(spec, combo))
         if text is None:
+            _unmeasured(combo, key, "prod lens: the sheet's text was not kept")
             return None
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "shipped.kicad_sch"
             out.write_text(text)
             sc = score_schematic(out, spec=parse_spec(spec, strict=False))
             val = (len(sc.lethal), len(sc.hard), len(sc.soft), len(sc.cosmetic))
-    except Exception:
+    except RESCUE_BUG_EXCEPTIONS:
+        raise
+    except Exception as exc:
         val = None
+        _unmeasured(combo, key, f"prod lens: {type(exc).__name__}: {exc}")
     if key[1] is not None:
         SHIPPED_LEX_CACHE[key] = val
     return val
@@ -358,7 +395,10 @@ def rescued_base_lex(spec, *, metered=False):
     from .selection import _spec_key
     key = ("rescued_base", _spec_key(spec), bool(metered))
     if key[1] is not None and key in SHIPPED_LEX_CACHE:
-        return SHIPPED_LEX_CACHE[key]
+        known = SHIPPED_LEX_CACHE[key]
+        if known is None:                   # the reader says again why there is no baseline
+            shipped_diag_lex(spec, SHIPPED_LEX_CACHE.get(("rescued_base_combo", *key[1:]), {}))
+        return known
     base_combo, base_res = post_rescue(spec, {}, metered=metered)
     val = shipped_diag_lex(spec, base_combo, base_res)
     # #941: a ladder cut short in here is the metered question, not this one
