@@ -36,13 +36,12 @@ FINDINGS, NOT_ASSESSED, REFUSED, FALSE_ALARM, MISSED = (
     "findings", "not_assessed", "refused", "false_alarm", "missed")
 
 
-#: PLACEHOLDERS (#1290). Both stand on the open epic #843 until each has an issue of its own:
-#: put that number here.
+#: The open issue each kind of miss is tracked in (#1290).
 #: check_pinmux takes the line an MCU pin carries from the net's name and looks at no other
 #: part, so it misses an exchange at the far part, and any exchange when the names say nothing.
-PINMUX_READS_NAMES = "#843"
+PINMUX_READS_NAMES = "#1315"
 #: design_review does not pass on a custom rule that matches no net of the board.
-REVIEW_UNMATCHED_RULE = "#843"
+REVIEW_UNMATCHED_RULE = "#1316"
 
 
 @dataclass(frozen=True)
