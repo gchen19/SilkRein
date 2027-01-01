@@ -130,15 +130,25 @@ def test_edits_by_hand_before_those_steps_are_still_found(project):
 
 
 def test_a_board_synced_from_a_sheet_edited_by_hand_is_backed_up(project):
-    """The decision of #1162: the board has the new value, and only that sheet has it."""
+    """The decision of #1162: the board has the new value, and only that sheet has it.
+    Changed for #1299 (owner's decision of 2027-01-01): this held that the board alone is kept.
+    The project file that compose_sheets left is still no edit, and ``"refuse"`` does not name
+    it, but the kept board was made under it, so it is kept with the board."""
     project.compose()
     (sheet,) = [s for s in project.out.glob("*.kicad_sch") if '"27R"' in s.read_text()]
     sheet.write_text(sheet.read_text().replace('"27R"', '"33R"'))
     project.sync()
     assert '"33R"' in project.pcb.read_text()
+    with pytest.raises(BoardEditedError) as refused:
+        project.build("refuse")
+    assert [Path(e["file"]).name for e in refused.value.edited] == ["p.kicad_pcb"]
+    under = project.pro.read_bytes()
     r = project.build()
-    assert _kept(r) == ["p.kicad_pcb"]                  # the project file was compose_sheets'
-    assert '"33R"' in Path(r["board_preserved"][0]["backup"]).read_text()
+    assert _kept(r) == ["p.kicad_pcb", "p.kicad_pro"]
+    board, rules = r["board_preserved"]
+    assert '"33R"' in Path(board["backup"]).read_text()
+    assert Path(rules["backup"]).read_bytes() == under != project.pro.read_bytes()
+    assert rules["kept_with"] == "p.kicad_pcb"
 
 
 def test_a_sheet_of_the_search_engine_is_known_too(_needs_kicad, tmp_path):

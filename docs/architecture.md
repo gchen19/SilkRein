@@ -1907,7 +1907,9 @@ It runs stages in this order:
       sourcing backend is configured (SR-323).
 2. **DRC record** (`fab_drc.board_drc_record`, SR-2288). It runs `kicad-cli pcb drc` with
    schematic parity into `drc.json`. The verdict is `pass`, `fail`, `incomplete`
-   (nothing found, but the project set a check to ignore) or `unchecked`. The default only
+   (nothing found, but the project set a check to ignore, or the board was compared with no
+   schematic) or `unchecked`. `core/parity_grade.py` says which differences from the
+   schematic are findings (#847); `design_review` and `verify` ask it too. The default only
    warns; `strict_drc=True` turns findings into errors.
 3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` plots the fab layers
    (`core.gerber_layers`; `extra_gerber_layers` adds others), then `_check_zone_refill`

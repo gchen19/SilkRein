@@ -20,6 +20,7 @@ from pathlib import Path
 from silkrein.analysis import design_records as dr
 from silkrein.analysis.traceability import design_inputs
 from silkrein.core.ignored_checks import FIELDS, unclean_fields
+from silkrein.core.parity_grade import Parity
 from silkrein.core.run_report import read_report
 from silkrein.core.workspace import confine, workspace_root
 from silkrein.schematic.authoring.lockfile import lock_path_for
@@ -194,7 +195,7 @@ class VerifyRun:
         return [dr.entry(self.project, record, path=run.artifacts[0], written_by="verify",
                          outcome=outcome, computed_from={"design": self.design.get(record)})]
 
-    def record(self, erc, drc, completeness: dict) -> dict:
+    def record(self, erc, drc, completeness: dict, parity: Parity | None = None) -> dict:
         """``{"design_records": …}`` for the result: the ERC and DRC reports indexed, each
         with its counts and the design files it graded. ``{}`` without an index."""
         if not self.indexed:
@@ -203,7 +204,8 @@ class VerifyRun:
             try:
                 self.why = dr.record_run(self.project, [
                     *self._entry("erc", erc, _erc_outcome(completeness)),
-                    *self._entry("drc", drc, _drc_outcome(drc, self.pcb))], self.before, "verify")
+                    *self._entry("drc", drc, _drc_outcome(drc, self.pcb, parity=parity))],
+                    self.before, "verify")
             except Exception as exc:
                 self.why = _not_recorded(exc)
         return {KEY: self.why}
@@ -216,15 +218,19 @@ def _erc_outcome(completeness: dict) -> dict:
             **{k: completeness[k] for k in FIELDS if k in completeness}}
 
 
-def _drc_outcome(drc, pcb: Path | None = None, waivers: list[dict] | None = None) -> dict:
+def _drc_outcome(drc, pcb: Path | None = None, waivers: list[dict] | None = None,
+                 parity: Parity | None = None) -> dict:
+    """``parity``: how the board compares with its schematic; None for a run that was not
+    asked to compare them, whose count is then null and not zero."""
     report = read_report(drc)
     if report is None:                      # not graded: no counts, not zeros
         return dict.fromkeys(("errors", "violations", "unconnected", "parity"))
     rows = report.get("violations") or []
     return {"errors": sum(r.get("severity") == "error" for r in rows),
             "violations": len(rows), "unconnected": len(report.get("unconnected_items") or []),
-            "parity": len(report.get("schematic_parity") or []),
-            **unclean_fields(report, pcb, waivers)}      # a weakened check is on the record too
+            **(parity.fields() if parity else {"parity": None}),
+            # a weakened check is on the record too
+            **unclean_fields(report, pcb, waivers, parity)}
 
 
 # --- part selections (#597) -------------------------------------------------------

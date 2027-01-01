@@ -47,10 +47,22 @@ def test_the_clean_board_is_compared_and_passes(blink):
     assert "other_boards" not in got
 
 
-def test_parity_items_that_are_not_graded_are_counted_never_zero(blink):
+def test_two_crossed_nets_are_a_finding_of_the_review(blink):
+    """Until the owner's decision of 2027-01-01 they were counted and the row passed."""
     _cross_two_nets(blink)
+    got = core.design_review(str(blink))
+    row = got["checks"]["drc"]
+    assert (row["status"], got["verdict"]) == ("findings", "findings")
+    assert row["parity"] == row["parity_findings"] == row["findings"] == 4
+    assert row["parity_warnings"] == 0
+
+
+def test_what_is_no_finding_is_counted_never_zero(blink):
+    """One net renamed over the whole board."""
+    blink.write_text(blink.read_text().replace('(net "SWDIO")', '(net "SWDIO_3V3")'))
     row = core.design_review(str(blink))["checks"]["drc"]
-    assert row["parity"] == row["parity_warnings"] > 0
+    assert (row["status"], row["parity_findings"]) == ("pass", 0)
+    assert row["parity"] == row["parity_warnings"] == row["parity_renamed"] == 2
 
 
 def test_with_no_schematic_the_row_is_partly_assessed_and_parity_is_null(blink):

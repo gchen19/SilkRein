@@ -153,9 +153,11 @@ def _refused(r: dict) -> Verdict | None:
     return ("REFUSED" if r.get("error_type") == "input" else "FAILED"), why, REFUSED
 
 
-def _drc_line(report: dict, *, parity_ran: bool) -> tuple[str, bool]:
+def _drc_line(report: dict, *, parity_ran: bool, wrong: int | None = None) -> tuple[str, bool]:
     """A KiCad DRC report in one line, and whether it holds anything to fix. KiCad writes an
-    empty parity list also when it compared nothing, so the caller says if it did."""
+    empty parity list also when it compared nothing, so the caller says if it did. ``wrong``:
+    how many differences from the schematic are findings (``core.parity_grade``); all of
+    them when the result does not say."""
     counts = report.get("counts") or {}
 
     def of(key: str) -> tuple[int, int]:
@@ -167,10 +169,12 @@ def _drc_line(report: dict, *, parity_ran: bool) -> tuple[str, bool]:
 
     (total, errors), (unrouted, _), (parity, _) = map(
         of, ("violations", "unconnected_items", "schematic_parity"))
+    graded = parity if wrong is None else wrong
+    harmless = f" ({graded} to correct)" if graded != parity else ""
     line = (f"DRC {errors} errors, {total - errors} warnings, {unrouted} unconnected, "
-            + (f"{parity} differences from the schematic" if parity_ran
+            + (f"{parity} differences from the schematic{harmless}" if parity_ran
                else "not compared with the schematic"))
-    return line, bool(errors or unrouted or parity)
+    return line, bool(errors or unrouted or graded)
 
 
 def _unjudged(block: dict) -> list[str]:
@@ -201,9 +205,10 @@ def _verify(r: dict) -> Verdict:
         said.append(f"ERC {erc['errors']} errors")
         bad = erc["errors"] > 0
     if drc.get("report"):
-        line, wrong = _drc_line(drc["report"], parity_ran=not drc.get("parity_skipped"))
-        if drc.get("parity_skipped"):
-            gaps.append(f"schematic against board ({drc['parity_skipped']})")
+        line, wrong = _drc_line(drc["report"], parity_ran=not drc.get("parity_skipped"),
+                                wrong=drc.get("parity_findings"))
+        if why_not := drc.get("parity_skipped") or drc.get("parity_unjudged"):
+            gaps.append(f"schematic against board ({why_not})")
         said.append(line)
         bad |= wrong
     else:
@@ -319,9 +324,11 @@ def _packed(r: dict) -> Verdict:
     if drc.get("checked"):
         said.append(f"DRC {drc.get('error_count', 0)} errors, "
                     f"{drc.get('unconnected_count', 0)} unconnected")
+        if wrong := drc.get("parity_finding_count"):
+            said.append(f"{wrong} differences from the schematic to correct")
     else:
         said.append(f"NOT ASSESSED: DRC ({drc.get('reason') or 'no DRC in the result'})")
-    skipped = drc.get("parity_skipped")
+    skipped = drc.get("parity_skipped") or drc.get("parity_unjudged")
     if skipped:
         said.append(f"NOT ASSESSED: board against schematic ({skipped})")
     if drc.get(WAIVED):
