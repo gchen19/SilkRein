@@ -256,8 +256,12 @@ is brittle, and what to revisit.
   density (0 stitches ⇒ the layers are *isolated*, no bridge). It stitches GND
   only, and only where a via joins two GND pours (SR-1796): a 2-layer VCC/GND
   plane pair (`pour_specs`) has one GND pour, so it gets **no vias**, by design
-  (`result["stitching"]["reason"]` says why). The default `"grid"` style has no
-  edge row; `stitch_style="targeted"` adds a perimeter row at `stitch_pitch_mm`.
+  (`result["stitching"]["reason"]` says why). Of several ground nets it stitches one: the
+  one poured on two or more layers, then the one with the larger pour (#1337). With
+  `generate_pours` every ground gets the same outline on the same layers, and KiCad fills
+  the one whose zone has the higher uuid; the vias go to that one. Where that is another
+  ground on each layer there is no via, and `filled_by_another_ground` names the layers.
+  The default `"grid"` style has no edge row; `stitch_style="targeted"` adds a perimeter row at `stitch_pitch_mm`.
   **Neither is a power-cavity fix:** a perimeter GND fence through a VCC plane
   deletes no VCC/GND cavity mode (#244, #529: f10 about −1 %). The lever for those modes
   is edge decoupling or an RC edge termination. Like pours, the
