@@ -2658,8 +2658,8 @@
 		(uuid "<UUID>")
 	)
 	(label "VOUT"
-		(at 116.8400 95.2500 0)
-		(effects (font (size 1.27 1.27)) (justify left))
+		(at 116.8400 95.2500 180)
+		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)
 	(label "VOUT"

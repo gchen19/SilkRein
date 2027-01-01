@@ -43,9 +43,8 @@ _KIND = "wire_through_lead"
 _KNOWN: frozenset[tuple[str, tuple[float, float]]] = frozenset({
     ("bq25622", (184.15, 101.6)),          # SCL across C1's GND lead
     ("crystal_rotated", (139.7, 102.87)),  # XTAL1 across Cvcc's VCC lead
-    # VIN_5V across C2's GND lead, accepted by the owner on 2026-12-24 (#366). The combo without it
-    # (``align_decaps``) has a caption on C2, which the choice between the combos counts for more.
-    ("dual_ldo_power_tree", (96.52, 105.41)),
+    # (dual_ldo_power_tree's VIN_5V across C2's GND lead, accepted on 2026-12-24 (#366), left with
+    # #914: ``align_decaps`` no longer has a caption on C2 and is the pick.)
     ("lt8640s", (128.27, 107.95)),         # INTVCC across C7's GND lead
     ("max38641", (129.54, 113.03)),        # SW across C1's GND lead
 })

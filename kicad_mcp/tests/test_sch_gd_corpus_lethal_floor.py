@@ -663,7 +663,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-2142: (8, 12) -> (8, 8), same row-start change as bq25622.
     # SR-2840: soft 8 -> 1, read through the own-pin-tip reader lens (same sheet)
     "bq25622_charger": (1, 8),
-    "bus_with_third_consumer": (0, 1),
+    "bus_with_third_consumer": (0, 0),  # #914: (0, 1) -> (0, 0), a label reads to its free side
     "common_source_amp": (0, 1),
     "compensation_network": (0, 0),
     # SR-1813: both crystal_* rows are now DORMANT — the fixtures joined
@@ -691,7 +691,7 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # VDD_3V3 on the pin names VO and VI, which a strip does not print, and a wire at VI.
     # (3, 1) was read on the combo recorded for the strips. The engine picks another one for
     # these symbols (the golden follows now): one graze more, and the captions stand apart.
-    "dual_ldo_power_tree": (3, 2),
+    "dual_ldo_power_tree": (3, 1),  # #914: (3, 2) -> (3, 1), new pick {align_decaps}
     "ferrite_bead_pi": (0, 1),  # SR-2368: (0, 3) -> (0, 2), scored on the shipped sheet
     "flasher_astable": (0, 3),  # SR-1742: -1 cosmetic, fields drawn beside their part
     # SR-1534-SR-1536: the VCC flag's bbox text zone over C1 re-tiered to a graze.
@@ -932,7 +932,8 @@ _SOFT_COSMETIC_FLOOR: dict[str, tuple[int, int]] = {
     # SR-2368: (6, 8) -> (4, 8), scored on the shipped sheet. #1145: (4, 6) -> (3, 7) with
     # the levers selection picks since #915 moved the PWR_FLAG out of C7; accepted by the
     # owner without a blind-judge round, which is still owed. One SOFT fewer, one cosmetic more.
-    "tps61088": (3, 7),
+    # #914: (3, 7) -> (3, 6), R1's VOUT reads away from C3's ground symbol (same levers).
+    "tps61088": (3, 6),
     # SR-1596 (2026-09-19): 9/14 -> 10/11 with the pick. The ship-frame LETHAL
     # floor declined {pin_anchor} (which drew a GND glyph on the VIN label) for
     # the default {}, which reaches (0, 0) — +1 soft, -3 cosmetic is what the
