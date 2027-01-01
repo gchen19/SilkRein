@@ -5,7 +5,9 @@ symbol used to go on the pin whatever was there already. :func:`place_fallback` 
 round the pin in order, as it is first, then turned, then at the end of a short wire. It takes
 the first that adds no LETHAL, HARD or SOFT finding of the eyeball lens and lies on no other
 text, which the lens does not see everywhere; when there is none, the place with the least. A
-fresh label at the other end of the net is placed the same way.
+fresh label at the other end of the net is placed the same way, and so are the names of
+``connect_pins`` (#1312). :func:`free_carried` does it for a power symbol that rode along with a
+part and collided.
 
 The short wire touches nothing but its own start: no wire, no pin, no label.
 """
@@ -24,10 +26,11 @@ from .schematic_edit import (
     _translate_instance,
     _wire,
 )
-from .schematic_edit_drawing import _findings, _tiers
+from .schematic_edit_drawing import _WORST, _added, _findings, _tiers
 from .schematic_edit_model import (
     GRID_MM,
     NetModel,
+    Pin,
     Sheet,
     child,
     children,
@@ -36,6 +39,7 @@ from .schematic_edit_model import (
     on_interior,
     q,
     set_at,
+    wire_pts,
     xy_of,
 )
 from .schematic_edit_names import drawn_boxes, meet, name_to_a_free_place, points_to, upright
@@ -55,11 +59,17 @@ def _back(d: tuple) -> tuple[int, int]:
     return (-d[0], -d[1])
 
 
-def _poses(node: list, out: tuple | None) -> list[tuple[list[tuple], tuple]]:
+def open_ways(model: NetModel, pin: Pin) -> list[tuple]:
+    """The ways a name may leave ``pin``: on outward, and to the sides too where the wire that is
+    there already takes that one."""
+    out = (int(pin.outward[0]), int(pin.outward[1]))
+    wired = model.wire_ends.get(q(pin.world))
+    return [out, (out[1], out[0]), (-out[1], -out[0])] if wired else [out]
+
+
+def _poses(node: list, exits: list[tuple]) -> list[tuple[list[tuple], tuple]]:
     """``[(legs, way)]`` in the order to try: the legs of the short wire as ``(way, steps)``, and
-    the way the item points at the end of it. ``out``: the way the pin points; ``None`` at a
-    point of the net, where every way is open."""
-    exits = [out] if out is not None else [_RIGHT, _LEFT, _UP, _DOWN]
+    the way the item points at the end of it. ``exits``: the ways that are open at the point."""
     rest = [upright(node)] if is_power(node) else []
     poses = [([], d) for d in exits]
     for d in exits:
@@ -141,7 +151,7 @@ def _texts_under(text: str, node: list, at: _XY) -> int:
         for k, u, b in boxes)
 
 
-def _settle(sheet: Sheet, node: list, out: _XY | None) -> list[list]:
+def _settle(sheet: Sheet, node: list, exits: list[tuple]) -> list[list]:
     """Put ``node`` at the first free place round the point it stands on; the corners of the
     short wire drawn to it, ``[]`` for none."""
     tree, at, first = sheet.tree, xy_of(node), copy.deepcopy(node)
@@ -151,7 +161,7 @@ def _settle(sheet: Sheet, node: list, out: _XY | None) -> list[list]:
     if clear is None:
         return []
     best = None              # ((findings by tier, texts under it), added items, node, corners)
-    for legs, way in _poses(node, None if out is None else (int(out[0]), int(out[1]))):
+    for legs, way in _poses(node, exits):
         pts = _corners(at, legs)
         if legs and _touches(model, pts):
             continue
@@ -177,9 +187,29 @@ def _settle(sheet: Sheet, node: list, out: _XY | None) -> list[list]:
     return [[fnum(x), fnum(y)] for x, y in pts] if len(pts) > 1 else []
 
 
-def place_fallback(sheet: Sheet, ref: str, pin, terminal: _XY) -> dict:
+def place_new(sheet: Sheet, nodes: list[list], exits: list[list[tuple]]) -> dict:
+    """Add the labels and power symbols ``nodes`` to the sheet, each at the first free place round
+    the point it stands on, leaving that on one of its ``exits``. ``{"stub": corners}`` of the
+    short wire to the first, where one is drawn."""
+    _insert_items(sheet.tree, nodes)
+    return _place(sheet, nodes, exits)
+
+
+def _place(sheet: Sheet, nodes: list[list], exits: list[list[tuple]]) -> dict:
+    info = {}
+    for i, (node, ways) in enumerate(zip(nodes, exits, strict=False)):
+        stub = _settle(sheet, node, ways)
+        if is_power(node):
+            name_to_a_free_place(sheet.tree, node)
+        if stub and not i:
+            info["stub"] = stub
+    return info
+
+
+def place_fallback(sheet: Sheet, ref: str, pin, terminal: _XY, to: Pin | None = None) -> dict:
     """Name ``pin`` onto the net at ``terminal``, on the finished wires of the edit. The entry
     for ``label_fallbacks``; ``stub`` has the corners of the short wire, where one is drawn.
+    ``to``: the pin at ``terminal``, where the caller knows it; no name lies back over its part.
     ``shared``: nothing is drawn, for the name of a pin on the same point serves this one."""
     model = NetModel(sheet)
     joined = model.wire_ends.get(q(pin.world)) or any(
@@ -193,13 +223,44 @@ def place_fallback(sheet: Sheet, ref: str, pin, terminal: _XY) -> dict:
     _insert_items(sheet.tree, nodes)
     if info.get("moved"):
         nodes = there if len(there) == 1 else []      # several names on one pin stay together
-    for node, out in zip(nodes, (pin.outward, None), strict=False):
-        stub = _settle(sheet, node, out)
-        if is_power(node):
-            name_to_a_free_place(sheet.tree, node)
-        if stub and out is not None:
-            info["stub"] = stub
-    return info
+    there_open = [_RIGHT, _LEFT, _UP, _DOWN] if to is None else open_ways(model, to)
+    return {**info, **_place(sheet, nodes, [open_ways(model, pin), there_open])}
 
 
-__all__ = ["place_fallback"]
+def free_carried(sheet: Sheet, before: str, rode: list[tuple]) -> None:
+    """Give each power symbol that rode along with a part and now collides a free place at its
+    pin (#1312). ``before``: the sheet before the edit. ``rode``: ``(pin, symbol, its stub
+    wires, its entry in the report)``. The stub goes when the symbol was alone at the end of it.
+    A symbol with no better place stays where it rode."""
+    def findings(text: str) -> list[dict] | None:
+        return _findings(Path("probe.kicad_sch"), text)
+
+    had = findings(before) if rode else None
+    now = findings(dumps_kicad(sheet.tree)) if had is not None else None
+    if now is None:
+        return
+    for pin, node, stub, entry in rode:
+        uuid = str(child(node, "uuid")[1])
+        if not any(uuid in f["items"] and f["tier"] in _WORST for f in _added(had, now)):
+            continue
+        tree, first, (x, y) = list(sheet.tree), copy.deepcopy(node), xy_of(node)
+        alone = len(NetModel(sheet).anchors.get(q((x, y)), [])) == 1
+        out = (int(pin.outward[0]), int(pin.outward[1]))
+        if stub and alone:
+            sheet.tree[:] = [c for c in tree if not any(c is w for w in stub)]
+            _translate_instance(node, (pin.world[0] - x, pin.world[1] - y))
+        elif stub:
+            far = next(p for p in wire_pts(stub[-1]) if q(p) != q((x, y)))
+            out = ((x > far[0]) - (x < far[0]), (y > far[1]) - (y < far[1]))
+        info = _place(sheet, [node], [[out]])
+        got = findings(dumps_kicad(sheet.tree))
+        if got is None or _tiers(got) >= _tiers(now):
+            sheet.tree[:], node[:] = tree, first
+            continue
+        now = got
+        entry.update(info, placed_anew=True)
+        if stub and alone:
+            entry.pop("with_stub_wires", None)
+
+
+__all__ = ["free_carried", "open_ways", "place_fallback", "place_new"]
