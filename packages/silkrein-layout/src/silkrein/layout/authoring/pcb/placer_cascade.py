@@ -99,7 +99,7 @@ from .placer_walls import (
     torn_off,
 )
 from .recipe_group import clear_of_ic, fit_groups
-from .terminal_facing import face_terminals, is_connector
+from .terminal_facing import face_outward, is_connector
 from .two_sides import Packings, back_refs
 
 if TYPE_CHECKING:
@@ -591,7 +591,7 @@ class _CascadePass:
         # SR-3513: a part whose side is known now is packed as a back-side part.
         self.back_settled = pack_on_back(
             planned_back_refs(cfg, constraints, by_ref), parts, by_ref)
-        face_terminals(parts, by_ref, rotations, constraints, cfg.infer_connectors)   # #1234
+        face_outward(parts, by_ref, rotations, constraints, cfg.infer_connectors)   # #1234, #1300
 
         # Phase 16 A1/A2: resolve user placement constraints into hard anchors
         # (locked), soft anchor seeds (soft), and region keep-ins (regions, keyed

@@ -382,8 +382,10 @@ class _BuildOptions:
     doubled). Off ⇒ byte-identical.
     A recipe whose parts do not fit where it seats them (#1169): the regulator and those
     parts are moved as one body (``placement["recipe_groups"]``), and when that is not
-    legal either the board is placed without the recipe's seats, with a warning and
-    ``placement["recipe_dropped"]``. Never with ``layout_recipes_hard``.
+    legal either the board is placed without the recipe's seats of the regulator at fault
+    (the others keep theirs, #1261), with a warning and ``placement["recipe_dropped"]``:
+    ``refs``, ``why``, ``ics`` and ``kept``. Never with ``layout_recipes_hard``. The board is
+    placed at most four times for each regulator with a recipe.
 
     ``place_intent`` (Phase 19 R4) steers the placement refine by the datasheet-
     **intent objective**: it builds an ``IntentPlan`` per bound IC and makes

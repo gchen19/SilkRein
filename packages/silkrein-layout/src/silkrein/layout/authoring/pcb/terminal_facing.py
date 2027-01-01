@@ -1,16 +1,21 @@
-"""#1234: a terminal block that ends on a board edge opens off it, whichever way it got there.
+"""#1234, #1300: a connector in the default left column opens off the board.
 
 An edge connector of the spec (``edge``, ``role: edge_connector``, ``placement_prefs``) is
 turned where its anchor is made, and one the edge plan seats by
 :func:`.connector_edges.facing_rotation`. Two ways to an edge kept the rotation the spec
 gave the symbol: the default left column, and an ``edge`` of the ``.constraints.json``
-sidecar or of a layout recipe that names no rotation. :func:`face_terminals` turns the
-terminal blocks on those two before anything is measured, so the column's length, the
-packing and the legalizer see the box as it will lie.
+sidecar or of a layout recipe that names no rotation. :func:`face_outward` turns the parts
+on those two before anything is measured, so the column's length, the packing and the
+legalizer see the box as it will lie:
 
-Only terminal blocks: whether other side-entry connectors in the column should turn too is
-not settled here. A rotation that a constraint names stands, and so does the spec's
-``pcb_rotation_deg``, which the build hands to the placer as such a constraint.
+* in the column every connector whose mating side is known (:func:`.mating_side.mating_side`:
+  a USB receptacle, a JST, a barrel jack, …);
+* on the edge of a constraint the terminal blocks only.
+
+A terminal block is turned only when its family is listed: see :func:`_shows_its_side`. A
+rotation that a constraint names stands, and so does the spec's ``pcb_rotation_deg``, which
+the build hands to the placer as such a constraint. The floorplan has no column: it turns
+each connector for the edge it sends it to (:func:`.floorplan.problem.edge_turns`).
 """
 from __future__ import annotations
 
@@ -30,21 +35,29 @@ def is_connector(part, infer: bool) -> bool:
     return part.role == "connector" or (infer and is_connector_class(part))
 
 
-def face_terminals(parts: list, by_ref: dict, rotations: dict, constraints, infer: bool) -> None:
-    """Turn the terminal blocks bound for the column or for the edge of a constraint so that
-    their openings face off the board. One whose opening is not known keeps its rotation.
-    Changes ``parts``, ``by_ref`` and ``rotations``."""
+def face_outward(parts: list, by_ref: dict, rotations: dict, constraints, infer: bool) -> None:
+    """Turn the connectors bound for the column, and the terminal blocks bound for the edge of
+    a constraint, so that they open off the board. One whose mating side is not known keeps
+    its rotation. Changes ``parts``, ``by_ref`` and ``rotations``."""
     said = constraints.fixed if constraints is not None else {}
     for i, part in enumerate(parts):
-        # only a listed family: a terminal's pins say nothing of its wire side, so the
-        # guess from pad offsets that serves other connectors could turn one inward
-        if not is_terminal(part.footprint) or opening_of(part.footprint) is None:
+        c, terminal = said.get(part.ref), is_terminal(part.footprint)
+        if (not terminal and c is not None and c.edge is not None) or not _shows_its_side(part):
             continue
-        edge = _edge_of(said.get(part.ref), is_connector(part, infer))
+        edge = _edge_of(c, is_connector(part, infer))
         rot = mating_rotation(part, _EDGE_OUTWARD[edge]) if edge else None
         if rot is not None:
             parts[i] = by_ref[part.ref] = replace(part, rotation_deg=rot)
             rotations[part.ref] = rot
+
+
+def _shows_its_side(part) -> bool:
+    """May the mating side be read off the pads of ``part``? Not for a terminal block: its
+    pins say nothing of its wire side, and a guess from them could turn one inward. Nor for
+    an antenna with the role of a connector: nothing mates with it."""
+    if is_terminal(part.footprint):
+        return opening_of(part.footprint) is not None
+    return not (part.footprint or "").startswith("RF_Antenna:")
 
 
 def edge_facing_warnings(circuit, constraints, report: dict) -> list[str]:
