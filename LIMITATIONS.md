@@ -4054,6 +4054,9 @@ Method: `design/footprint_symbol_methodology_570.md`.
   is kept, the result goes beside it as `<name>_silkrein` (`_silkrein2`, ...), and a warning
   names the kept file. Use the paths in the result; the symbol names the footprint that was
   written.
+- `fetch_footprint` also records in that file where the part came from. The record of a file that
+  is kept stays, and the new one goes beside the new file (`provenance_path` in the result). A
+  `<name>.provenance.json` that SilkRein did not write is kept as well.
 - Kept are: somebody else's file, one of ours that was edited, the same name for another part
   or another maker, a link, a read-only file. `attach_3d_model` counts as an edit.
 - **Output from before these notes is kept too**, because it cannot be told from the user's,

@@ -52,19 +52,18 @@ def sidecar_path(path: Path) -> Path:
 
 
 def _read_sidecar(path: Path) -> dict[str, Any] | None:
-    """What ``path``'s sidecar holds, ``{}`` when there is none (or only the rest of a
-    broken one), ``None`` when a file of that name is not a sidecar of ours."""
+    """What ``path``'s sidecar holds, ``{}`` when there is none (or an empty file),
+    ``None`` when a file of that name is not a sidecar of ours, or cannot be read as one."""
     side = sidecar_path(path)
     if side.is_symlink():
         return None
     try:
-        data = json.loads(side.read_text(encoding="utf-8"))
+        text = side.read_text(encoding="utf-8")
+        data = json.loads(text) if text.strip() else {"schema": SCHEMA}
     except FileNotFoundError:
         return {}
-    except OSError:
+    except (OSError, ValueError):
         return None
-    except ValueError:
-        return {}
     return data if isinstance(data, dict) and data.get("schema") == SCHEMA else None
 
 
@@ -133,6 +132,24 @@ def editing(*paths: Path | None) -> Iterator[None]:
     finally:
         for path, note in ours.items():
             record(path, part=note.get("part") or "", manufacturer=note.get("manufacturer"))
+
+
+def provenance_place(path: Path, used: Path | None, notes: list[str]) -> Path:
+    """Where the record of a fetch that was meant for ``path`` and went to ``used`` goes:
+    beside ``path``, unless the sidecar there is somebody else's, or is the record of the file
+    that was kept. Then beside ``used``, or the next name that is free."""
+    side, old = sidecar_path(path), _read_sidecar(path)
+    files = (old or {}).get("files")
+    of_kept = (used not in (None, path) and isinstance(files, dict)
+               and path.name in files.values() and os.path.lexists(path))
+    if old is not None and not of_kept:
+        return side
+    names = _candidates(used if of_kept and used else path)
+    new = next(sidecar_path(n) for n in names if _read_sidecar(n) is not None)
+    if old is None:
+        notes.append(f"{side} was not overwritten: it is not a record SilkRein wrote. The "
+                     f"record of this fetch is in {new.name} beside it")
+    return new
 
 
 # --- where a result goes -----------------------------------------------------
@@ -222,7 +239,7 @@ def choose(
     raise AssertionError  # the names never end
 
 
-def _holds(path: Path, data: bytes) -> bool:
+def holds(path: Path, data: bytes) -> bool:
     try:
         return path.is_file() and path.read_bytes() == data
     except OSError:
@@ -235,7 +252,7 @@ def write_generated(
     """Write what a generator drew, and note it. A plain file that holds exactly this already
     has nothing of anybody else in it, and becomes ours: output from before there were notes."""
     path = Path(path)
-    if _holds(path, data) and not path.is_symlink() and path.stat().st_nlink == 1:
+    if holds(path, data) and not path.is_symlink() and path.stat().st_nlink == 1:
         if not is_ours(path):
             record(path, part=part)
         return path
@@ -257,7 +274,7 @@ def place_copy(
     if reuse:
         data = src.read_bytes()
         for name in _candidates(path):
-            if _holds(name, data):
+            if holds(name, data):
                 return name
             if name != path and not os.path.lexists(name):
                 break
@@ -269,6 +286,7 @@ def place_copy(
 
 
 __all__ = [
-    "SCHEMA", "choose", "editing", "is_ours", "part_of", "place_copy", "record",
+    "SCHEMA", "choose", "editing", "holds", "is_ours", "part_of", "place_copy",
+    "provenance_place", "record",
     "sidecar_path", "symbol_names", "why_kept", "write_generated",
 ]

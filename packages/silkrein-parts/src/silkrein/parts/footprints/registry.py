@@ -35,7 +35,14 @@ from silkrein.parts.footprints.adopted import (
     settle_adopted_symbol,
 )
 from silkrein.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
-from silkrein.parts.footprints.owned import SCHEMA, place_copy, record, why_kept
+from silkrein.parts.footprints.owned import (
+    SCHEMA,
+    holds,
+    place_copy,
+    provenance_place,
+    record,
+    why_kept,
+)
 
 # --- registry --------------------------------------------------------------
 #
@@ -206,8 +213,9 @@ def write_provenance(
     manufacturer: Optional[str] = None,
     timestamp: Optional[str] = None,
     kept: Sequence[str] = (),
+    out: Path | None = None,
 ) -> Path:
-    """Write a ``<part>.provenance.json`` sidecar into ``pretty_dir``.
+    """Write a ``<part>.provenance.json`` sidecar into ``pretty_dir`` (or to ``out``).
 
     Records source backend, the queried part (+ manufacturer), the resolved
     vendor identifiers from ``raw_metadata`` (LCSC ID, DigiKey PN, CAD-bundle
@@ -235,7 +243,7 @@ def write_provenance(
         },
         **({"kept": sorted(kept)} if kept else {}),
     }
-    out = pretty_dir / f"{stem}.provenance.json"
+    out = out or pretty_dir / f"{stem}.provenance.json"
     with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
         payload["written"] = json.loads(out.read_text())["written"]
     out.write_text(json.dumps(payload, indent=2, sort_keys=True))
@@ -315,7 +323,8 @@ def adopt_artifact(
     prov = write_provenance(
         pretty_dir, part_number=part_number, backend=backend,
         artifact=adopted, manufacturer=manufacturer, timestamp=timestamp,
-        kept=kept,
+        kept=kept, out=provenance_place(
+            pretty_dir / f"{stem}.kicad_mod", kicad_mod_dst, warnings),
     )
     for path in (kicad_mod_dst, symbol_dst, step_dst):
         if path and path.name not in kept:
@@ -459,7 +468,7 @@ def _place(
         if why_kept(dst, **whose) is None:
             return place_copy(src, dst, notes=warnings, **whose)
     kept.append(dst.name)
-    if dst.is_file() and dst.read_bytes() == src.read_bytes():
+    if holds(dst, src.read_bytes()):
         return dst
     if of_bundle:
         warnings.append(

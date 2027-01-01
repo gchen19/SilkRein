@@ -328,6 +328,70 @@ def test_an_old_sidecar_does_not_say_whether_the_file_was_edited(tmp_path, monke
     assert first["mod"].read_text() == THEIRS_MOD
 
 
+def _fetch(tmp_path, monkeypatch, number: str = PART, **kw) -> dict:
+    bundle = _once(tmp_path, monkeypatch, "ultralibrarian")["ul_bundle"]
+    got = _tool("fetch_footprint", part_number=number, backend="ultralibrarian",
+                pretty_dir=str(tmp_path / "out" / "L.pretty"), ul_bundle=bundle, **kw)
+    assert got["ok"], got
+    return got
+
+
+def test_the_record_of_a_kept_file_is_kept_too(tmp_path, monkeypatch):
+    """Where the first part came from is in the sidecar; the second part's goes beside its own
+    file."""
+    one = _fetch(tmp_path, monkeypatch, "AB/1", manufacturer="M1")
+    before = json.loads(Path(one["provenance_path"]).read_text())
+    for _ in range(2):
+        two = _fetch(tmp_path, monkeypatch, "AB_1", manufacturer="M2")
+        assert json.loads(Path(one["provenance_path"]).read_text()) == before
+        mod = Path(two["kicad_mod_path"])
+        assert two["provenance_path"] == str(mod.with_suffix(".provenance.json"))
+        record = json.loads(Path(two["provenance_path"]).read_text())
+        assert (record["part_number"], record["manufacturer"]) == ("AB_1", "M2")
+        assert record["files"]["kicad_mod"] == mod.name == "AB_1_silkrein.kicad_mod"
+    assert _fetch(tmp_path, monkeypatch, "AB/1", manufacturer="M1")["kicad_mod_path"] == one[
+        "kicad_mod_path"]
+
+
+@pytest.mark.parametrize("text", ['{"mine": 1}', "my own notes"])
+@pytest.mark.parametrize("linked", [False, True])
+def test_a_fetch_keeps_somebody_elses_file_of_the_sidecars_name(
+        text, linked, tmp_path, monkeypatch):
+    side = tmp_path / "out" / "L.pretty" / f"{PART}.provenance.json"
+    theirs = _model(tmp_path / "theirs.txt" if linked else side, text)
+    if linked:
+        side.parent.mkdir(parents=True)
+        side.symlink_to(theirs)
+    paths = []
+    for _ in range(3):
+        got = _fetch(tmp_path, monkeypatch)
+        assert theirs.read_text() == text
+        assert len(_said(got["warnings"], side)) == 1
+        record = json.loads(Path(got["provenance_path"]).read_text())
+        assert record["files"]["kicad_mod"] == Path(got["kicad_mod_path"]).name
+        paths.append((got["provenance_path"], got["kicad_mod_path"]))
+    assert paths[1] == paths[2]
+
+
+def test_a_text_that_is_no_sidecar_is_not_written(tmp_path, monkeypatch):
+    theirs = _model(tmp_path / "out" / "JST_PH_4.provenance.json", "my own notes")
+    _make("connector", tmp_path, monkeypatch)
+    assert theirs.read_text() == "my own notes"
+
+
+@pytest.mark.skipif(os.name == "nt" or not hasattr(os, "geteuid") or os.geteuid() == 0,
+                    reason="needs a file this user may not read")
+def test_a_file_that_may_not_be_read_is_kept(tmp_path, monkeypatch):
+    first = Path(_fetch(tmp_path, monkeypatch)["kicad_mod_path"])
+    first.chmod(0)
+    try:
+        again = _fetch(tmp_path, monkeypatch)
+    finally:
+        first.chmod(0o644)
+    assert again["kicad_mod_path"] == str(first.with_name(f"{PART}_silkrein.kicad_mod"))
+    assert len(_said(again["warnings"], first)) == 1
+
+
 # --- a backend that works in a directory of its own ---------------------------
 
 def test_the_models_path_in_a_fetched_footprint_is_where_the_model_went(tmp_path):
