@@ -24,7 +24,7 @@ The result is sized for a context window: one entry per distinct footprint
 """
 from __future__ import annotations
 
-from silkrein.core.netclass_patterns import holds_net
+from silkrein.core.netclass_patterns import NetClasses, exact_patterns
 from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
 
 from .footprint_geom import (
@@ -156,19 +156,14 @@ def _footprint_entry(part) -> dict:
 
 
 def _fill_nets(classes: dict, ns: dict, names: list[str]) -> None:
-    """Each net of ``names`` into ``classes[...]["nets"]`` as KiCad will class it: a net named
-    ``VBAT+`` is a pattern that holds ``VBAT`` too (#1266). Two classes of one net: the lower
-    ``priority`` number, then the name."""
-    rank = {c["name"]: (c.get("priority", -1), c["name"]) for c in ns.get("classes") or []}
-    rows = [(p.get("pattern"), p.get("netclass")) for p in ns.get("netclass_patterns") or []]
-    rows = [row for row in rows if row[1] in classes and row[1] != "Default"]
-    placed: set[str] = set()
-    for pattern, cname in sorted(rows, key=lambda row: rank[row[1]]):
-        # the net the pattern is named for first, as the build lists them
-        for net in [pattern, *names] if pattern in names else names:
-            if net not in placed and holds_net(pattern, net):
-                placed.add(net)
-                classes[cname]["nets"].append(net)
+    """Each net of ``names`` into ``classes[...]["nets"]`` as KiCad will class it (#1266), in
+    the order the build lists them."""
+    of = NetClasses(exact_patterns(ns, names))
+    listed = [p.get("pattern") for p in ns.get("netclass_patterns") or []]
+    for net in dict.fromkeys([*(n for n in listed if n in names), *names]):
+        cname = next((c for c in of.names(net) if c in classes), "Default")
+        if cname != "Default":
+            classes[cname]["nets"].append(net)
 
 
 def _net_classes(circuit) -> tuple[dict, list, str]:

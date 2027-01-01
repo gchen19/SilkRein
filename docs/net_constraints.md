@@ -13,7 +13,7 @@ builds the files it always built.
 | `diff_pair_with` | the pair's other net; one leg saying it is enough | replaces pairing by name; differential net class; a `skew` rule |
 | `impedance_ohm` | target impedance; on a leg of a declared pair, the pair's **differential** impedance | an entry of `board.impedance_targets`: solved width, net class, `track_width` rule, and for a pair the gap and uncoupled-length rules |
 | `max_length_mm` | longest routed length | a `length` rule in the `.kicad_dru` |
-| `net_class` | the KiCad net class the net is in | the class in the `.kicad_pro`, with the net assigned to it |
+| `net_class` | the KiCad net class the net is in | the class in the `.kicad_pro`, with the net assigned to it (a name that as a pattern holds other nets too is written so that it does not: `VBAT\+` for `VBAT+`, #1309) |
 | `voltage_v` | nominal voltage of a supply rail (not zero; negative is fine) | the net is a power net whatever its name, at this voltage |
 
 - **`impedance_ohm` needs `board.controlled_impedance: true`.** Without it the fab holds no

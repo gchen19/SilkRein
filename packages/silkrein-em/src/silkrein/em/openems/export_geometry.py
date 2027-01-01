@@ -19,6 +19,7 @@ from silkrein.analysis.analysis.pdn import detect_stale_fills, stale_fill_text
 from silkrein.core.analysis.parsed_copper import pad_on_layer
 from silkrein.core.analysis.pdn_parse import copper_layers_on, pad_rect_of
 from silkrein.core.kicad_files import read_project
+from silkrein.core.netclass_patterns import NetClasses
 
 from .polygon_clip import clip_to_rect, holds, is_a_sliver
 
@@ -67,48 +68,17 @@ def _netclass_clearance_mm(pcb_path) -> Optional[float]:
     return None
 
 
-def _net_class_clearances(pcb_path) -> tuple[dict, dict, list]:
-    """Per-net netclass support for the carve fallback (SR-288 residue, folded
-    per the 2026-07-18 kickoff lane D): ``(clearances, assignments,
-    patterns)`` from the sibling ``.kicad_pro`` —
-
-    * ``clearances``: class name → copper clearance (mm), positive only;
-    * ``assignments``: net name → class name (KiCad 8's
-      ``netclass_assignments``; values may be strings or one-element lists);
-    * ``patterns``: ``(pattern, class name)`` rows from KiCad's
-      ``netclass_patterns``, in file order (``netclass_patterns.holds_net`` reads one).
-
-    Measured moot on solar (its zones all carry explicit clearances and its
-    project has no assignments) — real on boards that use classes: a pour
-    that omits its own clearance is filled at the *track's* class clearance,
-    and carving an RF-class 0.3 mm gap at the Default 0.1 mm would model a
-    3× too-tight coplanar gap. Empty structures when there is no project
-    file / nothing parseable.
-    """
-
-    pro = Path(pcb_path).with_suffix(".kicad_pro")
+def _net_classes(pcb_path) -> NetClasses:
+    """The net classes of the sibling ``.kicad_pro``, for the carve fallback (SR-288 residue):
+    a pour that omits its own clearance is filled at the clearance of the *track's* class, and
+    carving an RF-class 0.3 mm gap at the Default 0.1 mm would model a 3× too-tight coplanar
+    gap. Moot on solar (its zones all carry explicit clearances and its project assigns no
+    class). No classes when there is no project file / nothing parseable."""
     try:
-        ns = read_project(pro).get("net_settings", {})
+        project = read_project(Path(pcb_path).with_suffix(".kicad_pro"))
+        return NetClasses(project.get("net_settings"))
     except (OSError, ValueError):
-        return {}, {}, []
-    clearances = {
-        c["name"]: float(c["clearance"]) for c in ns.get("classes", [])
-        if isinstance(c, dict) and isinstance(c.get("name"), str)
-        and isinstance(c.get("clearance"), (int, float))
-        and c["clearance"] > 0}
-    assignments: dict = {}
-    raw = ns.get("netclass_assignments")
-    if isinstance(raw, dict):
-        for net, cls in raw.items():
-            if isinstance(cls, list):
-                cls = cls[0] if cls else None
-            if isinstance(cls, str):
-                assignments[net] = cls
-    patterns = [(p["pattern"], p["netclass"])
-                for p in ns.get("netclass_patterns", [])
-                if isinstance(p, dict) and isinstance(p.get("pattern"), str)
-                and isinstance(p.get("netclass"), str)]
-    return clearances, assignments, patterns
+        return NetClasses(None)
 
 
 # Fallback dielectric when the board carries no stackup.

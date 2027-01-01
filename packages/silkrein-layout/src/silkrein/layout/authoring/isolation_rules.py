@@ -69,6 +69,7 @@ from dataclasses import dataclass, field
 
 from silkrein.core.authoring.isolation import INSULATION_ENUM
 from silkrein.core.kicad_files import read_project
+from silkrein.core.netclass_patterns import named_net
 from silkrein.core.sexpr import dru_literal
 
 # --- the data model ---------------------------------------------------------
@@ -909,7 +910,7 @@ def verify_isolation_emitted(ruleset: IsolationRuleSet, *,
         doc = read_project(Path(pro_path))
         ns = doc.get("net_settings") or {}
         pro_classes = [c.get("name") for c in (ns.get("classes") or [])]
-        pro_patterns = {p.get("pattern"): p.get("netclass")
+        pro_patterns = {named_net(p.get("pattern") or ""): p.get("netclass")
                         for p in (ns.get("netclass_patterns") or [])}
         problems += [
             (f"isolation net class {cname!r} is missing from {pro_path} — "
