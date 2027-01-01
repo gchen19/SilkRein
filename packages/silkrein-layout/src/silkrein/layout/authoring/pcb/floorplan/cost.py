@@ -32,6 +32,7 @@ from .intents import (
     switch_nodes,
     unmeasured,
 )
+from .joined import joined_sides
 from .problem import COURTYARD_MM, GAP_MM
 from .shapes import covered, turned
 
@@ -393,7 +394,12 @@ class State:
                     self.keep[i, j] = max(self.keep[i, j], ISOLATION_MM)
         self.keeps = self.keep.any(1).tolist()
         self.sides = sides
-        self.unmeasured = unmeasured(self.nl)
+        #: What :func:`isolation` says beside the distance: who is not measured, who is no barrier.
+        self.barrier_notes = {
+            k: v
+            for k, v in (("not_measured", unmeasured(self.nl)), ("joined", joined_sides(self.nl)))
+            if v
+        }
         #: The parts of each side, and the pads by which a part that bridges the barrier meets it.
         self.side_of = np.array([sides.get(p.ref, -1) for p in self.parts])
         self.bridges = [
@@ -912,9 +918,10 @@ def isolation(s: State) -> dict | None:
     courtyard to courtyard, or to a pad (``K1.3``) of a part that bridges the barrier. It is a
     wish of the search and no rule, so a full or a fixed board can have less than it asks for.
     ``not_measured`` is there where two domains or more only meet connectors (:func:`unmeasured`):
-    the connectors of each. With no other parts there is nothing else to say: the rest is
-    ``None``."""
-    rest = {"not_measured": s.unmeasured} if s.unmeasured else {}
+    the connectors of each. ``joined`` is there where a coupler or a transformer is no barrier
+    because other parts join its sides (:func:`joined_sides`). With no two sides to measure the
+    rest is ``None``."""
+    rest = s.barrier_notes
     pairs = [
         (_between(s.rects[s.index[a]], s.rects[s.index[b]]), ISOLATION_MM, a, b)
         for a, one in s.sides.items()
