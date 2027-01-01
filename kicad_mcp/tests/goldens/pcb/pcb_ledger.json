@@ -214,7 +214,7 @@
         "track_mm": 47.14,
         "vias": 5
       },
-      "isolates": "FB\u2194SW isolation AND FB routability",
+      "isolates": "FB↔SW isolation AND FB routability",
       "krt": {
         "already_connected": [],
         "available": true,
@@ -242,7 +242,7 @@
         "known": {
           "isolation": {
             "applicable": true,
-            "detail": "min FB\u2194SW pad clearance 4.31mm",
+            "detail": "min FB↔SW pad clearance 4.31mm",
             "margin": 1.0,
             "measured": 4.31,
             "rule": 4,
@@ -363,7 +363,7 @@
           "loop_min": [
             {
               "applicable": true,
-              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "detail": "C1:0.4  [geometric floor 0.44mm² (A/d·d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
               "margin": 1.0,
               "measured": 0.44,
               "rule": 1,
@@ -664,7 +664,7 @@
         "known": {
           "en_rule": {
             "applicable": true,
-            "detail": "C3 power leg 2.48mm (slack 0.75); GND leg 4.36mm vs pin_sep 1.27 [pwr 1.00/gnd 0.39]; 1 cap(s) on EN; \u03a3L\u224832.60nH",
+            "detail": "C3 power leg 2.48mm (slack 0.75); GND leg 4.36mm vs pin_sep 1.27 [pwr 1.00/gnd 0.39]; 1 cap(s) on EN; ΣL≈32.60nH",
             "margin": 0.6926,
             "measured": 0.75,
             "rule": 3,
@@ -766,7 +766,7 @@
           "loop_min": [
             {
               "applicable": true,
-              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "detail": "C1:0.4  [geometric floor 0.44mm² (A/d·d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
               "margin": 1.0,
               "measured": 0.44,
               "rule": 1,
@@ -854,6 +854,7 @@
           "placement_bound_nets": 0
         }
       },
+      "note_853": "2027-01-01 #853: PGND2..PGND4 now read as grounds, so only PGND is poured, on the bottom layer. The krt block was re-recorded on that board (rev); the fr block was NOT (no Freerouting in that session) and still holds samples from the board with a front pour.",
       "rev": "834be18d5",
       "route_free": {
         "considerations": {
@@ -868,7 +869,7 @@
           "loop_min": [
             {
               "applicable": true,
-              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "detail": "C1:0.4  [geometric floor 0.44mm² (A/d·d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
               "margin": 1.0,
               "measured": 0.44,
               "rule": 1,
@@ -956,6 +957,7 @@
           "placement_bound_nets": 0
         }
       },
+      "note_853": "2027-01-01 #853: PGND2..PGND4 now read as grounds, so only PGND is poured, on the bottom layer. The krt block was re-recorded on that board (rev); the fr block was NOT (no Freerouting in that session) and still holds samples from the board with a front pour.",
       "rev": "834be18d5",
       "route_free": {
         "considerations": {
@@ -970,7 +972,7 @@
           "loop_min": [
             {
               "applicable": true,
-              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "detail": "C1:0.4  [geometric floor 0.44mm² (A/d·d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
               "margin": 1.0,
               "measured": 0.44,
               "rule": 1,

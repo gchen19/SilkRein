@@ -93,3 +93,20 @@ def test_an_area_that_lets_the_net_in_is_not_blamed(confirm):
     assert allowed_areas(RULE)["switcher_ko_L1"]["nets"] == ["SW"]
     sw = confirm(BOARD.read_text(), RULE)[0]["nets"]["SW"]
     assert sw["status"] == "unconfirmed" and "tracks_barred_by" not in sw
+
+
+def test_a_through_hole_pad_under_an_all_layer_keepout_is_covered():
+    """A through-hole pad's layers are written ``*.Cu``; the area's are real names."""
+    from dataclasses import replace
+
+    from silkrein.core.analysis.pdn_parse import _parse_pcb
+    from silkrein.route.autorouter import pour_keepout as pk
+
+    geo = _parse_pcb(BOARD)
+    copper = list(geo["copper_layers"])
+    area = next(a for a in geo["keepouts"] if a.name == "switcher_ko_L1")
+    pad = next(p for p in geo["all_pads"] if (p.ref, str(p.number)) == ("L1", "1"))
+    assert pk._covers(area, pad, copper)
+    through = replace(pad, layers=("*.Cu",))
+    assert pk._covers(replace(area, layers=list(copper)), through, copper)
+    assert not pk._covers(replace(area, layers=["F.Cu"]), through, copper)

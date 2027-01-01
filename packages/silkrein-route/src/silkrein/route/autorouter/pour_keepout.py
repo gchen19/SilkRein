@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from silkrein.core.analysis.pdn_parse import _parse_pcb, pad_rect_of
+from silkrein.core.analysis.pdn_parse import _parse_pcb, copper_layers_on, pad_rect_of
 from silkrein.core.authoring.board_spec_rules import point_in_polygon
 from silkrein.core.keepout_zone_flags import allowed_areas
 
@@ -19,8 +19,8 @@ from silkrein.core.keepout_zone_flags import allowed_areas
 def _covers(area: Any, pad: Any, copper_layers: list[str]) -> bool:
     """No track can end on ``pad``: the area holds its centre and its corners on every layer
     it is on, and no via may drop through the area to a layer that is free."""
-    if not set(pad.layers) <= set(area.layers):
-        return False
+    if not set(copper_layers_on(pad.layers, copper_layers)) <= set(area.layers):
+        return False              # a through-hole pad's layers are written "*.Cu"
     if not area.blocks_vias and set(area.layers) < set(copper_layers):
         return False
     return all(point_in_polygon(area.outline, x, y)

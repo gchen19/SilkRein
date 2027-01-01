@@ -79,8 +79,9 @@ def mixed_sheet_warnings(parts, project_name: str | None = None) -> list[str]:
     if name is None:
         spread = format_sheet_conflicts(multi_unit_sheet_conflicts(parts))
         return [(f"sheets flattened: {who}, and the units of a part are on different "
-                 f"sheets: {spread}. No hierarchy can draw that, so the schematic is ONE "
-                 "flat sheet and the sheet names are ignored. Give every unit of a part "
-                 "the same 'sheet' to keep the sheets.")]
+                 f"sheets: {spread}. No hierarchy can draw that, so the sheet names are "
+                 "ignored: the schematic is ONE flat sheet, or pages the planner cuts "
+                 "when it is too large for one. Give every unit of a part the same "
+                 "'sheet' to keep the sheets.")]
     return [(f"sheets: {who}, so they are drawn on a generated sub-sheet {name!r}. Set "
              "'sheet' on those parts to choose its name, or to put them on other sheets.")]
