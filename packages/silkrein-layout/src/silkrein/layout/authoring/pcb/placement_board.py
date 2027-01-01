@@ -193,6 +193,16 @@ class BoardPart:
             return [self.courtyard_poly]
         return [[self.to_world(x, y) for x, y in piece] for piece in self.courtyard_pieces_local]
 
+    @property
+    def framed_courtyard_pieces(self) -> list[list[tuple[float, float]]]:
+        """:attr:`courtyard_pieces` without the opening of a frame: what KiCad holds against other
+        parts and their holes. Against a rule area it holds the opening too (#1207)."""
+        if not self.courtyard_frames:
+            return self.courtyard_pieces
+        drawn = {**self.courtyard_by_side, **self.courtyard_frames}
+        return [[self.to_world(x, y) for x, y in piece]
+                for pieces in drawn.values() for piece in pieces]
+
     def to_world(self, x: float, y: float) -> tuple[float, float]:
         rx, ry = _rotate2(x, y, self.rot)
         return (self.at[0] + rx, self.at[1] + ry)

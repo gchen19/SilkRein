@@ -183,7 +183,7 @@ def _courtyard_overlaps(board: PlacedBoard) -> list[dict]:
     no outline. ``method`` on each row says which: ``"polygon"`` when both
     parts were tested on their outline, ``"bbox"`` when either was not."""
     parts = sorted(board.parts.values(), key=lambda p: p.courtyard_rect[0])
-    pieces = {p.ref: p.courtyard_pieces for p in parts}
+    pieces = {p.ref: p.framed_courtyard_pieces for p in parts}
     rects = {p.ref: p.courtyard_rect for p in parts}
     out: list[dict] = []
     for i, a in enumerate(parts):
@@ -227,7 +227,7 @@ def _pth_in_courtyard(board: PlacedBoard) -> list[dict]:
     it has one (SR-2779), else its box; ``method`` says which."""
     out: list[dict] = []
     for part in board.parts.values():
-        pieces, rect = part.courtyard_pieces, part.courtyard_rect
+        pieces, rect = part.framed_courtyard_pieces, part.courtyard_rect
         for other in board.parts.values():
             if other.ref == part.ref:
                 continue

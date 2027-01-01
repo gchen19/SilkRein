@@ -92,6 +92,11 @@ def _meeting(circuit, stacks) -> list[list[str]]:
     known; else all."""
     from .floorplan.verdict import by_shape
     shapes = by_shape(circuit) if stacks else None
+    return touching(stacks, shapes)
+
+
+def touching(stacks, shapes) -> list[list[str]]:
+    """Of each of the ``stacks`` the parts that touch another one there; all without ``shapes``."""
     if shapes is None:
         return stacks
     met = [{r for p in combinations(g, 2) if shapes.touch(*p) for r in p} for g in stacks]
