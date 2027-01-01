@@ -8,10 +8,10 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from silkrein.analysis.analysis.rail_names import classify_net, infer_rail_voltage
 from silkrein.authoring.authoring.power_synth_policy import (
     _RAIL_ROLES,
 )
-from silkrein.core.legacy_emit import legacy_emit_classify_net, legacy_emit_rail_voltage
 
 # ---------------------------------------------------------------------------
 # Supply-spec data model (session 1)
@@ -320,7 +320,7 @@ def _parse_source(source: Any) -> dict:
     The source is the externally supplied input (USB VBUS, DC jack, upstream
     rail). ``regulated=True`` marks it as a *clean, regulated* rail that
     compatible noisy-digital loads may use directly (never analog-clean
-    loads). The name must be extractor-legible: ``legacy_emit_classify_net`` must call it
+    loads). The name must be extractor-legible: ``classify_net`` must call it
     power, and if the name implies a voltage it must match ``v_nom``.
     """
     if not isinstance(source, dict):
@@ -340,12 +340,12 @@ def _parse_source(source: Any) -> dict:
             f"source window must satisfy 0 < v_min <= v_nom <= v_max, "
             f"got [{v_min}, {v_nom}, {v_max}]")
     name = str(source.get("name") or f"+{_format_rail_voltage(v_nom)}")
-    if legacy_emit_classify_net(name) != "power":
+    if classify_net(name) != "power":
         raise ValueError(
             f"source name {name!r} is not power-classified by the extractor "
             "(analysis.annotate.classify_net) — pick a rail-style name like "
             "'+5V', 'VIN', 'VBUS'")
-    implied = legacy_emit_rail_voltage(name)
+    implied = infer_rail_voltage(name)
     if implied is not None and abs(implied - v_nom) > 0.01:
         raise ValueError(
             f"source name {name!r} implies {implied} V but v_nom is {v_nom} V")
