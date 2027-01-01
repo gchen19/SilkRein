@@ -53,14 +53,20 @@ from __future__ import annotations
 
 import math
 import statistics
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from silkrein.core import sexpr
 from silkrein.core.analysis.pdn_parse import pad_rect_of
-from silkrein.core.pad_copper import copper_box, is_custom_pad, pad_node_copper
+from silkrein.core.pad_copper import (
+    PadCopper,
+    copper_box,
+    file_pad_box,
+    is_custom_pad,
+    pad_node_copper,
+)
 from silkrein.core.pad_outline import copper_polygons, union_area_perimeter
-from silkrein.core.pad_rect import file_pad_rect, pad_shape_offset, parse_at
+from silkrein.core.pad_rect import PadRect, file_pad_rect, pad_shape_offset, parse_at
 
 #: A pad must be this many times the median lead area to count as an exposed
 #: pad. Measured on the in-repo footprints, the gap either side of 3x is wide:
@@ -156,7 +162,7 @@ def _pad_layers(pad: list) -> list:
 
 
 def _iter_pads(doc: list):
-    """Yield ``(number, w, h, x, y, layers, area)`` for every pad with a real size.
+    """Yield ``(number, w, h, x, y, layers, area, outline)`` for every pad with a real size.
 
     ``(x, y)`` is the centre of the pad's COPPER: a drill ``(offset …)`` moves
     the shape off the pad's ``(at …)``, turned by the pad's angle (SR-3531) — the
@@ -165,12 +171,9 @@ def _iter_pads(doc: list):
     anchor, so ``w, h, x, y`` are the box round its copper (anchor ∪ primitives,
     the envelope can take only a box) and ``area`` is the copper's own.
 
-    For the rectangle round a set of pads (:func:`pad_bbox_area_mm2`) that box is
-    enough while no pad is turned: a box and the copper in it reach equally far on
-    each side, and a comb's notches lie inside
-    (``test_the_heat_rectangle_of_unturned_pads_is_the_copper_s``, #1040). It holds
-    for unturned pads only: the box is in the pad's own frame and the row does not
-    carry the pad's angle, so round a turned pad the two rectangles can differ."""
+    ``outline`` is the corners of the copper as it lies in the footprint
+    (:func:`pad_outline_points`), for the rectangle round a set of pads: the box
+    is in the pad's own frame, so a turned pad reaches elsewhere (#383)."""
     for pad in sexpr.find_all(doc, "pad"):
         if len(pad) < 2:
             continue
@@ -188,13 +191,16 @@ def _iter_pads(doc: list):
             cu = pad_node_copper((0.0, 0.0, 0.0), pad)
             box = copper_box(cu)
             area = union_area_perimeter(copper_polygons(cu))[0]
-            yield number, box.w, box.h, box.cx, box.cy, _pad_layers(pad), area
+            yield (number, box.w, box.h, box.cx, box.cy, _pad_layers(pad), area,
+                   pad_outline_points(box, copper=cu))
             continue
         offset = pad_shape_offset(pad)
         if offset[0] or offset[1]:
             rect = file_pad_rect((0.0, 0.0, 0.0), (x, y, parse_at(pad)[2]), (w, h), offset)
             x, y = rect.cx, rect.cy
-        yield number, w, h, x, y, _pad_layers(pad), w * h
+        shape = str(sexpr._sym(pad[3]) or pad[3]) if len(pad) > 3 else ""
+        yield (number, w, h, x, y, _pad_layers(pad), w * h,
+               pad_outline_points(file_pad_box((0.0, 0.0, 0.0), pad), shape=shape))
 
 
 def _body_area_mm2(doc: list) -> float | None:
@@ -223,21 +229,35 @@ def _body_area_mm2(doc: list) -> float | None:
     return area if area > 0 else None
 
 
+def pad_outline_points(rect: PadRect, *, shape: str = "", copper: PadCopper | None = None,
+                       part_deg: float = 0.0) -> list[tuple[float, float]]:
+    """The corners of a pad's copper in its PART's frame: ``rect`` and ``copper`` are as
+    they lie in the file, ``part_deg`` the footprint's angle there (0 in a ``.kicad_mod``).
+    A ``custom`` pad gives its polygons, any other its rectangle; a circle has no angle."""
+    if copper is not None:
+        points = [pt for poly in copper_polygons(copper) for pt in poly]
+    else:
+        points = (replace(rect, angle_deg=part_deg) if shape == "circle" else rect).corners()
+    part = PadRect(0.0, 0.0, 0.0, 0.0, part_deg)
+    return [part.to_local(x, y) for x, y in points]
+
+
 def pad_bbox_area_mm2(pads) -> float:
     """Axis-aligned bounding-box area of a pad set — the package's metal
     envelope, and the extent a lead-frame heat source is spread over (SR-669).
 
-    ``pads`` is an iterable of ``(number, w, h, x, y, layers)``, the shape
-    :func:`_iter_pads` yields; :func:`analyze_thermal` builds the same tuples
-    from ``.kicad_pcb`` pads so both callers get an identical answer for the
-    same part. Pad rotation is ignored — the centres dominate the envelope, and
-    treating it consistently on both paths matters more than the few percent a
-    rotated pad's corners would add."""
+    ``pads`` is an iterable of ``(number, w, h, x, y, layers, area, outline)``, the
+    shape :func:`_iter_pads` yields; :func:`analyze_thermal` builds the same tuples
+    from ``.kicad_pcb`` pads, in the part's own frame, so both callers get an
+    identical answer for the same part however it is turned on the board (#383). A
+    row without an ``outline`` is a pad that is not turned."""
     xs: list[float] = []
     ys: list[float] = []
-    for _n, w, h, x, y, *_ in pads:
-        xs += [x - w / 2.0, x + w / 2.0]
-        ys += [y - h / 2.0, y + h / 2.0]
+    for _n, w, h, x, y, *more in pads:
+        points = more[2] if len(more) > 2 else [(x - w / 2.0, y - h / 2.0),
+                                                (x + w / 2.0, y + h / 2.0)]
+        xs += [px for px, _py in points]
+        ys += [py for _px, py in points]
     if len(xs) < 2:
         return 0.0
     return (max(xs) - min(xs)) * (max(ys) - min(ys))
@@ -314,7 +334,7 @@ def thermal_geometry_from_footprint(
 
     # Group by pad number — one logical pad may be several rectangles.
     grouped: dict[str, dict] = {}
-    for number, w, h, x, y, layers, metal in pads:
+    for number, w, h, x, y, layers, metal, _outline in pads:
         g = grouped.setdefault(number, {
             "number": number, "area_mm2": 0.0, "size_mm": (w, h),
             "at_mm": (x, y), "layers": layers, "n_rects": 0,

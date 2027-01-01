@@ -75,8 +75,8 @@ def _net_class_clearances(pcb_path) -> tuple[dict, dict, list]:
     * ``clearances``: class name → copper clearance (mm), positive only;
     * ``assignments``: net name → class name (KiCad 8's
       ``netclass_assignments``; values may be strings or one-element lists);
-    * ``patterns``: ``(wildcard, class name)`` rows from KiCad's
-      ``netclass_patterns`` (fnmatch-style), in file order.
+    * ``patterns``: ``(pattern, class name)`` rows from KiCad's
+      ``netclass_patterns``, in file order (``netclass_patterns.holds_net`` reads one).
 
     Measured moot on solar (its zones all carry explicit clearances and its
     project has no assignments) — real on boards that use classes: a pour

@@ -426,7 +426,8 @@ is brittle, and what to revisit.
   pads alone, not the courtyard, because the courtyard is absent from 2 of the
   6 footprints here and because `analyze_thermal` sees `.kicad_pcb` pads with
   no courtyard at all — one rule, so a board result and a pre-layout estimate
-  cannot disagree about the same part. **The JEDEC cross-check is only a valid
+  cannot disagree about the same part. It is read in the part's own frame, turned
+  pads as they lie (#383). **The JEDEC cross-check is only a valid
   gate for an exposed-pad part** (issue SR-669): backing the board out of
   published data gives 0.99x / 1.43x agreement on exposed-pad parts but
   0.84x / **4.46x** on packages without one, because there the composed

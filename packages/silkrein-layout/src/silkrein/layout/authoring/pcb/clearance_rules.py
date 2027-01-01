@@ -11,7 +11,7 @@ parts with pads of two nets 0.1 mm apart, ``clearance 0.1500 mm; actual
 What KiCad does with them, and what is done here:
 
 * a net's class is the first ``netclass_patterns`` entry that matches it
-  (literal name or ``fnmatch`` wildcard — the emitter writes literal names),
+  (literal name or a pattern as KiCad reads one — the emitter writes literal names),
   else ``Default``; a pad in no net is ``Default`` too;
 * two items of two nets (or of none) must be ``max(clearance of the one's
   class, of the other's)`` apart — and at least the board's
@@ -27,10 +27,11 @@ catalog pad.
 """
 from __future__ import annotations
 
-import fnmatch
 import json
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+
+from silkrein.core.netclass_patterns import holds_net
 
 # KiCad's built-in ``Default`` net class clearance — what DRC uses when the
 # project declares no net classes (or there is no project file).
@@ -60,8 +61,7 @@ class ClearanceRules:
         ``Default``)."""
         if net is not None:
             for pattern, cname in self.patterns:
-                if cname in self.classes and (
-                        pattern == net or fnmatch.fnmatchcase(net, pattern)):
+                if cname in self.classes and holds_net(pattern, net):
                     return self.classes[cname]
         return self.classes.get("Default", KICAD_DEFAULT_CLEARANCE_MM)
 

@@ -25,9 +25,9 @@ from __future__ import annotations
 
 import json
 import re
-from fnmatch import fnmatchcase
 from pathlib import Path
 
+from ..netclass_patterns import holds_net
 from ..sexpr_strings import dru_literal, read_dru_literal
 
 #: The gap may move this far from the solved one: 20 %, which moves Zdiff 3-7 %
@@ -217,7 +217,7 @@ def nets_by_pair_class(pcb_path: Path | str, net_names: list[str]) -> dict[str, 
     for net in sorted({n for n in net_names if n}):
         given = assigned.get(net)
         named = ([given] if isinstance(given, str) else list(given or ())) + [
-            cls for pat, cls in patterns if pat == net or fnmatchcase(net, pat)]
+            cls for pat, cls in patterns if holds_net(pat, net)]
         cls = next((c for c in named if c in classes), None)
         if cls is not None:
             out.setdefault(cls, {"class": classes[cls], "nets": []})["nets"].append(net)

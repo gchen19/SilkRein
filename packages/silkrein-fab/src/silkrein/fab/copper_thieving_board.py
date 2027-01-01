@@ -24,11 +24,11 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass, field
-from fnmatch import fnmatchcase
 from pathlib import Path
 
 from silkrein.core import sexpr
 from silkrein.core.copper_geometry import Shape, _expand_copper, _layers_of, _pts, _Reader, _s
+from silkrein.core.netclass_patterns import holds_net
 
 #: A net class whose name says it is impedance-controlled or RF. ``Z<ohm>_<net>`` is
 #: what ``build_project`` writes for ``board.impedance_targets``.
@@ -106,7 +106,7 @@ def _classes_of(net: str, pats, assigned) -> set[str]:
     out = {str(c) for c in (assigned.get(net) or [])} if isinstance(
         assigned.get(net), list) else ({str(assigned[net])} if net in assigned else set())
     for pat, cls in pats:
-        if pat and fnmatchcase(net, pat):
+        if pat and holds_net(pat, net):
             out.add(cls)
     return out
 

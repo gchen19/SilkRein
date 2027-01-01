@@ -55,6 +55,7 @@ from silkrein.core import sexpr
 from silkrein.core.analysis.mask_material import mask_warning_keys, mask_warning_messages
 from silkrein.core.authoring.impedance_width import dru_layer_clause
 from silkrein.core.board_load_check import with_board_load
+from silkrein.core.netclass_patterns import board_nets, holds_net
 from silkrein.core.unrun_check import check_error_warnings, mark
 from silkrein.fab.authoring.panel_project import copy_rules_file
 
@@ -190,6 +191,18 @@ def _class_layer(cname: str, nets: list[str], recorded: dict[str, str],
                      "is ASSUMED F.Cu — pass classes=[{…, 'layer': …}] to state it")]
 
 
+def _nets_on_board(pcb: Path, patterns: list[str]) -> list[str]:
+    """The nets of ``pcb`` its class holds through ``patterns``, in the patterns' order (#1266);
+    the patterns themselves when the board file cannot be read."""
+    try:
+        nets = sorted(board_nets(pcb))
+    except OSError:
+        return patterns
+    return list(dict.fromkeys(
+        net for pattern in patterns
+        for net in ([pattern, *nets] if pattern in nets else nets) if holds_net(pattern, net)))
+
+
 def declared_impedance_classes(pcb: Path | str) -> dict:
     """The controlled-impedance classes recorded in the project beside ``pcb``.
 
@@ -220,12 +233,13 @@ def declared_impedance_classes(pcb: Path | str) -> dict:
     out: list[CouponClass] = []
     for cls in ns.get("classes") or []:
         cname = str(cls.get("name", ""))
-        nets = by_class.get(cname, [])
-        if cname == "Default" or not nets:
+        patterns = by_class.get(cname, [])
+        if cname == "Default" or not patterns:
             continue
+        nets = _nets_on_board(pcb, patterns)
         layer, lnote = _class_layer(cname, nets, recorded, routed, dru.name)
         z0 = None
-        for net in nets:
+        for net in patterns:               # the build names the class after the net it wrote
             tail = "_" + _safe(net)
             if cname.startswith("Z") and cname.endswith(tail):
                 try:
