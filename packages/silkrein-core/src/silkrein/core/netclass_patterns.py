@@ -1,4 +1,5 @@
-"""Net class patterns of the ``.kicad_pro`` that match no net on the board (#1244).
+"""Net class patterns and assignments of the ``.kicad_pro`` that match no net on the board
+(#1244, #1260), and what a pattern matches (:func:`holds`).
 
 KiCad says nothing about one, and the class it assigns then holds no net through it. A
 wildcard may match nothing on purpose, so this is a note and never a failure.
@@ -7,7 +8,8 @@ What a pattern matches, measured on kicad-cli 10.0.9 with one rule per class: th
 name as the board file has it, letter case and ``{slash}`` included, either as a wildcard
 (``*``, ``?``) or as a regular expression. A bus ``D[0..7]`` stands for its members, and so
 does ``{A B}``. That list, and what KiCad's regular expressions know and Python's do not, is
-given as not checked unless it matches as it stands.
+given as not checked unless it matches as it stands. An entry of ``netclass_assignments`` holds
+the net of exactly that name: letter case and ``{slash}`` count, and ``*`` is no wildcard.
 """
 from __future__ import annotations
 
@@ -50,15 +52,36 @@ def _matches(pattern: str, nets: set[str]) -> bool:
     return False
 
 
-def _rows(pro: Path) -> list[tuple[str, str]]:
-    """``(pattern, net class)`` of the project, ``[]`` when there is none to read: the DRC
-    beside this check refuses such a board itself."""
+def holds(pattern: str, nets: set[str]) -> bool | None:
+    """Does a net class pattern hold one of ``nets``? ``None``: it matches none as it stands
+    and says something KiCad reads and this does not."""
+    return _matches(pattern, nets) or (None if _NOT_READ.search(pattern) else False)
+
+
+def _settings(pro: Path) -> dict:
+    """The project's net settings, ``{}`` when there are none to read: the DRC beside this
+    check refuses such a board itself."""
     try:
-        settings = json.loads(pro.read_text(encoding="utf-8")).get("net_settings") or {}
+        settings = json.loads(pro.read_text(encoding="utf-8")).get("net_settings")
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return settings if isinstance(settings, dict) else {}
+
+
+def _rows(settings: dict) -> list[tuple[str, str]]:
+    """``(pattern, net class)`` of the project."""
+    try:
         return [(str(row["pattern"]), str(row.get("netclass", "")))
                 for row in settings.get("netclass_patterns") or () if row.get("pattern")]
-    except (OSError, ValueError, AttributeError, TypeError):
+    except (AttributeError, TypeError):
         return []
+
+
+def _assigned(settings: dict) -> list[tuple[str, str]]:
+    """``(net, its net classes)`` of the project's assignments by name."""
+    table = settings.get("netclass_assignments")
+    return [(net, classes if isinstance(classes, str) else ", ".join(map(str, classes or ())))
+            for net, classes in table.items()] if isinstance(table, dict) else []
 
 
 def _more(rows: list) -> str:
@@ -73,20 +96,23 @@ def _named(pattern: str, netclass: str, nets: set[str]) -> str:
 
 def unmatched_patterns(pcb: Path | str) -> dict:
     """``{netclass_unmatched: [{pattern, netclass}], netclass_not_checked: [pattern],
-    netclass_note}`` for the project beside ``pcb``; a key with nothing in it is left out,
-    and the result is empty when every pattern matches a net."""
+    netclass_assignments_unmatched: [{net, netclass}], netclass_note}`` for the project
+    beside ``pcb``; a key with nothing in it is left out, and the result is empty when every
+    pattern and assignment matches a net."""
     from .sexpr import unescape
 
     pcb = Path(pcb)
     pro = pcb.with_suffix(".kicad_pro")
-    rows = _rows(pro)
-    if not rows:
+    settings = _settings(pro)
+    rows, assigned = _rows(settings), _assigned(settings)
+    if not (rows or assigned):
         return {}
     nets = {unescape(a or b) for a, b in _NET.findall(
         pcb.read_text(encoding="utf-8", errors="replace"))} - {""}
-    left = [(p, c) for p, c in dict.fromkeys(rows) if not _matches(p, nets)]
-    dead = [(p, c) for p, c in left if not _NOT_READ.search(p)]
-    unread = [p for p, _c in left if _NOT_READ.search(p)]
+    found = {(p, c): holds(p, nets) for p, c in rows}
+    dead = [row for row, held in found.items() if held is False]
+    unread = [p for (p, _c), held in found.items() if held is None]
+    gone = [(n, c) for n, c in assigned if n not in nets]
     out: dict = {}
     said = []
     if dead:
@@ -98,9 +124,13 @@ def unmatched_patterns(pcb: Path | str) -> dict:
         out["netclass_not_checked"] = unread
         said.append("net class patterns not checked: "
                     + ", ".join(map(repr, unread[:_SAMPLE])) + _more(unread))
+    if gone:
+        out["netclass_assignments_unmatched"] = [{"net": n, "netclass": c} for n, c in gone]
+        said.append("net class assignments to a net that is not on the board: "
+                    + ", ".join(_named(n, c, nets) for n, c in gone[:_SAMPLE]) + _more(gone))
     if said:
         out["netclass_note"] = f"{pro.name}: " + ". ".join(said)
     return out
 
 
-__all__ = ["unmatched_patterns"]
+__all__ = ["holds", "unmatched_patterns"]

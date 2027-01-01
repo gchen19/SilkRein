@@ -93,7 +93,7 @@ def test_the_capacitor_lands_at_the_supply_pin(module):
 
 
 def test_it_does_not_land_on_a_mounting_hole():
-    """The re-seat does not know the holes; the pass after it does."""
+    """Where the re-seat itself puts it then: ``test_reseat_holes_1251``."""
     free = place_board(parse_spec(_spec()))
     at = [round(v, 2) for v in free.positions["C1"]]
     placed = place_board(parse_spec(

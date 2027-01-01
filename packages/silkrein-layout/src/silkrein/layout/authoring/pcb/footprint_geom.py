@@ -37,6 +37,7 @@ import math
 from itertools import pairwise
 
 from silkrein.core import sexpr
+from silkrein.parts.authoring.library_footprint import _as_field
 from silkrein.parts.authoring.pcb.back_side import (
     is_back,
     mirror_bbox,
@@ -198,9 +199,11 @@ def _library_envelope(footprint_key: str) -> dict | None:
             if not isinstance(child, list):
                 continue
             tag = sexpr.tag_of(child)
-            if tag == "property" and len(child) >= 3 and str(child[1]) == "Reference":
+            field = _as_field(child)        # #1248: KiCad 6 / 7 write it as an ``fp_text``
+            if (sexpr.tag_of(field) == "property" and len(field) >= 3
+                    and str(field[1]) == "Reference"):
                 if through_hole:
-                    ref = _ref_text_info(child)
+                    ref = _ref_text_info(field)
                 continue
             if not (tag or "").startswith("fp_"):
                 continue

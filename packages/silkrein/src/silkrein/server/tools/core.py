@@ -116,7 +116,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     Nor is one whose ``.kicad_pro`` (``"unreadable_project"``) or ``.kicad_dru``
     (``"rules_file_not_loaded"``; ``reason`` has the line) KiCad would drop.
     ``drc.design_rules.dru_warnings``: rules naming a net or class the board lacks;
-    ``netclass_note``: net class patterns that match no net.
+    ``netclass_note``: net class patterns or assignments that match no net.
     ``design_records``: its index, if any.
     """
     # Distinguish "the path doesn't exist" from "the project has no schematic":

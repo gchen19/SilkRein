@@ -1322,7 +1322,7 @@ def annotate_decoupler_distances(report, parts, positions, rotations, nets,
     ``decouplers_far`` (past ``cfg.decoupler_far_mm``; ``build_project`` turns
     it into a warning) and a ``decouplers_snapped`` that keeps only the caps
     within that bound."""
-    from .decap_distance import decoupler_distance_rows, split_snapped
+    from .decap_distance import decoupler_distance_rows, reseat_as_shipped, split_snapped
     bound = cfg.decoupler_far_mm
     side = {p.ref: p.layer for p in parts}
     rows = decoupler_distance_rows(
@@ -1334,6 +1334,7 @@ def annotate_decoupler_distances(report, parts, positions, rotations, nets,
         [r for r in report.get("decouplers_snapped") or ()
          if r not in (report.get("decouples_unresolved") or ())], rows, bound)
     report["decoupler_distances"] = rows
+    reseat_as_shipped(report, rows)       # #1251
     report["decouplers_far"] = far
     report["decoupler_far_bound_mm"] = bound
 
