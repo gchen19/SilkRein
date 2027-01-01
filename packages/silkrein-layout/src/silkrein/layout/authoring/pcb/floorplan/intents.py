@@ -61,8 +61,10 @@ _COUPLER = re.compile(
 )
 _ISOLATES = ("U", "IC", "PS", "OK", "T", "ISO")
 _TRANSFORMERS = ("T", "TR")
+RELAYS = ("K", "RL", "RLY")
 #: What else is called T1: a transistor, a common-mode choke, a balun of a radio.
 _NO_TRANSFORMER = re.compile(r"(?i)transistor|choke|common.?mode|l_coupled|balun|mini-circuits")
+_TRANSFORMER = re.compile(r"(?i)transformer|trafo|xfmr|flyback")
 ACTIVE = ("U", "IC", "Q")
 CONNECTORS = ("J", "P", "CN", "CON", "BT")
 #: Parts this small follow the part they serve; bigger ones have a place of their own.
@@ -981,23 +983,7 @@ def _domains(nl: Netlist) -> tuple[list[set[str]], list[set[str]]]:
     """The parts that the bridges of a barrier keep apart, one set for each domain: those with
     nothing but connectors in them, and the others. Both empty when there is no barrier."""
     parts = nl.problem.parts
-    bridges = {p.ref for p in parts if _may_bridge(nl, p)}
-    bridges |= _across_the_same(nl, bridges)
-    root = {n: n for n in nl.nets}
-
-    def find(n):
-        while root[n] != n:
-            n = root[n]
-        return n
-
-    for p in parts:
-        nets = sorted({q.net for q in p.pads if q.net}) if p.ref not in bridges else []
-        for one, other in pairwise(nets):
-            root[find(one)] = find(other)
-    grounded = {find(n) for n in nl.ground if n in root}
-    for one, other in _beside_a_ground(nl, bridges):
-        if find(one) not in grounded:
-            root[find(one)] = find(other)
+    bridges, find = barrier_nets(nl)
     members: dict[str, set[str]] = {}
     for p in parts:
         nets = {find(q.net) for q in p.pads if q.net}
@@ -1015,16 +1001,42 @@ def _domains(nl: Netlist) -> tuple[list[set[str]], list[set[str]]]:
     return plugs, others
 
 
+def barrier_nets(nl: Netlist):
+    """``(parts that may bridge a barrier, find)``: ``find(net)`` is the same for all nets that the
+    other parts join, so a part of the first with one answer for all its nets bridges nothing."""
+    parts = nl.problem.parts
+    bridges = {p.ref for p in parts if _may_bridge(nl, p)}
+    bridges |= _across_the_same(nl, bridges)
+    root = {n: n for n in nl.nets}
+
+    def find(n):
+        while root[n] != n:
+            n = root[n]
+        return n
+
+    for p in parts:
+        nets = sorted({q.net for q in p.pads if q.net}) if p.ref not in bridges else []
+        for one, other in pairwise(nets):
+            root[find(one)] = find(other)
+    grounded = {find(n) for n in nl.ground if n in root}
+    for one, other in _beside_a_ground(nl, bridges):
+        if find(one) not in grounded:
+            root[find(one)] = find(other)
+    return bridges, find
+
+
+def passes_none(part) -> bool:
+    """A capacitor, or a resistor so large that it only bleeds one."""
+    return part.prefix == "C" or (part.prefix == "R" and (_value(part) or 0) >= BLEEDER_OHMS)
+
+
 def _across_the_same(nl: Netlist, bridges) -> set[str]:
     """The parts between two grounds that one of ``bridges`` keeps apart and that do not join them:
     a Y-capacitor, the bleeder beside it, a converter for the far side. A transformer does not have
     to be on both grounds itself: the primary of a flyback is on its supply and its switch."""
     grounds = {p.ref: {q.net for q in p.pads if q.net in nl.ground} for p in nl.problem.parts}
     apart = [nets for r, nets in grounds.items() if r in bridges and len(nets) >= 2]
-    wound = any(_is_transformer(nl.problem.by_ref[r]) for r in bridges)
-
-    def passes_none(p):
-        return p.prefix == "C" or (p.prefix == "R" and (_value(p) or 0) >= BLEEDER_OHMS)
+    wound = any(is_transformer(nl.problem.by_ref[r]) for r in bridges)
 
     return {
         p.ref
@@ -1042,7 +1054,7 @@ def _beside_a_ground(nl: Netlist, bridges):
     nearest to it, so a terminator that only meets the bus belongs with the rest of the bus. Not
     those of a transformer: a winding on no ground is on the side of none."""
     for r in sorted(bridges):
-        if _is_transformer(nl.problem.by_ref[r]):
+        if is_transformer(nl.problem.by_ref[r]):
             continue
         pads = [q for q in nl.problem.by_ref[r].pads if q.net]
         grounds = [q for q in pads if q.net in nl.ground]
@@ -1070,7 +1082,7 @@ def bridge_pads(nl: Netlist, sides: dict[str, int]) -> dict[str, dict[int, list[
     return out
 
 
-def _is_transformer(part) -> bool:
+def is_transformer(part) -> bool:
     """``T1`` or ``TR1`` with the ends of two windings or more, and no gate or base."""
     told = f"{part.symbol} {part.footprint} {part.value}"
     return (
@@ -1086,7 +1098,7 @@ def _may_bridge(nl: Netlist, part) -> bool:
     or one with no ground at all and few pins (an optocoupler). The analog and digital grounds of
     a converter are one; those of an isolator, which its symbol or the name of a ground pin tells,
     never are."""
-    if part.prefix in ("K", "RL", "RLY") or _is_transformer(part):
+    if part.prefix in RELAYS or is_transformer(part):
         return True
     nets = {p.net for p in part.pads if p.net}
     if part.prefix not in _ISOLATES or len(nets) < 3:
@@ -1097,6 +1109,22 @@ def _may_bridge(nl: Netlist, part) -> bool:
     if not _isolated_grounds(part, grounds):
         grounds = {"GND" if _SAME_GROUND.match(n) else n for n in grounds}
     return len(grounds) >= 2 or (not nets & nl.ground and len(part.numbers) <= 6)
+
+
+def says_it_isolates(nl: Netlist, part) -> bool:
+    """A coupler, an isolator or a transformer by what it or its ground pins are called. A relay,
+    solid-state or not, is none here: it switches a load of the same supply just as often."""
+    if is_transformer(part):
+        return bool(_TRANSFORMER.search(f"{part.symbol} {part.footprint} {part.value}"))
+    if part.prefix not in _ISOLATES or not _may_bridge(nl, part):
+        return False
+    told = _ISOLATOR.search(part.symbol)
+    grounds = {p.net for p in part.pads if p.net} & nl.ground
+    return bool(
+        (told and "relay" not in told.group().lower())
+        or _COUPLER.match(part.value or "")
+        or _isolated_grounds(part, grounds)
+    )
 
 
 def _isolated_grounds(part, grounds) -> bool:

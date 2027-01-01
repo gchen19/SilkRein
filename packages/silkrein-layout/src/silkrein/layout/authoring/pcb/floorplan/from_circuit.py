@@ -274,6 +274,20 @@ def not_applied(constraints, brief, problem) -> list[str]:
     return out
 
 
+def _joined_warnings(gap: dict | None) -> list[str]:
+    """One for each part, or set of parts, that joins the sides of couplers and transformers."""
+    of: dict[tuple, list[str]] = {}
+    for row in (gap or {}).get("joined", ()):
+        of.setdefault(tuple(row["by"]), []).append(row["part"])
+    return [
+        f"isolation: {', '.join(parts)} {'is' if len(parts) == 1 else 'are'} no barrier on this "
+        f"board: the two sides are joined by {', '.join(by)}, so the placer keeps no room between "
+        "them. If the board is to isolate there, change that connection, or ask for the distance "
+        "with an `apart` rule"
+        for by, parts in of.items()
+    ]
+
+
 def brief_warnings(report: dict) -> list[str]:
     """The build warnings of a board placed by a brief: what it asked for and did not get."""
     broken = [r for r in report.get("constraints") or () if not r["met"]]
@@ -293,6 +307,7 @@ def brief_warnings(report: dict) -> list[str]:
             f"{gap['mm']:g} mm apart, and the placer aims at {gap['wanted_mm']:g} mm. Whether that "
             "is enough depends on the voltage: an `apart` rule makes the distance a condition"
         )
+    out += _joined_warnings(gap)
     if left:
         rows = "; ".join(left)
         out.append(f"constraints the placement block does not apply: {rows}")

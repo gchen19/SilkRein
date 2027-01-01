@@ -80,7 +80,14 @@ sides come closest for what is asked there (`between`, a part or a pin such as `
 is a warning. The placer knows a barrier by a relay, a transformer (`T` or `TR`, on four nets or more), a chip with two
 grounds, an `Isolator:` symbol or the number of a common optocoupler; `null` means it saw none, not that there is none.
 Domains that only meet connectors (the contacts of two relays, a field input) keep off the other parts and not off each other:
-`not_measured` lists the connectors of each where there are several, and no `met` speaks for them. An `apart` rule makes a distance a condition.
+`not_measured` lists the connectors of each where there are several, and no `met` speaks for them.
+An optocoupler, an isolator or a transformer is no barrier when other parts join its two sides: a capacitor from
+the primary's supply to the secondary's ground does that, one between the two grounds does not. No room is
+kept between the sides then. `joined` names such a part (`part`) and what joins its sides (`by`), and a warning says it.
+Both speak up where capacitors, resistors of 100k or more and at most one other part join the sides; where several
+others do, as round a coupler with one supply and one ground on both sides, the board counts as not isolated. They do not name a
+relay, a DC/DC module known by its two grounds alone, or a `T1` that neither symbol, footprint nor value calls a
+transformer, unless the same parts join the sides of an optocoupler too. An `apart` rule makes a distance a condition.
 A `decouples` that finds no pin, or a
 capacitor that ends up far from its pin, is a warning as it is without the block; where the named pin has no pad on the footprint,
 the capacitor goes near the chip's supply pin.
