@@ -7,7 +7,7 @@ Under it is `silkrein.em.openems.chip_element`; the bench is `chip_element_rigs.
 > **Corrected 2027-01-01.** Nine of the twelve parts were drawn here from the catalog's dimensions in a way
 > the vendors' drawings contradict: 0868AT43, 0915AT43, 0830AT54, ANT3216, W3006, 1575AT43, and the three
 > without a figure. The tables here are what those drawings gave. The redrawn boards, with the
-> errors that count now (1.52 dB rms on 13 ceramic figures), are in
+> errors that count now (1.53 dB rms on 13 ceramic figures), are in
 > [`ceramic_antenna_match_1086_2027-01-01.md`](ceramic_antenna_match_1086_2027-01-01.md).
 
 ## Why a second model

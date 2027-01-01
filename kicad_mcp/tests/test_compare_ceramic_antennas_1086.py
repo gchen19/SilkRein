@@ -36,8 +36,8 @@ def test_every_rig_is_a_catalog_part_with_the_catalogs_size_and_figure():
 
 
 def test_the_vendors_network_is_the_catalogs_where_that_can_be_read():
-    from silkrein.em.openems.chip_matching import network_from_catalog, parse_evb_values
     from silkrein.em.openems.chip_antenna_static import resolve_entry
+    from silkrein.em.openems.chip_matching import network_from_catalog, parse_evb_values
     seen = 0
     for r in ce.load_rigs():
         net = network_from_catalog(resolve_entry(CATALOG[r["id"]]["mpn"]))
@@ -103,12 +103,51 @@ def test_the_lte_part_is_fed_at_the_corner_with_its_trace_away_from_it():
     assert span(m["layers"][1]["top"][1:-1]) == [125.5, 129.5, 15.5, 24.0]
 
 
-def test_every_board_of_the_bench_keeps_its_copper_on_the_board_and_off_the_ground():
+def sound(m):
+    """All copper of the part on the board, clear of the ground, and the port across the gap
+    from the line to the ground's edge."""
+    x0, x1, y0, y1 = span(m["layers"][1]["top"])
+    _a, _b, x_end, width = m["bbox_mm"]
+    assert x0 >= 0 and x1 <= x_end + 1e-6 and y0 >= -1e-6 and y1 <= width + 1e-6
+    ground = [span([q]) for q in m["layers"][1]["base"]]
+    for q in m["layers"][1]["top"]:
+        a = span([q])
+        assert not any(a[0] < g[1] - 0.01 and a[1] > g[0] + 0.01 and a[2] < g[3] - 0.01
+                       and a[3] > g[2] + 0.01 for g in ground), (a, ground)
+    p = m["port"]
+    (ox, oy, _z), u, v = p["origin_mm"], p["u_mm"], p["v_mm"]
+    px, py = sorted((ox, ox + u[0] + v[0])), sorted((oy, oy + u[1] + v[1]))
+
+    def along_edge(g):
+        return (abs(g[1] - px[0]) < 0.01 and g[2] - 0.01 <= py[0] and py[1] <= g[3] + 0.01
+                if p["axis"] == "x" else
+                abs(g[2] - py[1]) < 0.01 and g[0] - 0.01 <= px[0] and px[1] <= g[1] + 0.01)
+    assert any(along_edge(g) for g in ground), (px, py, ground)
+
+
+def test_every_board_of_the_bench_is_drawn_soundly():
     for r in ce.load_rigs(reference=True):
-        m = ce.rig_model(r)
-        x0, x1, y0, y1 = span(m["layers"][1]["top"])
-        assert x0 > r["ground_mm"][0] and x1 <= m["bbox_mm"][2] and y0 >= 0
-        assert y1 <= r["ground_mm"][1], r["id"]
+        sound(ce.rig_model(r))
+
+
+def test_every_part_at_every_place_is_drawn_soundly_or_refused():
+    drawn = 0
+    for r in ce.load_rigs():
+        for width in (12, 20, 27, 45):
+            for clear in (None, 9, 15):
+                for at in (None, 0, 0.3, 0.7, 3, 8):
+                    ask = {"width": width, "ground": 40, "depth": 10, "clear": clear,
+                           "place": None, "laminate": None}
+                    if clear and clear > width:
+                        continue
+                    try:
+                        m = cc._model(ask, r, at=at)
+                    except ValueError as exc:
+                        assert "does not fit" in str(exc) or "middle of the edge" in str(exc)
+                        continue
+                    drawn += 1
+                    sound(m)
+    assert drawn > 400
 
 
 def test_ground_beside_a_corner_clearance_and_the_two_feeds():
@@ -286,7 +325,7 @@ def test_a_part_of_the_middle_lies_in_the_middle_of_what_is_clear():
                                       clear_width_mm=14, max_solves=0)
     assert out["not_solved"] and not out["not_fitting"]
     thin = cc.compare_ceramic_antennas([30, 60], [863e6, 870e6], 10, parts=["0868AT43A0020001E"],
-                                       clear_width_mm=11, max_solves=0)
+                                       clear_width_mm=7, max_solves=0)
     assert "with its trace" in thin["not_fitting"][0]["why"]
     m = ce.element_model([50, 30], 10, [7, 2, 0.8], place="centre", clear_mm=12)
     assert m["bodies"][0]["y_mm"] == [2.5, 9.5]
@@ -456,3 +495,61 @@ def test_the_vendors_network_and_trace_come_with_the_answer(solver):
 def test_the_board_with_a_published_figure_goes_before_a_nearer_one():
     """0900AT43 on a 35 mm ground has a plot and no efficiency; its 70 mm ground has one."""
     assert cc._nearest("johanson-0900at43a0070", 35)["ground_mm"] == [70, 30]
+
+
+def test_a_part_goes_where_it_fits_and_the_answer_says_so():
+    """The vendor's 2.8 mm from the corner leaves no room for the trace on a 25 mm board."""
+    out = cc.compare_ceramic_antennas([25, 60], [858e6, 928e6], 10, parts=["0900AT43A0070"],
+                                      max_solves=0)
+    assert out["not_solved"] and not out["not_fitting"]
+    ask = cc._request([25, 60], [858e6, 928e6], 10, "fr4", None, None, None, 0)
+    rig_, moved = cc._placed(ask, cc._nearest("johanson-0900at43a0070", 50))
+    assert rig_["edge_mm"] < 2.8 and "does not fit where the vendor" in moved
+    ask = cc._request([11, 60], [858e6, 878e6], 10, "fr4", None, None, None, 0)
+    assert cc._placed(ask, rig("0868at43"))[0]["place"] == "corner"
+    with pytest.raises(ValueError, match="does not fit"):        # a place asked for is kept
+        cc._placed({**ask, "place": "centre"}, rig("0868at43"))
+
+
+def test_what_a_sweep_cannot_use_goes_to_the_parts(solver):
+    out = cc.compare_ceramic_antennas([30, 50], BLE, 8, max_solves=5,
+                                      edge_positions_mm=[13, 13.5, 14])
+    assert len(solver) == 5 and len(out["edge_not_solved"]) == 2
+    assert all("used up" in r["why"] for r in out["not_solved"])
+
+
+def test_the_board_as_it_is_is_not_solved_twice(solver):
+    out = cc.compare_ceramic_antennas([30, 50], BLE, 8, parts=["2450AT18A0100001E"],
+                                      edge_positions_mm=[1, 5], ground_lengths_mm=[42])
+    assert len(solver) == 2
+    assert [r["ground_length_mm"] for r in out["ground_sweep"]] == [42]
+    assert [r["edge_position_mm"] for r in out["edge_sweep"]] == [1, 5]
+
+
+def test_the_match_is_of_the_nearest_ground_drawn_alike():
+    def match(board, band, depth, mpn):
+        out = cc.compare_ceramic_antennas(board, band, depth, parts=[mpn], max_solves=0)
+        assert len(out["not_solved"]) == 1
+        ask = cc._request(board, band, depth, "fr4", None, None, None, 0)
+        got = cc._match(cc._nearest(out["not_solved"][0]["id"], ask["ground"]), ask)
+        return got["vendor_match"], got["vendor_match_ground_mm"]
+    assert match([30, 45], [858e6, 928e6], 10, "0900AT43A0070") == ("2.2 pF shunt", [35, 30])
+    assert match([30, 90], [858e6, 928e6], 10, "0900AT43A0070")[1] == [70, 30]
+    assert match([20, 50], [1.561e9, 1.602e9], 10, "1575AT43A0040001E") == (None, None)
+
+
+def test_what_is_clear_moves_along_and_the_answer_says_so(solver):
+    out = cc.compare_ceramic_antennas([40, 50], BLE, 8, parts=["2450AT18A0100001E"],
+                                      clear_width_mm=10, edge_positions_mm=[15])
+    assert any("moved along" in n for n in out["notes"])
+
+
+def test_the_widest_part_is_named_beside_the_most_efficient(solver):
+    rows = cc.compare_ceramic_antennas([30, 50], BLE, 8, max_solves=12)["ranked"]
+    widest = max(rows, key=lambda r: r["bandwidth_10db_mhz"])
+    assert widest["bandwidth_rank"] == 1
+
+
+def test_a_network_the_vendor_has_changed_is_named(solver):
+    out = cc.compare_ceramic_antennas([30, 60], [902e6, 928e6], 10, parts=["0915AT43A0026001E"])
+    assert any("4.7 nH inductor" in n for n in out["notes"])

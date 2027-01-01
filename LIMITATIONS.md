@@ -5299,15 +5299,16 @@ inside is one tuning reactance with a Q of 100. Record, with every miss:
   effect of the ground. Five figures are of a metal box, from web search excerpts. No board of ours has been
   measured.
 - **868 and 915 MHz parts on a 40 x 20 mm ground read 2 to 3 dB low**, and the cause is not
-  known. It is not the printed hook on their far pad, which is drawn. A bare measuring cable could do it, and is
+  known. The printed hook on their far pad is drawn and does not close it. A bare measuring cable could do it, and is
   not shown to: if it did, your product, without a cable, is nearer to the model than to the datasheet.
 - **Too narrow.** At the vendor's |S11| bar the model holds 0.34 to 1.55 of the vendor's width, under 1 on
-  15 of 17 boards; `bandwidth_10db_mhz` ranks, it does not promise.
+  15 of 17 boards; `bandwidth_10db_mhz` compares parts, it does not promise. The list is ordered by expected
+  efficiency; `bandwidth_rank` is the other order.
 - **The range is wide, and rests on one ceramic.** Only 0830AT54A2200001E is published with efficiency on two
   grounds. Foretold from one another they miss by up to 2.3 dB, so on an easy board most parts come out
   `close_to_best`.
 - **No matching values are computed.** One inductance a part, set from one vendor board, was tested on
-  another and failed its rule. `vendor_match` is the vendor's network on the vendor's board: tune from a VNA.
+  another and failed its rule (0830AT54); on 0900AT43 it gained 0.6 dB at most. `vendor_match` is the vendor's network on the vendor's board: tune from a VNA.
 - **A part with `needs_trace` is solved with its vendor's trace on the far pad**, and
   `openems_emit_chip_antenna_board` does not draw that trace.
 - **Not modelled:** a body over ground, more than one feed, a housing, a battery, a cable. Those parts are

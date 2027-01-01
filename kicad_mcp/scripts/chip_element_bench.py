@@ -156,7 +156,7 @@ def _network(text: str) -> tuple[tuple, tuple]:
 
 def starts(files: list[Path]) -> None:
     """What the part holds inside as one series inductance of quality 100, set from each
-    vendor board's own network; then 0830AT54's two boards, each foretold from the other."""
+    vendor board's own network; then a part's second board in that band, foretold from the first."""
     import numpy as np
     from silkrein.em.openems import match_tuner as mt
     solved = _read(files)
@@ -182,17 +182,19 @@ def starts(files: list[Path]) -> None:
             k = int(np.argmin(s11))
             print(f"{rig['id']} {rig.get('variant', '')} {case['band_mhz']}: inside "
                   f"{1e9 * inside[k]:.1f} nH, {s11[k]:.1f} dB at worst, bar {case['s11_max_db']}")
-            if "0830" in rig["id"]:
-                boards[case["band_mhz"][0], rig.get("variant", "large")] = (f, z, inside[k], net)
+            boards[rig["id"], case["band_mhz"][0], rig.get("variant", "vendor")] = (
+                f, z, inside[k], net)
     stock, _ = mt.catalog_parts(960e6, model)
-    for (band, a), (_f, _z, guess, other) in boards.items():
-        b = next(v for w, v in boards if w == band and v != a)
-        f, z, own, _net = boards[band, b]
+    for (id_, band, a), (_f, _z, guess, other) in boards.items():
+        b = next((v for i, w, v in boards if (i, w) == (id_, band) and v != a), None)
+        if b is None or not other[0]:   # one board only, or one without a part
+            continue
+        f, z, own, _net = boards[id_, band, b]
         design = mt.search(f, with_inside(f, z, guess),
                            [*mt.LAYOUTS["pi"], *mt.LAYOUTS["t"]], stock, model)[0][0]
         got = [mt.evaluate(f, with_inside(f, z, own), *n, model)["delivered_db"].min()
                for n in ((design["slots"], design["parts"]), other)]
-        print(f"{band:g} MHz, {a} -> {b}: designed {got[0]:.1f} dB, its network unchanged "
+        print(f"{id_} {band:g} MHz, {a} -> {b}: designed {got[0]:.1f} dB, its network unchanged "
               f"{got[1]:.1f}, gain {got[0] - got[1]:+.1f}")
 
 

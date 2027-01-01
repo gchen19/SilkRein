@@ -40,8 +40,8 @@ __all__ = ["EPS_BLOCK", "Q_PARTS", "bandwidth_hz", "bench_error_db", "bench_rows
 
 #: Quality of the reactance that tunes the part, its own winding and the matching inductor
 #: together. A stock 0402 inductor has 30 to 90 here. The model's one free number, a round one
-#: taken with the first boards in view; the bench hardly asks for another (1.63 / 1.30 / 1.26 /
-#: 1.27 dB rms at 50 / 100 / 200 / 300).
+#: taken with the first boards in view; the bench hardly asks for another (1.63 / 1.31 / 1.27 /
+#: 1.28 dB rms at 50 / 100 / 200 / 300).
 Q_PARTS = 100.0
 #: The block's permittivity. LTCC is 6 to 8; with 20 in its place two parts moved by 0.2 dB.
 EPS_BLOCK = 7.0
@@ -144,35 +144,27 @@ def element_model(ground_mm: list, strip_mm: float, body_mm: list, *, place: str
 
     half = across / 2
     trace = [] if stub is None else _stub(stub, length, half, box)
-    copper_y = [p[1] for r in trace for p in r["outer"]]
-    copper_x = [p[0] for r in trace for p in r["outer"]]
     beside = last < width - 0.5
     inline = feed == "inline" and beside
-    end_room = 0.0 if along else _LAND_MM + _GAP_MM if inline else 0.5   # past the fed end
-    edges = (first + (0.3 if first > 0.5 else 0.0), last - (0.3 if beside else 0.0))
-    if (near < first or near + spans + end_room > last + 1e-6
+    window = (first + (0.3 if first > 0.5 else 0.0), last - (0.3 if beside else 0.0))
+    past = _TRACE_MM - _LAND_MM                             # how far the line goes past the fed end
+    fed = {"along": (0.0, 0.0), "outer": (past, 0.0)}.get(
+        feed, (0.0, _LAND_MM + _GAP_MM if inline else past))
+    if (near - fed[0] < (window[0] if fed[0] else first) - 1e-6
+            or near + spans + fed[1] > last + 1e-6
             or gap < _GAP_MM + (_LAND_MM if along else 0.0) - 1e-6
-            or (trace and (min(copper_y) < edges[0] - 1e-6 or max(copper_y) > edges[1] + 1e-6
-                           or min(copper_x) < g + 0.3 or max(copper_x) > x_end + 1e-6))):
+            or not _inside(trace, (g + 0.3, x_end), window)):
         msg = (f"a {length:g} x {across:g} mm part{' with its trace' if trace else ''} does not "
-               f"fit a strip {strip_mm:g} mm deep and {clear:g} mm wide")
+               f"fit a strip {strip_mm:g} mm deep and {clear:g} mm wide, its near end "
+               f"{near:.4g} mm from the board's corner")
         raise ValueError(msg)
     grounds = [(0.0, 0.0, g, width)]
     if beside:
         grounds.append((g, last, x_end, width))
     if first > 0.5:
         grounds.append((g, 0.0, x_end, first))
-    top, t = [box(-_LAND_MM, -half, _LAND_MM, half), *trace], _TRACE_MM
-    if inline:
-        xc = end[0]
-        top.append(_rect(xc - t / 2, end[1], xc + t / 2, last - _GAP_MM))
-        port = {"at": [xc, last - _GAP_MM / 2], "origin_mm": [xc - t / 2, last - _GAP_MM, h],
-                "u_mm": [t, 0.0, 0.0], "v_mm": [0.0, _GAP_MM, 0.0], "axis": "y"}
-    else:
-        yf = end[1] if along else end[1] + run[1] * (_LAND_MM - t / 2)
-        top.append(_rect(g + _GAP_MM, yf - t / 2, end[0], yf + t / 2))
-        port = {"at": [g + _GAP_MM / 2, yf], "origin_mm": [g, yf - t / 2, h],
-                "u_mm": [0.0, t, 0.0], "v_mm": [_GAP_MM, 0.0, 0.0], "axis": "x"}
+    line, port = _line(end, run, h, g, last if inline else None, along=along)
+    top = [box(-_LAND_MM, -half, _LAND_MM, half), *trace, line]
     copper = [_rect(*r) for r in grounds]
     face = box(0.05, -0.45 * across, length - 0.05, 0.45 * across)
     layers = [{"name": "B.Cu", "z_mm": 0.0, "base": copper, "carve": [], "top": [], "pads": []},
@@ -198,6 +190,27 @@ def element_model(ground_mm: list, strip_mm: float, body_mm: list, *, place: str
                              "tan_delta": lam["loss_tangent"]}],
             "bbox_mm": [0.0, 0.0, x_end, width], "warnings": [], "drawn": [], "omitted": [],
             "port": {"z0_ohm": 50.0, "gap": True, "signal_layer": "F.Cu", **port}}
+
+
+def _inside(shapes: list[dict], x_mm: tuple, y_mm: tuple) -> bool:
+    return all(x_mm[0] - 1e-6 <= x <= x_mm[1] + 1e-6 and y_mm[0] - 1e-6 <= y <= y_mm[1] + 1e-6
+               for q in shapes for x, y in q["outer"])
+
+
+def _line(end: tuple, run: tuple, h: float, g: float, side_ground: float | None, *,
+          along: bool) -> tuple[dict, dict]:
+    """The strip from the fed end to the port at the ground's edge: behind the part at ``g``,
+    or beside it at ``side_ground``."""
+    t = _TRACE_MM
+    if side_ground is not None:
+        x, y = end[0], side_ground
+        return _rect(x - t / 2, end[1], x + t / 2, y - _GAP_MM), {
+            "at": [x, y - _GAP_MM / 2], "origin_mm": [x - t / 2, y - _GAP_MM, h],
+            "u_mm": [t, 0.0, 0.0], "v_mm": [0.0, _GAP_MM, 0.0], "axis": "y"}
+    y = end[1] if along else end[1] + run[1] * (_LAND_MM - t / 2)
+    return _rect(g + _GAP_MM, y - t / 2, end[0], y + t / 2), {
+        "at": [g + _GAP_MM / 2, y], "origin_mm": [g, y - t / 2, h],
+        "u_mm": [0.0, t, 0.0], "v_mm": [_GAP_MM, 0.0, 0.0], "axis": "x"}
 
 
 def _stub(stub: dict, length: float, half: float, box: Any) -> list[dict]:
@@ -312,8 +325,9 @@ def bench_error_db(f0_hz: float) -> dict[str, Any]:
 
 def bench_width(f0_hz: float) -> dict[str, Any]:
     """The model's width over the vendor's at the vendor's |S11| bar, on the boards of this
-    frequency class: ``{low, high, n, n_short}``. Most datasheets say only that the bar holds
-    over the band, so a ratio over 1 shows nothing wrong, and one under 1 a model too narrow."""
+    frequency class: ``{low, high, n, n_short}``. Most vendor widths are read off their return
+    loss plot: a ratio over 1 is a model too wide, one under 1 (``n_short``) too narrow. Where a
+    row's ``width_is`` is "floor", only a ratio under 1 says anything."""
     got = [r["width_ratio"] for r in bench_rows()
            if r.get("width_ratio") is not None and not r["reference_only"]
            and (r["band_mhz"][0] * 1e6 < SUB_GHZ) == (f0_hz < SUB_GHZ)]

@@ -435,15 +435,16 @@ vendor's own board taken off, and `range_pct` spans the doubt.
   and price. On a 30 x 42 mm ground at 2.4 GHz, a third of a
   wavelength, that was all six that were solved.
 - `ground_lengths_mm=[30, 80]` adds a sweep of the surest part over the ground's length, and
-  `edge_positions_mm=[6, 12]` one over its place along the edge. Longer is not always better. Keep a
+  `edge_positions_mm=[6, 12]` one over its place along the edge (what `clear_width_mm`
+  clears moves along). Longer is not always better. Keep a
   part at a corner: in the middle of a 50 mm long edge one had 59 MHz of width for 210 at its corner.
 - `vendor_match` is the vendor's own network, from the line to the antenna. It holds on the vendor's
   board: fit those parts first, then measure and `tune_antenna_match`. Values for your board are not
-  computed; that was tried on the one part with two published boards and failed.
+  computed; that was tried on two parts with two published boards each: one failed, one gained under 1 dB.
 - `needs_trace`: the vendor prints a trace on the far pad that is part of the antenna. It is in the
   model. Draw it; `openems_emit_chip_antenna_board` does not.
 - How far to trust it: against 18 published efficiencies the model is 1.3 dB rms off, reads the two
-  small 868/915 MHz boards 2 to 3 dB low, and holds less width than the vendor on 15 of 17 boards
+  small 868/915 MHz boards 2 to 3 dB low and one 60 mm board 3 dB high, and holds less width than the vendor on 15 of 17 boards
   (`design/ceramic_antenna_match_1086_2027-01-01.md`). `s11_worst_db` is a guide, not a return loss.
 - `openems_chip_antenna_check` still owns the static rules: clearance, corner, matching slots.
 
