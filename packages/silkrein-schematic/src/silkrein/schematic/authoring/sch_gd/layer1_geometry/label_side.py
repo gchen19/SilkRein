@@ -12,12 +12,12 @@ the ship step can no longer move the glyph off ``PMB_CLK``. A label a foreign
 wire crosses is offered its other side at the ship step instead, where the
 whole sheet is scored before and after (``label_side_swap``).
 
-Two lines are counted, because text over them is struck through and no outline shows
-them: a two-pin part's lead (its body box ends where the pin starts) and the label's own
-wire. A pose is priced ``(lines through the text, covered mm²)``. Without the first
-number ``VDD_3V3`` left a clean upright pose for C2's lead, which read as 0.00 mm², and a
-``D-`` was turned back over the wire it ends. The pins of larger parts are left out, by
-measurement: with them one sheet of 19 gains four COSMETIC and none gets better.
+A two-pin part's lead is counted, because no outline shows it: its body box ends where
+the pin starts. Text over it is struck through, so a pose is priced ``(leads through the
+text, covered mm²)``. Without the first number a strip dual LDO's ``VDD_3V3`` left a clean
+upright pose for C2's lead, which read as 0.00 mm². Two more lines were tried and left out:
+the label's own wire (n11_level_shifter gains three HARD; one ``D-`` on another sheet is
+freed) and the pins of larger parts (one sheet gains four COSMETIC).
 """
 from __future__ import annotations
 
@@ -92,8 +92,8 @@ def _ink(box, at, pose: tuple[int, str], flag: bool) -> tuple[float, float, floa
     return (lo, across[0], hi, across[1]) if i == 0 else (across[0], lo, across[1], hi)
 
 
-def lines_through(box, at, pose: tuple[int, str], flag: bool, lines) -> int:
-    """How many of ``lines`` run through the text for :data:`MIN_RUN_MM` or more."""
+def leads_through(box, at, pose: tuple[int, str], flag: bool, leads) -> int:
+    """How many of ``leads`` run through the text for :data:`MIN_RUN_MM` or more."""
     ink = _ink(box, at, pose, flag)
-    runs = (_run_inside(a, b, ink) for a, b in lines)
+    runs = (_run_inside(a, b, ink) for a, b in leads)
     return sum(run is not None and run[0] >= MIN_RUN_MM for run in runs)

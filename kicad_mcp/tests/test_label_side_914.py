@@ -110,16 +110,6 @@ def test_a_clean_upright_label_is_not_laid_over_a_lead():
     assert g.labels[0].rotation == 90.0
 
 
-@pytest.mark.parametrize("net", [NET, "D-"])
-@pytest.mark.parametrize(("end", "free"), [(5.08, "right"), (-5.08, "left")])
-def test_a_label_is_not_laid_back_over_its_own_wire(net, end, free):
-    g = _sheet()
-    g.labels[0].net = net
-    g.wires.append(WireSeg(a=AT, b=(AT[0] + end, AT[1]), net=net))
-    assert _horizontalize_net_labels(g, {}) == 1
-    assert _reads(g) == free
-
-
 def test_the_lead_a_label_stands_on_is_not_through_its_text():
     g = _sheet()
     assert _horizontalize_net_labels(g, {}, leads=[(AT, (AT[0], AT[1] + 3.0))]) == 1

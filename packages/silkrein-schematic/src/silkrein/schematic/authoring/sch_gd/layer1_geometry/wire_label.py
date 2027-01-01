@@ -41,7 +41,7 @@ from ..diagnostics import Diagnostics
 # glue._run_once. Occupancy/IR + the leaf geom helpers resolve to sch_gd modules.
 from ..ir import Geometry, WireSeg
 from ..occupancy import Occupancy as _Occupancy
-from .label_side import cheaper, level_poses, lines_through
+from .label_side import cheaper, leads_through, level_poses
 from .port_label import _writes_same
 
 _XY = tuple[float, float]
@@ -253,8 +253,8 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
     For each vertical label, pick the side it reads to, left or right of its
     anchor (#914: ``justify`` decides that, not 0 against 180), by what its text
     would cover there: foreign bodies / power glyphs / sibling labels and
-    pin-name text, after the lines that would run through it: part
-    ``leads`` and its own wires (no foreign wire: :mod:`.label_side`). A tie keeps the side it has.
+    pin-name text, after the part ``leads`` that would run through
+    it (no wires: :mod:`.label_side`). A tie keeps the side it has.
     Returns the number of labels flipped.
 
     Escape hatch (SR-107, 2026-07-11): R3's gold rule ("net labels are horizontal")
@@ -296,11 +296,10 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
                               _glyph_justify(o), _hex)
                   for o in geometry.labels if o is not lab]
         obstacles = bodies + pwr + others + list(pin_text_zones or ())
-        lines = [*leads, *((w.a, w.b) for w in geometry.wires if w.net == lab.net)]
 
         def _cost(r: int, justify: str) -> tuple[int, float]:
             bb = _label_bbox(lab.net, lab.at, r, justify, _hex)
-            return (lines_through(bb, lab.at, (r, justify), lab.net in _hex, lines),
+            return (leads_through(bb, lab.at, (r, justify), lab.net in _hex, leads),
                     sum(_bbox_overlap_area(bb, ob) for ob in obstacles))
 
         poses = level_poses(lab)
@@ -315,7 +314,7 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
             if diag is not None:
                 diag.record(component="wire_hygiene", subject=lab.net,
                             decision="kept_vertical", rule="net_label_horizontal",
-                            rationale=f"{lab.net} stays {was} (lines+covered mm²: {said} "
+                            rationale=f"{lab.net} stays {was} (leads+covered mm²: {said} "
                                       f"vs {was}={c_keep[0]}+{c_keep[1]:.2f})")
             continue
         rot, lab.justify = poses[cheaper(costs)]
@@ -325,7 +324,7 @@ def _horizontalize_net_labels(geometry: Geometry, ref_bboxes: dict,
             diag.record(component="wire_hygiene", subject=lab.net,
                         decision="horizontalized", rule="net_label_horizontal",
                         rationale=f"{lab.net} {was}->{rot} {lab.justify or 'left'} "
-                                  f"(lines+covered mm²: {said} {was}={c_keep[0]}+{c_keep[1]:.2f})")
+                                  f"(leads+covered mm²: {said} {was}={c_keep[0]}+{c_keep[1]:.2f})")
     return flipped
 
 
