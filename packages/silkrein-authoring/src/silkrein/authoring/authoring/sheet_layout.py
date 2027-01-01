@@ -47,14 +47,15 @@ def spec_reason(spec: Mapping, *, asked: str = "auto") -> str:
         return f"the spec places {_some(posed)} on the sheet ({' / '.join(_POSES)})"
     for key in ("draw", "clusters", "synth_ic_symbols"):
         if spec.get(key):
-            return f"the spec has a {key!r} block, which only the search engine reads"
+            return f"the spec has a {key!r} block, which the rule layout of a sheet does not read"
     styled = [str(n.get("name")) for n in spec.get("nets") or () if isinstance(n, Mapping)
-              and (n.get("net_style") not in (None, "auto") or n.get("show_purpose"))]
+              and n.get("net_style") not in (None, "auto")]
     if styled:
-        return f"the spec says how {_some(styled)} is drawn (net_style / show_purpose)"
+        return f"the spec says how {_some(styled)} is drawn (net_style)"
     count = len({str(p.get("ref")) for p in parts})
     if asked == "auto" and count > MAX_PARTS:
-        return f"the sheet has {count} parts; the rule layout draws up to {MAX_PARTS}"
+        return (f"the sheet has {count} parts; 'auto' gives the rule layout up to {MAX_PARTS} "
+                "(sheet_layout='rule' tries it on a sheet of any size)")
     return ""
 
 
@@ -122,10 +123,22 @@ def open_pin_reason(opts, circuit) -> str:
     return f"the spec wires {pins}, which the symbol types no_connect" if rows else ""
 
 
+def not_followed(opts, drawn_by: str, reason: str) -> list[str]:
+    """The warning of a single sheet that ``"rule"`` was asked for and the search engine drew
+    (#1172). A caller who named the engine is not to find that out in a block of the result."""
+    if opts.sheet_layout != "rule" or drawn_by != "search":
+        return []
+    return [f"sheet_layout='rule' was not followed, the search engine drew the sheet: {reason}"]
+
+
 def several_sheets(opts, count: int) -> dict:
-    """The ``sheet_layout`` block of a hierarchy, which the search engine draws."""
+    """The ``sheet_layout`` block of a hierarchy, which the search engine draws; with a warning
+    when the rule layout was asked for (#766)."""
+    said = (f"sheet_layout='rule' was not followed: the design has {count} sheets, and here the "
+            "rule layout draws a single one. compose_sheets draws several by the same rules")
     return {"asked": opts.sheet_layout, "drawn_by": "search",
-            "reason": f"the design has {count} sheets; the rule layout draws a single one"}
+            "reason": f"the design has {count} sheets; the rule layout draws a single one",
+            **({"warnings": [said]} if opts.sheet_layout == "rule" else {})}
 
 
 def with_sheet_layout(result: dict, block: dict) -> dict:

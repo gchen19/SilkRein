@@ -18,10 +18,10 @@ for byte:
   long side is at least :data:`COLUMN_STRETCH` x the best edge arrangement's.
 
 The arrangement is a small exhaustive search (4 edges per connector, two corner
-policies; greedy past :data:`_MAX_EXHAUSTIVE` connectors). Each connector is
-turned so its long axis lies ALONG its edge and, when the footprint is
-asymmetric, so its body — the side away from its pads, i.e. the mating face of
-a horizontal receptacle — faces off the board. With an outline the search wants
+policies; greedy past :data:`_MAX_EXHAUSTIVE` connectors). A connector with a
+mating side — the side away from its pads, the mouth of a horizontal receptacle —
+is turned to face it off the board; any other lies with its long axis ALONG its
+edge (:func:`facing_rotation`). With an outline the search wants
 every strip inside its edge and the largest interior left over; without one it
 wants the shortest long side, then the smallest area.
 
@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from itertools import product
 
 from . import footprint_geom as geom
+from .mating_side import along_rotation, mating_rotation, mating_side
 from .placer_constraints import _EDGE_OUTWARD, _part_center_half
 from .two_sides import in_the_way
 
@@ -92,25 +93,30 @@ class EdgePlan:
 
 
 def facing_rotation(part, edge: str, clearance_mm: float) -> float:
-    """Rotation (0/90/180/270) that lays ``part`` along ``edge`` with its body
-    side — the side AWAY from its pads — facing off the board.
+    """Rotation (0/90/180/270) that puts ``part`` on ``edge`` with its mating
+    face off the board.
 
-    Long axis parallel to the edge first (ties keep the lower rotation). Then,
-    for a footprint whose pad centroid sits more than :data:`_ASYMMETRY_MM` off
-    its courtyard centre along the edge normal, the 180° flip that puts the
-    pads inboard: a horizontal USB receptacle's pads are at the back and its
-    mouth at the front. A symmetric part keeps the lower rotation.
+    A part with a mating side (:func:`.mating_side.mating_side`) is turned to
+    point it outward, whichever of its sides is the longer (#1045). Any other
+    part lies with its longer side along the edge, and its pads are flipped
+    inboard when they sit more than :data:`_ASYMMETRY_MM` off the centre of its
+    placement box; a symmetric part keeps the lower rotation.
     """
-    horiz = edge in ("top", "bottom")
-    base = 0.0
-    for rot in (0.0, 90.0):
-        _off, (hw, hh) = _part_center_half(part, rot, clearance_mm)
-        if (hw >= hh) if horiz else (hh >= hw):
-            base = rot
-            break
+    outward = _EDGE_OUTWARD[edge]
+    rot = mating_rotation(part, outward)
+    if rot is not None:
+        return rot
+    base = along_rotation(part, outward)
     if pads_outward(part, edge, base, clearance_mm) > _ASYMMETRY_MM:
         base += 180.0
     return base % 360.0
+
+
+def one_way_round(part, edge: str, rot: float, clearance_mm: float) -> bool:
+    """Must ``part``, at ``rot`` on ``edge``, stay that way round? True for a part
+    with a mating side; a symmetric header may be turned by 180 degrees."""
+    return (mating_side(part) is not None
+            or abs(pads_outward(part, edge, rot, clearance_mm)) > _ASYMMETRY_MM)
 
 
 def pads_outward(part, edge: str, rot: float, clearance_mm: float) -> float:
@@ -237,7 +243,7 @@ def _assignments(refs, cands, key_fn):
 
 def _column(connectors, cfg, clearance_mm: float) -> tuple[float, float]:
     """``(length, width)`` of the historical column, measured the way ``seed``
-    lays it out: authored rotation, courtyards end to end from
+    lays it out: each at its own rotation, courtyards end to end from
     ``board_margin_mm`` down."""
     length = cfg.board_margin_mm - cfg.cluster_gap_mm
     width = 0.0

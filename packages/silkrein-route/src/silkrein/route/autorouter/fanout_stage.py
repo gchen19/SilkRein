@@ -71,6 +71,7 @@ from silkrein.core.drc import stage_design_rules
 from silkrein.core.keepout_zone_flags import shut_areas
 from silkrein.core.run_report import timed_out
 
+from . import krt_net_args
 from .fanout_caps import _on_layer, _pad_gap, connect_backside_caps, pad_hole_misfit
 from .fanout_hole_room import refused_warning
 from .fanout_prepass import (
@@ -128,9 +129,7 @@ def _krt_cmd(kpy: str, script: Path, src: Path, out: Path, ref: str, rules: dict
            # -1 = via-in-pad allowed whatever an older project record says;
            # > 0 = KRT plans without a via on any pad (its SR-581).
            "--same-net-pad-clearance", "-1" if via_in_pad else str(rules["clearance"])]
-    if plan:
-        cmd += ["--plane-net-layers", *[f"{n}:{','.join(lys)}" for n, lys in plan.items()]]
-    return cmd
+    return cmd + krt_net_args.plane_net_layers(plan)[0]
 
 
 def _krt_summary(stdout: str) -> dict:
@@ -618,6 +617,12 @@ def _fan_area_arrays(pcb: Path, report: dict, check, arrays: dict, board, *, ref
     copper_layers = list(report["board"]["copper_layers"])
     plane_layers = _no_escape_layers(pcb, report)
     plan = _plane_plan(board, plane_layers)
+    if undeclared := krt_net_args.plane_net_layers(plan)[1]:
+        plan = {n: lys for n, lys in plan.items() if n not in undeclared}
+        warnings.append(
+            f"poured net(s) {', '.join(undeclared)} not declared to KRT's bga_fanout: it cannot "
+            "take a name that starts with '-' beside other nets. Their balls are fanned out as "
+            "if the pour were not planned, so one the pour would reach may get its own drop via")
     text = pcb.read_text()
     id2name = _net_id_to_name(text)
     entries, keep_s, keep_v = [], [], []

@@ -114,6 +114,7 @@ runs pytest; the script itself may be launched from anywhere — SR-1589):
 """
 from __future__ import annotations
 
+import functools
 import os
 import re
 import subprocess
@@ -366,9 +367,9 @@ def _module_needles(prod_path: str) -> tuple[list[str], str]:
         parent = parts[-2] if len(parts) >= 2 else root_tail
     else:
         parent = "kicad_mcp" if root_name == "kicad_mcp" else root_name.rpartition(".")[0]
-    needles = [*dotted, f"{parent}.{stem}", f"{parent} import {stem}"]
+    needles = [*dotted, f"{parent}.{stem}", _From(f"{parent} import {stem}")]
     if aliased and len(parts) == 1:
-        needles += [f"kicad_mcp.{stem}", f"kicad_mcp import {stem}"]
+        needles += [f"kicad_mcp.{stem}", _From(f"kicad_mcp import {stem}")]
     return list(dict.fromkeys(needles)), f"test_{stem}.py"
 
 
@@ -463,11 +464,43 @@ class _Word(str):
     __slots__ = ()
 
 
+class _From(str):
+    """A ``<parent> import <stem>`` needle that finds ``stem`` anywhere in the
+    import's list of names (#1067). As a plain substring it saw the FIRST name
+    only: ``from silkrein.route.autorouter import engines, hybrid`` was a test
+    of ``engines`` and not of ``hybrid``. The substring still counts too, so
+    nothing that was selected before is lost."""
+
+    __slots__ = ()
+
+
+_COMMENT = re.compile(r"#[^\n]*")
+#: The names after ``import``: a parenthesised list, over any number of lines and
+#: with comments, or the rest of the line and of its ``\\`` continuations.
+_NAMES = r"(\((?:#[^\n]*\n|[^)#])*\)|(?:\\\n|[^\n])*)"
+
+
+@functools.lru_cache(maxsize=None)
+def _from_list(needle: str) -> tuple[re.Pattern[str], re.Pattern[str]]:
+    parent, _, stem = needle.partition(" import ")
+    return (re.compile(r"(?<!\w)" + re.escape(parent) + r"[ \t]+import\b[ \t]*" + _NAMES),
+            re.compile(r"(?<!\w)" + re.escape(stem) + r"(?!\w)"))
+
+
 def _has(text: str, needle: str) -> bool:
-    """``needle in text``, on word boundaries for a :class:`_Word`."""
+    """``needle in text``, on word boundaries for a :class:`_Word` and at any
+    place in the list of names for a :class:`_From`."""
     if isinstance(needle, _Word):
         return re.search(r"(?<!\w)" + re.escape(needle) + r"(?!\w)", text) is not None
-    return needle in text
+    if needle in text:
+        return True
+    if not isinstance(needle, _From):
+        return False
+    parent, _, stem = needle.partition(" import ")
+    if stem not in text or f"{parent} " not in text:    # most files: no pattern search
+        return False
+    statement, name = _from_list(needle)
+    return any(name.search(_COMMENT.sub("", m[1])) for m in statement.finditer(text))
 
 
 def fixtures_touched(files: list[str]) -> set[str]:

@@ -1,0 +1,28 @@
+| board | arm | open / new errors, three runs | score, median | strict new, shorts | vias | mm | mm on each layer | tries | first clean, min | best by 30 min |
+|---|---|---|---|---|---|---|---|---|---|---|
+| alpha | base | 0/0, 0/0, 0/0 | 0.0000 | 0, 0 | 85 | 1651.4 | B.Cu 706, F.Cu 676 | 8 | 11 | 0.0 |
+| alpha | legal | 0/0, 0/0, 0/0 | 0.0000 | 0, 0 | 101 | 1559.9 | B.Cu 668, F.Cu 666 | 10 | 12 | 0.0 |
+| alpha | strategic | 0/0, 0/0, 0/0 | 0.0000 | 0, 0 | 107 | 1609.0 | B.Cu 675, F.Cu 687 | 9 | 14 | 0.0 |
+| alpha | both | 0/0, 0/0, 0/0 | 0.0000 | 0, 0 | 100 | 1677.9 | B.Cu 657, F.Cu 742 | 6 | 9 | 0.0 |
+| beta | base | 0/0, 0/1, 0/1 | 0.0024 | 1, 0 | 152 | 1529.7 | B.Cu 445, F.Cu 780, In1.Cu 197 | 9 | 14 | 0.0 |
+| beta | legal | 0/0, 0/0, 0/0 | 0.0000 | 0, 0 | 128 | 1632.6 | B.Cu 283, F.Cu 817, In1.Cu 341 | 5 | 8 | 0.0 |
+| beta | strategic | 0/0, 0/0, 0/0 | 0.0000 | 0, 0 | 134 | 1588.5 | B.Cu 359, F.Cu 806, In1.Cu 266 | 6 | 7 | 0.0 |
+| beta | both | 0/0, 0/0, 0/0 | 0.0000 | 0, 0 | 153 | 1515.3 | B.Cu 223, F.Cu 813, In1.Cu 392 | 7 | 15 | 0.0 |
+
+Other boards, open / new errors (strict new, shorts); means over far1, far2, far3, far4, far5, far6
+
+| cell | far1 | far2 | far3 | far4 | far5 | far6 | mean score | clean |
+|---|---|---|---|---|---|---|---|---|
+| alpha-base | 0/5 (5, 0) | 0/67 (68, 0) | 0/191 (177, 0) | 0/19 (28, 0) | 0/3 (3, 0) | 0/226 (265, 0) | 0.5204 | 0 of 6 |
+| alpha-legal | 0/7 (7, 0) | 0/76 (76, 0) | 7/170 (160, 0) | 1/21 (12, 0) | 0/4 (4, 0) | 0/159 (142, 0) | 0.4231 | 0 of 6 |
+| alpha-strategic | 0/7 (8, 0) | 0/82 (82, 0) | 0/199 (161, 0) | 0/20 (20, 0) | 0/4 (4, 0) | 1/235 (255, 0) | 0.5554 | 0 of 6 |
+| alpha-both | 92/0 (0, 0) | 0/152 (158, 0) | 1/0 (0, 0) | 62/0 (0, 0) | 0/4 (4, 0) | 0/152 (189, 0) | 0.4653 | 0 of 6 |
+| beta-base | 0/13 (13, 0) | 0/0 (0, 0) | 2/168 (166, 0) | 0/23 (27, 0) | 0/6 (7, 1) | 0/265 (195, 0) | 0.5241 | 1 of 6 |
+| beta-legal | 0/6 (12, 0) | 0/61 (61, 0) | 0/158 (146, 0) | 0/13 (17, 0) | 0/1 (1, 0) | 0/165 (144, 0) | 0.3999 | 0 of 6 |
+| beta-strategic | 0/9 (9, 0) | 0/78 (78, 0) | 1/170 (164, 0) | 0/30 (36, 0) | 0/2 (2, 0) | 4/486 (476, 0) capped | 0.9277 | 0 of 6 |
+| beta-both | 90/0 (0, 0) | 0/0 (0, 0) | 0/0 (0, 0) | 61/0 (0, 0) | 0/4 (4, 0) | 1/0 (0, 0) | 0.1085 | 2 of 6 |
+
+own board, alpha: legal +0.0000, strategic +0.0000  (minus is better)
+own board, beta: legal -0.0012, strategic -0.0012  (minus is better)
+other boards, alpha: legal -0.0937, strategic +0.0386  (minus is better)
+other boards, beta: legal -0.4717, strategic +0.0561  (minus is better)

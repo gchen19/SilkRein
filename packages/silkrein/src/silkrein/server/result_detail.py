@@ -42,11 +42,16 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 from silkrein.core.result_marker import TRUNCATED
+from silkrein.server import json_types
 
 #: the name of the knob, on every tool that has a summary form
 KNOB = "max_rows"
+
+#: in the checks of #874, beside ``truncated``: path of a cut list -> rows not shown
+LEFT_OUT = "rows_left_out"
 
 #: ``verify`` alone returns the summary form by default (owner decision on
 #: #165): its full reports are files kicad-cli writes anyway. 5 is the cap
@@ -168,7 +173,7 @@ def _write_full(result: dict, path: Path) -> dict:
     ``{"not_written": reason}`` when the directory cannot be written."""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(result, indent=1, default=str) + "\n")
+        path.write_text(json.dumps(result, indent=1, default=json_types.fallback) + "\n")
     except OSError as exc:
         return {"not_written": f"{type(exc).__name__}: {exc}"}
     return {"result": str(path)}
@@ -199,6 +204,8 @@ def summarize_verify(result: dict, max_rows: int) -> dict:
         block = out[side] = dict(block)
         block["report"] = summarize_report(block["report"], max_rows, truncated,
                                            f"{side}.report")
+        if isinstance(block.get("design_rules"), dict):         # a copy: _cut edits in place
+            block["design_rules"] = dict(block["design_rules"])
         if block.get("artifacts"):
             full[side] = block["artifacts"][0]
         drops = ["command"] + (["stdout"] if block.get("returncode") == 0 else [])
@@ -206,7 +213,9 @@ def summarize_verify(result: dict, max_rows: int) -> dict:
             if key in block:
                 del block[key]
                 omitted.append(f"{side}.{key}")
-    _cut(out, ("erc_completeness.net_merge_items",), max_rows, truncated)
+    _cut(out, ("erc_completeness.net_merge_items", "drc.design_rules.netclass_unmatched",
+               "drc.design_rules.netclass_not_checked",
+               "drc.design_rules.netclass_assignments_unmatched"), max_rows, truncated)
     return _stamp(out, truncated, omitted, full)
 
 
@@ -268,7 +277,7 @@ def summarize_power_rails(result: dict, max_rows: int, pcb_path: str) -> dict:
     if max_rows <= 0 or not isinstance(result, dict) or not result.get("ok"):
         return result
     full = _write_full(result, Path(pcb_path).with_suffix(".pdn.json"))
-    out = json.loads(json.dumps(result, default=str))        # a deep copy, JSON-shaped
+    out = json.loads(json.dumps(result, default=json_types.fallback))  # a deep copy, as JSON
     truncated: dict = {}
     omitted: list = []
     _cut(out, _PDN_CUT, max_rows, truncated)
@@ -298,6 +307,46 @@ def summarize_stackup(result: dict, max_rows: int) -> dict:
         out["also_ranked"] = [{k: c[k] for k in _RANK_ROW if k in c}
                               for c in cands[max_rows:]]
     return _stamp(out, truncated, [], {})
+
+
+# --- read-only checks: cut, and nothing written (#874) ------------------------------
+
+def _summary(result: Any, max_rows: int, lists: tuple[str, ...]) -> Any:
+    """``result`` with the ``lists`` cut. The tool only reads, so the complete lists are in
+    no file: ``full_report`` is empty, and ``max_rows=0`` returns them. A refusal has none of
+    the lists and is returned as it is."""
+    if max_rows <= 0 or not isinstance(result, dict) or not any(
+            True for pattern in lists for _ in _walk(result, pattern)):
+        return result
+    out = json.loads(json.dumps(result, default=json_types.fallback))  # a deep copy, as JSON
+    truncated: dict = {}
+    _cut(out, lists, max_rows, truncated)
+    out[LEFT_OUT] = {path: total - max_rows for path, total in truncated.items()}
+    return _stamp(out, truncated, [], {})
+
+
+def summarize_via_ampacity(result: dict, max_rows: int) -> dict:
+    """``check_via_ampacity_tool`` in summary form. Every net keeps its row, its counts, its
+    ``worst`` via and its verdict; only the rows per via are cut."""
+    return _summary(result, max_rows,
+                    ("nets[].vias", "nets[].hot_vias", "nets[].unchecked_vias"))
+
+
+def summarize_dft_coverage(result: dict, max_rows: int) -> dict:
+    """``dft_coverage`` in summary form. ``counts``, the names of the uncovered nets, the
+    violations and the warnings are whole. Uncovered nets come first in ``nets``, so the
+    rows that are left are the ones that need something."""
+    if max_rows > 0 and isinstance(result, dict) and isinstance(result.get("nets"), list):
+        result = {**result, "nets": sorted(result["nets"], key=lambda n: bool(n.get("covered")))}
+    return _summary(result, max_rows,
+                    ("covered", "skipped", "nets", "nets[].access", "nets[].rejected"))
+
+
+def summarize_score(result: dict, max_rows: int) -> dict:
+    """``score_schematic`` in summary form: ``max_rows`` violations of each tier. ``summary``
+    and ``lex`` count them all."""
+    return _summary(result, max_rows, tuple(
+        f"violations.{tier}" for tier in ("lethal", "hard", "soft", "cosmetic")))
 
 
 # --- build_project ------------------------------------------------------------
@@ -379,7 +428,7 @@ def summarize_build(result: dict, max_rows: int) -> dict:
     pro = (result.get("files") or {}).get("pro")
     full = (_write_full(result, Path(pro).with_suffix(".build_result.json"))
             if pro and Path(pro).parent.is_dir() else {})
-    out = json.loads(json.dumps(result, default=str))        # a deep copy, JSON-shaped
+    out = json.loads(json.dumps(result, default=json_types.fallback))  # a deep copy, as JSON
     truncated: dict = {}
     omitted: list = []
     _cut(out, _BUILD_CUT, max_rows, truncated)

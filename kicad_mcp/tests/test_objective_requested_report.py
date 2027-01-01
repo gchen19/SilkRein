@@ -39,6 +39,16 @@ def test_requested_rule_objective_with_no_recipe_is_reported_and_warned(tmp_path
                for w in r["warnings"]), r["warnings"]
 
 
+def test_the_mode_names_the_placer_that_placed_the_board(tmp_path):
+    """#162: with a board size that is the floorplan, not the cascade."""
+    spec = _spec_unknown_ic()
+    spec["board"] = {**(spec.get("board") or {}), "size_mm": [40, 30]}
+    r = _build(tmp_path, spec, place_considerations=True, use_library_recipes=True)
+    assert r["placement"]["placer"]["used"] == "floorplan", r["placement"]["placer"]
+    assert r["layout_recipes"]["objective_engaged"] is None
+    assert r["layout_recipes"]["placement_mode"] == "floorplan"
+
+
 def test_nothing_requested_no_recipe_is_quiet(tmp_path):
     r = _build(tmp_path, _spec_unknown_ic())
     assert not any("SR-1224" in w for w in r["warnings"])

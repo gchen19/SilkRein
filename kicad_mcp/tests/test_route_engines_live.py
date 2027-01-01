@@ -5,15 +5,12 @@ Freerouting here (the FR arms carry the ``freerouting`` marker elsewhere).
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from conftest import require_krt
+from tests.conftest import require_krt
 
 
+@pytest.mark.krt
 @pytest.mark.timeout(600)
 def test_krt_engine_routes_a_toy_and_grades_it_in_place(tmp_path):
     require_krt()

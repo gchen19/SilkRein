@@ -27,6 +27,8 @@ dependencies = [
     "silkrein-analysis ~= 0.0.3",
     "silkrein-parts ~= 0.0.3",
     "numpy>=1.24",
+    # scipy.ndimage: whether drawn copper can be etched (#1085).
+    "scipy>=1.10",
 ]
 
 [project.urls]

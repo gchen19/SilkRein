@@ -20,8 +20,11 @@ from pathlib import Path
 import pytest
 from silkrein.authoring.authoring import spec_check_motifs
 from silkrein.authoring.authoring.spec_check import RULES, check_spec
+from silkrein.authoring.authoring.wiring_checks import WIRING_RULES
 from silkrein.schematic.authoring.part_identity import RULES as SYMBOL_RULES
 
+from tests._spec_faults_854 import FAULTS
+from tests._tps56a37_assets import tps56a37_symbol  # noqa: F401  (autouse)
 from tests._tps61235_assets import tps61235_symbol  # noqa: F401  (autouse)
 
 HERE = Path(__file__).parent
@@ -56,7 +59,8 @@ def _run_corpus(paths: list[Path]) -> dict:
         assert set(res["counts"]["by_severity"]) == {"error", "warning", "info"}
         for f in res["findings"]:
             assert f["rule"] in RULES and f["severity"] == RULES[f["rule"]]
-            assert set(f) == {"rule", "severity", "refs", "nets", "sheet", "message"}
+            keys = {"rule", "severity", "refs", "nets", "sheet", "message"}
+            assert keys <= set(f) <= keys | {"code", "detail", "hint"}      # #403: a refusal
             by_rule[f["rule"]] = by_rule.get(f["rule"], 0) + 1
         slowest = max(slowest, (res["seconds"], str(path.relative_to(REPO))))
     wall = time.perf_counter() - t0
@@ -147,6 +151,18 @@ def _mcu_net(pin: str) -> dict:
         or _net(s, "SIG")["nodes"].append(["U1", pin]))
 
 
+def _dual_amp(target: str) -> dict:
+    """Both halves of a dual op-amp listed once, its capacitor for ``target``."""
+    return {"parts": [{"ref": "U1", "value": "LM358", "symbol": "Amplifier_Operational:LM358",
+                       "footprint": "SOIC-8"},
+                      {"ref": "C1", "value": "100nF", "symbol": "Device:C", "footprint": "0402",
+                       "decouples": target}],
+            "nets": [{"name": "+5V", "nodes": [["U1", "8"], ["C1", "1"]]},
+                     {"name": "GND", "nodes": [["U1", "4"], ["C1", "2"]]},
+                     {"name": "A", "nodes": [["U1", "1"], ["U1", "2"], ["U1", "5"]]},
+                     {"name": "B", "nodes": [["U1", "7"], ["U1", "6"]]}]}
+
+
 SEEDED = {
     "structure.parse_error": (
         _with(_flat(), lambda s: s["nets"].append({"name": "N1", "nodes": [["R1", "9"]]})),
@@ -175,6 +191,7 @@ SEEDED = {
              "footprint": "SOIC-8", "unit": 2, "sheet": "a"}])
               or _net(s, "N1")["nodes"].append(["U1", "1"])
               or _net(s, "N2")["nodes"].append(["U1", "7"]))),
+    "structure.multi_unit_decouples_no_pin": (_dual_amp("U1"), _dual_amp("U1.8")),
     "structure.empty_net": (
         _with(_flat(), lambda s: s["nets"].append({"name": "SPARE", "nodes": []})), _flat()),
     "structure.single_node_net": (
@@ -245,9 +262,14 @@ SEEDED = {
 #: the real-estate planner splits (seeded from a corpus spec below) and
 #: ``motif.not_forecast`` a placement-dependent recognizer (seeded with a fake one).
 #: The polarity and pinout rules are seeded in ``test_build_checks_spec_rules``, the
-#: symbol rules in ``test_part_identity_366``.
+#: symbol rules in ``test_part_identity_366``, #854's in ``test_spec_check_supply_854``, the
+#: wiring rules in ``test_wiring_checks_868``, #403's (``schematic.*``) in
+#: ``test_spec_check_refusals_403``, #1250's in ``test_old_form_footprint_names_1203``.
 SEEDED_ELSEWHERE = {"sheets.auto_split", "motif.not_forecast",
-                    "parts.polarity_suspect", "parts.pinout_mismatch", *SYMBOL_RULES}
+                    "parts.polarity_suspect", "parts.pinout_mismatch",
+                    "parts.footprint_kicad_5", *SYMBOL_RULES,
+                    *FAULTS, *WIRING_RULES,
+                    *(r for r in RULES if r.startswith("schematic."))}
 
 
 def test_every_rule_has_a_seeded_defect():
@@ -397,6 +419,9 @@ def test_mcp_tool_returns_the_library_result():
     for one in (got, want):
         one.pop("seconds")
         one.pop("server_staleness", None)
+    # the server adds how much was judged (#846)
+    assert got.pop("assessment") == {"verdict": "clean", "judged": 4, "not_judged": 0,
+                                     "unit": "parts"}
     assert got == want
     tool = next(t for t in asyncio.run(mcp.list_tools()) if t.name == "check_spec")
     assert len(tool.description) <= 2000

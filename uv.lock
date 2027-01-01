@@ -59,7 +59,7 @@ wheels = [
 
 [[package]]
 name = "anthropic"
-version = "2.22.0"
+version = "2.25.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio" },
@@ -69,11 +69,12 @@ dependencies = [
     { name = "opentelemetry-api" },
     { name = "pydantic" },
     { name = "sniffio" },
+    { name = "truststore", marker = "sys_platform == 'darwin' or sys_platform == 'win32'" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/e6/44/5c48d9632b65c716ad35d096a079766c2a3729cb5021f6cfdcc0276ae2c5/anthropic-2.22.0.tar.gz", hash = "sha256:333df25d6a10e8aae62fd132ebe2571b2eba141cd13d451c588e2743d60031c4", size = 2409311, upload-time = "2026-12-16T16:43:00.985Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/31/94/a4b57d2f5cf40b4c63b06320da3e382cd7c663b1ebcbdc572916ee46b5cb/anthropic-2.25.0.tar.gz", hash = "sha256:9e0c638dd9a94676220197762e23d85757c2e176e58100b8a3d46d1e99dcd6b5", size = 2526677, upload-time = "2026-12-22T18:34:01.62Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4c/05/20169d4d7813040299754fe2a63bbbf6f99c00507a4fd9dfb804738d80a6/anthropic-2.22.0-py3-none-any.whl", hash = "sha256:0c32bd48c16284937c6965780c13ae0a4116e87c68edb91fe95aad726135d062", size = 3191347, upload-time = "2026-12-16T16:42:59.399Z" },
+    { url = "https://files.pythonhosted.org/packages/e6/8a/7ac63290666f8aaa5899d4dee6e89cf8d75076160d3c593a8af5c31b89f7/anthropic-2.25.0-py3-none-any.whl", hash = "sha256:59470fb899e8312fccb0b63314d97787f8b5ac2b2298cf4c8c21afd29a010f2e", size = 3326000, upload-time = "2026-12-22T18:33:59.467Z" },
 ]
 
 [[package]]
@@ -1676,9 +1677,16 @@ dependencies = [
 
 [package.optional-dependencies]
 dev = [
+    { name = "anthropic" },
+    { name = "easyeda2kicad" },
+    { name = "gerbonara", version = "1.5.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "gerbonara", version = "1.6.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "kicad-python" },
     { name = "matplotlib" },
     { name = "mypy" },
     { name = "pillow" },
+    { name = "pydantic" },
+    { name = "pypdf" },
     { name = "pytest" },
     { name = "pytest-xdist" },
     { name = "reportlab" },
@@ -1711,12 +1719,16 @@ solids = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anthropic", marker = "extra == 'extract'", specifier = ">=0.97.0" },
+    { name = "anthropic", marker = "extra == 'dev'", specifier = ">=2.25.0" },
+    { name = "anthropic", marker = "extra == 'extract'", specifier = ">=2.25.0" },
     { name = "anyio", specifier = ">=4.0" },
     { name = "build123d", marker = "extra == 'solids'", specifier = ">=0.11" },
+    { name = "easyeda2kicad", marker = "extra == 'dev'", specifier = ">=1.0.0" },
     { name = "easyeda2kicad", marker = "extra == 'lcsc'", specifier = ">=1.0.0" },
+    { name = "gerbonara", marker = "extra == 'dev'", specifier = ">=1.0" },
     { name = "gerbonara", marker = "extra == 'gerber'", specifier = ">=1.0" },
     { name = "jsonschema", specifier = ">=4.20.0" },
+    { name = "kicad-python", marker = "extra == 'dev'", specifier = ">=0.9.3" },
     { name = "kicad-python", marker = "extra == 'ipc'", specifier = ">=0.9.3" },
     { name = "matplotlib", marker = "extra == 'dev'", specifier = ">=3.7" },
     { name = "mcp", specifier = ">=1.22.0,<2" },
@@ -1724,13 +1736,15 @@ requires-dist = [
     { name = "networkx", specifier = ">=3.0" },
     { name = "numpy", specifier = ">=1.24" },
     { name = "pillow", marker = "extra == 'dev'", specifier = ">=10.0" },
+    { name = "pydantic", marker = "extra == 'dev'", specifier = ">=2.0" },
     { name = "pydantic", marker = "extra == 'extract'", specifier = ">=2.0" },
+    { name = "pypdf", marker = "extra == 'dev'", specifier = ">=4.0" },
     { name = "pypdf", marker = "extra == 'extract'", specifier = ">=4.0" },
     { name = "pypdfium2", specifier = ">=4.30" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "pytest-xdist", marker = "extra == 'dev'", specifier = ">=3.0" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "reportlab", marker = "extra == 'dev'", specifier = ">=4.0" },
+    { name = "reportlab", marker = "extra == 'dev'", specifier = ">=5.2.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.8,<0.18" },
     { name = "scikit-learn", marker = "extra == 'embeddings'", specifier = ">=1.3.0" },
     { name = "scipy", specifier = ">=1.10" },
@@ -3279,11 +3293,11 @@ wheels = [
 
 [[package]]
 name = "pypdf"
-version = "7.4.1"
+version = "7.4.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a3/55/7918ddc750266280cd85ed9d059f429e1130fd4e40b33641217e05b211c0/pypdf-7.4.1.tar.gz", hash = "sha256:b4bea2fabd23f45eb2857fa96260314b8303e65d9d2e616b73f7ab81147724b8", size = 7299631, upload-time = "2026-12-17T14:23:33.751Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/34/eb/29d0fc2724ebf0d78be78e6d3f48b2eb3bb44440136b666a0becc2ce99b9/pypdf-7.4.2.tar.gz", hash = "sha256:f1051628b0743fbbb547b7d2a2cfac8a66dafd038605502b8a0f5fd815ce9f59", size = 7301874, upload-time = "2026-12-19T09:25:11.256Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/98/7f/2652eb83be862f3486bbebd884f1a5418ee3cc8f771247348b3874548811/pypdf-7.4.1-py3-none-any.whl", hash = "sha256:0704ea479dc0c794e559dfc90fa0855abf13b92dc3a8c67ceef09b77b822391a", size = 440882, upload-time = "2026-12-17T14:23:31.906Z" },
+    { url = "https://files.pythonhosted.org/packages/22/9e/d1dfa9f3fe72390050fff365c34137aab93f9d46771046fdd33ba0281ada/pypdf-7.4.2-py3-none-any.whl", hash = "sha256:50c057d2928b337757944aff50d9da4f72666381f9f94f3684f490f1380bd3f7", size = 441183, upload-time = "2026-12-19T09:25:08.781Z" },
 ]
 
 [[package]]
@@ -3662,15 +3676,15 @@ wheels = [
 
 [[package]]
 name = "reportlab"
-version = "5.1.3"
+version = "5.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "charset-normalizer" },
     { name = "pillow" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c0/03/60e7eff172e60f468638dc1c025e379dcca36c045ba2f12ad75b6a5fe410/reportlab-5.1.3.tar.gz", hash = "sha256:8e6a2d0fb4841072f214a147dcc4ea639e8e276f34e9742fbd1028495bd7aa6a", size = 3789869, upload-time = "2026-12-01T09:55:11.19Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/9c/61/0144d3b836aeb225809b3ba98197f5f6c5e8a0241ea31fd8fc5c593ff0a3/reportlab-5.2.0.tar.gz", hash = "sha256:4bb927fdabbff6ec52d4cdf53a2668388c5a9261e509797782772c9cd25a1da2", size = 3791267, upload-time = "2026-12-22T12:24:48.456Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a7/83/2aad21e8b33e2a3e04e20cf2b3d59bbd5951fce9e35a7818618f0b0a65ae/reportlab-5.1.3-py3-none-any.whl", hash = "sha256:1e2f6879aa1c62c329620f2658204a2bf48dd4203d03d2b221b43aa466deb372", size = 2017595, upload-time = "2026-12-01T09:55:08.624Z" },
+    { url = "https://files.pythonhosted.org/packages/41/aa/4816e6962bf88ec5c73185a5bd2b5185cfe76c1768c26ab2977e46950064/reportlab-5.2.0-py3-none-any.whl", hash = "sha256:f4a845887546f3df3fe67b5efc48742daa3bf5540a756921e1e3253f0cd70629", size = 2018195, upload-time = "2026-12-22T12:24:46.576Z" },
 ]
 
 [[package]]
@@ -4172,6 +4186,7 @@ source = { editable = "packages/silkrein" }
 dependencies = [
     { name = "anyio" },
     { name = "mcp" },
+    { name = "pydantic" },
     { name = "silkrein-analysis" },
     { name = "silkrein-authoring" },
     { name = "silkrein-core" },
@@ -4214,6 +4229,7 @@ solids = [
 requires-dist = [
     { name = "anyio", specifier = ">=4.0" },
     { name = "mcp", specifier = ">=1.22.0,<2" },
+    { name = "pydantic", specifier = ">=2.0" },
     { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
     { name = "silkrein-analysis", extras = ["plot"], marker = "extra == 'plot'", editable = "packages/silkrein-analysis" },
     { name = "silkrein-authoring", editable = "packages/silkrein-authoring" },
@@ -4299,7 +4315,7 @@ extract = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anthropic", marker = "extra == 'extract'", specifier = ">=0.97.0" },
+    { name = "anthropic", marker = "extra == 'extract'", specifier = ">=2.25.0" },
     { name = "numpy", specifier = ">=1.24" },
     { name = "pydantic", specifier = ">=2.0" },
     { name = "pypdf", marker = "extra == 'extract'", specifier = ">=4.0" },
@@ -4358,6 +4374,8 @@ source = { editable = "packages/silkrein-em" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "silkrein-analysis" },
     { name = "silkrein-core" },
     { name = "silkrein-parts" },
@@ -4366,6 +4384,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "numpy", specifier = ">=1.24" },
+    { name = "scipy", specifier = ">=1.10" },
     { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
     { name = "silkrein-core", editable = "packages/silkrein-core" },
     { name = "silkrein-parts", editable = "packages/silkrein-parts" },
@@ -4447,7 +4466,7 @@ extract = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anthropic", marker = "extra == 'extract'", specifier = ">=0.97.0" },
+    { name = "anthropic", marker = "extra == 'extract'", specifier = ">=2.25.0" },
     { name = "numpy", specifier = ">=1.24" },
     { name = "pydantic", specifier = ">=2.0" },
     { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
@@ -4481,7 +4500,7 @@ solids = [
 
 [package.metadata]
 requires-dist = [
-    { name = "anthropic", marker = "extra == 'extract'", specifier = ">=0.97.0" },
+    { name = "anthropic", marker = "extra == 'extract'", specifier = ">=2.25.0" },
     { name = "build123d", marker = "extra == 'solids'", specifier = ">=0.11" },
     { name = "easyeda2kicad", marker = "extra == 'lcsc'", specifier = ">=1.0.0" },
     { name = "pydantic", specifier = ">=2.0" },

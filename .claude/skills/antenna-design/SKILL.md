@@ -9,14 +9,21 @@ Read `kicad_mcp/docs/antenna_workflow.md` before the first call. The short form:
 
 0. Match the brief to a tool chain in §0 of that page: u.FL and a VNA file,
    trace, flex, NFC, metal frame, ceramic beside a BLE chip, housing, two
-   radios, clocks near a receiver. `antenna_estimate` first: about a minute,
+   radios, clocks near a receiver. When all you have is an outline and the bands,
+   `plan_antenna` first: at once, it says whether bands so wide have been held on small
+   boards, and which calls to make (§2d). It cannot rank two outlines. For a draft
+   board, `antenna_estimate` first: about a minute,
    and it says how wrong it has been.
    After the gate, `antenna_cross_check` gives a second solver's opinion of its
    rig in a few minutes; it is advice and never changes the verdict.
 1. For an inverted-F: `openems_synthesize_ifa` makes a straight or meandered
    one at one band. Dipole, monopole and slot are `openems_synthesize_antenna`;
    one antenna for 2.4 + 5 GHz is `synthesize_dual_band_antenna` (§2b);
-   patch and LTE low band are not synthesizable — go to `find_antennas`.
+   any other shape you can draw is `construct_antenna` (§2d): named lengths in,
+   tuned board and what each length does out. A patch over ground is not covered.
+   To compare a solve with a measurement, draw the port where the measurement was
+   taken; on a ground far under a quarter wave expect the frequency to a few %, not the match (§2d).
+   Between ceramics, `compare_ceramic_antennas` solves them on your ground (§2e).
 2. `openems_status` → `openems_antenna_setup_check` →
    `openems_synthesize_ifa(…, loss_tangent=0.02, copper_conductivity_s_per_m=5.8e7,
    out_pcb=…, sim_dir=…)` → `render_pcb` and look →

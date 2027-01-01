@@ -116,7 +116,7 @@ def test_the_option_has_one_default_everywhere():
     tool = inspect.signature(authoring.build_project).parameters["sheet_layout"].default
     fields = {f.name: f.default for f in dataclasses.fields(_BuildOptions)}
     assert library == tool == fields["sheet_layout"] == "auto"
-    assert MAX_PARTS == 15
+    assert MAX_PARTS == 25  # the owner's decision of 2026-12-29 (#1006)
 
 
 def test_another_word_is_refused(tmp_path):
@@ -156,6 +156,45 @@ def test_what_the_user_fixed_goes_to_the_search_engine(tmp_path, spec, options, 
     assert (got == "") if reason == "" else (reason in got), got
 
 
+def _styled() -> dict:
+    spec = _divider()
+    spec["nets"][2]["net_style"] = "local"
+    return spec
+
+
+def _not_followed(r: dict) -> list[str]:
+    return [w for w in r.get("warnings") or () if "sheet_layout='rule' was not followed" in w]
+
+
+@pytest.mark.parametrize(("spec", "options", "reason"), [
+    ({**_divider(), "clusters": [{"name": "all", "parts": ["J1", "R1", "R2"]}]}, {},
+     "'clusters' block"),
+    ({**_divider(), "draw": [{"anchor": "J1.2", "chain": [{"gap_mm": 7.62}, {"series": "R1"}]}]},
+     {}, "'draw' block"),
+    (_posed("sch_at_mm", [101.6, 63.5]), {}, "the spec places R1"),
+    (_styled(), {}, "net_style"),
+    (_divider(), {"sch_gd_levers": {}}, "sch_gd_levers"),
+    (_divider(), {"seeded": True}, "wire_through_body x1"),          # drawn by rule, and dropped
+])
+def test_a_rule_layout_that_was_asked_for_and_not_used_is_a_warning(
+        tmp_path, monkeypatch, spec, options, reason):
+    """#1172: only a block of the result said so, after a search nobody had asked for."""
+    options = dict(options)
+    if options.pop("seeded", False):
+        monkeypatch.setattr(rule_bridge, "draw_sheet", _with_fault)
+    r = _build(spec, tmp_path, sheet_layout="rule", **options)
+    assert r["sheet_layout"]["drawn_by"] == "search"
+    (said,) = _not_followed(r)
+    assert reason in said, said
+
+
+def test_no_such_warning_when_it_was_followed_or_not_asked_for(tmp_path):
+    r = _build(_divider(), tmp_path / "rule", sheet_layout="rule")
+    assert (r["sheet_layout"]["drawn_by"], _not_followed(r)) == ("rule", [])
+    r = _build(_styled(), tmp_path / "auto")
+    assert (r["sheet_layout"]["drawn_by"], _not_followed(r)) == ("search", [])
+
+
 @pytest.mark.parametrize("name", ["dual_ldo_power_tree", "mosfet_gate_drive"])
 def test_the_owners_circuits_are_drawn_by_rule_as_their_files_stand(tmp_path, name):
     """Their ``at_mm`` places the parts on the board, and no part on the sheet."""
@@ -176,12 +215,13 @@ def test_naming_the_engine_is_a_choice(tmp_path):
 
 def test_the_part_limit_holds_under_auto_alone(tmp_path):
     spec = _divider()
-    more = [{"ref": f"C{i}", "value": "1uF", "footprint": C0402} for i in range(1, 14)]
-    spec["parts"] += more[:12]
+    more = [{"ref": f"C{i}", "value": "1uF", "footprint": C0402} for i in range(1, MAX_PARTS)]
+    spec["parts"] += more[:MAX_PARTS - len(spec["parts"])]
     path = tmp_path / "p.kicad_sch"
     assert sheet_layout.why_not(_BuildOptions(), spec, path) == ""
-    spec["parts"] += more[12:]
-    assert "16 parts" in sheet_layout.why_not(_BuildOptions(), spec, path)
+    spec["parts"].append(more[-1])
+    why = sheet_layout.why_not(_BuildOptions(), spec, path)
+    assert f"{MAX_PARTS + 1} parts" in why and "sheet_layout='rule'" in why
     assert sheet_layout.why_not(_BuildOptions(sheet_layout="rule"), spec, path) == ""
 
 

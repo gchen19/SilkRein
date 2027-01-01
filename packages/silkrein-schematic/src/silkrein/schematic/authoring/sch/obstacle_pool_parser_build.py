@@ -10,16 +10,10 @@ from pathlib import Path
 
 from silkrein.core import sexpr
 from silkrein.core.sexpr import tag_of
-from silkrein.parts.authoring.symbol_lib import lib_symbols_body_style
 
+from . import sheet_head
 from .bus_ink import register_buses_from_tree
 from .obstacle_pool import Kind, ObstaclePool
-from .obstacle_pool_parser_libsym import (
-    _lib_symbol_body_bbox_local,
-    _lib_symbol_body_ink_local,
-    _lib_symbol_pins,
-    _lib_symbol_unit_geometry,
-)
 from .obstacle_pool_parser_register import (
     _register_free_text,
     _register_label,
@@ -33,6 +27,18 @@ from .obstacle_pool_parser_sexpr import (
     _find_atom,
     _xy,
 )
+
+
+def _record_sheet_box(node: list, pool: ObstaclePool) -> None:
+    """The box of a sub-sheet and its pins, as facts. The box is no obstacle here (#1164); a wire
+    may end on a pin, and a crossing at the box is not a plain one (#1220)."""
+    at, size = _find_atom(node, "at"), _find_atom(node, "size")
+    if at is not None and size is not None:
+        (x, y), (w, h) = _xy(at), _xy(size)
+        pool.sheet_boxes.append((x, y, x + w, y + h))
+    pool.sheet_pins.extend(
+        _xy(pin_at) for pin in node[1:] if isinstance(pin, list) and tag_of(pin) == "pin"
+        and (pin_at := _find_atom(pin, "at")) is not None)
 
 
 def build_pool_from_sch(
@@ -75,17 +81,10 @@ def build_pool_from_sch(
     :func:`obstacle_pool_debug.draw_overlay` as a visual audit.
     """
     if tree is None:
-        tree = sexpr.load(Path(sch_path))
+        tree, lib = sheet_head.read(sch_path)      # #910: the symbols are parsed once
+    else:
+        lib = sheet_head.lib_tables(sexpr.first(tree, "lib_symbols"))
     pool = ObstaclePool()
-
-    # SR-1785: only the body style an instance draws (style 1 unless it says so).
-    lib_block = lib_symbols_body_style(sexpr.first(tree, "lib_symbols"))
-    body_bboxes_local = _lib_symbol_body_bbox_local(lib_block)
-    body_ink_local = _lib_symbol_body_ink_local(lib_block)   # SR-2419
-    pin_table = _lib_symbol_pins(lib_block)
-    # Per-unit body/pins for multi-unit symbols (op-amp gate + V± supply unit) —
-    # empty for every single-unit sheet ⇒ byte-identical fallback below.
-    unit_bodies, unit_pins = _lib_symbol_unit_geometry(lib_block)
 
     # Iterate top-level (symbol …) forms — these are placed part
     # instances. Skip the ``(lib_symbols (symbol …))`` nested forms
@@ -104,14 +103,14 @@ def build_pool_from_sch(
         if head == "symbol":
             _register_symbol(
                 node, pool,
-                body_bboxes_local=body_bboxes_local,
-                pin_table=pin_table,
-                unit_bodies=unit_bodies,
-                unit_pins=unit_pins,
+                body_bboxes_local=lib.body_bboxes,
+                pin_table=lib.pins,
+                unit_bodies=lib.unit_bodies,
+                unit_pins=lib.unit_pins,
                 sym_idx=sym_idx,
                 drop_hidden_pin_names=drop_hidden_pin_names,
                 model_pin_numbers=model_pin_numbers,
-                body_ink_local=body_ink_local,
+                body_ink_local=lib.body_ink,
             )
             sym_idx += 1
         elif head == "wire":
@@ -124,6 +123,8 @@ def build_pool_from_sch(
             at_node = _find_atom(node, "at")
             if at_node is not None:
                 pool.add_junction(_xy(at_node))
+        elif head == "sheet":
+            _record_sheet_box(node, pool)
         elif head == "label":
             _register_label(node, pool, label_idx=label_idx, kind=Kind.LABEL)
             label_idx += 1

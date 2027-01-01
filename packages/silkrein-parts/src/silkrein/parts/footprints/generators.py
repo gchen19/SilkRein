@@ -38,10 +38,11 @@ tiers:
 
 3. **Deliberately internal**: :func:`land_pattern` / :class:`PadSite` (the
    low-level primitive the others build on) and the hard-coded one-off
-   footprints :func:`vqfn_hr10_rpa`, :func:`wqfn_fcrlf33`,
-   :func:`qfn18_udcf`, :func:`vqfn_rhl0020a` — those are specific real parts
-   with irregular pad maps, not families; they take no meaningful parameters.
-   ``land_patterns_ti.py`` holds more of them, read off TI's drawings (#445).
+   footprints, read off the makers' drawings in ``land_patterns_ti.py`` and
+   ``land_patterns_adi.py`` (#445, #1114); :func:`wqfn_fcrlf33`,
+   :func:`vqfn_rhl0020a` and :func:`qfn18_udcf` here name three of them — specific
+   real parts with irregular pad maps, not families; they take no meaningful
+   parameters.
 """
 from __future__ import annotations
 
@@ -1290,210 +1291,46 @@ def land_pattern(
     return with_mount_attr(fp)
 
 
-def _row(
-    numbers: Sequence[object], *, x0: float, y0: float,
-    dx: float = 0.0, dy: float = 0.0,
-    size_x: float, size_y: float,
-) -> list[PadSite]:
-    """Pad sites for a straight row: pin ``numbers[i]`` at
-    ``(x0 + i*dx, y0 + i*dy)``. A ``None`` entry skips that position —
-    that's how depopulated pin numbers (LT8640 UDCF pins 5/12) keep the
-    remaining pins on-grid."""
-    return [
-        PadSite(
-            number=str(n), x_mm=x0 + i * dx, y_mm=y0 + i * dy,
-            size_x_mm=size_x, size_y_mm=size_y,
-        )
-        for i, n in enumerate(numbers) if n is not None
-    ]
-
-
-# The four irregular-package builders below are parameterized from their
-# golden reference `.kicad_mod` files under
-# tests/datasets/hand_authored_references/ (measured off the goldens — the
-# honest source for a "generator reproduces golden" bar; the goldens
-# themselves trace to the TI/ADI datasheet land patterns or the LCSC
-# vendor conversion, see each docstring). All coordinates in mm, KiCad
-# screen coords (+y down).
-
-
-def vqfn_hr10_rpa(*, name: str = "VQFN-HR-10_RPA") -> Footprint:
-    """TI VQFN-HR-10 "HotRod" (RPA0010A) — TPS56A37 and friends.
-
-    Irregular per-pad sites: a 4-pin 0.5 mm-pitch control row on the bottom
-    edge, three small corner pads, two large power bars (SW pin 6, VIN pin
-    9) that run INTO the package interior, and a comb-shaped heat-relief
-    PGND pad (pin 8, emitted as a KiCad custom pad with the polygon outline).
-    Not a quad ring — ``qfn()`` rejects pincount=10 and couldn't place these
-    sites anyway.
-
-    Dimensions measured from the golden
-    ``tps56a37/footprints/VQFN-HR-10_TPS56A37.kicad_mod`` (LCSC C22392669,
-    easyeda2kicad conversion of the TI RPA package): 3.0×3.0 mm body,
-    0.25×0.6 mm control pads at y=1.32, power-bar extents 1.7×0.25 (SW) and
-    2.1×0.4 (VIN), pin-8 comb polygon vertices copied verbatim.
-    """
-    # Pin-8 heat-relief comb, pad-local coords (anchor at -0.65, -1.32):
-    # a full-width bar at the +y side with five teeth reaching -y on the
-    # right-hand 1.3 mm. Vertices verbatim from the golden's gr_poly.
-    pin8_comb = (
-        (1.025195, 0.084988), (1.025195, -0.485089),
-        (0.775183, -0.485089), (0.775183, 0.084988),
-        (0.525069, 0.084988), (0.525069, -0.485089),
-        (0.275031, -0.485089), (0.275031, 0.084988),
-        (0.025197, 0.084988), (0.025197, -0.485089),
-        (-0.224815, -0.485089), (-0.224815, 0.084988),
-        (-1.049985, 0.084988), (-1.049985, 0.484988),
-        (1.049985, 0.484988), (1.049985, 0.084988),
-    )
-    sites = _row([1, 2, 3, 4], x0=-0.75, y0=1.32, dx=0.5, size_x=0.25, size_y=0.6)
-    sites += [
-        PadSite("5", 1.40, 0.85, 0.6, 0.25),
-        PadSite("6", 0.85, -0.45, 1.7, 0.25),     # SW power bar
-        PadSite("7", 1.40, -0.95, 0.6, 0.25),
-        PadSite(
-            "8", -0.65, -1.32, 0.005, 0.005,      # PGND heat-relief comb
-            poly_pts_mm=pin8_comb,
-        ),
-        PadSite("9", -0.65, 0.13, 2.1, 0.4),      # VIN power bar
-        PadSite("10", -1.40, 0.85, 0.6, 0.25),
-    ]
-    return land_pattern(
-        name=name, pad_sites=sites,
-        body_length_mm=3.0, body_width_mm=3.0,
-        pin1_marker_xy_mm=(-1.05, 1.76),          # golden's silk dot position
-        description=(
-            "TI VQFN-HR-10 (RPA0010A) HotRod land pattern — TPS56A37. "
-            "Explicit pad sites incl. SW/VIN power bars and PGND "
-            "heat-relief comb (custom pad)."
-        ),
-        tags="VQFN-HR HotRod 10 TI RPA",
-    )
-
-
 def wqfn_fcrlf33(*, name: str = "WQFN-FCRLF-33") -> Footprint:
-    """TI WQFN-FCRLF-33 (VBD0033A) — TPS546C25.
+    """TI WQFN-FCRLF-33 VBD0033A, the TPS546C25's package: the land of
+    :func:`~silkrein.parts.footprints.land_patterns_ti.wqfn_fcrlf33_vbd0033a`, which
+    says where each dimension is printed, under the name the ``tps546c25`` reference
+    design uses.
 
-    Asymmetric per-side pin counts (9 left / 6 bottom / 9 right / 6 top,
-    with DIFFERENT pitches: 0.45 mm columns, 0.4 mm bottom row, 0.5 mm top
-    row) plus a thermal pad split into three 2.2×0.6 mm power lands
-    (pins 31/32/33) under the package. ``qfn()`` can only split a pincount
-    evenly across 4 sides and emits a single square EP.
-
-    Dimensions measured from the golden
-    ``tps546c25/footprints/WQFN-FCRLF-33.kicad_mod`` (hand-authored from
-    the TI datasheet recommended land pattern): 4.0×5.0 mm body.
+    Until #1114 this name drew other lands, up to 0.51 mm from TI's (0.45 and 0.4 mm
+    pitches where TI has 0.5). A board made with that footprint needs the new one.
     """
-    sites = (
-        # Left column: pins 1-9 top→bottom, 0.45 mm pitch.
-        _row(range(1, 10), x0=-1.85, y0=-1.8, dy=0.45, size_x=0.5, size_y=0.25)
-        # Bottom row: pins 10-15 left→right, 0.4 mm pitch.
-        + _row(range(10, 16), x0=-1.0, y0=1.95, dx=0.4, size_x=0.3, size_y=0.7)
-        # Right column: pins 16-24 bottom→top, 0.45 mm pitch.
-        + _row(range(16, 25), x0=1.85, y0=1.8, dy=-0.45, size_x=0.5, size_y=0.25)
-        # Top row: pins 25-30 right→left, 0.5 mm pitch.
-        + _row(range(25, 31), x0=1.25, y0=-2.3, dx=-0.5, size_x=0.25, size_y=0.5)
-        # Split thermal EP: three power bars under the body.
-        + _row([31, 32, 33], x0=0.0, y0=-1.0, dy=1.0, size_x=2.2, size_y=0.6)
-    )
-    return land_pattern(
-        name=name, pad_sites=sites,
-        body_length_mm=4.0, body_width_mm=5.0,
-        pin1_marker_xy_mm=(-1.85, -2.3),          # golden's silk dot position
-        description=(
-            "TI WQFN-FCRLF-33 (VBD0033A) land pattern — TPS546C25. "
-            "Asymmetric 9/6/9/6 per-side pin counts, per-side pitches, "
-            "3-pad split thermal EP (31/32/33)."
-        ),
-        tags="WQFN FCRLF 33 TI VBD0033A split-EP",
-    )
+    from silkrein.parts.footprints.land_patterns_ti import wqfn_fcrlf33_vbd0033a
 
-
-def qfn18_udcf(*, name: str = "QFN18_UDCF") -> Footprint:
-    """ADI/LTC UDC-package QFN-18 (4×3 mm, 0.5 mm pitch) — LT8640 (UDCF).
-
-    Irregular in two ways: pin numbers 5 and 12 are DEPOPULATED (numbering
-    runs 1-20 over 18 perimeter pads, keeping the remaining pins on-grid)
-    and there are two odd interior EP-style pads (21/22) that are neither a
-    centered thermal slug nor perimeter pins. No regular generator models
-    either trait.
-
-    Dimensions measured from the golden
-    ``lt8640/footprints/LT8640_UDCF.kicad_mod`` (LCSC C580326,
-    easyeda2kicad conversion of the LTC DWG): 4.0×3.0 mm body, perimeter
-    pads 0.3×0.75 (top/bottom rows) and 0.75×0.28 (side columns).
-    """
-    sites = (
-        # Bottom row: pins 1-6 left→right with pin 5's position depopulated.
-        _row([1, 2, 3, 4, None, 6], x0=-1.25, y0=1.50, dx=0.5,
-             size_x=0.3, size_y=0.75)
-        # Right column: pins 7-10 bottom→top.
-        + _row([7, 8, 9, 10], x0=2.00, y0=0.75, dy=-0.5,
-               size_x=0.75, size_y=0.28)
-        # Top row: pins 11-16 right→left with pin 12's position depopulated.
-        + _row([11, None, 13, 14, 15, 16], x0=1.25, y0=-1.50, dx=-0.5,
-               size_x=0.3, size_y=0.75)
-        # Left column: pins 17-20 top→bottom.
-        + _row([17, 18, 19, 20], x0=-2.00, y0=-0.75, dy=0.5,
-               size_x=0.75, size_y=0.28)
-        # Interior EP-style pads (GND lands under the body, off-center).
-        + [
-            PadSite("21", 1.07, 0.0, 0.5, 0.25),
-            PadSite("22", 0.30, 0.0, 0.5, 0.25),
-        ]
-    )
-    return land_pattern(
-        name=name, pad_sites=sites,
-        body_length_mm=4.0, body_width_mm=3.0,
-        pin1_marker_xy_mm=(-1.75, 2.0),           # golden's silk dot position
-        description=(
-            "ADI/LTC QFN-18 UDC land pattern — LT8640 (UDCF suffix). "
-            "Depopulated pin numbers 5/12, two interior EP-style pads "
-            "(21/22)."
-        ),
-        tags="QFN UDC 18 LT8640 ADI LTC depopulated",
-    )
+    return wqfn_fcrlf33_vbd0033a(name=name)
 
 
 def vqfn_rhl0020a(*, name: str = "RHL0020A") -> Footprint:
-    """TI VQFN RHL0020A (3.5×4.5 mm) — TPS61088.
+    """TI VQFN-20 RHL0020A, the TPS61088's package: the land of
+    :func:`~silkrein.parts.footprints.land_patterns_ti.vqfn20_rhl0020a`, which says
+    where each dimension is printed, under the name the ``tps61088`` reference design
+    uses.
 
-    A dual-row body whose corner pins are offset onto the top/bottom edges:
-    pins 2-9 and 12-19 form regular 0.5 mm-pitch side columns, but pins
-    1/10/11/20 sit rotated on the short edges at y=±2.05, x=±0.75 (1 and 20 at
-    the top, numbers counter-clockwise from the top view, as in KiCad's own
-    ``Texas_VQFN-RHL-20``; before #573 this was its mirror image), plus a
-    large 1.9×3.05 mm center thermal pad (21). Neither a clean dual row
-    (``soic()``) nor a quad (``qfn()``) fits.
-
-    Dimensions measured from the golden
-    ``tps61088/footprints/RHL0020A.kicad_mod`` (hand-authored from the TI
-    datasheet outline + land pattern): 3.5×4.5 mm body, column pads
-    0.6×0.24, edge pads 0.24×0.6.
+    Until #1114 this name drew other lands, up to 0.15 mm nearer the body than TI's,
+    and a thermal pad without its four fingers. A board made with that footprint needs
+    the new one, and a clearance of 0.185 mm or less at pad 21's fingers.
     """
-    sites = (
-        [PadSite("1", -0.75, -2.05, 0.24, 0.6)]    # top edge, left
-        # Left column: pins 2-9 top→bottom.
-        + _row(range(2, 10), x0=-1.5, y0=-1.75, dy=0.5, size_x=0.6, size_y=0.24)
-        + [
-            PadSite("10", -0.75, 2.05, 0.24, 0.6),   # bottom edge, left
-            PadSite("11", 0.75, 2.05, 0.24, 0.6),    # bottom edge, right
-        ]
-        # Right column: pins 12-19 bottom→top.
-        + _row(range(12, 20), x0=1.5, y0=1.75, dy=-0.5, size_x=0.6, size_y=0.24)
-        + [
-            PadSite("20", 0.75, -2.05, 0.24, 0.6),   # top edge, right
-            PadSite("21", 0.0, 0.0, 1.9, 3.05),      # center thermal pad
-        ]
-    )
-    return land_pattern(
-        name=name, pad_sites=sites,
-        body_length_mm=3.5, body_width_mm=4.5,
-        pin1_marker_xy_mm=(-0.75, -2.45),          # golden's silk dot position
-        description=(
-            "TI VQFN RHL0020A land pattern — TPS61088. Dual-row columns "
-            "with corner pins offset onto the top/bottom edges "
-            "(1/10/11/20), center thermal pad (21)."
-        ),
-        tags="VQFN RHL0020A 20 TI TPS61088 dual-row corner-pins",
-    )
+    from silkrein.parts.footprints.land_patterns_ti import vqfn20_rhl0020a
+
+    return vqfn20_rhl0020a(name=name)
+
+
+def qfn18_udcf(*, name: str = "QFN18_UDCF") -> Footprint:
+    """Analog Devices UDCF, the LT8640's package: another name for
+    :func:`~silkrein.parts.footprints.land_patterns_adi.qfn18_udcf_05081617`, which is made
+    from the data sheet's package drawing and says where each dimension is printed.
+
+    Turned as the data sheet's pin configuration draws it, pin 1 at the top of the left
+    column. Until this name was pointed there it drew the package a quarter turn
+    counter-clockwise from that (pins 1-6 along the bottom), with lands up to 0.1 mm from
+    the drawing's, so a part laid out on the earlier land needs 90 degrees more in its
+    rotation.
+    """
+    from silkrein.parts.footprints.land_patterns_adi import qfn18_udcf_05081617
+
+    return qfn18_udcf_05081617(name=name)

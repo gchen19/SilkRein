@@ -123,6 +123,10 @@ class PartSpec:
     ``Simulation_SPICE.sp`` (carrying ``kicad_builtin_opamp`` etc.) so the
     spec stays machine-independent. Round-trips through the netlist
     exporter, not the spec extractor (out of scope for this slice).
+
+    ``no_connect`` (#854) says which pins are left open on purpose: ``{pin: reason}``
+    (a plain list of pins is read with empty reasons). The sheet marks every pin in no net
+    as a no-connect either way; the spec check names the supply pins that are not listed.
     """
     ref: str
     value: str
@@ -169,7 +173,9 @@ class PartSpec:
     # boundary, oriented pads-outward, before the general placer runs. ``None``
     # ⇒ the placer arranges it normally (byte-identical default). Also implied
     # by ``role == "edge_connector"`` or membership in
-    # ``placement_prefs.edge_connectors`` (which default the edge to ``left``).
+    # ``placement_prefs.edge_connectors``: with no edge named the part goes to the
+    # ``left`` one while that has room, else to the edge with the most room left. A
+    # named edge is kept, and a build whose edge is too full for its parts fails.
     edge: Optional[str] = None
     dnp: bool = False
     purpose: Optional[str] = None
@@ -177,6 +183,7 @@ class PartSpec:
     criticality: Optional[str] = None
     decouples: Optional[str] = None
     spice: Optional[dict] = None
+    no_connect: dict[str, str] = field(default_factory=dict)
     # Where the footprint goes on the board. ``at_mm`` / ``rotation_deg`` pose the
     # symbol on the schematic sheet, and changing either can redraw the schematic;
     # these two never change it. ``None`` ⇒ the board uses ``at_mm`` /
@@ -356,8 +363,9 @@ class PlacementPrefs:
     * ``edge_connectors`` — refs forced to the nearest/requested ``Edge.Cuts``
       boundary, oriented pads-outward, before the general placer runs. A part
       with its own ``edge`` field, or ``role == "edge_connector"``, is an edge
-      connector too; listing it here (without a per-part ``edge``) defaults it
-      to the ``left`` edge.
+      connector too; listing it here (without a per-part ``edge``) puts it on
+      the ``left`` edge while that has room, else on the edge with the most room
+      left. One with a named ``edge`` stays there: a full edge fails the build.
     * ``keep_together`` — adjacency groups; each inner list of ≥2 refs is packed
       into one placement cluster (reuses the existing cluster/affinity machinery).
     * ``group_by`` (#162, opt-in) — ``"function"`` clusters the board's interior
@@ -424,7 +432,9 @@ class NetSpec:
 
     ``show_purpose`` (Phase 4c-text-1, Decision #4) additionally emits
     the prose as a VISIBLE ``(text "Purpose: <net_name>: <body>" …)``
-    legend anchored at the first label endpoint (legacy engine).
+    legend anchored at the first label endpoint (legacy engine). A sheet of the rule layout,
+    and each block of ``compose_sheets``, lists its nets of this kind in a table, "Signals",
+    under the drawing (#1006).
     Default ``False`` — the field exists for the agent loop, not for
     human readers of the rendered PDF. Set ``True`` for the rare legend
     case (e.g. *"system reset, active-low"* worth surfacing visually).
@@ -548,17 +558,21 @@ class Annotation:
     Renders as ``(text …)`` for ``style="note"`` (no border, plain font),
     or ``(text_box …)`` for ``"warning"`` / ``"callout"`` (bordered, bold).
 
-    ``at_mm`` is the explicit anchor; positioning relative to a part / net
-    is deferred (R3 v2). ``rotation_deg`` is honored for vertical labels.
+    ``at_mm`` is the explicit anchor on the page. Without one the note stands beside the parts
+    that ``about`` lists (#1006), or under the drawing when it lists none: a note on the whole
+    circuit. When ``build_project`` draws several sheets, a note goes to the sheets with parts it
+    is ``about``, and one on the whole circuit to the first; ``compose_sheets`` draws none.
+    ``rotation_deg`` is honored for vertical labels.
     ``size_mm`` is the text_box rectangle dimension; ignored for plain
     ``text`` style.
     """
     text: str
-    at_mm: tuple[float, float]
+    at_mm: tuple[float, float] | None = None
     rotation_deg: float = 0.0
     style: str = "note"  # "note" | "warning" | "callout"
     size_mm: tuple[float, float] = (40.0, 5.0)
     font_size_mm: float = 1.27
+    about: list[str] = field(default_factory=list)  # references of the parts it explains
 
 
 @dataclass
@@ -597,6 +611,11 @@ class CircuitSpec:
     # keep-together groups). ``None`` ⇒ the historical silent placement,
     # byte-identical.
     placement_prefs: Optional[PlacementPrefs] = None
+    # #162: the placement brief (fixed parts, edges, regions, distances). ``None`` ⇒ the
+    # cascade placer; an object, even an empty one ⇒ the constraint-driven floorplan.
+    placement: dict | None = None
+    # #162: placed by that brief, which is done with: its parts are judged in their drawn shape.
+    by_shape: bool = False
     # SR-748: the domain-pair insulation table (working voltage, MOOP/MOPP
     # level, pollution degree, material group, altitude per pair). The safety
     # analog of ``impedance_targets``: Layer 2 (SR-749) checks barrier ratings

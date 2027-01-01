@@ -1,0 +1,10 @@
+dev      forecast     off by, median 0.000 [0.000, 0.000] n=87; within 10 %: 83
+dev      connections  off by, median 0.288 [0.229, 0.370] n=87; within 10 %: 18
+dev      nets with another count: 38 of 5124; not counted, KiCad stops at 499: 4
+held     forecast     off by, median 0.000 [0.000, 0.009] n=91; within 10 %: 88
+held     connections  off by, median 0.290 [0.203, 0.404] n=91; within 10 %: 22
+held     nets with another count: 49 of 5043; not counted, KiCad stops at 499: 0
+outside  forecast     off by, median 0.005 [0.002, 0.010] n=32; within 10 %: 29
+outside  connections  off by, median 0.405 [0.308, 0.456] n=32; within 10 %: 4
+outside  nets with another count: 131 of 3220; not counted, KiCad stops at 499: 17
+failed: []

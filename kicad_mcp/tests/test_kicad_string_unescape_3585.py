@@ -130,7 +130,7 @@ def test_no_product_file_hand_rolls_a_kicad_string_unescape():
                  for p in _product_files() if p.exists()
                  for text in [p.read_text(encoding="utf-8", errors="replace")]
                  for m in _HAND_UNESCAPE.finditer(text)
-                 if not p.name.startswith("sexpr.py")]
+                 if p.name not in ("sexpr.py", "sexpr_strings.py")]
     assert offenders == []
 
 

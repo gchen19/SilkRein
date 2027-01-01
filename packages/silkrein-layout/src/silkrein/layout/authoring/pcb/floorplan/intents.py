@@ -1,0 +1,937 @@
+"""What the netlist asks of a placement, as named, weighted links between pads.
+
+A link says "these two pads belong together, this strongly, within this many millimetres, for
+this reason". The reasons are the ordinary PDN and SI rules:
+
+* ``decoupling``  a capacitor's supply pad to one supply pin (never ground, #1011), and the
+                  return leg to the nearest ground pin, more weakly: the plane carries it
+* ``bulk``        a large capacitor to a regulator's input, to where its rail is made, to where
+                  the power comes in, or to a chip that draws from it
+* ``local``       a capacitor with a chip pin to itself (bootstrap, charge pump, reference, reset)
+* ``setting``     a resistor from a chip pin of its own to ground or a rail
+* ``protection``  a clamp or ESD array to the connector it protects
+* ``interface``   the chip that serves a connector, to it
+* ``crystal``     crystal to its oscillator pins, load capacitors to the crystal
+* ``switching``   inductor and catch diode to the switch pin; the input capacitor first of all
+* ``feedback``    the divider to the pin that reads it
+* ``terminator``  a series resistor between two signals, to the chip pin on its two-pad net
+
+Which net matters how much is :func:`net_weights`: pairs, clocks and switch nodes are kept short
+that way. The rules were checked against 12 routed open-source boards
+(``experiments/floorplan_162``): a net name alone does not make a switch node or a crystal.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from dataclasses import dataclass
+from itertools import pairwise
+
+from silkrein.core.component_values import parse_value
+
+from .problem import Problem, _natural, dist, is_ground, rail_name
+
+_FEEDBACK = re.compile(r"(?i)(?:^|[/_])(?:fb|vfb|vsense|comp|vfbk?)\d*$")
+_FEEDBACK_PIN = re.compile(r"(?i)^(?:v?fb\d?|adj|v?sense|fb/.*)$")
+_SWITCH = re.compile(r"(?i)(?:^|[/_])(?:sw|lx|ph|phase)\d*$")
+_XTAL = re.compile(r"(?i)(?:x(?:tal)?_?(?:in|out|[12io])|osc_?\w*|xtal\w*|hse\w*|lse\w*|xi|xo)$")
+_CRYSTAL_BODY = re.compile(r"(?i)crystal|xtal|resonator|oscillator")
+_CLOCK = re.compile(r"(?i)(?:clk|sck|sclk|mclk|bclk|clock)")
+_CONTROL = re.compile(r"(?i)(?:^|[/_~{])(?:n?rst|n?reset|en|run|shdn|boot\d?|enable|chip_?pu)")
+_GATE = re.compile(r"(?i)^(?:g|b|gate|base)_?\d?$")
+_MEASURES = re.compile(r"(?i)^(?:vos|v?out|v?fb|v?sense|v?sns)\w*$")
+#: Grounds of one supply that are kept apart as nets and joined at one point or inside a chip.
+_SAME_GROUND = re.compile(r"(?i)^/?(?:[adps]_?gnd|gnd_?[adps]|gnd)$")
+#: The ground pins of an isolated part: one that says so, or a second one on a net of its own.
+_ISO_GROUND = re.compile(r"(?i)^(?:gnd|vss|com)_?iso|^iso_?(?:gnd|vss|com)")
+_NEAR_GROUND = re.compile(r"(?i)^(?:gnd|vss)_?[1ai]?$")
+_FAR_GROUND = re.compile(r"(?i)^(?:gnd|vss)_?[2b]$")
+#: Where a converter may take its own supply from the output it makes.
+_FROM_OUTPUT = re.compile(r"(?i)^(?:v?bias|ext_?vcc|vcc_?ext)$")
+_SENSOR = re.compile(r"(?i)^sensor(?!_current|_optical)|bosch_lga|sensirion")
+_BUS = re.compile(r"(?i)(?:can\w*_?[hl]|(?:rs-?(?:485|422)|bus|485)\w*[_-]?[ab])$")
+BULK_FARADS = 2.2e-6
+BLEEDER_OHMS = 1e5
+#: What isolates by its symbol, and by the number of a common optocoupler where that says nothing.
+_ISOLATOR = re.compile(r"(?i)isol|opto(?!_)|relay_solidstate")
+_COUPLER = re.compile(
+    r"(?i)^(?:PC[89]\d\d|LTV-?8\d|EL8\d\d|TLP\d{3}|6N13[5-9]|4N(?:2[5-8]|3[5-8])|MOC30\d\d"
+    r"|H11[A-Z]|[AH]CPL|FOD\d|CNY17|SFH6\d)"
+)
+_ISOLATES = ("U", "IC", "PS", "OK", "T", "ISO")
+ACTIVE = ("U", "IC", "Q")
+CONNECTORS = ("J", "P", "CN", "CON", "BT")
+#: Parts this small follow the part they serve; bigger ones have a place of their own.
+SMALL_PINS = 3
+
+
+@dataclass(frozen=True)
+class Link:
+    a: tuple[str, int]  # (ref, pad index), the part that moves
+    b: tuple[str, int]
+    weight: float
+    kind: str
+    limit_mm: float | None = None
+
+
+def pair_mate(net: str) -> str | None:
+    """The other half's name of a differential pair, by the usual spellings."""
+    if _BUS.search(net):  # a two-wire bus, where the last letter says which wire
+        other = {"H": "L", "L": "H", "A": "B", "B": "A"}
+        return net[:-1] + (
+            other[net[-1].upper()] if net[-1].isupper() else other[net[-1].upper()].lower()
+        )
+    for a, b in (("_P", "_N"), ("_DP", "_DM"), ("DP", "DM"), ("D+", "D-"), ("+", "-"), ("P", "N")):
+        for x, y in ((a, b), (b, a)):
+            if net.endswith(x):
+                return net[: -len(x)] + y
+    return None
+
+
+class Netlist:
+    """The problem's nets by role. ``supply`` nets go to planes, pours or wide tracks."""
+
+    def __init__(self, problem: Problem):
+        self.problem, self.nets = problem, {}
+        for net, nodes in problem.nets().items():
+            # a pin with several lands (a tab and its lead) is one pin
+            pins = {(at[0], self.pad(at).num): at for at in reversed(nodes)}
+            self.nets[net] = [at for at in nodes if pins[at[0], self.pad(at).num] == at]
+        self.ground = {n for n in self.nets if is_ground(n)}
+        self.feedback = {n for n in self.nets if self._feeds_back(n)}
+        #: ``3V3_FB`` and ``5V_SW`` are named after a rail and are none
+        no_rail = self.feedback | {n for n in self.nets if self._is_switched(n)} | self.ground
+        self.supply = {
+            n for n in self.nets if n not in no_rail and (rail_name(n) or self._driven_as_power(n))
+        }
+        self.pairs = {
+            n: m
+            for n in self.nets
+            if (m := pair_mate(n)) in self.nets and n not in self.supply and m not in self.supply
+        }
+
+    def _feeds_back(self, net: str) -> bool:
+        """A net that only a divider and its capacitor drive, into a pin or by a name that says
+        so. A fixed regulator's FB pin on its own output is not one: a rail has other parts."""
+        if net in self.ground:
+            return False
+        pins = [at for at in self.nets[net] if self.part(at).prefix not in ("R", "C")]
+        named = _FEEDBACK.search(net) or any(
+            _FEEDBACK_PIN.search(self.pad(at).name or "") for at in pins
+        )
+        kinds = {self.part(at).prefix for at in self.nets[net]}
+        return bool(named) and len(pins) == 1 and "R" in kinds and len(self.nets[net]) <= 6
+
+    def _is_switched(self, net: str) -> bool:
+        """An inductor at a pin called SW, LX or PH, or on a net called so."""
+        nodes = self.nets[net]
+        if net in self.ground or not any(self.part(at).prefix == "L" for at in nodes):
+            return False
+        chips = [at for at in nodes if is_chip(self.part(at)) or self.part(at).prefix in ACTIVE]
+        return any(_SWITCH.search(self.pad(at).name or "") for at in chips) or (
+            bool(chips) and bool(_SWITCH.search(net)) and not rail_name(net)
+        )
+
+    def _driven_as_power(self, net: str) -> bool:
+        kinds = [self.pad(at).kind for at in self.nets[net]]
+        return "power_in" in kinds and len(kinds) > 2
+
+    def pad(self, at):
+        return self.problem.by_ref[at[0]].pads[at[1]]
+
+    def part(self, at):
+        return self.problem.by_ref[at[0]]
+
+
+def is_chip(part) -> bool:
+    return len({p.num for p in part.pads}) > SMALL_PINS and part.prefix not in (
+        "J",
+        "P",
+        "CN",
+        "CON",
+        "SW",
+        "Y",
+        "X",
+        "H",
+        "MH",
+        "TP",
+        "K",
+        "BT",
+        "RN",
+        "FB",
+        "L",
+        "T",
+    )
+
+
+def is_crystal(part) -> bool:
+    """``Y1``, or an ``X1`` whose footprint says so: ``X`` is also a connector's prefix."""
+    return part.prefix == "Y" or (
+        part.prefix in ("X", "XTAL") and bool(_CRYSTAL_BODY.search(part.footprint))
+    )
+
+
+def switch_nodes(nl: Netlist) -> list[str]:
+    """Nets joining an inductor to a transistor or chip, or to a diode: the ripple runs there."""
+    out = []
+    for net, nodes in nl.nets.items():
+        kinds = {nl.part(at).prefix for at in nodes}
+        if (
+            net not in nl.ground
+            and net not in nl.supply
+            and "L" in kinds
+            and kinds & {"U", "IC", "Q", "D"}
+            and len(nodes) <= 12
+        ):
+            out.append(net)
+    return out
+
+
+def _two_ended(part) -> tuple[int, int] | None:
+    """The pad indices of a two-terminal part, ``None`` for anything else."""
+    first: dict[str, int] = {}
+    for i, p in enumerate(part.pads):
+        if p.net:
+            first.setdefault(p.num, i)
+    ends = list(first.values())
+    return (
+        (ends[0], ends[1])
+        if len(ends) == 2 and part.pads[ends[0]].net != part.pads[ends[1]].net
+        else None
+    )
+
+
+def _nearest(part, pad, among) -> int | None:
+    """Of the pad indices ``among``, the one closest to ``pad`` inside the footprint."""
+    return min(
+        among,
+        key=lambda i: (round(dist((part.pads[i].x, part.pads[i].y), (pad.x, pad.y)), 3), i),
+        default=None,
+    )
+
+
+def farads(part) -> float | None:
+    return _value(part)
+
+
+def _value(part) -> float | None:
+    """What the value field says first: ``10u/25V``, ``100 nF 50V`` and ``100uF 35V X7R`` are
+    capacitances. A bare number with more behind it is ohms on a resistor (``0.01 1%``) and says
+    nothing on another part: ``100 50V`` is not 100 F."""
+    words = re.split(r"[\s/,;]+", (part.value or "").strip())
+    tries = [part.value, " ".join(words[:2])]
+    if part.prefix == "R" or any(c.isalpha() for c in words[0]):
+        tries.append(words[0])
+    return next((v for v in map(parse_value, filter(None, tries)) if v is not None), None)
+
+
+def _regulators(nl: Netlist) -> set[str]:
+    """Chips that make a rail: a switch node, or a pin typed as a power output. Their input
+    capacitor carries the ripple, so it belongs at the chip and not where the power comes in."""
+    out = {at[0] for n in switch_nodes(nl) for at in nl.nets[n] if nl.part(at).prefix in ACTIVE}
+    return out | {
+        p.ref
+        for p in nl.problem.parts
+        if p.prefix in (*ACTIVE, "PS", "VR")
+        and any(q.kind == "power_out" and q.net and q.net not in nl.ground for q in p.pads)
+    }
+
+
+def _has_return(nl: Netlist, part, rail: str) -> bool:
+    """Whether the chip's supply current has a way back through it: a ground, or a second supply
+    pin. An optocoupler's collector on a rail has none, and nothing there to bypass."""
+    nets = {p.net for p in part.pads} - {rail}
+    return bool(nets & nl.ground) or any(
+        p.kind == "power_in" and p.net in nl.supply and p.net != rail for p in part.pads
+    )
+
+
+def _feeds(nl: Netlist, at, rail: str) -> bool:
+    """Whether a two-ended part hands ``rail`` on from another net: a rectifier or series diode by
+    its cathode, a fuse or a ferrite bead from a supply."""
+    part = nl.part(at)
+    ends = _two_ended(part) if part.prefix in ("D", "F", "FB", "L") else None
+    if not ends:
+        return False
+    far = next(part.pads[i].net for i in ends if part.pads[i].net != rail)
+    if far in nl.ground:
+        return False
+    if part.prefix == "D":
+        pad = nl.pad(at)
+        cathode = pad.name.upper() in ("K", "C", "CATHODE") if pad.name else pad.num == "1"
+        return cathode and (far in nl.supply or far in switch_nodes(nl))
+    return far in nl.supply
+
+
+def half_bridges(nl: Netlist) -> list[tuple[tuple[str, int], str]]:
+    """``[(the upper transistor's pad on the rail, the net between the two)]``. The current is
+    switched from the rail to ground through both, so the rail's capacitor belongs there."""
+    return [(at, net) for at, net, _ in _bridges(nl)]
+
+
+def _bridges(nl: Netlist) -> list[tuple[tuple[str, int], str, list[str]]]:
+    """:func:`half_bridges` with the lower transistors of each. The current goes through both, so a
+    transistor that drives the other's gate (a load switch) is none."""
+    out = []
+    ends = [{q.net for q in r.pads if q.net} for r in _shunts(nl)]
+    low = nl.ground.union(*(nets for nets in ends if nets & nl.ground))
+    through = {p.ref: _carries(p) for p in nl.problem.parts if p.prefix in ("Q", "M", "T")}
+    for net in nl.nets:
+        if net in nl.ground or net in nl.supply:
+            continue
+        pair = sorted(r for r, pads in through.items() if net in pads.values())
+        for upper in pair:
+            rails = [(upper, i) for i, n in through[upper].items() if n in nl.supply]
+            lower = [r for r in pair if r != upper and low & set(through[r].values())]
+            if rails and lower:
+                out.append((rails[0], net, lower))
+    return out
+
+
+def _carries(part) -> dict[int, str]:
+    """``{pad index: net}`` of the pins of a transistor that its load current goes through: all but
+    the gate or base, which is pin 1 of three when the pins have no names."""
+    if len(part.numbers) < 3:
+        return {}
+    return {
+        i: q.net
+        for i, q in enumerate(part.pads)
+        if q.net
+        and not (_GATE.match(q.name) if q.name else len(part.numbers) == 3 and q.num == "1")
+    }
+
+
+def bridge_links(nl: Netlist) -> list[Link]:
+    """The loop of each half-bridge: its two transistors side by side, their driver not in between,
+    and the end of the loop, the ground of the shunt or of the lower one, at the capacitor's."""
+    out, parts = [], nl.problem.by_ref
+    shunts = {q.net: p for p in _shunts(nl) for q in p.pads if q.net and q.net not in nl.ground}
+    for (upper, rail_pad), net, below in _bridges(nl):
+        top = next(i for i, n in _carries(parts[upper]).items() if n == net)
+        for lower in below:
+            carries = _carries(parts[lower])
+            drain = next(i for i, n in carries.items() if n == net)
+            out.append(Link((upper, top), (lower, drain), 3.0, "half-bridge", 8.0))
+            ends = sorted(set(carries.values()))
+            end = next((shunts[n] for n in ends if n in shunts), parts[lower])
+            low = next((i for i, q in enumerate(end.pads) if q.net in nl.ground), None)
+            if low is not None:
+                out.append(Link((end.ref, low), (upper, rail_pad), 1.0, "half-bridge return"))
+    return out
+
+
+def catch_diodes(nl: Netlist) -> list[tuple[tuple[str, int], tuple[str, int]]]:
+    """``[(a diode's pad on a rail, the pad there of the chip that switches it)]``: with the switch
+    to ground, the diode of a step-down converter ends on the input, not on a rail it makes."""
+    out = []
+    for net in switch_nodes(nl):
+        chips = {at[0] for at in nl.nets[net] if is_chip(nl.part(at))}
+        for d in sorted(r for r, _ in nl.nets[net] if nl.problem.by_ref[r].prefix == "D"):
+            for i, q in enumerate(nl.problem.by_ref[d].pads):
+                fed = [
+                    at
+                    for at in (nl.nets[q.net] if q.net in nl.supply else ())
+                    if at[0] in chips and _is_supplied(nl, at)
+                ]
+                if fed:
+                    out.append(((d, i), fed[0]))
+    return out
+
+
+def loop_links(nl: Netlist) -> list[Link]:
+    """What closes a loop beside the capacitors: a catch diode at its chip's supply pin, and a
+    current-sense resistor at the chip that measures across it."""
+    out = [Link(at, pin, 1.5, "switching return", 8.0) for at, pin in catch_diodes(nl)]
+    for part in _shunts(nl):
+        ends = _two_ended(part) or ()
+        nets = [part.pads[i].net for i in ends]
+        for chip in nl.problem.parts:
+            pins = {q.net: k for k, q in reversed(list(enumerate(chip.pads))) if q.net}
+            if not is_chip(chip) or not nets or not set(nets) <= set(pins):
+                continue
+            for i, net in zip(ends, nets, strict=True):
+                if net not in nl.ground:
+                    weight = 1.0 if net in nl.supply else 3.0
+                    out.append(Link((part.ref, i), (chip.ref, pins[net]), weight, "sense", 6.0))
+    return out
+
+
+def _shunts(nl: Netlist) -> list:
+    return [p for p in nl.problem.parts if p.prefix == "R" and 0 < (_value(p) or 1.0) < 1.0]
+
+
+def _from_its_output(nl: Netlist, at) -> bool:
+    """A bias pin on the output of a chip that is fed elsewhere: it saves loss, no more."""
+    pad = nl.pad(at)
+    return bool(_FROM_OUTPUT.match(pad.name)) and any(
+        q.kind == "power_in" and q.net != pad.net and q.net not in nl.ground
+        for q in nl.part(at).pads
+    )
+
+
+def _is_supplied(nl: Netlist, at) -> bool:
+    """Whether a chip takes its supply by this pin of a rail. One that measures its own output
+    does not."""
+    pad = nl.pad(at)
+    if pad.kind == "power_in":
+        return not _from_its_output(nl, at)
+    return pad.kind not in ("power_out", "input", "output") and not _MEASURES.match(pad.name)
+
+
+def _makes_a_rail(nl: Netlist, rail: str) -> set[str]:
+    """The inductors whose current ends in ``rail``. A boost converter's starts there: its chip
+    is supplied from the same net."""
+    out = set()
+    for n in switch_nodes(nl):
+        chips = {at[0] for at in nl.nets[n] if nl.part(at).prefix in ACTIVE}
+        if not any(at[0] in chips and _is_supplied(nl, at) for at in nl.nets[rail]):
+            out |= {at[0] for at in nl.nets[n] if nl.part(at).prefix == "L"}
+    return out
+
+
+def _supply_pins(nl: Netlist, rail: str) -> tuple[list, list, list]:
+    """``(loads, sources, entries)`` of a rail as ``(ref, pad index)``: one per chip pin."""
+    makes, passes = [], []
+    bridges = [at for at, _ in half_bridges(nl) if nl.pad(at).net == rail]
+    loads, sources, entries = [], [], []
+    ripple, back = _makes_a_rail(nl, rail), {at for at, _ in catch_diodes(nl)}
+    for at in nl.nets[rail]:
+        part, pad = nl.part(at), nl.pad(at)
+        if part.prefix in CONNECTORS:
+            entries.append(at)
+        elif pad.kind == "power_out" or (part.prefix == "L" and part.ref in ripple):
+            sources.append(at)
+        elif at in back:
+            continue
+        elif _feeds(nl, at, rail):
+            (makes if part.prefix == "D" else passes).append(at)
+        elif (
+            (is_chip(part) or part.prefix in ("U", "IC", "Q"))
+            and not _CONTROL.search(pad.name or "")
+            and (pad.kind == "power_in" or _has_return(nl, part, rail))
+        ):
+            loads.append(at)
+    # of equal pins drawn on top of one another the library types only the first as a supply
+    named = {(at[0], nl.pad(at).name) for at in loads if nl.pad(at).kind == "power_in"}
+    typed = [at for at in loads if (at[0], nl.pad(at).name) in named]
+    # a bead joins two rails and feeds only the one that nothing else does
+    sources = sources or makes or ([] if entries else passes)
+    loads = [at for at in typed or loads if at not in bridges]
+    return loads + bridges, sources, entries
+
+
+def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]:
+    """``{capacitor: the pin it serves}`` for one rail, ``caps`` smallest first.
+
+    Bulk goes where the current is chopped before it goes anywhere else: one to each switching
+    regulator's input and each half-bridge, then to each linear regulator, to where the rail is
+    made, to each other chip. The largest is for the connector the power comes in by, when there
+    are enough for the regulators without it. Small ones go to a supply pin each, first to those
+    that have no bulk."""
+    loads, sources, entries = _supply_pins(nl, rail)
+    pins = _in_turn(loads)
+    free = [at for at in pins if at not in taken]
+    bulk = [c[0].ref for c in caps if size[c[0].ref] >= BULK_FARADS]
+    small = [c[0].ref for c in caps if size[c[0].ref] < BULK_FARADS]
+    one_each = list({at[0]: at for at in reversed(free)}.values())[::-1]
+    out: dict[str, tuple] = {}
+    switchers = {at[0] for n in switch_nodes(nl) for at in nl.nets[n]}
+    switchers |= {at[0] for at, _ in half_bridges(nl)}
+    chopped = [at for at in one_each if at[0] in switchers and not _from_its_output(nl, at)]
+    hungry = [at for at in one_each if at[0] in regulators - switchers]
+    others = [at for at in one_each if at not in chopped and at not in hungry]
+    # a coil that only filters the rail makes nothing: its capacitor is for the chip behind it
+    made = sources and nl.part(sources[0]).prefix in (*ACTIVE, "PS", "VR", "L")
+    made = made and not _filters(nl, sources[0])
+    if made and not bulk and len(small) > len(hungry) + len(chopped):
+        # a small regulator's output capacitor is the largest there is, whatever its size
+        out[small.pop()] = sources[0]
+    # a linear regulator is content with a small one, if one is left over from the other chips
+    needed = len(chopped) + (0 if len(small) >= len(others) + len(hungry) else len(hungry))
+    if entries and not sources and len(bulk) > max(needed, 1 if hungry else 0):
+        out[bulk.pop()] = entries[0]
+    out.update(zip(bulk[: len(chopped)], chopped, strict=False))
+    bulk = bulk[len(chopped) :]
+    for at in hungry:
+        if bulk:
+            out[bulk.pop(0)] = at
+    for at in sources:
+        if bulk:
+            out[bulk.pop()] = at
+    if others and (not sources or nl.part(sources[0]).prefix in ACTIVE):
+        # the largest, handed out in the order of their names: equal ones go to equal chips
+        most = sorted(bulk[-len(others) :], key=_natural)
+        bulk = bulk[: -len(others)]
+        out.update(zip(most, others, strict=False))
+    rest = sources or entries or pins
+    for n, ref in enumerate(bulk):
+        if rest:
+            out[ref] = rest[n % len(rest)]
+    # every chip gets one before any gets a second, and those without bulk come first
+    free.sort(
+        key=lambda at: (sum(p[0] == at[0] for p in pins[: pins.index(at)]), at in out.values())
+    )
+    for n, ref in enumerate(small):
+        among = free or pins or sources or entries
+        if among:
+            out[ref] = among[n % len(among)]
+    return out
+
+
+def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
+    """Which pin each bypass capacitor serves, and the two legs of its loop."""
+    prob, out = nl.problem, declared_links(nl, declared)
+    taken, regulators = {ln.b for ln in out}, _regulators(nl)
+    on_rail: dict[str, list] = {}
+    for part in prob.parts:
+        ends = _two_ended(part) if part.prefix == "C" else None
+        if not ends or part.ref in declared:
+            continue
+        nets = [part.pads[i].net for i in ends]
+        hot = [i for i, n in zip(ends, nets, strict=True) if n not in nl.ground]
+        if len(hot) == 1 and nets != hot and part.pads[hot[0]].net in nl.supply:
+            on_rail.setdefault(part.pads[hot[0]].net, []).append((part, hot[0], sum(ends) - hot[0]))
+    for rail, found in on_rail.items():
+        size = {c[0].ref: farads(c[0]) or 0.0 for c in found}
+        caps = sorted(found, key=lambda c: (size[c[0].ref], _natural(c[0].ref)))
+        seats = _seats(nl, rail, caps, size, taken, regulators)
+        for part, hot, cold in caps:
+            at = seats.get(part.ref)
+            if at is None:
+                continue
+            big = size[part.ref] >= BULK_FARADS
+            kind, weight, limit = ("bulk", 3.0, 6.0) if big else ("decoupling", 3.0, 3.0)
+            if big and nl.part(at).prefix in CONNECTORS:
+                weight, limit = 1.5, 10.0
+            out += [Link((part.ref, hot), at, weight, kind, limit)]
+            out += _return_leg(nl, (part.ref, cold), at, weight, kind)
+    return out
+
+
+def _filters(nl: Netlist, at) -> bool:
+    """Whether this pad of a bead or coil is the quiet side of a supply that chips use unfiltered
+    as well. With none on the other side it is a plug's bead or a converter's coil instead."""
+    part = nl.part(at)
+    ends = _two_ended(part) if part.prefix in ("FB", "L") else None
+    if not ends or at[1] not in ends:
+        return False
+    far = part.pads[sum(ends) - at[1]].net
+    return far in nl.supply and any(
+        is_chip(nl.part(q))
+        and nl.pad(q).kind not in ("output", "power_out")
+        and not _only_guards(nl, nl.part(q))
+        for q in _supply_pins(nl, far)[0]
+    )
+
+
+def _only_guards(nl: Netlist, part) -> bool:
+    """A clamp, or an ESD array: every signal it has is a connector's, and it uses no supply."""
+    if part.prefix in ("D", "TVS", "Z"):
+        return True
+    mine = {p.net for p in part.pads if p.net} - nl.ground - nl.supply
+    plugs = [{q.net for q in p.pads} for p in nl.problem.parts if p.prefix in CONNECTORS]
+    return bool(mine) and len(part.numbers) <= 8 and any(mine <= nets for nets in plugs)
+
+
+def filter_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
+    """The bead or coil a chip's own supply comes through, to the pin it serves. It is the only way
+    into that rail and one chip is behind it: one that feeds several belongs to none of them."""
+    found: dict[str, list] = {}
+    for rail in sorted(nl.supply - nl.ground):
+        loads, sources, entries = _supply_pins(nl, rail)
+        if entries or len(sources) != 1 or len({at[0] for at in loads}) != 1:
+            continue
+        at = sources[0]
+        if at[0] not in declared and _filters(nl, at) and at[0] not in _makes_a_rail(nl, rail):
+            found.setdefault(at[0], []).append((len(nl.nets[rail]), at, loads[0]))
+    out = []
+    for ways in found.values():
+        # where nothing says which of a chip's two rails is the filtered one, the smaller is;
+        # between two chips there is no telling
+        size, at, pin = min(ways)
+        if [w[0] for w in ways].count(size) == 1 and len({w[2][0] for w in ways}) == 1:
+            out.append(Link(at, pin, 1.5, "filter", 6.0))
+    return out
+
+
+def _return_leg(nl: Netlist, cold, at, weight, kind) -> list[Link]:
+    """The capacitor's ground pad to the ground pin nearest the supply pin it serves."""
+    chip = nl.part(at)
+    grounds = [i for i, p in enumerate(chip.pads) if p.net in nl.ground]
+    back = _nearest(chip, nl.pad(at), grounds)
+    return [] if back is None else [Link(cold, (at[0], back), weight / 5, kind + " return")]
+
+
+def declared_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
+    """What the spec says outright: this part belongs at that pin, whatever part or net it is.
+    A target without a pin is the chip's first pad on a net the two share, ground apart."""
+    out, by_ref = [], nl.problem.by_ref
+    for ref, want in sorted(declared.items()):
+        name, _, num = want.partition(".")
+        part, chip = by_ref.get(ref), by_ref.get(name)
+        if part is None or chip is None or not part.pads:
+            continue
+        mine = {p.net for p in part.pads if p.net and (num or p.net not in nl.ground)}
+        pads = [i for i, p in enumerate(chip.pads) if p.num == num or (not num and p.net in mine)]
+        if not pads:
+            continue
+        at = min(pads, key=lambda i: chip.pads[i].net not in mine)
+        hot = next((i for i, p in enumerate(part.pads) if p.net == chip.pads[at].net), 0)
+        out.append(Link((ref, hot), (name, at), 3.0, "decoupling", 3.0))
+        cold = next((i for i, p in enumerate(part.pads) if p.net in nl.ground and i != hot), None)
+        if cold is not None:
+            out += _return_leg(nl, (ref, cold), (name, at), 3.0, "decoupling")
+    return out
+
+
+def _in_turn(pins: list) -> list:
+    """Each chip's pins, taken one chip at a time, so no chip waits for another's last pin."""
+    per: dict[str, list] = {}
+    for at in pins:
+        per.setdefault(at[0], []).append(at)
+    depth = max((len(v) for v in per.values()), default=0)
+    return [v[k] for k in range(depth) for v in per.values() if k < len(v)]
+
+
+def signal_links(nl: Netlist) -> list[Link]:
+    """Crystal, switching, feedback and series-resistor links."""
+    out: list[Link] = []
+    switching = set(switch_nodes(nl))
+    for net, nodes in nl.nets.items():
+        if net in nl.ground or net in nl.supply or len(nodes) < 2:
+            continue
+        chips = [
+            at for at in nodes if is_chip(nl.part(at)) or nl.part(at).prefix in ("U", "IC", "Q")
+        ]
+        small = [
+            at
+            for at in nodes
+            if at not in chips and nl.part(at).prefix in ("R", "C", "L", "D", "FB", "Y", "X")
+        ]
+        out += _across_a_chip(nl, small, chips)
+        xtal = [at for at in small if is_crystal(nl.part(at))]
+        if not chips and not xtal:
+            continue
+        if xtal:
+            out += [Link(xtal[0], at, 3.0, "crystal", 10.0) for at in chips]
+            out += [Link(at, xtal[0], 3.0, "crystal", 4.0) for at in small if at not in xtal]
+        elif net in switching:
+            out += [Link(at, chips[0], 3.0, "switching", 5.0) for at in small]
+        elif net in nl.feedback or _FEEDBACK.search(net) or _sums(nl, chips):
+            out += [Link(at, chips[0], 2.0, "feedback", 5.0) for at in small]
+        elif (
+            len(small) == 1
+            and len(chips) == 1
+            and (link := _own_part(nl, small[0], chips[0], len(nodes)))
+        ):
+            out.append(link)
+        elif filters := [at for at in small if _to_ground(nl, at)]:
+            pin = max(chips, key=lambda at: (len(nl.part(at).numbers), at))
+            out += [Link(at, pin, 1.0, "local", 8.0) for at in filters]
+        elif len(nodes) == 2 and len(small) == 1 and nl.part(small[0]).prefix == "R":
+            ends = _two_ended(nl.part(small[0]))
+            far = {nl.part(small[0]).pads[i].net for i in ends or ()} - {net}
+            if far and not far & (nl.ground | nl.supply):
+                out.append(Link(small[0], chips[0], 0.5, "terminator"))
+    return out
+
+
+def _across_a_chip(nl: Netlist, small, chips) -> list[Link]:
+    """A capacitor with both ends on one chip where others are too (a gate driver's bootstrap), and
+    the bead or coil a chip drives its output through."""
+    out = []
+    for at in small:
+        part = nl.part(at)
+        nets = {p.net for p in part.pads if p.net}
+        for pin in chips:
+            if part.prefix == "C" and nets <= {p.net for p in nl.part(pin).pads}:
+                if not nets & (nl.ground | nl.supply) and len(nl.nets[nl.pad(at).net]) > 2:
+                    out.append(Link(at, pin, 2.0, "local", 3.0))
+            elif part.prefix in ("FB", "L") and nl.pad(pin).net not in switch_nodes(nl):
+                out.append(Link(at, pin, 1.5, "filter", 6.0))
+    return out
+
+
+def _to_ground(nl: Netlist, at) -> bool:
+    """A capacitor from this net to ground: a filter, a reset delay."""
+    part = nl.part(at)
+    return part.prefix == "C" and any(part.pads[i].net in nl.ground for i in _two_ended(part) or ())
+
+
+def _sums(nl: Netlist, chips) -> bool:
+    """An amplifier's inverting input: the node every stray capacitance and noise adds to."""
+    return any(nl.pad(at).name.strip() in ("-", "IN-", "-IN") for at in chips)
+
+
+def _own_part(nl: Netlist, at, pin, nodes: int) -> Link | None:
+    """A capacitor or setting resistor on a chip pin that nothing else of its kind is on."""
+    part = nl.part(at)
+    ends = _two_ended(part)
+    if not ends:
+        return None
+    far = next(part.pads[i].net for i in ends if part.pads[i].net != nl.pad(at).net)
+    if part.prefix == "C":
+        if nodes == 2:
+            return Link(at, pin, 3.0, "local", 3.0)
+        return Link(at, pin, 1.0, "local", 8.0) if far in nl.ground else None
+    if part.prefix == "R" and nodes == 2 and far in nl.ground:
+        return Link(at, pin, 1.0, "setting", 5.0)
+    return None
+
+
+def connector_links(nl: Netlist) -> list[Link]:
+    """What belongs at a connector: the parts that protect it, and the chip that serves it.
+
+    A clamp stands between a net of the connector and ground, or shares every signal it has with
+    the connector (an ESD array). The chip that serves a connector is a small one with a good part
+    of its signals there: a transceiver, a driver, a relay; a processor with a header is not."""
+    out: list[Link] = []
+    signal = {n for n in nl.nets if n not in nl.ground and n not in nl.supply}
+    plugs = [p for p in nl.problem.parts if p.prefix in CONNECTORS]
+    for part in nl.problem.parts:
+        if part.prefix in CONNECTORS or len(part.numbers) < 2:
+            continue
+        if part.prefix == "R":
+            out += _on_a_plug_pin(nl, part)
+            continue
+        if part.prefix == "F":
+            out += _fuse_at_the_plug(nl, part)
+            continue
+        nets = {p.net for p in part.pads if p.net}
+        clamp = part.prefix in ("D", "TVS", "Z") and bool(nets & nl.ground)
+        best: list[tuple] = []
+        for plug in plugs:
+            theirs = {q.net for q in plug.pads if q.net}
+            met = sorted((nets & theirs) - nl.ground if clamp else nets & theirs & signal)
+            if not met:
+                continue
+            mine = nets & signal
+            array = part.prefix in ("U", "D", "IC") and len(part.numbers) <= 8 and mine <= theirs
+            serves = (
+                (is_chip(part) or part.prefix == "K")
+                and len(part.numbers) <= 16
+                and len(met) >= 2
+                and 3 * len(met) >= len(mine)
+            )
+            if clamp or array or serves:
+                best.append(
+                    (-len(met), plug.ref, met, "protection" if clamp or array else "interface")
+                )
+        if clamp and not best:
+            out += _clamp_at_the_source(nl, part)
+        for _, ref, met, kind in sorted(best)[: 1 if clamp else 2]:
+            weight, limit = (2.0, 8.0) if kind == "protection" else (1.0, 15.0)
+            plug = nl.problem.by_ref[ref]
+            for net in met[:4]:
+                a = next(i for i, p in enumerate(part.pads) if p.net == net)
+                b = next(i for i, p in enumerate(plug.pads) if p.net == net)
+                share = weight / min(len(met), 4)
+                out.append(Link((part.ref, a), (ref, b), share, kind, limit))
+    return out
+
+
+def _fuse_at_the_plug(nl: Netlist, part) -> list[Link]:
+    """What comes before the fuse is not protected by it. Of two plugs, the one that has the
+    smaller net: a port's own fuse is at the port, not where the supply of all ports comes in."""
+    for i in sorted(_two_ended(part) or (), key=lambda i: len(nl.nets[part.pads[i].net])):
+        for at in nl.nets[part.pads[i].net]:
+            if nl.part(at).prefix in CONNECTORS and part.pads[i].net not in nl.ground:
+                return [Link((part.ref, i), at, 1.5, "protection", 10.0)]
+    return []
+
+
+def _clamp_at_the_source(nl: Netlist, part) -> list[Link]:
+    """A clamp from a rail to ground, past the fuse: where the rail comes in."""
+    ends = _two_ended(part) or ()
+    for i in ends:
+        rail = part.pads[i].net
+        if rail in nl.supply and (sources := _supply_pins(nl, rail)[1]):
+            return [Link((part.ref, i), sources[0], 2.0, "protection", 8.0)]
+    return []
+
+
+def _on_a_plug_pin(nl: Netlist, part) -> list[Link]:
+    """A resistor from one connector pin, and nothing else, to ground: a USB-C CC pin's."""
+    ends = _two_ended(part)
+    live = [i for i in ends or () if part.pads[i].net not in nl.ground]
+    if len(live) != 1:
+        return []
+    hot = live[0]
+    others = [at for at in nl.nets[part.pads[hot].net] if at[0] != part.ref]
+    if len(others) != 1 or nl.part(others[0]).prefix not in CONNECTORS:
+        return []
+    return [Link((part.ref, hot), others[0], 1.0, "setting", 8.0)]
+
+
+def net_weights(nl: Netlist) -> dict[str, float]:
+    """How much a millimetre of each net's ratsnest costs. Ground and poured nets cost nothing, nor
+    does a supply on a board with inner layers, where a plane carries it."""
+    out, switching = {}, set(switch_nodes(nl))
+    # the load current itself: between the transistors of a bridge, and through a shunt
+    heavy = {net for _, net in half_bridges(nl)}
+    heavy |= {q.net for r in _shunts(nl) for q in r.pads if q.net} - nl.supply
+    for net in nl.nets:
+        if (
+            net in nl.ground
+            or net in nl.problem.poured
+            or (net in nl.supply and nl.problem.layers > 2)
+        ):
+            continue
+        if net in nl.supply:
+            # a net from the plug to the fuse to the diode is a path, not a rail
+            chips = {at[0] for at in nl.nets[net] if is_chip(nl.part(at))}
+            path = len(chips) <= 1 and len({at[0] for at in nl.nets[net]}) - len(chips) <= 4
+            out[net] = 1.0 if path else 0.35
+        elif net in switching:
+            out[net] = 2.5
+        elif net in heavy:
+            out[net] = 2.0
+        elif net in nl.pairs or _CLOCK.search(net) or _XTAL.search(net):
+            out[net] = 1.5
+        else:
+            out[net] = 1.0
+    return out
+
+
+def noisy_and_quiet(nl: Netlist) -> list[tuple[str, str, float]]:
+    """``(noisy part, quiet part, mm between them)``: a switching inductor and the motor current
+    away from crystals, what makes heat away from what measures the air."""
+    coils = {at[0] for n in switch_nodes(nl) for at in nl.nets[n] if nl.part(at).prefix == "L"}
+    parts = nl.problem.parts
+    crystals = {p.ref for p in parts if is_crystal(p)}
+    sensors = {p.ref for p in parts if _SENSOR.search(p.symbol) or _SENSOR.search(p.footprint)}
+    far = {(a, b): 6.0 for a in coils | _heavy(nl) for b in crystals}
+    far |= {(a, b): 8.0 for a in _regulators(nl) | coils for b in sensors}
+    return sorted((a, b, mm) for (a, b), mm in far.items() if a != b)
+
+
+def _heavy(nl: Netlist) -> set[str]:
+    """What carries a current somebody measures with a resistor below an ohm: the resistor, the
+    chip that switches it, and the connectors that chip drives."""
+    shunts = _shunts(nl)
+    hot = {p.net for r in shunts for p in r.pads if p.net} - nl.ground - nl.supply
+    chips = {at[0] for n in hot for at in nl.nets[n] if nl.part(at).prefix in ACTIVE}
+    chips = {
+        c for c in chips if nl.problem.by_ref[c].numbers and len(nl.problem.by_ref[c].numbers) <= 24
+    }
+    plugs = {ln.b[0] for ln in connector_links(nl) if ln.kind == "interface" and ln.a[0] in chips}
+    return {r.ref for r in shunts} | chips | plugs
+
+
+def isolated_sides(nl: Netlist) -> dict[str, int]:
+    """``{part: the side of an isolation barrier it is on}``, the parts that bridge one left out;
+    empty when the circuit has none. Relay contacts that only meet connectors are side 0 however
+    many relays there are: they keep off the rest, not off each other."""
+    parts = nl.problem.parts
+    bridges = {p.ref for p in parts if _may_bridge(nl, p)}
+    bridges |= _across_the_same(nl, bridges)
+    root = {n: n for n in nl.nets}
+
+    def find(n):
+        while root[n] != n:
+            n = root[n]
+        return n
+
+    for p in parts:
+        nets = sorted({q.net for q in p.pads if q.net}) if p.ref not in bridges else []
+        for one, other in pairwise(nets):
+            root[find(one)] = find(other)
+    grounded = {find(n) for n in nl.ground if n in root}
+    for one, other in _beside_a_ground(nl, bridges):
+        if find(one) not in grounded:
+            root[find(one)] = find(other)
+    members: dict[str, set[str]] = {}
+    for p in parts:
+        nets = {find(q.net) for q in p.pads if q.net}
+        if len(nets) < 2:
+            bridges.discard(p.ref)  # it looked like one, and has all its nets on one side
+        if p.ref not in bridges:
+            for n in nets:
+                members.setdefault(n, set()).add(p.ref)
+    if not bridges or len(members) < 2:
+        return {}
+    plugs_only = [
+        n
+        for n, who in members.items()
+        if all(nl.problem.by_ref[r].prefix in CONNECTORS for r in who)
+    ]
+    order = [n for n in sorted(members) if n not in plugs_only]
+    return {
+        r: 0 if n in plugs_only else 1 + order.index(n) for n, who in members.items() for r in who
+    }
+
+
+def _across_the_same(nl: Netlist, bridges) -> set[str]:
+    """The parts between two grounds that one of ``bridges`` keeps apart and that do not join them:
+    a Y-capacitor, the bleeder beside it, a converter for the far side."""
+    grounds = {p.ref: {q.net for q in p.pads if q.net in nl.ground} for p in nl.problem.parts}
+    apart = [nets for r, nets in grounds.items() if r in bridges and len(nets) >= 2]
+    return {
+        p.ref
+        for p in nl.problem.parts
+        if (p.prefix in ("C", *_ISOLATES) or (p.prefix == "R" and (_value(p) or 0) >= BLEEDER_OHMS))
+        and any(len(grounds[p.ref] & nets) >= 2 for nets in apart)
+    }
+
+
+def _beside_a_ground(nl: Netlist, bridges):
+    """``(net, ground)`` for the pins of a chip with two grounds: a pin is on the side of the ground
+    nearest to it, so a terminator that only meets the bus belongs with the rest of the bus."""
+    for r in sorted(bridges):
+        pads = [q for q in nl.problem.by_ref[r].pads if q.net]
+        grounds = [q for q in pads if q.net in nl.ground]
+        if len({q.net for q in grounds}) < 2:
+            continue
+        for q in pads:
+            if q.net not in nl.ground:
+                near = min(grounds, key=lambda g: (math.hypot(g.x - q.x, g.y - q.y), g.net))
+                yield q.net, near.net
+
+
+def bridge_pads(nl: Netlist, sides: dict[str, int]) -> dict[str, dict[int, list[int]]]:
+    """``{part that bridges a barrier: {side: its pads there}}``: how it has to stand."""
+    side_of = {q.net: sides[p.ref] for p in nl.problem.parts if p.ref in sides for q in p.pads}
+    out: dict[str, dict[int, list[int]]] = {}
+    for p in nl.problem.parts:
+        if not sides or p.ref in sides:
+            continue
+        ends: dict[int, list[int]] = {}
+        for i, q in enumerate(p.pads):
+            if q.net and q.net in side_of:
+                ends.setdefault(side_of[q.net], []).append(i)
+        if len(ends) > 1:
+            out[p.ref] = ends
+    return out
+
+
+def _may_bridge(nl: Netlist, part) -> bool:
+    """A relay, an isolator by its symbol or its number, a chip with two grounds, or one with no
+    ground at all and few pins (an optocoupler). The analog and digital grounds of a converter
+    are one; those of an isolator, which its symbol or the name of a ground pin tells, never
+    are."""
+    if part.prefix in ("K", "RL", "RLY"):
+        return True
+    nets = {p.net for p in part.pads if p.net}
+    if part.prefix not in _ISOLATES or len(nets) < 3:
+        return False
+    if _ISOLATOR.search(part.symbol) or _COUPLER.match(part.value or ""):
+        return True  # one side of it may well be on the board's ground
+    grounds = nets & nl.ground
+    if not _isolated_grounds(part, grounds):
+        grounds = {"GND" if _SAME_GROUND.match(n) else n for n in grounds}
+    return len(grounds) >= 2 or (not nets & nl.ground and len(part.numbers) <= 6)
+
+
+def _isolated_grounds(part, grounds) -> bool:
+    """Whether the names of a chip's ground pins say that it isolates. The four half-bridges of a
+    motor driver have GND_A to GND_D too, but on one net."""
+    pins = [p for p in part.pads if p.net in grounds]
+    near = {p.net for p in pins if _NEAR_GROUND.match(p.name)}
+    far = {p.net for p in pins if _FAR_GROUND.match(p.name)}
+    return any(_ISO_GROUND.match(p.name) for p in pins) or any(a != b for a in near for b in far)
+
+
+def all_links(nl: Netlist, declared: dict[str, str] | None = None) -> list[Link]:
+    caps = capacitor_links(nl, declared or {}) + filter_links(nl, declared or {})
+    return caps + bridge_links(nl) + loop_links(nl) + signal_links(nl) + connector_links(nl)

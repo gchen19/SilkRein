@@ -27,6 +27,26 @@ from .cli import KiCadCli
 # stall, not a slow-but-progressing job.
 _RENDER_TIMEOUT_S = 180.0
 
+#: Pillow is optional; the ``plot`` extra of ``silkrein`` brings it (#1004).
+_NEEDS_PILLOW = 'requires Pillow (pip install "silkrein[plot]")'
+_NO_PILLOW = f"crop {_NEEDS_PILLOW}"
+
+
+def _refused(pour_alpha: float | None, **options: bool) -> str:
+    """Why ``render_pcb`` cannot do what was asked, else ``""``: an opacity that is none, or
+    the first option that needs Pillow where there is no Pillow (#1051)."""
+    if pour_alpha is not None and not 0.0 <= float(pour_alpha) <= 1.0:
+        return f"pour_alpha must be in [0, 1], got {pour_alpha!r}"
+    options = {"pour_alpha": pour_alpha is not None, **options}
+    asked = next((name for name, on in options.items() if on), None)
+    if asked is None:
+        return ""
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        return f"{asked} {_NEEDS_PILLOW}"
+    return ""
+
 
 def _decode_stream(x: object) -> str:
     """Decode a subprocess stream that may be ``bytes`` even under ``text=True``.
@@ -68,7 +88,9 @@ def render_schematic(
 ) -> dict:
     """Render a ``.kicad_sch`` to PNG at ``dpi`` resolution.
 
-    If ``out_png`` is ``None``, writes ``<sch_stem>.png`` next to the sch file.
+    If ``out_png`` is ``None``, writes ``<sch_stem>.sch.png`` next to the sch file
+    (``render_pcb`` writes ``<pcb_stem>.pcb.png``: a project's sheet and board share
+    a stem, so one name for both would replace the first picture).
 
     ``crop=True`` exports without the drawing sheet and auto-trims to the
     circuit ink, so a small circuit is centered and fills the frame instead
@@ -93,7 +115,7 @@ def render_schematic(
     if not sch.is_file():
         return {"ok": False, "reason": f"schematic not found: {sch}"}
 
-    out = Path(out_png).resolve() if out_png else sch.with_suffix(".png")
+    out = Path(out_png).resolve() if out_png else sch.with_suffix(".sch.png")
     pdftoppm = _require_pdftoppm()
     cli = KiCadCli()
 
@@ -214,7 +236,7 @@ def _crop_png(src: Path, dst: Path, bbox: tuple[int, int, int, int]) -> dict:
     if sips_path is None:
         return {
             "ok": False,
-            "reason": "crop requires Pillow (pip install Pillow) or sips (macOS)",
+            "reason": f"{_NO_PILLOW} or sips (macOS)",
         }
     # sips takes: -c <h> <w>  --cropOffset <y> <x>
     try:
@@ -261,7 +283,7 @@ def _autocrop_png(src: Path, dst: Path, *, pad_px: int = 12, thresh: int = 16,
     try:
         from PIL import Image, ImageChops
     except ImportError:
-        return {"ok": False, "reason": "crop requires Pillow (pip install Pillow)"}
+        return {"ok": False, "reason": _NO_PILLOW}
     try:
         with Image.open(src) as im:
             rgb = im.convert("RGB")
@@ -412,6 +434,7 @@ def _changed_px(a, b, thresh: int = 32) -> int:
 # ---------------------------------------------------------------------------
 _FRONT_NONCU_LAYERS = "F.SilkS,F.Mask,B.Mask,F.Fab,Edge.Cuts"
 _BACK_PART_LAYERS = "B.SilkS,B.CrtYd"
+_INVALID_LAYER = re.compile(r"Invalid layer name '([^']*)'")
 _NUM = r"(-?\d+(?:\.\d+)?)"
 _FP_AT = re.compile(r"\(at\s+" + _NUM + r"\s+" + _NUM + r"(?:\s+" + _NUM + r")?\)")
 _FP_REF = re.compile(r'\(property\s+"Reference"\s+"((?:[^"\\]|\\.)*)"')
@@ -508,6 +531,9 @@ class _PcbPlotter:
                                         mode="single", include_border=border)
         if not r.ok or not pdf_path.exists():
             return {"ok": False, "reason": f"kicad-cli pcb export pdf failed: {r.stderr}"}
+        if layers is not None and (unknown := _INVALID_LAYER.findall(f"{r.stdout}\n{r.stderr}")):
+            # KiCad plots the layers it knows and exits 0
+            return {"ok": False, "reason": f"not a layer of KiCad: {', '.join(unknown)}"}
         prefix = self.workdir / f"page{self._n}"
         try:
             pp = subprocess.run(
@@ -620,8 +646,11 @@ def render_pcb(
     track_check: bool = False,
     front_only: bool = False,
     side_check: bool = False,
+    layers: str | None = None,
 ) -> dict:
     """Render a ``.kicad_pcb`` to PNG at ``dpi`` resolution.
+
+    If ``out_png`` is ``None``, writes ``<pcb_stem>.pcb.png`` next to the pcb file.
 
     By default renders the composite board on the sheet (frame + title block),
     exactly as before. Options focus the view:
@@ -663,6 +692,12 @@ def render_pcb(
       composite as shown (0 with ``front_only``, which does not plot them).
       ``front_back_overlaps > 0`` with ``back_px > 0`` ⇒ the image draws parts
       from both sides over each other.
+    * ``layers="F.Cu,F.Mask,F.SilkS,Edge.Cuts"`` (#1180) — the layers of the
+      composite, a later one drawn over an earlier one. By default ``F.Fab`` lies
+      over ``F.SilkS``, so part values cross the references; this set leaves them
+      out. Every other option works on the chosen layers (with ``front_only`` they
+      replace its own list); the ``per_layer`` PNGs are what they are without it. A
+      name KiCad does not know is refused.
 
     Returns ``{ok, png_path, dpi}`` (default) plus ``layers: {layer: path}``
     when ``per_layer``, ``track_visibility`` when ``track_check`` and
@@ -672,10 +707,11 @@ def render_pcb(
     pcb = Path(pcb_path).resolve()
     if not pcb.is_file():
         return {"ok": False, "reason": f"PCB not found: {pcb}"}
-    if pour_alpha is not None and not 0.0 <= float(pour_alpha) <= 1.0:
-        return {"ok": False, "reason": f"pour_alpha must be in [0, 1], got {pour_alpha!r}"}
+    if why := _refused(pour_alpha, track_check=track_check, front_only=front_only,
+                       side_check=side_check):
+        return {"ok": False, "reason": why}
 
-    out = Path(out_png).resolve() if out_png else pcb.with_suffix(".png")
+    out = Path(out_png).resolve() if out_png else pcb.with_suffix(".pcb.png")
     out.parent.mkdir(parents=True, exist_ok=True)
     legacy = pour_alpha is None and not (track_check or front_only or side_check)
 
@@ -684,11 +720,11 @@ def render_pcb(
                          pour_alpha=pour_alpha, track_check=track_check)
         # Main composite. With every option off this takes the historical
         # default path (full layer set + sheet frame) ⇒ byte-identical output.
-        comp_layers = None
-        if front_only:
+        comp_layers = layers or None
+        if front_only and not layers:
             comp_layers = ",".join(pl.cli.pcb_copper_layers(pcb)) + "," + _FRONT_NONCU_LAYERS
         if legacy:
-            m = pl.emit(None, out, border=not crop)
+            m = pl.emit(comp_layers, out, border=not crop)
         else:
             m = pl.view(comp_layers, border=not crop, front=front_only)
             if m["ok"]:
@@ -711,7 +747,7 @@ def render_pcb(
         if side_check:
             back_px = 0
             if not front_only and sides["back_footprints"]:
-                fr = pl.view(None, border=not crop, front=True, box=m["box"])
+                fr = pl.view(comp_layers, border=not crop, front=True, box=m["box"])
                 if not fr["ok"]:
                     return fr
                 back_px = _changed_px(m["shown"], fr["shown"].resize(m["shown"].size))

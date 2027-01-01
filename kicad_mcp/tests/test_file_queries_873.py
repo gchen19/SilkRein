@@ -88,6 +88,8 @@ def _set_aside(board: str, live: dict[str, dict], file: dict[str, dict]) -> None
                     if fp["reference"] == "A18":
                         fp.pop("bbox_mm")
     for net in ("net SIG", "net GND"):           # KiCad leaves a net's unfilled zones out
+        # Newer than the recorded answers; test_copper_pieces_989 holds it against KiCad.
+        assert file[net].pop("copper_pieces").keys() >= {"count", "pieces", "not_decided"}
         filled = _by_id(live[net]["zones"])
         extra = [z for z in file[net]["zones"] if z["id"] not in filled]
         file[net]["zones"] = [z for z in file[net]["zones"] if z["id"] in filled]
@@ -121,7 +123,7 @@ def test_a_zones_layers_and_net_are_kicads():
 
 def test_the_layer_table_is_kicads(monkeypatch):
     monkeypatch.undo()
-    layers = pytest.importorskip("kipy.board_types").BoardLayer
+    from kipy.board_types import BoardLayer as layers
     theirs = {n: layers.Value(n) for n in layers.keys()}  # noqa: SIM118 - an enum wrapper
     named = {n: i for n, i in theirs.items() if i > 2}
     assert named == board_layers.LAYER_IDS

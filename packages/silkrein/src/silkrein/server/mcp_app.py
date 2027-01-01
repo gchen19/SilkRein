@@ -30,8 +30,10 @@ from mcp.server.fastmcp.exceptions import ToolError
 from silkrein.core import inflight as _inflight
 from silkrein.core.cli import KiCadCliNotFoundError, LazyKiCadCli
 from silkrein.core.kicad_files import KiCadFileError
+from silkrein.server import assessment as _assessment
 from silkrein.server import call_log as _call_log
 from silkrein.server import engine_names as _engine_names
+from silkrein.server import json_types as _json_types
 from silkrein.server import kicad_inputs as _kicad_inputs
 from silkrein.server import server_provenance as _provenance
 from silkrein.server import undeclared_args as _undeclared
@@ -134,6 +136,9 @@ def _deliver(mcp_obj: FastMCP, tool_name: str, result, raised: Exception | None)
     declared output schema untouched. Decided by asking the registered tool
     whether its output can carry the dict, so a future non-dict tool is
     covered without a list to maintain."""
+    result = _json_types.plain(result)
+    if raised is None:      # #846: how much a check judged, beside what it found
+        result = _assessment.attach(tool_name, result)
     result = _provenance.stamp(result)
     if raised is None or not isinstance(result, dict):
         return result
@@ -371,10 +376,12 @@ def _offloaded_wrapper(mcp_obj: FastMCP, fn, name: str,
 
 
 def _refuse_undeclared(mcp_obj: FastMCP, tool_name: str) -> None:
-    """#656: the tool just registered refuses an argument it does not declare,
-    through the same log and delivery as every other result."""
+    """#656, #871: the tool just registered refuses an argument it does not declare or
+    cannot take, through the same log and delivery as every other result."""
     def answer(refusal: dict, arguments: dict):
-        raised = _undeclared.UndeclaredArgumentError(refusal["reason"])
+        kind = (_undeclared.UndeclaredArgumentError if refusal["error"] == _undeclared.ERROR
+                else _undeclared.InvalidArgumentError)
+        raised = kind(refusal["reason"])
         log = _call_log.ACTIVE
         if log is not None:
             log.record(tool_name, (), arguments, 0.0, refusal, raised)
@@ -508,12 +515,12 @@ def _resolve_sch_pcb(project_path: str) -> tuple[Optional[Path], Optional[Path]]
 
 # --- helpers that were defined BETWEEN tool bodies in server.py; hoisted
 # --- here in SR-604 because more than one domain calls them.
-def _placer_config(placement: str = "cascade", *, refine: bool = False):
+def _placer_config(placement: str = "auto", *, refine: bool = False):
     """Map a JSON-facing placement strategy name to a ``BoardPlacerConfig``.
 
     Thin server-side wrapper over ``board_placer.placer_config`` (Phase 15
     slice 5) so the MCP tools take a simple ``placement`` string across the
-    JSON boundary. Returns ``None`` for the byte-identical default cascade.
+    JSON boundary. Returns ``None`` for ``"auto"``: nobody chose a placer.
     """
     from silkrein.layout.authoring.pcb.board_placer import placer_config
     return placer_config(placement, refine=refine)

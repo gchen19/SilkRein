@@ -1,7 +1,6 @@
 {
   "combo": {
     "derake_body_ride": true,
-    "open_lanes": "C6:-2.54,0",
-    "port_labels": true
+    "open_lanes": "0"
   }
 }

@@ -32,7 +32,7 @@ needs_kicad = pytest.mark.skipif(
     shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
 
 _SPEC = (Path(__file__).parent / "datasets" / "hand_authored_references"
-         / "signal_bus_crossing" / "spec.json")
+         / "ferrite_bead_pi" / "spec.json")
 
 
 def _glyph_rotations(sch: Path) -> dict:
@@ -106,7 +106,7 @@ def test_a_rebuild_names_the_refinement_it_redrew(refined):
     # The issue's case: refine again, then change a value.
     assert SR.refine_region(str(sch), -1000, -1000, 1000, 1000, apply=True)["n_moves"]
     spec2 = copy.deepcopy(spec)
-    next(p for p in spec2["parts"] if p["ref"] == "R1")["value"] = "220"
+    next(p for p in spec2["parts"] if p["ref"] == "C1")["value"] = "22uF"
     rebuilt = build_project(spec2, out, project_name="p",
                           sheet_layout="search")
     assert rebuilt["schematic_reuse"]["how"] == "searched"

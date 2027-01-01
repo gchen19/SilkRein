@@ -42,10 +42,7 @@ from .._util import _GRID_MM, _XY, _BBox, _segs_cross, _segs_overlap_collinear
 from ..diagnostics import Diagnostics
 from ..glyph_reface import faces_into_own_pin
 from ..ir import Geometry
-from ..layer0_invariants.legibility import (
-    LegibilityWeights,
-    area_weighted_legibility_cost,
-)
+from ..layer0_invariants.legibility import LegibilityWeights
 
 # Phase 2: the power-symbol keepout placer + PWR_FLAG de-stack moved here from
 # glue.py (used by glue._run_once). Occupancy helpers + geom predicates resolve to
@@ -171,101 +168,17 @@ def refine_power_glyphs(
     if not geometry.power_symbols and not geometry.labels:
         return {"n_accepted": 0}
 
-    from ...sch.obstacle_pool_from_geometry import build_pool_from_geometry
     from ..serialize import _pwr_stub_candidates
+    from .glyph_frame_score import GlyphScorer, Modes
 
-    def _build_pool():
-        """The production honest pool (labels + PIN_TEXT + power glyphs) for the
-        CURRENT geometry, built in-memory — same obstacle set as
-        serialize→build_pool_from_sch (proven byte-identical), without the
-        serialize-text + sexpr-reparse round-trip. Models the #111c flag flip
-        faithfully like every other caller (SR-622 re-unification)."""
-        return build_pool_from_geometry(
-            geometry, parts, catalog, driven_power_nets=driven_power_nets)
+    # #910: each pose's score, its parts computed as the gate reads them.
+    scorer = GlyphScorer(
+        geometry, parts, catalog, driven_power_nets=driven_power_nets, weights=weights,
+        modes=Modes(avoid_own_pierce, avoid_inter_net_stack, avoid_body_overlap),
+        crossing_cost=_label_crossing_cost)
 
-    def _score():
-        """(lex, cost, pierce) of the current geometry on the honest ruler.
-
-        SIDE-EFFECT-FREE w.r.t. geometry: ``_build_pool`` (like ``serialize``) runs
-        ``_joint_relocate_boxed_ics``, which MUTATES power symbols' sym_at/stub in
-        place. The candidate loops restore only the ONE glyph under trial, so without
-        this guard those relocations accumulate across hundreds of candidates and the
-        geometry DRIFTS — on four_sided_chip (an IC ringed by power on all 4 sides,
-        where the relocation is active) the drift silently grew a HARD the gate never
-        accepted. Snapshot every power symbol before scoring and restore after, so the
-        score reflects the relocated state (correct) but the mutation never persists.
-
-        ``obj`` is the safety-objective vector ``(stack, pierce)`` — pinned at
-        ``(0, 0)`` unless a safety mode is on. Then ``lex`` is the FULLER safety lex
-        (the crystal_load_caps guard); ``stack`` counts ``inter_net_power_symbol_
-        overlap`` off that same safety score (``detect_overlay_short`` ON) when
-        ``avoid_inter_net_stack``; ``pierce`` counts ``wire_through_own_power_body``
-        (``detect_glyph_pierce`` ON) when ``avoid_own_pierce``. ``cost`` always comes
-        from the base ``detect_net_merge``-only score so the honest-cost notion is
-        identical in all modes.
-        """
-        snap = _riders.snap_glyphs(geometry)
-        try:
-            pool = _build_pool()
-            sc = score_pool(pool, detect_net_merge=True)
-            cost = area_weighted_legibility_cost(sc, pool, weights).total
-            _xing["cost"] = _label_crossing_cost(pool) if _xing["on"] else 0.0
-            if not (avoid_own_pierce or avoid_inter_net_stack or avoid_body_overlap):
-                return sc.lex_tuple(), cost, (0, 0, 0), frozenset()
-            # Safety mode: guard on the fuller safety detector set (so a relocation can't
-            # trade a pierce for an overlay_short / annotation_stack the base score is
-            # blind to — refine_glyph_pierce's sc_safe lesson), count the objective(s).
-            sc_safe = score_pool(pool, detect_net_merge=True,
-                                 detect_wire_over_pin_stub=True, detect_wire_body_lethal=True,
-                                 detect_overlay_short=True, detect_annotation_stack=True)
-            stack = (sum(1 for v in sc_safe.all() if v.kind.value == _STACK_KIND)
-                     if avoid_inter_net_stack else 0)
-            # SR-325 — power_glyph_on_body (a power glyph on a FOREIGN body — reads as the
-            # rail bonded to that part). Like the stack it is itself LETHAL under
-            # detect_overlay_short (POWER_GLYPH_ON_BODY ∈ OVERLAY_SHORT_KINDS), so it
-            # comes from the same sc_safe pass and gets the same kind-honest treatment.
-            body = (sum(1 for v in sc_safe.all() if v.kind.value == _BODY_KIND)
-                    if avoid_body_overlap else 0)
-            pierce = 0
-            if avoid_own_pierce:
-                sc_pierce = score_pool(pool, detect_net_merge=True, detect_glyph_pierce=True)
-                pierce = sum(1 for v in sc_pierce.all() if v.kind.value == _PIERCE_KIND)
-            lex = sc_safe.lex_tuple()
-            ids = frozenset()
-            # KIND-HONEST gate (measured on four_sided_chip): the stack / body kinds are
-            # themselves LETHAL under detect_overlay_short, so a count-level lethal gate
-            # lets the descent TRADE one for a DIFFERENT lethal (wire_through_foreign_pin)
-            # at zero net count. Subtract the objective's OWN lethal kinds from the lex —
-            # the gate then reads "no OTHER lethal may rise" and the trade is rejected,
-            # not laundered. (Pierce needs no such exclusion: detect_glyph_pierce is not
-            # in sc_safe, so the safety lex never counted it.)
-            _lethal_obj_kinds = set()
-            if avoid_inter_net_stack:
-                _lethal_obj_kinds.add(_STACK_KIND)
-            if avoid_body_overlap:
-                _lethal_obj_kinds.add(_BODY_KIND)
-            if _lethal_obj_kinds:
-                _own = sum(1 for v in sc_safe.lethal
-                           if v.kind.value in _lethal_obj_kinds)
-                lex = (lex[0] - _own,) + lex[1:]
-                # IDENTITY set of the non-objective lethals (measured, four_sided
-                # second trap): the in-memory baseline can carry a lethal that
-                # serialize's relocate_crossing_stubs FIXES at emit time, so a pure
-                # count gate (1 <= 1) lets a candidate swap it for a DIFFERENT
-                # lethal instance serialize can't fix. Gate on the instance set —
-                # a candidate may only carry non-objective lethals the baseline
-                # already had (subset), never new ones at equal count.
-                ids = frozenset((v.kind.value, v.items) for v in sc_safe.lethal
-                                if v.kind.value not in _lethal_obj_kinds)
-            return lex, cost, (stack, pierce, body), ids
-        finally:
-            _riders.restore_glyphs(snap)
-
-    # SR-2505: the label-crossing charge (``_label_crossing_cost``) of the geometry
-    # ``_score`` last scored, computed only while ``on`` — the label-rotation loop.
-    _xing = {"on": False, "cost": 0.0}
-
-    lex0, cost0, obj0, ids0 = _score()
+    start = scorer.frame()
+    lex0, cost0, obj0, ids0 = start.lex, start.cost, start.obj, start.ids
     lethal0, hard0, soft0, _cos0 = lex0
     cur_lex, cur_cost, cur_obj = lex0, cost0, obj0
     n_accepted = 0
@@ -276,15 +189,23 @@ def refine_power_glyphs(
         """Lexicographic ((stack, pierce), cost) — a strict improvement over (o0, c0)."""
         return o1 < o0 or (o1 == o0 and c1 < c0 - _EPS)
 
-    def _gate(lex1: tuple, cost1: float, obj1: tuple, ids1: frozenset) -> bool:
-        return (
-            ids1 <= ids0                           # no NEW non-objective lethal instance
-            and lex1[0] <= lethal0
-            and lex1[1] <= hard0
-            and lex1[2] <= cur_lex[2]              # SOFT never rises (no defect trades)
-            and all(a <= b for a, b in zip(obj1, cur_obj))  # no safety counter rises
-            and _better(obj1, cost1, cur_obj, cur_cost)  # counter↓ OR strict cost↓
-        )
+    def _gate(frame, x0: float | None = None) -> float | None:
+        """The frame's cost when the move may be taken, else None. With ``x0``, a label's
+        rotation: judged on its crossing charge over that one too.
+        Cheapest question first: a part of the score not asked for is not computed."""
+        if not (
+            frame.ids <= ids0                      # no NEW non-objective lethal instance
+            and frame.lex[0] <= lethal0
+            and frame.lex[1] <= hard0
+            and frame.lex[2] <= cur_lex[2]         # SOFT never rises (no defect trades)
+            and frame.stack <= cur_obj[0]          # no safety counter rises
+            and frame.body <= cur_obj[2]
+            and frame.pierce <= cur_obj[1]
+        ):
+            return None
+        judged = frame.cost if x0 is None else frame.cost + frame.crossing - x0
+        # counter↓ OR strict cost↓
+        return frame.cost if _better(frame.obj, judged, cur_obj, cur_cost) else None
 
     for _ in range(max_iters):
         improved = False
@@ -300,17 +221,19 @@ def refine_power_glyphs(
             for sym, path in work_bound.each("glyph_label_refine", _pwr_stub_candidates(ps)):
                 _riders.move_glyph(ps, sym, path, geometry, pin_tips)
                 _riders.carry(riders, sym)
-                lex1, cost1, obj1, ids1 = _score()
+                frame = scorer.frame()
+                cost1 = _gate(frame)
                 ps.sym_at, ps.stub = orig_sym, list(orig_stub)  # restore trial
                 ps.flag_at, ps.flag_stub = orig_flag[0], list(orig_flag[1])
                 _riders.carry(riders, None)
-                if _gate(lex1, cost1, obj1, ids1) and (
-                        best is None or _better(obj1, cost1, best[4], best[3])):
-                    best = (sym, path, lex1, cost1, obj1)
+                if cost1 is not None and (
+                        best is None or _better(frame.obj, cost1, best[4], best[3])):
+                    best = (sym, path, frame.lex, cost1, frame.obj)
             if best is not None:
                 _riders.move_glyph(ps, best[0], best[1], geometry, pin_tips)
                 _riders.carry(riders, best[0])
                 cur_lex, cur_cost, cur_obj = best[2], best[3], best[4]
+                scorer.forget()
                 n_accepted += 1
                 improved = True
                 if diag is not None:
@@ -328,7 +251,7 @@ def refine_power_glyphs(
         # glyph's ROTATION-dependent bbox to the occupancy, so rotating a glyph can
         # re-place nearby Reference/Value text and create a real HARD the static
         # scorer can't see (measured: it accepted a HARD-raising mcu rotation). So
-        # rotation uses the full _build_pool oracle. (refine_region CAN use the
+        # rotation uses the full pool-build oracle. (refine_region CAN use the
         # incremental scorer because there the pool is static — annotations are
         # frozen in the .kicad_sch it edits.)
         rot_targets = (
@@ -344,11 +267,8 @@ def refine_power_glyphs(
             # current pose's charge is the baseline both sides of ``_gate`` add.
             # Glyph moves never see it (measured: charging every move re-placed
             # tps546c23's GND glyphs onto one long stub the judge read as worse).
-            _xing["on"] = kind == "label" and bool(LABEL_TEXT_CROSSING_COST)
-            x0 = 0.0
-            if _xing["on"]:
-                _score()
-                x0 = _xing["cost"]
+            charged = kind == "label" and bool(LABEL_TEXT_CROSSING_COST)
+            x0 = scorer.frame().crossing if charged else None
             for rot in _ROTS:
                 if abs(rot - orig_rot) < _EPS:
                     continue
@@ -357,17 +277,18 @@ def refine_power_glyphs(
                 if not work_bound.take("glyph_label_refine"):
                     break
                 obj.rotation = rot
-                lex1, cost1, obj1, ids1 = _score()
-                x1 = _xing["cost"]
+                frame = scorer.frame()
+                cost1 = _gate(frame, x0)
+                x1 = frame.crossing if charged and cost1 is not None else 0.0
                 obj.rotation = orig_rot  # restore trial
-                if _gate(lex1, cost1 + x1 - x0, obj1, ids1) and (
+                if cost1 is not None and (
                         best is None
-                        or _better(obj1, cost1 + x1, best[3], best[2] + best[4])):
-                    best = (rot, lex1, cost1, obj1, x1)
-            _xing["on"] = False
+                        or _better(frame.obj, cost1 + x1, best[3], best[2] + best[4])):
+                    best = (rot, frame.lex, cost1, frame.obj, x1)
             if best is not None:
                 obj.rotation = best[0]
                 cur_lex, cur_cost, cur_obj = best[1], best[2], best[3]
+                scorer.forget()
                 n_accepted += 1
                 improved = True
                 if diag is not None:
@@ -382,9 +303,10 @@ def refine_power_glyphs(
             break
 
     zones = list(pin_text_zones_by_pad(parts, catalog).values())
-    _level_again(level, _build_pool, lambda lab: _horizontalize_net_labels(
+    _level_again(level, scorer.build_pool, lambda lab: _horizontalize_net_labels(
         geometry, ref_bboxes or {}, diag, zones, only=[lab]), diag)
-    lexf, costf, objf, _idsf = _score()
+    end = scorer.frame()
+    lexf, costf, objf = end.lex, end.cost, end.obj
     return {
         "n_accepted": n_accepted,
         "cost_before": cost0, "cost_after": costf,
@@ -741,8 +663,6 @@ def _repair_ink_order(picked: list, occ: _Occupancy, fp_hard) -> None:
 
 
 _PIERCE_KIND = "wire_through_own_power_body"
-_STACK_KIND = "inter_net_power_symbol_overlap"
-_BODY_KIND = "power_glyph_on_body"  # SR-325 — power glyph on a FOREIGN body
 #: SR-2857: the kinds ``refine_glyph_pierce`` also holds on the sheet as it ships
 #: (``_ship_frame_counts``), and the prefix its counters carry them under — the
 #: prefixed keys are not scorer kinds.

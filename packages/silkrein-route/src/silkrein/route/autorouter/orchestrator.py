@@ -22,9 +22,13 @@ from . import pour_confirm_stage as _pcs
 from .base import AutorouterResult, DsnRouterBackend
 from .board_constraints import reads_board_constraints
 from .budget_spent import stamp_budget_spent
+from .drc_tally import (  # noqa: F401 — re-exported (#9): callers import them from here
+    _errors_by_type,
+    _has_copper_pour,
+    drc_verdict,
+)
 from .fr_budget import retry_budget, stamp_budget
 from .hole_room_dsn import via_hole_clearance_um
-from .route_verdict import is_routing_error, pad_only_mask_bridges
 
 _RULES_EXTS = (".kicad_pro", ".kicad_dru")
 
@@ -108,7 +112,7 @@ class _AutoroutePass:
         self.fanout_summary = None
         self.cli = None
         self.hole_guards = None
-        self.edge_keepout_info = None
+        self.edge_keepout_info = self.pad_clearance = None
         self.workdir = None
         self.dsn_path = None
         self.si_aug = None
@@ -198,7 +202,7 @@ class _AutoroutePass:
         from .plane_layers import board_layer_names, restrict_dsn_plane_layers
         names = board_layer_names(pcb)  # #616: the DSN calls a renamed layer by its user name
         _intent_dsn.apply_active_intent_dsn(dsn_path, names)  # #142; no-op outside
-        _pad_clearance_dsn.apply(dsn_path, pcb)  # #489: pad clearance overrides
+        self.pad_clearance = _pad_clearance_dsn.apply(dsn_path, pcb)  # #489: pad overrides
         # 1a'. Safety margin on the routing-side clearances: Freerouting's
         # internal rounding can land copper a couple of µm inside KiCad's
         # netclass clearance (TPS25810: 0.1476 mm vs 0.15 mm rule → 4
@@ -456,6 +460,7 @@ class _AutoroutePass:
                     cli.refill_zones(probe, rules_from=pcb)
                 return read_report(cli.drc(probe, schematic_parity=False, rules_from=pcb))
 
+            from ..pad_spokes import within
             from . import finish_adoption as _fa
             from .cooperative import krt_finish_residual, poured_plane_nets
             fr_report = _grade(pcb_out_tmp)
@@ -497,6 +502,7 @@ class _AutoroutePass:
                     # shows up there as violations — this names it.
                     "sub_rule_rescued": fin.get("sub_rule_rescued"),
                     "design_rules_rewritten": fin.get("design_rules_rewritten"),
+                    "hole_clearance_rule": fin.get("hole_clearance_rule"),   # #1018
                     # SR-1824: the finish's own plane-layer block (KRT side).
                     "plane_layers": fin.get("plane_layers"),
                     "rules_files_restored": rules_restored, "adopted": False,
@@ -513,7 +519,8 @@ class _AutoroutePass:
                     adopt, judged = _fa.judge_finish_off_planes(
                         pcb_out_tmp, Path(fin["pcb_out"]), fr_report=fr_report,
                         grade=_grade, workdir=workdir,
-                        plane_info=None if self.allow_plane_layer_routing else self.plane_info)
+                        plane_info=None if self.allow_plane_layer_routing else self.plane_info,
+                        spokes=within(self.deadline, rules_from=pcb, cli=cli))
                     cooperative_summary.update(judged)
                     if adopt is not None:
                         # The BOARD only. The rules files beside the routed copy
@@ -571,6 +578,7 @@ class _AutoroutePass:
             result["neck_repair"] = self.neck_repair_info            # SR-2332
         if edge_keepout_info:
             result["edge_keepout"] = dict(edge_keepout_info)
+        _pad_clearance_dsn.stamp_untold_holes(result, self.pad_clearance)       # #491
         if si_aug is not None:
             result["dsn_si"] = si_aug
         if fanout_summary is not None:
@@ -1005,8 +1013,7 @@ def autoroute(
     / ``walled_score`` (``{unconnected, drc_errors, total, by_type}``, default
     mode), ``nudge`` (``{tried, adopted, reason, moved, skipped}``),
     ``band_mm``, ``router_clearance_mm``, ``spared_pads``, ``n_areas``,
-    ``outline_mm``; a non-rectangular outline is reported and left alone
-    (neither wall nor nudge).
+    ``outline_mm``. Any outline shape gets both (#491).
 
     **A short the router wrote (SR-2071).** Freerouting 2.2.4 can lay two nets
     across each other in its own ``.ses`` (seen behind a 0.5 mm edge band). On
@@ -1202,7 +1209,7 @@ def _walled_reroute(first: _AutoroutePass, second: _AutoroutePass, info: dict, s
         info["walled_score"] = edge_route_score(second.result)
         info["walled"] = {k: wall.get(k) for k in (
             "applied", "reason", "band_mm", "router_clearance_mm",
-            "spared_pads", "n_areas", "outline_mm")}
+            "spared_pads", "n_areas", "outline_mm", "unwalled_loops")}
         better, why = walled_route_is_better(first.result, second.result)
         info["reason"] = f"{said}; re-routed with the {rule_mm:g} mm rule walled off: {why}"
         if not better:
@@ -1358,7 +1365,7 @@ def _try_edge_nudge(p: _AutoroutePass, rule_mm: float) -> dict:
     out (:mod:`edge_nudge`), re-grade, and keep the nudged board only when it is
     strictly better. On refusal the routed board and ``p.result`` are put back
     byte for byte. Returns ``{tried, adopted, reason, moved, skipped}``."""
-    from .edge_keepout import _is_axis_aligned_rect, boundary_points_mm
+    from .edge_keepout import _is_axis_aligned_rect, board_rings, boundary_points_mm
     from .edge_nudge import (
         edge_offender_uuids,
         input_copper_uuids,
@@ -1372,11 +1379,14 @@ def _try_edge_nudge(p: _AutoroutePass, rule_mm: float) -> dict:
         out["reason"] = "not tried — the DRC report names no copper to move"
         return out
     try:
-        pts = boundary_points_mm(Path(p.dsn_path).read_text())
+        dsn = Path(p.dsn_path).read_text()
     except OSError:
-        pts = []
-    if not _is_axis_aligned_rect(pts):
-        out["reason"] = "not tried — the outline is not an axis-aligned rectangle"
+        dsn = ""
+    pts, rings = boundary_points_mm(dsn), board_rings(dsn)
+    if len(rings) == 1 and _is_axis_aligned_rect(pts):
+        rings = []                                  # one rectangle: clamped into it
+    if not rings and not _is_axis_aligned_rect(pts):
+        out["reason"] = "not tried — no usable outline in the DSN"
         return out
     board = Path(board)
     saved = board.read_bytes()
@@ -1390,7 +1400,7 @@ def _try_edge_nudge(p: _AutoroutePass, rule_mm: float) -> dict:
     routed = saved.decode("utf-8")
     xs, ys = [q[0] for q in pts], [q[1] for q in pts]
     text, moved = nudge_off_edge(routed, named, (min(xs), min(ys), max(xs), max(ys)),
-                                 rule_mm, protected=input_copper_uuids(routed, given))
+                                 rule_mm, protected=input_copper_uuids(routed, given), rings=rings)
     out["moved"], out["skipped"] = moved["moved"], moved["skipped"]
     if not moved["moved"]:
         out["reason"] = "not tried — no routed track or via named by the errors could be moved"
@@ -1438,93 +1448,3 @@ def _run_unshipped(p: _AutoroutePass, workdir: Path) -> dict | None:
     p.isolation_gate()
     _try_short_repair(p)
     return None
-
-
-def _has_copper_pour(pcb_path: Path | str) -> bool:
-    """``True`` iff the board carries a *copper* pour ``(zone …)`` on a real net.
-
-    Two zone dialects must both be recognised:
-
-    * our emitter / native pcbnew save → ``(net N)`` + ``(net_name "GND")``;
-    * an SES-imported routed board → name-form ``(net "GND")`` and **no**
-      ``(net_name …)`` at all (pcbnew drops the numeric net table on import).
-
-    A keep-out rule area carries neither a non-empty quoted net nor a non-empty
-    ``net_name`` (it's ``(net 0)`` / ``(name "…")``), so it's correctly excluded
-    — refilling a keep-out-only / plane-less board is a no-op, keeping it
-    byte-identical through the verify step. Cheap text scan; missing/unreadable
-    file ⇒ ``False``."""
-    import re
-    try:
-        text = Path(pcb_path).read_text()
-    except Exception:
-        return False
-    for m in re.finditer(r"\(zone\b", text):
-        window = text[m.start():m.start() + 400]
-        nm = re.search(r'\(net_name\s+"([^"]+)"\)', window)
-        if nm and nm.group(1).strip():
-            return True
-        # SES-imported name-form: (net "GND") with a non-empty quoted name.
-        nf = re.search(r'\(net\s+"([^"]+)"\)', window)
-        if nf and nf.group(1).strip():
-            return True
-    return False
-
-
-def _errors_by_type(report: dict) -> dict[str, int]:
-    """DRC ERROR counts by type; warnings and pad-only mask bridges (#186) excluded."""
-    out: dict[str, int] = {}
-    for v in (report.get("violations", []) if isinstance(report, dict) else []):
-        if is_routing_error(v):
-            t = str(v.get("type", "?"))
-            out[t] = out.get(t, 0) + 1
-    return dict(sorted(out.items()))
-
-
-def drc_verdict(before: dict | None, after: dict | None, cooperative: dict | None) -> dict:
-    """SR-1229 — the manufacturability verdict of a route, from its before/after DRC.
-
-    Returns ``{"result": {...}, "adopted_with_violations": {...}|None, "reason", "warning"}``
-    where ``result`` carries ``drc_errors_by_type`` (after), ``drc_errors_added_by_type``
-    (after − before, positive only), ``unconnected_after`` and ``drc_clean``
-    (0 errors AND 0 unconnected). ``adopted_with_violations`` is the added-errors
-    dict when a cooperative (KRT) finish was adopted and the route added errors —
-    the sub-rule rescue class — and is ``None`` otherwise. Pure; unit-tested.
-
-    ``None`` for a report is a DRC that did not run (#683): with no ``after`` every
-    result key is ``None``, with no ``before`` only ``drc_errors_added_by_type``."""
-    if after is None:
-        return {"result": dict.fromkeys(("drc_errors_by_type", "drc_errors_added_by_type",
-                                         "unconnected_after", "drc_clean",
-                                         "mask_bridge_pad_only")),
-                "adopted_with_violations": None, "reason": None,
-                "warning": "the routed board was not graded: its DRC gave no report"}
-    b = _errors_by_type(before)
-    a = _errors_by_type(after)
-    added = (None if before is None
-             else {t: a[t] - b.get(t, 0) for t in a if a[t] > b.get(t, 0)})
-    unconnected = len(after.get("unconnected_items", [])) if isinstance(after, dict) else 0
-    clean = (not a) and unconnected == 0
-    adopted = bool(cooperative and cooperative.get("adopted"))
-    # SR-1864: a summary that carries the finish's OWN added errors (graded against
-    # the Freerouting board) is believed — errors Freerouting itself added are
-    # not blamed on an adopted finish that added none. A summary without the key
-    # keeps the SR-1229 reading (any added error is the adopted finish's).
-    by_finish = (cooperative or {}).get("errors_added_by_type", added)
-    adopted_bad = added if (adopted and added and by_finish) else None
-    reason = warning = None
-    if adopted_bad:
-        rescued = (cooperative or {}).get("sub_rule_rescued") or []
-        reason = ("cooperative finish adopted but it ADDED DRC errors "
-                  f"{adopted_bad}" + (f" (sub-rule rescued nets: {rescued})" if rescued else "")
-                  + " — the board is not fab-clean")
-        warning = reason
-    elif added:
-        warning = f"route added DRC errors {added} — see drc_errors_added_by_type"
-    elif before is None:
-        warning = ("the input board's DRC gave no report, so which errors this route "
-                   "added is unknown")
-    return {"result": {"drc_errors_by_type": a, "drc_errors_added_by_type": added,
-                       "unconnected_after": unconnected, "drc_clean": clean,
-                       "mask_bridge_pad_only": pad_only_mask_bridges(after)},
-            "adopted_with_violations": adopted_bad, "reason": reason, "warning": warning}

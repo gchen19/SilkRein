@@ -257,6 +257,9 @@ class ObstaclePool:
         #: lines and ``[(p, q)]`` bus-entry diagonals. Not obstacles and not wires.
         self.bus_segments: list[tuple] = []
         self.bus_entries: list[tuple] = []
+        # #1164, #1220 — the ``(sheet …)`` boxes, and where their pins are: a wire may end there.
+        self.sheet_pins: list[tuple[float, float]] = []
+        self.sheet_boxes: list[tuple[float, float, float, float]] = []
         #: SR-3431 — the wires a recognised Layer-2 motif drew, as ``[(a, b)]``
         #: segments. A fact, not obstacles: the cross-cluster rule does not
         #: charge a wire lying on them. Empty => unchanged.

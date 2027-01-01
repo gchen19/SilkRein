@@ -21,6 +21,7 @@ from silkrein.authoring.authoring.emit_scans import (
 )
 from silkrein.core.cli import KiCadCli
 from silkrein.schematic import schematic_edit_verify, schematic_inspect
+from silkrein.schematic.authoring.block_sheets.root import wired_root
 from silkrein.schematic.authoring.lockfile import lock_path_for
 from silkrein.schematic.authoring.sch import plain_crossing, rule_bridge
 from silkrein.schematic.authoring.sch.boundary_score import (
@@ -176,6 +177,67 @@ def test_only_a_rule_drawn_sheet_has_it_soft(tmp_path, lens, drawn_by, tier):
     assert [v["tier"].lower() for v in region["violations"] if v["kind"] == CROSSING] == [tier]
 
 
+@pytest.mark.parametrize(("generator", "tier"), [
+    ("silkrein_compose", "soft"), ("eeschema", "lethal"), ("t", "lethal")])
+def test_a_composed_page_has_it_soft_by_its_header(tmp_path, generator, tier):
+    """#1164: ``compose_sheets`` draws by the rule layout and writes no lock."""
+    sch = _sheet(tmp_path, drawn_by=None)
+    sch.write_text(sch.read_text().replace('(generator "t")', f'(generator "{generator}")', 1))
+    assert _tier(sch) == tier
+    assert verify_summary.legibility(sch)["lethal"] == (tier == "lethal")
+
+
+def test_the_wired_top_page_of_a_composed_project_has_it_soft(tmp_path):
+    """#1164: ``compose_sheets`` keeps up to three crossings there; the root writer it uses for
+    that page names another generator."""
+    ways = [("a", "b"), ("d", "c"), ("a", "d"), ("c", "b"), ("d", "c")]
+    sheets = [{"name": n, "filename": f"{n}.kicad_sch", "blocks": [n], "part_count": 1,
+               "instance_uuid": f"00000000-0000-4000-8000-00000000050{k}",
+               "pins": [(f"N{i}", "output" if n == out else "input")
+                        for i, (out, into) in enumerate(ways) if n in (out, into)]}
+              for k, n in enumerate("abcd")]
+    top = tmp_path / "top.kicad_sch"
+    got = wired_root(top, sheets, root_uuid="00000000-0000-4000-8000-000000000500", project="t")
+    assert len(got["wire_crossings"]) == 1, "or this shows nothing"
+    assert _tier(top) == "soft"
+    assert verify_summary.legibility(top)["lethal"] == 0
+
+
+def _composed(sch: Path) -> Path:
+    sch.write_text(sch.read_text().replace('(generator "t")', '(generator "silkrein_compose")', 1))
+    return sch
+
+
+def test_the_header_goes_before_a_lock_that_the_search_engine_left(tmp_path):
+    """#1220: ``compose_sheets`` leaves the lock of the sheet that it replaces."""
+    assert _tier(_composed(_sheet(tmp_path, drawn_by="search"))) == "soft"
+
+
+def _sheet_box(x: float, y: float) -> str:
+    """A box of 25.4 x 25.4 mm with its corner there and a pin on its left edge, 10.16 mm down."""
+    return (f'(sheet (at {x} {y}) (size 25.4 25.4) (uuid "00000000-0000-4000-8000-000000000601")'
+            f' (property "Sheetname" "s" (at {x} {y - 0.7} 0))'
+            f' (property "Sheetfile" "s.kicad_sch" (at {x} {y + 26} 0))'
+            f' (pin "A" input (at {x} {y + 10.16} 180)'
+            ' (uuid "00000000-0000-4000-8000-000000000602")))\n')
+
+
+@pytest.mark.parametrize(("x", "y", "tier"), [
+    (50.8, 40.64, "lethal"),
+    (50.8, 45.72, "lethal"),
+    (45.72, 45.72, "lethal"),
+    (52.07, 40.64, "soft"),
+], ids=["on its pin", "on its edge", "inside it", "one step beside it"])
+def test_a_crossing_on_the_box_of_a_sheet_is_not_plain(tmp_path, x, y, tier):
+    """#1220."""
+    assert _tier(_composed(_sheet(tmp_path, _sheet_box(x, y), drawn_by=None))) == tier
+
+
+def test_the_name_of_the_generator_in_a_text_is_no_header(tmp_path):
+    sch = _sheet(tmp_path, _label(3, "silkrein_compose", 60.96, 50.8), drawn_by=None)
+    assert _tier(sch) == "lethal"
+
+
 _DOT = ('(junction (at 50.8 50.8) (diameter 0) (color 0 0 0 0)'
         ' (uuid "00000000-0000-4000-8000-000000000401"))\n')
 
@@ -280,7 +342,10 @@ def test_the_scorer_and_the_diagnosis_have_it_lethal_by_default(tmp_path):
 
 def test_the_search_engine_never_asks_for_it():
     """Every product module that names the switch or the module. The scorer and the diagnosis hand
-    it through; the others read a finished sheet. A new name here must not decide a drawing."""
+    it through; the others read a finished sheet. A new name here must not decide a drawing:
+    ``schematic_edit_drawing`` (#1168) compares the sheet before and after an edit only to decide
+    whether to re-place captions and what to say in ``warnings``; where it picks between two
+    sheets they differ in captions alone, so their crossings are the same on both sides."""
     named = {p.name for p in product_files().values()
              if {"plain_crossing_soft", "plain_crossing"} & {
                  str(name).rpartition(".")[2]
@@ -290,6 +355,7 @@ def test_the_search_engine_never_asks_for_it():
                  if isinstance(name, str)}}
     assert named == {"plain_crossing.py", "boundary_score_api.py", "corpus_render.py",
                      "schematic_inspect.py", "schematic_edit_verify.py",
+                     "schematic_edit_drawing.py",
                      "schematic_rename_verify.py", "project_builder_stages.py"}
 
 

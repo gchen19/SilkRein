@@ -93,6 +93,10 @@ class BoardPlacerConfig:
     # (SR-3513) and may lie under front-side parts (#634); the build path computes
     # the set from the bound recipe.
     backside_relocate_refs: frozenset = field(default_factory=frozenset)
+    # #1169: move an IC and the parts its layout recipe holds to it, as one body, to where
+    # they are on the board and clear of the parts that stay (``recipe_group``). The build
+    # sets it for a second try when the first placement with a recipe is not legal.
+    fit_recipe_groups: bool = False
     # Cluster a buck/boost's VOUT output caps at the inductor's OUTPUT pad (a tight
     # SW→L→VOUT→Cout chain) instead of letting the orphan seeder column them on the
     # IC's far side — so the VOUT power node is local and doesn't cross the board
@@ -414,11 +418,13 @@ PACK_ORDERS = ("height", "area", "width", "nets", "area_nets", "power_flow")
 # a Python dataclass. The MCP / build_project / build_pcb surface crosses a
 # JSON boundary, so the public seam is a small *strategy name* that selects a
 # vetted bundle of those knobs rather than a free-form dataclass.
-PLACEMENT_STRATEGIES = ("cascade", "global")
+PLACEMENT_STRATEGIES = ("auto", "cascade", "global")
+#: The cascade as it comes, asked for by name: known by identity, not by its fields.
+CASCADE = BoardPlacerConfig()
 
 
 def placer_config(
-    strategy: str = "cascade",
+    strategy: str = "auto",
     *,
     refine: bool = False,
     refine_objective: str = "hpwl",
@@ -426,12 +432,14 @@ def placer_config(
 ) -> Optional[BoardPlacerConfig]:
     """Map an agent-facing placement *strategy* name to a ``BoardPlacerConfig``.
 
-    Returns ``None`` for the plain default (``"cascade"`` with no refine and the
-    default objective) so the caller takes the historical, byte-identical
-    cascade path. Otherwise returns a config with the strategy's vetted knobs:
+    Returns ``None`` for the plain default (``"auto"`` with no refine and the
+    default objective). Otherwise returns a config with the strategy's vetted knobs:
 
-    - ``"cascade"`` — the deterministic constructive cascade (Phase 14b): the
-      conservative, always-clean default.
+    - ``"auto"`` — nobody chose: the floorplan, or the cascade where that is not the
+      default (:mod:`.default_placer`, #162). A knob set beside it is the cascade's.
+    - ``"cascade"`` — the deterministic constructive cascade (Phase 14b), whatever the
+      default is. Without a knob this is :data:`CASCADE`, which a layout recipe may
+      still replace by its own config, as it does the default.
     - ``"global"``  — force-directed global placement with the slice-4-P2
       self-tuning adaptive clearance plus the slice-5c +1 routing-margin band
       (``global_place=True, fd_adaptive=True, fd_adaptive_margin_bands=1``).
@@ -473,10 +481,9 @@ def placer_config(
     if pack_order not in PACK_ORDERS:
         raise ValueError(
             f"unknown pack_order {pack_order!r}; expected one of {PACK_ORDERS}")
-    is_default = (strategy == "cascade" and not refine
-                  and refine_objective == "hpwl" and pack_order == "height")
-    if is_default:
-        return None
+    if (strategy != "global" and not refine
+            and refine_objective == "hpwl" and pack_order == "height"):
+        return None if strategy == "auto" else CASCADE
     is_global = strategy == "global"
     return BoardPlacerConfig(
         global_place=is_global,
@@ -511,7 +518,11 @@ class BoardPlacement:
     back_posed_refs: frozenset = field(default_factory=frozenset)
 
     def apply_to(self, circuit: CircuitSpec) -> CircuitSpec:
-        """Return a copy of ``circuit`` with each placed part's board pose set."""
+        """Return a copy of ``circuit`` with each placed part's board pose set.
+
+        A ``placement`` block is answered by these poses, so the copy has none (#162): building
+        the copy must not place it again.
+        """
         new_parts = []
         for p in circuit.parts:
             if p.ref in self.positions:
@@ -536,5 +547,6 @@ class BoardPlacement:
                 ))
             else:
                 new_parts.append(p)
-        return replace(circuit, parts=new_parts)
+        return replace(circuit, parts=new_parts, placement=None,
+                       by_shape=circuit.by_shape or circuit.placement is not None)
 

@@ -160,7 +160,19 @@ def _error_cause(v: dict, rules: dict, pairs: set, facts: dict,
     lowered = sorted(set(v["nets"]) & set(facts.get("sub_rule_rescued") or ()))
     if cause == "router_defect" and lowered:
         why += f"; the router lowered its own rule to close {', '.join(lowered)}"
-    return cause, f"the board's {kind} rule is broken" if why == kind else why
+    return cause, (f"the board's {kind} rule is broken" if why == kind else why) + _untold(
+        kind, facts)
+
+
+def _untold(kind: str, facts: dict) -> str:
+    """What the router was not told of the rule ``kind``, though not of which place."""
+    if kind == "copper_edge_clearance" and (
+            loops := (facts.get("edge_keepout") or {}).get("unwalled_loops")):
+        return f"; the router was given no wall along {loops} edge loop(s) of the board"
+    if kind == "hole_clearance" and (holes := facts.get("hole_clearance_not_told")):
+        return (f"; {sum(holes.values())} unplated hole(s) state a clearance the router was "
+                "not given")
+    return ""
 
 
 def _error_rows(added: list[dict], rules: dict, facts: dict, held: list[dict]) -> list[dict]:
@@ -284,7 +296,7 @@ def _with_classes(board: Path, intent) -> None:
     """Write the net classes of ``intent`` into the project of ``board``, a throw-away copy."""
     from .intent_kicad_pro import compile_intent_kicad_pro
     try:
-        pro = json.loads(board.with_suffix(".kicad_pro").read_text())
+        pro = json.loads(board.with_suffix(".kicad_pro").read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return
     pro = compile_intent_kicad_pro(intent, pro, reader="krt")[0].pro
@@ -293,11 +305,13 @@ def _with_classes(board: Path, intent) -> None:
 
 def _derived(board: Path) -> None:
     """Give ``board``, a throw-away copy, the rules ``autoroute`` derives before it routes."""
+    from silkrein.core.drc import UnreadableProjectError
+
     from .autorouter.derived_rules import stage
     done = board.with_name("derived.kicad_pcb")
     try:
         stage(board, done)
-    except ValueError:                              # a project KiCad reads, and json does not
+    except (ValueError, UnreadableProjectError):    # no board text, or no project to read
         return
     for suffix in (".kicad_pcb", ".kicad_pro"):
         if done.with_suffix(suffix).is_file():
@@ -307,8 +321,10 @@ def _derived(board: Path) -> None:
 def _probe_opens(rows: list[dict], routed: Path, before: Path, facts: dict, *,
                  derived: bool = True, intent=None, **kw) -> list[dict]:
     """:func:`_probe_staged` on copies of both boards, under the rules the route had: the input
-    board's, the net classes of its intent and, with ``derived``, what ``autoroute`` makes of
-    them. Under the input's alone KRT closes nets with copper the route may not lay."""
+    board's, the net classes of its intent, with ``derived`` what ``autoroute`` makes of
+    them, and the hole clearance as KRT holds it (#1018). Under the input's alone KRT closes
+    nets with copper the route may not lay."""
+    from .autorouter.krt_hole_rule import held
     if all("cause" in r for r in rows):
         return []
     if not facts.get("plane_layers"):         # no record, or none that names them
@@ -320,7 +336,8 @@ def _probe_opens(rows: list[dict], routed: Path, before: Path, facts: dict, *,
                 _with_classes(board, intent)
             if derived:
                 _derived(board)
-        return _probe_staged(rows, pcb, bare, facts, **kw)
+        with held(pcb, pcb), held(bare, bare):
+            return _probe_staged(rows, pcb, bare, facts, **kw)
 
 
 def _probe_staged(rows: list[dict], pcb: Path, bare: Path, facts: dict, *, timeout_s: float,

@@ -29,6 +29,7 @@ from silkrein.schematic.authoring.rule_layout.model import Model
 from silkrein.schematic.authoring.rule_layout.notes import _bypass
 from silkrein.schematic.authoring.rule_layout.paint import draw_bank, tidy
 from silkrein.schematic.authoring.rule_layout.reading import Reading
+from silkrein.schematic.authoring.rule_layout.scene import Scene
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 from silkrein.schematic.authoring.rule_layout.split_nets import HALF, halves
 from silkrein.schematic.authoring.rule_layout.stacked import hide_repeated
@@ -769,6 +770,31 @@ def test_two_glyphs_become_one_and_no_pin_stays_open(pose, lead, monkeypatch):
     rail_module.rails(d, d.spec)
     assert len(d.powers) == 1
     assert not netcheck(d)
+
+
+@pytest.mark.parametrize("named", [True, False])
+def test_a_bar_is_not_given_up_for_a_rail_that_would_run_through_a_name(named):
+    """Pins 1, 2 and 4 are on ground, and the name of pin 3 hangs past the bar from 2 to 4. A rail
+    from pin 1 lies lower: it ends at the bar's symbol and does not run on through the name."""
+    own = _own("U", [(str(k), k, "passive", x, -7.62, 90)
+                     for k, x in enumerate((-5.08, 0, 2.54, 5.08), 1)], half=5.08)
+    d = Drawing(_spec([_part("U1", "Own:U"), _part("C1", "Device:C")], {"Own:U": own},
+                      GND="U1.1 U1.2 U1.4", SIGNAL="U1.3 C1.1"))
+    d.place("U1", (0, 0))
+    d.place("C1", (50.8, 0))
+    d.text["U1"] = ((0, -12.7, "center"), (0, -10.16, "center"))
+    one, two, three, four = (next(q.at for q in d.pins("U1") if q.num == str(k))
+                             for k in (1, 2, 3, 4))
+    bar, low = two[1] + 1.27, two[1] + 5.08
+    d.wire("GND", two, (two[0], bar), (four[0], bar), four)
+    d.powers = [("GND", one, 0), ("GND", (two[0], bar), 0)]
+    if named:
+        d.wire("SIGNAL", three, (three[0], bar + 1.27))
+        d.label("SIGNAL", (three[0], bar + 1.27), "down")
+    run = [(g[1][0], g, [g[1], (g[1][0], low)]) for g in d.powers]
+    _own_of, find = rail_module._owners(d, {})
+    feet = rail_module._straight_pins(d, Scene(d), "GND", low, run, find)
+    assert [f[0] for f in feet] == ([one[0], two[0]] if named else [one[0], two[0], four[0]])
 
 
 def test_a_symbol_and_a_named_wire_that_reach_no_part_are_left_out():

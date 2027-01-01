@@ -1,7 +1,7 @@
 """What ``build_project`` says it checked, beside what it drew.
 
-Four report-only keys on the build result. None of them changes a file, and none can
-refuse a build:
+Five report-only keys on the build result. None of them changes a file, and none can
+refuse a build (an open supply pin is refused before it, :mod:`.supply_pin_gate`):
 
 * ``scans_unchecked`` — the sheets an emit-block scan could not read
   (:mod:`.unread_sheets`), on every build that wrote a schematic; ``[]`` when every
@@ -14,7 +14,10 @@ refuse a build:
 * ``spec_check`` — the errors and warnings of the read-only spec check
   (:mod:`.spec_check`, #366) on the spec as it was given. The motif forecast, its
   slowest part, is left out; it reports ``info`` findings only. A ``schematic=False``
-  build leaves out the rules about the sheets too.
+  build leaves out the rules about the sheets too. ``pins_not_in_spec`` in it lists the
+  pins the sheet marks no-connect although the spec does not mention them (#854).
+* ``pwr_flags`` — every net that got a PWR_FLAG, which keeps ERC from asking what feeds it
+  (:mod:`.flagged_nets`, #854); absent on a ``schematic=False`` build.
 """
 from __future__ import annotations
 
@@ -22,6 +25,7 @@ import copy
 import tempfile
 import warnings
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
 
 from silkrein.authoring.authoring.unread_sheets import unread_warnings
@@ -31,7 +35,8 @@ from silkrein.authoring.authoring.unread_sheets import unread_warnings
 #: warns about the keys nothing reads by itself (``ignored_key_warnings``).
 LOUD_RULES = frozenset({"parts.polarity_suspect", "parts.pinout_mismatch",
                         "parts.symbol_wrong_polarity", "parts.symbol_wrong_pins",
-                        "parts.chip_as_connector"})
+                        "parts.chip_as_connector", "structure.supply_pin_doubtful",
+                        "structure.pin_not_in_spec", "netplan.rail_spelled_twice"})
 
 
 def with_unread_sheets(result: dict, unread: list[dict]) -> dict:
@@ -92,6 +97,7 @@ def _erc_report(root_sch: Path | str) -> tuple[dict | None, dict | None]:
     """``(KiCad's report, None)`` or ``(None, why there is none)``. The report goes to a scratch
     directory, and the ``.kicad_prl`` kicad-cli leaves beside a sheet it opens is removed."""
     from silkrein.core.cli import KiCadCli
+    from silkrein.core.drc import UnreadableProjectError
     sch = Path(root_sch)
     prl = sch.with_suffix(".kicad_prl")
     had_prl = prl.exists()
@@ -101,6 +107,8 @@ def _erc_report(root_sch: Path | str) -> tuple[dict | None, dict | None]:
             res = cli.erc(sch, report_path=Path(td) / "erc.json")
     except FileNotFoundError as exc:
         return None, _not_checked(f"kicad-cli not found ({exc})")
+    except UnreadableProjectError as exc:       # #1061: damaged since the build wrote it
+        return None, _not_checked(str(exc), unexpected=True)
     except Exception as exc:
         return None, _not_checked(f"kicad-cli sch erc failed ({type(exc).__name__}: {exc})",
                                   unexpected=True)
@@ -145,18 +153,23 @@ def spec_check_report(spec, extra_lib_symbols: dict | None = None, *,
             got = check_spec(spec, extra_lib_symbols=extra_lib_symbols, forecast=False,
                              schematic=schematic)
         return {"checked": True, "counts": got["counts"],
-                "findings": [f for f in got["findings"] if f["severity"] != "info"]}
+                "findings": [f for f in got["findings"] if f["severity"] != "info"],
+                "pins_not_in_spec": got.get("pins_not_in_spec") or {}}
     except Exception as exc:
         return _not_checked(f"spec NOT checked: check_spec failed ({type(exc).__name__}: {exc})",
                             unexpected=True)
 
 
-def spec_check_warnings(report: dict) -> list[str]:
-    """The findings loud enough for ``result["warnings"]``."""
+def spec_check_warnings(report: dict, said: Iterable[str] = ()) -> list[str]:
+    """The findings loud enough for ``result["warnings"]``. ``said`` are the warnings the
+    result has already: a chip that one of them says has no supply at all
+    (:mod:`.open_supplies`) is not told again pin by pin."""
+    told = {w.partition(" has no supply:")[0] for w in said if " has no supply:" in w}
     if not report.get("checked"):
         return [report["reason"]] if report.get("unexpected") else []
     return [f"spec {f['severity']} ({f['rule']}): {f['message']}" for f in report["findings"]
-            if f["severity"] == "error" or f["rule"] in LOUD_RULES]
+            if (f["severity"] == "error" or f["rule"] in LOUD_RULES)
+            and not (f["rule"] == "structure.supply_pin_unwired" and told.issuperset(f["refs"]))]
 
 
 # --- the build ----------------------------------------------------------------------
@@ -169,6 +182,15 @@ class BuildChecks:
     def __init__(self, spec, extra_lib_symbols: dict | None) -> None:
         self._spec = copy.deepcopy(spec) if isinstance(spec, dict) else spec
         self._extra = extra_lib_symbols
+
+    def _pwr_flags(self, root_sch) -> list[dict] | dict:
+        from silkrein.authoring.authoring.flagged_nets import pwr_flags_report
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                return pwr_flags_report(root_sch, self._spec, self._extra)
+        except Exception as exc:                # a report; the build stands
+            return _not_checked(f"{type(exc).__name__}: {exc}", unexpected=True)
 
     def add(self, result: dict, unmeasured: dict) -> dict:
         """``result`` with ``selection_unmeasured``, ``schematic_erc`` and ``spec_check``."""
@@ -184,10 +206,13 @@ class BuildChecks:
         if root_sch:
             result["schematic_erc"] = schematic_erc(root_sch)
             said += erc_warnings(result["schematic_erc"])
+            result["pwr_flags"] = self._pwr_flags(root_sch)
         result["spec_check"] = spec_check_report(self._spec, self._extra,
                                                  schematic=bool(root_sch))
-        said += [w for w in spec_check_warnings(result["spec_check"])
-                 if root_sch or "(structure.no_connect_pin)" not in w]  # #620 warned of it
+        said += [w for w in spec_check_warnings(result["spec_check"],
+                                                result.get("warnings") or ())
+                 if "(structure.node_without_pad)" not in w        # the board writer warned
+                 and (root_sch or "(structure.no_connect_pin)" not in w)]  # so did #620
         if said:
             result["warnings"] = [*(result.get("warnings") or []), *said]
         return result

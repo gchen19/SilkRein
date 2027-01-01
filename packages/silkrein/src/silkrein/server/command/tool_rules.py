@@ -116,6 +116,12 @@ def matches(condition: str, result: dict) -> str | None:
     return said
 
 
+def matching(term: str, result: dict) -> int:
+    """How many of the values at the path of one term hold."""
+    path, op, want = _TERM.match(term).groups()
+    return sum(_holds(v, op, want) for v in values(result, path))
+
+
 def said(conditions: tuple[str, ...], result: dict) -> list[str]:
     """What every condition that holds says."""
     found = (matches(c, result) for c in conditions)
@@ -133,8 +139,13 @@ def without_ignored(rule: Rule, result: dict) -> dict:
 
 
 _ROUTE = Rule(wrong=("netclass_floor_check.below_floor>0",), open=("route_nets_absent>0",))
-_BUILD = ("placement.pcb_pose_overridden>0", "fiducials.pattern.shape=insufficient",
-          "schematic_sync.synced=false", "draw.entries[].decision=declined", "warnings~^spec: ")
+_CORRIDOR = Rule(wrong=(*_ROUTE.wrong, "corridor_check.status=findings"),
+                 open=(*_ROUTE.open, "corridor_check.status=not_checked"))
+_BOARD = ("placement.pcb_pose_overridden>0", "fiducials.pattern.shape=insufficient",
+          "warnings~^spec: ")
+_BUILD = (*_BOARD, "schematic_sync.synced=false", "draw.entries[].decision=declined")
+#: an error of ``check_spec`` that did not stop the build
+_SPEC = "spec_check.counts.by_severity.error>0"
 _SYMBOL = Rule(wrong=("lex_delta.regressed=true",))
 _NO_RUN = Rule(open=("measured_failed>0",), stop=("ok=false & errors>0",))
 _COMPARE = Rule(void=("verdict.state=unchecked",),
@@ -146,6 +157,8 @@ RULES: dict[str, Rule] = {
     # routing
     "autoroute": _ROUTE,
     "route_with_intent": _ROUTE,
+    "route_guide": _CORRIDOR,
+    "route_in_corridor": _CORRIDOR,
     "cooperative_route": Rule(wrong=_ROUTE.wrong, open=_ROUTE.open, ignore=("classification",),
                               stop=("stage=fr_route_failed|fr_bulk_failed",)),
     "route_diff_pairs": Rule(
@@ -161,12 +174,14 @@ RULES: dict[str, Rule] = {
     # the build, and edits of a board or a sheet
     "build_project": Rule(
         wrong=("lethal_visual_short.total>0", "lethal_wire_on_body.total>0",
-               "lethal_other.total>0", "spec_check.counts.error>0", "antenna.rules_ok=false"),
+               "lethal_other.total>0", _SPEC, "antenna.rules_ok=false"),
         open=_BUILD),
-    "build_pcb": Rule(open=_BUILD),
-    "place_board": Rule(open=("placement.pcb_pose_overridden>0", "pcb_pose_overridden>0")),
+    "compose_sheets": Rule(wrong=("erc.errors>0",),
+                           open=("erc.checked=false", "sheets[].not_rendered~.")),
+    "build_pcb": Rule(open=_BOARD),
+    "place_board": Rule(open=("report.pcb_pose_overridden>0",)),
     "place_to_match_datasheet": Rule(
-        wrong=("schematic_erc.errors>0",),
+        wrong=("schematic_erc.errors>0", _SPEC),
         open=("warnings~did NOT drive placement",)),
     "move_symbol": _SYMBOL,
     "rotate_symbol": _SYMBOL,
@@ -204,6 +219,7 @@ RULES: dict[str, Rule] = {
     "export_board_layers_pdf": Rule(stop=("ok=false & stderr>0", "ok=false")),
     "estimate_process_cost_delta": Rule(wrong=("changes[].feasible=false",)),
     "estimate_pcba_cost": Rule(open=("components.missing>0", "components.short_stock>0")),
+    "compare_ceramic_antennas": Rule(open=("solves_failed>0",)),
     "compare_fab_quotes": Rule(stop=("quotes=0 & failures>0",), open=("failures>0",)),
     "list_fab_profiles": Rule(open=("refused_files>0",)),
     # checks of a design
@@ -255,8 +271,7 @@ RULES: dict[str, Rule] = {
     "extract_chip_thermal_data_tool": Rule(open=("composable.value_k_w=null",)),
     "extract_datasheet_layout": Rule(open=("verification.matched=0",)),
     "export_pin_map": Rule(
-        wrong=("mcus[].dtc_check.ok=false", "mcus[].compile_check.ok=false",
-               "compile_check.ok=false"),
+        wrong=("mcus[].dtc_check.ok=false", "compile_check.ok=false"),
         open=("unsupported>0",)),
     # synthesis and simulation
     "synthesize_design": Rule(
@@ -295,6 +310,8 @@ RULES: dict[str, Rule] = {
     "openems_simulate_diff_pair": Rule(
         open=("validation.passive=false", "validation.reciprocal_lt_1dB=false")),
     "openems_synthesize_antenna": Rule(void=("stop_reason~^not solved",)),
+    "construct_antenna": Rule(void=("stop_reason~^not solved",),
+                              open=("goal=matched & met=true & met_by_shape=false",)),
     "openems_synthesize_ifa": Rule(
         stop=("board.error>0",),
         ignore=("scaling_law", "height_law",

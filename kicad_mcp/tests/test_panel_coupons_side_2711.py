@@ -53,19 +53,23 @@ def test_side_rail_specs_parse():
 #: pitch), its 16 probe / ground pads and its plane outline (0.0115 mm in x: the
 #: coupon is centred and its fan-in is 0.022 mm shorter), and its 3 silk labels
 #: (``W=0.349`` -> ``W=0.371``, ``W=0.259`` -> ``W=0.282``, the title's x).
+#:
+#: Re-pinned for #1163: the source board's mounting holes carry ``board_only`` in their
+#: ``attr``. Each panel is byte-identical to its old pin once that word is taken out again
+#: (checked for all five when the pins were moved).
 _PINNED = {
     "bottom": ({"rows": 1, "cols": 3, "coupons": {"classes": _CLASSES}},
-               "6c9e0910148d156235d4108388aa1e5777b7224ad0376d25c0e89444fd365393"),
+               "5017ff12f873ca4ebc31e96a59e0caa28144bd94bb0f97dfe2192be89735898c"),
     "top": ({"rows": 1, "cols": 3, "coupons": {"classes": _CLASSES, "rail": "top"}},
-            "c62cf384f8e39d04cadeb7147e78fbcb3560ed46e1e4c061d8c7042f1c89495a"),
+            "88ea6a5ed1c7cf3b6457257c669a00eb8d4ec70ee7543377d8491b23bdc24ee5"),
     "shortened": ({"rows": 1, "cols": 2, "coupons": {"classes": _CLASSES}},
-                  "1beeea5e4f8eba323ed77cba88606f15484261e3acb1a72b9ed5e3cf8b7beef5"),
+                  "b8db164fbb01efb9466f52001fed3158d07b102fa10ae5598beebd7aef29ec3d"),
     "all_sides": ({"rows": 2, "cols": 3, "rail_sides": "all",
                    "coupons": {"classes": _CLASSES}},
-                  "b34af9171b516bcb724cc2a30db4bf1041f93e137e4902ddf55cbc21cc1c8467"),
+                  "d9793cecd03a1fcf2bc61e054ab124d1d4e177b50e7c98715cf4de37b5c9529d"),
     "v_score": ({"rows": 1, "cols": 3, "break_method": "v_score",
                  "coupons": {"classes": _CLASSES, "min_length_mm": 30}},
-                "dd2f7940c51e6ebd5e7b4f3506854a8a1d83e2d1de8c507438b37f012767e753"),
+                "695d1546daed69f41e2b61fbbebe5cb419c75b98cb93005167326d234a47fa60"),
 }
 
 

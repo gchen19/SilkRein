@@ -50,6 +50,7 @@ from silkrein.core.keepout_zone_flags import reopen_areas, shut_areas
 
 from .. import router_settings as _settings
 from .base import AutorouterResult, BackendCapabilities, register_backend
+from .trouting_holes import stage_holes, unstage_holes
 
 #: env var naming a JSON file of extra :class:`RouterSpec` dicts.
 USER_SPECS_ENV = "SILKREIN_ROUTERS"
@@ -398,7 +399,7 @@ class ExternalPcbBackend(_ExternalBase):
             shut = shut_areas(inp)           # this router reads the zone, not the rule
             run, stats = self._run(inp, out, work, options, timeout_s)
             reopen_areas(out, shut)
-            if self.spec.finish and out.exists():
+            if self.spec.finish:
                 self.spec.finish(out, stats)
             if nets:
                 stats["nets_arg_ignored"] = list(nets)
@@ -558,9 +559,14 @@ def _trouting_prepare(pcb: Path, workdir: Path, options: dict) -> dict:
     of a renamed layer; a name it does not know makes it exit before routing
     (#611). A name the option cannot carry (it is a comma list, and the items
     are stripped) is left out and listed in ``plane_layers_not_named``: that
-    layer goes unpriced, which ``best``'s plane veto still judges."""
+    layer goes unpriced, which ``best``'s plane veto still judges.
+
+    ``hole_rule_told``: the board's hole rule, where Trouting has to be told it
+    (:func:`.trouting_holes.stage_holes`, #491). Only on our own copy."""
+    told = stage_holes(pcb) if pcb.resolve().parent == workdir.resolve() else None
+    holes = {"hole_rule_told": told} if told else {}
     if options.get("allow_plane_layer_routing"):
-        return {"plane_layers": ""}
+        return {"plane_layers": "", **holes}
     from .plane_layers import detect_plane_layers, layer_user_names
     layers = detect_plane_layers(pcb)["layers"]
     user = layer_user_names(pcb.read_text(errors="replace")) if layers else {}
@@ -570,7 +576,17 @@ def _trouting_prepare(pcb: Path, workdir: Path, options: dict) -> dict:
         "plane_layers": ",".join(n for layer, n in names.items() if layer not in skipped)}
     if skipped:
         out["plane_layers_not_named"] = skipped
-    return out
+    return {**out, **holes}
+
+
+def _trouting_finish(out: Path, stats: dict) -> None:
+    """Take back what ``_trouting_prepare`` wrote on the pads; with no board written, only
+    drop the notes for it from the report."""
+    told = (stats.get("prepared") or {}).get("hole_rule_told") or {}
+    undo = told.pop("undo", None)
+    if undo and out.exists():
+        text, told["pads_restored"] = unstage_holes(out.read_text(errors="replace"), undo)
+        out.write_text(text)
 
 
 # --------------------------------------------------------------------------
@@ -604,7 +620,7 @@ BUILTIN_SPECS: tuple[RouterSpec, ...] = (
               "--no-suggest", "--plane-cost", "1000", "--plane-layers={plane_layers}",
               "--jobs", "{jobs}",
               "--tries", "{tries}", "--max-minutes", "{minutes}"),
-        prepare=_trouting_prepare,
+        prepare=_trouting_prepare, finish=_trouting_finish,
         # SR-3324: writes only at the very end, ~90 s past --max-minutes on
         # solar_charger, and nothing when killed
         deadline_headroom_s=180.0,

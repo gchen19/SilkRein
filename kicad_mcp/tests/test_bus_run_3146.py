@@ -272,6 +272,19 @@ def test_a_clean_bus_reads_clean(which, request):
     assert not _BUS_NOISE & {v["kind"] for v in d["violations"]}
 
 
+@pytest.mark.parametrize("which", ["vector", "group"])
+def test_a_clean_bus_has_no_report_only_finding(which, request):
+    """#73: text or a glyph over the bus, and an entry with no wire. Planted sheets
+    that do trip them: ``test_bus_ink_report_73.py``."""
+    from silkrein.schematic.authoring.sch.composition_report import composition_report
+    _res, path = request.getfixturevalue(which)
+    rep = composition_report(path)
+    kinds = ("text_or_glyph_over_bus", "bus_entry_without_wire")
+    assert [rep["counts"][k] for k in kinds] == [0, 0], rep["findings"]
+    assert rep["examined"]["bus_entry_without_wire"] == 16
+    assert rep["examined"]["text_or_glyph_over_bus"] > 0
+
+
 def test_a_wire_across_the_bus_line_is_reported(vector, tmp_path):
     _res, path = vector
     x, y0, _y1 = _bus_x_and_rows(path.read_text())

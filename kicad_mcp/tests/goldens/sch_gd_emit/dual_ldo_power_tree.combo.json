@@ -1,5 +1,7 @@
 {
   "combo": {
-    "align_decaps": true
+    "joint_power_annotation": true,
+    "label_outward_justify": true,
+    "power_glyph_avoid_pierce": true
   }
 }

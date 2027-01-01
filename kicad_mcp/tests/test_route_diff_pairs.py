@@ -25,6 +25,7 @@ import pytest
 from kicad_mcp.autorouter import routability as r
 from kicad_mcp.autorouter import diff_pair as dp
 from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
+from tests.conftest import require_krt
 
 #: SR-1615 — these fake checkouts run under the test interpreter; see the fixture.
 pytestmark = pytest.mark.usefixtures("fake_krt_interpreter_deps_ok")
@@ -528,11 +529,10 @@ def test_wrapper_verify_off_skips_drc(tmp_path):
 
 # --- live integration (real KRT; skips when absent) -------------------------
 
+@pytest.mark.krt
 def test_route_diff_pairs_live(tmp_path):
+    require_krt()
     backend = KiCadRoutingToolsBackend()
-    ok, reason = backend.available()
-    if not ok:
-        pytest.skip(f"KRT not available: {reason}")
     # SR-1567 item 3: layout-aware lookup — at the pinned 0.22.0 the script lives
     # in py_router/, and the flat check skipped this gate there as "predates".
     if backend.script("route_diff.py") is None:

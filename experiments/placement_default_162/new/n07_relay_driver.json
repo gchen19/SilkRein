@@ -1,0 +1,812 @@
+{
+ "parts": [
+  {
+   "ref": "U1",
+   "value": "74HC595",
+   "footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
+   "symbol": "74xx:74HC595"
+  },
+  {
+   "ref": "U2",
+   "value": "ULN2803A",
+   "footprint": "Package_SO:SOIC-18W_7.5x11.6mm_P1.27mm",
+   "symbol": "Transistor_Array:ULN2803A"
+  },
+  {
+   "ref": "J1",
+   "value": "CONTROL",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical",
+   "symbol": "Connector_Generic:Conn_01x08"
+  },
+  {
+   "ref": "J2",
+   "value": "12-24V IN",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2_1x02_P5.00mm_Horizontal",
+   "symbol": "Connector:Screw_Terminal_01x02"
+  },
+  {
+   "ref": "J3",
+   "value": "OUT1-4",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-5_1x05_P5.00mm_Horizontal",
+   "symbol": "Connector:Screw_Terminal_01x05"
+  },
+  {
+   "ref": "J4",
+   "value": "OUT5-8",
+   "footprint": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-5_1x05_P5.00mm_Horizontal",
+   "symbol": "Connector:Screw_Terminal_01x05"
+  },
+  {
+   "ref": "F1",
+   "value": "2A PTC 33V",
+   "footprint": "Fuse:Fuse_2920_7451Metric",
+   "symbol": "Device:Polyfuse"
+  },
+  {
+   "ref": "D9",
+   "value": "SMAJ26A",
+   "footprint": "Diode_SMD:D_SMA",
+   "symbol": "Diode:SMAJ26A"
+  },
+  {
+   "ref": "C1",
+   "value": "100uF 35V",
+   "footprint": "Capacitor_SMD:CP_Elec_8x10",
+   "symbol": "Device:C_Polarized"
+  },
+  {
+   "ref": "C2",
+   "value": "100nF 50V",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C3",
+   "value": "100nF",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "C4",
+   "value": "10uF",
+   "footprint": "Capacitor_SMD:C_0805_2012Metric",
+   "symbol": "Device:C"
+  },
+  {
+   "ref": "R9",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R10",
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R11",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R12",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R13",
+   "value": "100k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "R1",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D1",
+   "value": "RED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "R2",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D2",
+   "value": "RED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "R3",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D3",
+   "value": "RED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "R4",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D4",
+   "value": "RED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "R5",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D5",
+   "value": "RED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "R6",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D6",
+   "value": "RED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "R7",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D7",
+   "value": "RED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "symbol": "Device:LED"
+  },
+  {
+   "ref": "R8",
+   "value": "1k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "symbol": "Device:R"
+  },
+  {
+   "ref": "D8",
+   "value": "RED",
+   "footprint": "LED_SMD:LED_0805_2012Metric",
+   "symbol": "Device:LED"
+  }
+ ],
+ "nets": [
+  {
+   "name": "VCC",
+   "nodes": [
+    [
+     "J1",
+     "1"
+    ],
+    [
+     "U1",
+     "16"
+    ],
+    [
+     "C3",
+     "1"
+    ],
+    [
+     "C4",
+     "1"
+    ],
+    [
+     "R9",
+     "1"
+    ],
+    [
+     "R10",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "GND",
+   "nodes": [
+    [
+     "J1",
+     "2"
+    ],
+    [
+     "J2",
+     "2"
+    ],
+    [
+     "U1",
+     "8"
+    ],
+    [
+     "U2",
+     "9"
+    ],
+    [
+     "D9",
+     "2"
+    ],
+    [
+     "C1",
+     "2"
+    ],
+    [
+     "C2",
+     "2"
+    ],
+    [
+     "C3",
+     "2"
+    ],
+    [
+     "C4",
+     "2"
+    ],
+    [
+     "R11",
+     "2"
+    ],
+    [
+     "R12",
+     "2"
+    ],
+    [
+     "R13",
+     "2"
+    ],
+    [
+     "D1",
+     "1"
+    ],
+    [
+     "D2",
+     "1"
+    ],
+    [
+     "D3",
+     "1"
+    ],
+    [
+     "D4",
+     "1"
+    ],
+    [
+     "D5",
+     "1"
+    ],
+    [
+     "D6",
+     "1"
+    ],
+    [
+     "D7",
+     "1"
+    ],
+    [
+     "D8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SER",
+   "nodes": [
+    [
+     "J1",
+     "3"
+    ],
+    [
+     "U1",
+     "14"
+    ],
+    [
+     "R11",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "SRCLK",
+   "nodes": [
+    [
+     "J1",
+     "4"
+    ],
+    [
+     "U1",
+     "11"
+    ],
+    [
+     "R12",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "RCLK",
+   "nodes": [
+    [
+     "J1",
+     "5"
+    ],
+    [
+     "U1",
+     "12"
+    ],
+    [
+     "R13",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "OE_N",
+   "nodes": [
+    [
+     "J1",
+     "6"
+    ],
+    [
+     "U1",
+     "13"
+    ],
+    [
+     "R9",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SRCLR_N",
+   "nodes": [
+    [
+     "J1",
+     "7"
+    ],
+    [
+     "U1",
+     "10"
+    ],
+    [
+     "R10",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "SER_OUT",
+   "nodes": [
+    [
+     "J1",
+     "8"
+    ],
+    [
+     "U1",
+     "9"
+    ]
+   ]
+  },
+  {
+   "name": "VIN_RAW",
+   "nodes": [
+    [
+     "J2",
+     "1"
+    ],
+    [
+     "F1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "VLOAD",
+   "nodes": [
+    [
+     "F1",
+     "2"
+    ],
+    [
+     "D9",
+     "1"
+    ],
+    [
+     "C1",
+     "1"
+    ],
+    [
+     "C2",
+     "1"
+    ],
+    [
+     "U2",
+     "10"
+    ],
+    [
+     "J3",
+     "1"
+    ],
+    [
+     "J4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "Q1",
+   "nodes": [
+    [
+     "U1",
+     "15"
+    ],
+    [
+     "U2",
+     "1"
+    ],
+    [
+     "R1",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED1",
+   "nodes": [
+    [
+     "R1",
+     "2"
+    ],
+    [
+     "D1",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "OUT1",
+   "nodes": [
+    [
+     "U2",
+     "18"
+    ],
+    [
+     "J3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Q2",
+   "nodes": [
+    [
+     "U1",
+     "1"
+    ],
+    [
+     "U2",
+     "2"
+    ],
+    [
+     "R2",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED2",
+   "nodes": [
+    [
+     "R2",
+     "2"
+    ],
+    [
+     "D2",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "OUT2",
+   "nodes": [
+    [
+     "U2",
+     "17"
+    ],
+    [
+     "J3",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "Q3",
+   "nodes": [
+    [
+     "U1",
+     "2"
+    ],
+    [
+     "U2",
+     "3"
+    ],
+    [
+     "R3",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED3",
+   "nodes": [
+    [
+     "R3",
+     "2"
+    ],
+    [
+     "D3",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "OUT3",
+   "nodes": [
+    [
+     "U2",
+     "16"
+    ],
+    [
+     "J3",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "Q4",
+   "nodes": [
+    [
+     "U1",
+     "3"
+    ],
+    [
+     "U2",
+     "4"
+    ],
+    [
+     "R4",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED4",
+   "nodes": [
+    [
+     "R4",
+     "2"
+    ],
+    [
+     "D4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "OUT4",
+   "nodes": [
+    [
+     "U2",
+     "15"
+    ],
+    [
+     "J3",
+     "5"
+    ]
+   ]
+  },
+  {
+   "name": "Q5",
+   "nodes": [
+    [
+     "U1",
+     "4"
+    ],
+    [
+     "U2",
+     "5"
+    ],
+    [
+     "R5",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED5",
+   "nodes": [
+    [
+     "R5",
+     "2"
+    ],
+    [
+     "D5",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "OUT5",
+   "nodes": [
+    [
+     "U2",
+     "14"
+    ],
+    [
+     "J4",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "Q6",
+   "nodes": [
+    [
+     "U1",
+     "5"
+    ],
+    [
+     "U2",
+     "6"
+    ],
+    [
+     "R6",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED6",
+   "nodes": [
+    [
+     "R6",
+     "2"
+    ],
+    [
+     "D6",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "OUT6",
+   "nodes": [
+    [
+     "U2",
+     "13"
+    ],
+    [
+     "J4",
+     "3"
+    ]
+   ]
+  },
+  {
+   "name": "Q7",
+   "nodes": [
+    [
+     "U1",
+     "6"
+    ],
+    [
+     "U2",
+     "7"
+    ],
+    [
+     "R7",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED7",
+   "nodes": [
+    [
+     "R7",
+     "2"
+    ],
+    [
+     "D7",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "OUT7",
+   "nodes": [
+    [
+     "U2",
+     "12"
+    ],
+    [
+     "J4",
+     "4"
+    ]
+   ]
+  },
+  {
+   "name": "Q8",
+   "nodes": [
+    [
+     "U1",
+     "7"
+    ],
+    [
+     "U2",
+     "8"
+    ],
+    [
+     "R8",
+     "1"
+    ]
+   ]
+  },
+  {
+   "name": "LED8",
+   "nodes": [
+    [
+     "R8",
+     "2"
+    ],
+    [
+     "D8",
+     "2"
+    ]
+   ]
+  },
+  {
+   "name": "OUT8",
+   "nodes": [
+    [
+     "U2",
+     "11"
+    ],
+    [
+     "J4",
+     "5"
+    ]
+   ]
+  }
+ ],
+ "board": {
+  "size_mm": [
+   80,
+   60
+  ]
+ }
+}

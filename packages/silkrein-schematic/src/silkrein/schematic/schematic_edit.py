@@ -21,9 +21,16 @@ with it and keep their drawn orientation. Then every pin is reconnected:
   routed back to that terminal with the sch_gd maze router
   (``layer1_geometry.maze_router.MazeRouter``: 1.27 mm grid A*, bodies and
   foreign pin stubs blocked, foreign copper never touched);
+  The route keeps off the outline of every part and off every supply / ground symbol,
+  its own net's included (#1168);
 * if that route is not clean, the pin gets a label on its net instead (a copy of
   the net's own label / power glyph, or a fresh local-label pair on an unnamed
   net) and the result says so under ``label_fallbacks``.
+
+**Captions (#1168).** A part's Reference and Value move with it. Only when the edit puts
+one of them on something are the two placed anew, by the caption pass of
+``build_project`` and for this part alone; otherwise a caption stays where its owner
+put it. What the edit still spoils is named in ``warnings`` (``schematic_edit_drawing``).
 
 **Power symbols (SR-3222)** are editable too — a glyph drawn into its own pin is
 turned in place (its pin is its origin, so nothing re-routes) or moved and wired
@@ -57,6 +64,7 @@ from pathlib import Path
 from silkrein.core import sexpr
 
 from .authoring.sch.label_geometry import symbol_field_justify
+from .schematic_edit_drawing import finish_drawing
 from .schematic_edit_model import (
     GRID_MM,
     IDENTITY,
@@ -427,14 +435,43 @@ def _insert_items(tree: list, nodes: list) -> None:
     tree[idx:idx] = nodes
 
 
-def _bodies(tree: list) -> list[tuple]:
+#: How far a wire keeps off the outline of a part, mm (#1168): the maze takes the edge of a box
+#: as free, and a wire that runs on an outline reads as a part of it.
+_OUTLINE_GAP_MM = 0.3
+
+
+def _drawn_boxes(tree: list) -> tuple[list[tuple], list[tuple]]:
+    """``(boxes of the parts, boxes of the power symbols)`` as drawn on the sheet."""
     from .authoring.sch.obstacle_pool import Kind
     from .authoring.sch.obstacle_pool_parser import build_pool_from_sch
     with tempfile.TemporaryDirectory(prefix="kicad_mcp_symedit_") as td:
         path = Path(td) / "probe.kicad_sch"
         path.write_text(dumps_kicad(tree))
         pool = build_pool_from_sch(path, drop_hidden_pin_names=True)
-    return [tuple(ob.bbox) for ob in pool.iter_obstacles() if ob.kind == Kind.BODY]
+    return tuple([tuple(ob.bbox) for ob in pool.iter_obstacles() if ob.kind == kind]
+                 for kind in (Kind.BODY, Kind.POWER_SYMBOL))
+
+
+def _bodies(tree: list) -> list[tuple]:
+    return _drawn_boxes(tree)[0]
+
+
+def _wire_obstacles(drawn: tuple[list[tuple], list[tuple]], ends: tuple) -> list[tuple]:
+    """What a wire between ``ends`` may not run through (#1168): each part with a margin, and
+    each supply / ground symbol, the wire's own net's included. A side of a part has no margin
+    where an end lies in it (a pin without a lead). A power symbol gets none at all: its box
+    starts at its pin, where a wire has to arrive."""
+    parts, glyphs = drawn
+    out = []
+    for box in parts:
+        sides = list(box)
+        for i in range(4):
+            grown = [*sides]
+            grown[i] += _OUTLINE_GAP_MM if i > 1 else -_OUTLINE_GAP_MM
+            if not any(grown[0] < x < grown[2] and grown[1] < y < grown[3] for x, y in ends):
+                sides = grown
+        out.append(tuple(sides))
+    return out + glyphs
 
 
 def _relocate_carriers(items: list, pin) -> list[dict]:
@@ -611,7 +648,7 @@ def _route_pins(sheet: Sheet, tasks: list, ref: str, *,
     from .authoring.sch_gd.layer1_geometry.maze_router import MazeRouter, maze_obstacles
 
     model = NetModel(sheet)
-    bodies = _bodies(sheet.tree)
+    drawn = _drawn_boxes(sheet.tree)
     router = MazeRouter(cross_cost=60.0)   # crossings are LETHAL to the ruler: avoid hard
     segs = [(a, b, model.net(a)) for _w, a, b in model.wires]
     new_nodes, rerouted, fallbacks = [], [], []
@@ -634,7 +671,7 @@ def _route_pins(sheet: Sheet, tasks: list, ref: str, *,
                 if a.kind in ("pin", "glyph", "label") and model.net(a.pt) not in own
                 and q(a.pt) not in (q(terminal), q(pin.world))]
         obstacles = maze_obstacles(
-            bodies, [t for t, _o in tips],
+            _wire_obstacles(drawn, (pin.world, terminal)), [t for t, _o in tips],
             {(round(t[0], 3), round(t[1], 3)): o for t, o in tips if o is not None})
         foreign_segs = [(a, b, net if n in own else n) for a, b, n in segs]
         r = router.route(pin.world, terminal, obstacles, foreign_segs=foreign_segs,
@@ -761,10 +798,10 @@ def apply_symbol_edit(text: str, ref: str, op: str, arg, *, unit: int | None = N
     """Pure core: transform ``ref`` in the sheet ``text`` and reconnect it.
 
     ``ref`` is a part's reference or a power-symbol selector (see
-    :func:`_resolve_targets`). Returns ``{text, power_symbol, before, after,
+    :func:`_resolve_targets`). Returns ``{text, uuids, power_symbol, before, after,
     rerouted, carried, label_fallbacks, grid_snap_mm, warnings}``
-    (``power_symbol`` is ``None`` for a part); raises :class:`EditError` on a
-    refused request."""
+    (``power_symbol`` is ``None`` for a part, ``uuids`` names the edited parts);
+    raises :class:`EditError` on a refused request."""
     tree = sexpr.loads(text)
     sheet = Sheet.from_tree(tree)
     insts, power = _resolve_targets(sheet, ref, unit)
@@ -817,6 +854,8 @@ def apply_symbol_edit(text: str, ref: str, op: str, arg, *, unit: int | None = N
         warnings.append("power symbols are not in build_project's lock: a rebuild "
                         "re-emits this glyph where the emitter places it")
     return {"text": dumps_kicad(tree), "power_symbol": power,
+            "uuids": {str(child(inst, "uuid")[1]) for inst in insts
+                      if power is None and child(inst, "uuid")},
             "before": before, "after": after,
             "rerouted": rerouted, "carried": carried, "label_fallbacks": fallbacks,
             "grid_snap_mm": [fnum(corr[0]), fnum(corr[1])], "warnings": warnings}
@@ -832,9 +871,12 @@ def _run(sch_path: str, ref: str, op: str, arg, *, unit, apply: bool,
         res = apply_symbol_edit(original, ref, op, arg, unit=unit, absolute=absolute)
     except EditError as e:
         return {"ok": False, "op": op, "ref": ref, "error": str(e)}
+    res["text"], notes = finish_drawing(p, original, res["text"], res["uuids"])
+    res["warnings"] += notes
     report = verify_edit(p, original, res["text"], lens=lens)
     out = {"ok": bool(report["netlist"].get("equivalent")), "op": op, "ref": ref,
-           "sch_path": str(p), **{k: v for k, v in res.items() if k != "text"},
+           "sch_path": str(p),
+           **{k: v for k, v in res.items() if k not in ("text", "uuids")},
            **report, "written": None}
     if not out["ok"]:
         out["error"] = ("refused: the edit would change the netlist "

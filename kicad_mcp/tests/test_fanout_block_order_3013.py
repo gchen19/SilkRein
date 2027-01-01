@@ -24,8 +24,9 @@ from kicad_mcp.authoring import project_builder as pb
 from kicad_mcp.autorouter import fanout_repair, fanout_stage
 from kicad_mcp.cli import find_kicad_cli
 
+from .conftest import requires_krt
 from .test_bga_fixtures_2549 import _spec, _stock_libraries
-from .test_fanout_stage_2551 import _fake_krt, _has_cli, _krt_ready, _seg, _via
+from .test_fanout_stage_2551 import _fake_krt, _has_cli, _seg, _via
 
 FX = "bga100_stm32f103"
 BLOCK = {"G2": "PA0", "G3": "PA4", "H2": "PA1", "H3": "PA5", "J2": "PA2", "J3": "PA6"}
@@ -63,7 +64,8 @@ def _drc_errors(pcb: Path, tmp: Path) -> list[dict]:
     return json.loads(rpt.read_text())["violations"]
 
 
-@pytest.mark.skipif(not _krt_ready(), reason="pinned KRT checkout or kicad-cli not available")
+@pytest.mark.skipif(not _has_cli(), reason="kicad-cli not on PATH")
+@requires_krt
 def test_bga100_fanout_escapes_all_35_balls_drc_clean(board, tmp_path):
     out = tmp_path / "fan" / board.name
     r = fanout_stage.public(fanout_stage.fanout_board(board, out, allow_via_in_pad=True))

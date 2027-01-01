@@ -1,4 +1,5 @@
-"""#903 — recorded MCP tool calls still answer the way their callers rely on.
+"""#903 — recorded MCP tool calls still answer the way their callers rely on, and so does the
+``silkrein`` command (#1188).
 
 ``tests/util/tool_replay.py`` says what is called, what is kept, and how to re-record
 ``goldens/tool_replay/`` after a change that is meant.
@@ -7,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 
 import pytest
 
@@ -77,3 +79,70 @@ def test_a_call_that_is_gone_or_not_recorded_is_a_problem():
     one = {"call": tr.digest(RESULT)}
     assert tr.problems(one, {}) == ["call: not called any more"]
     assert tr.problems({}, one) == ["call: not recorded yet"]
+
+
+# --- the same calls through the command (#1188) --------------------------------------
+
+
+def _record(board: str) -> dict:
+    return json.loads(tr.golden(board).read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("board", tr.CALLS)
+def test_the_command_answers_as_before(board, tmp_path):
+    found = tr.command_problems(tr.recorded_commands()[board], _record(board),
+                                tr.command_replay(board, tmp_path))
+    assert not found, (
+        "a script that runs `silkrein` would notice:\n  " + "\n  ".join(found[:60])
+        + "\nIf it is meant, run `.venv/bin/python -m tests.util.tool_replay` from kicad_mcp/ "
+          "and read the diff.")
+
+
+def test_json_and_get_print_that_and_nothing_else(tmp_path):
+    board, call = "buck_5v_2a", "check_placement"
+    whole = tr.type_call(board, call, tmp_path, "--json")
+    result = json.loads(whole.stdout)
+    assert tr.problems({call: _record(board)[call]}, {call: tr.digest(result)}) == []
+    part = tr.type_call(board, call, tmp_path, "--get", "assessment.verdict")
+    assert json.loads(part.stdout) == result["assessment"]["verdict"]
+    code = tr.recorded_commands()[board][call].split()[0]
+    assert (str(whole.returncode), str(part.returncode)) == (code, code)
+
+
+def test_the_command_record_holds_every_exit_code_and_refuses_only_the_refusals():
+    """With one code only, or with calls refused for their own words, it would hold little."""
+    said = {(board, call): word for board, calls in tr.recorded_commands().items()
+            for call, word in calls.items()}
+    assert {word.split()[0] for word in said.values()} == {"0", "1", "2", "3"}
+    assert {call for (_, call), word in said.items() if word[0] == "2"} == {
+        "refuses_unknown_argument", "refuses_missing_board"}
+
+
+@pytest.mark.parametrize(("answer", "said"), [
+    (tr.Answer("1 FINDINGS", RESULT), []),
+    (tr.Answer("0 FINDINGS", RESULT), ["call: the command ended '1 FINDINGS', now '0 FINDINGS'"]),
+    (tr.Answer("1 PROBLEMS", RESULT), ["call: the command ended '1 FINDINGS', now '1 PROBLEMS'"]),
+    (tr.Answer("1 FINDINGS", {k: v for k, v in RESULT.items() if k != "margin_mv"}),
+     ["call.margin_mv: field gone (the command; the tool is recorded so)"]),
+])
+def test_what_a_script_would_notice_is_a_problem(answer, said):
+    tools = {"call": tr.digest(RESULT)}
+    assert tr.command_problems({"call": "1 FINDINGS"}, tools, {"call": answer}) == said
+
+
+def test_a_command_that_is_gone_or_not_recorded_is_a_problem():
+    tools, got = {"call": tr.digest(RESULT)}, {"call": tr.Answer("0 DONE", RESULT)}
+    assert tr.command_problems({"call": "0 DONE"}, tools, {}) == ["call: not called any more"]
+    assert tr.command_problems({}, tools, got) == ["call: not recorded yet"]
+    assert tr.command_problems({}, {}, got) == ["call: not recorded yet"]
+
+
+@pytest.mark.parametrize(("stdout", "stderr", "code", "said"), [
+    ("", "REFUSED: no flag --x.\n", 2, "2 REFUSED"),
+    ("", "Traceback ...\nFAILED: KeyError: 'x'\n", 2, "2 FAILED"),
+    ("", "Segmentation fault\n", 139, "139 (no word)"),
+    ("CLEAN: 0 errors\n", "a log line\n", 0, "0 CLEAN"),
+])
+def test_the_first_word_is_read_from_where_the_command_says_it(stdout, stderr, code, said):
+    done = subprocess.CompletedProcess([], code, stdout, stderr)
+    assert tr.read_answer(done).said == said

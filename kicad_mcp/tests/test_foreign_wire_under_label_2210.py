@@ -16,8 +16,7 @@ wire takes an on-grid twin at y = 118.11, 0.23 mm above SDA's ink (118.34-119.61
 so only VPULL is left there. lt8640 VIN's GND wire was
 the stub of the GND glyph already LETHAL ``power_glyph_on_label`` on it and was
 left to that finding; since SR-2857 the glyph is turned off the label and its stub
-under the text (1.97 of 3.24 mm) is the finding. Since #914 TRIP2 reads to its other,
-free side, so tps59124 has none and bq25622's VPULL is the one canary left.
+under the text (1.97 of 3.24 mm) is the finding.
 """
 from __future__ import annotations
 
@@ -195,7 +194,7 @@ def _foreign_runs(sc) -> list[tuple[str, str]]:
 
 @pytest.mark.parametrize("fx, want", [
     ("bq25622", [("SOFT", "VPULL")]),
-    ("tps59124", []),
+    ("tps59124", [("SOFT", "TRIP2")]),
 ])
 def test_golden_canaries(tmp_path, fx, want):
     from kicad_mcp.schematic_inspect import EYEBALL_SCORE_KWARGS
@@ -231,18 +230,21 @@ def test_lt8640_vin_keeps_one_finding(tmp_path, monkeypatch):
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
 def test_agrees_with_kicad_svg_ink(tmp_path):
-    """The ink oracle: in kicad-cli's SVG, the glyphs of bq25622's upright VPULL straddle
-    the GND wire's line (x = 191.77, y 104.14 to 106.68) and the wire runs inside their y
-    span. It was tps59124's TRIP2 until #914 turned that label to its free side."""
-    sch = _sheet(tmp_path, "bq25622")
+    """The ink oracle: in kicad-cli's SVG, tps59124's TRIP2 glyphs straddle the GND
+    wire's line and the wire runs inside their x span. y = 110.49 on the
+    ``{derake_body_ride, port_labels}`` sheet (SR-2375 re-recorded it there; it was
+    109.22 while SR-2154's ship guard held the fixture at ``{}``). The x values are
+    1.27 mm left of where they were until SR-2985: four labels went back to their
+    pins, the drawing got narrower and page centring moved the whole sheet."""
+    sch = _sheet(tmp_path, "tps59124")
     subprocess.run(["kicad-cli", "sch", "export", "svg", "-o", str(tmp_path), str(sch)],
                    check=True, capture_output=True)
     svg = next(tmp_path.glob("*.svg")).read_text()
     boxes = []
-    for m in re.finditer(r'<g class="stroked-text"><desc>VPULL</desc>(.*?)</g>', svg, re.DOTALL):
+    for m in re.finditer(r'<g class="stroked-text"><desc>TRIP2</desc>(.*?)</g>', svg, re.DOTALL):
         pts = [tuple(map(float, p)) for p in re.findall(r"([-\d.]+) ([-\d.]+)", m.group(1))]
         boxes.append((min(p[0] for p in pts), min(p[1] for p in pts),
                       max(p[0] for p in pts), max(p[1] for p in pts)))
-    b = min(boxes, key=lambda b: abs(b[0] - 191.77) + abs(b[3] - 110.49))
-    assert b[0] < 191.77 < b[2]
-    assert min(b[3], 106.68) - max(b[1], 104.14) >= 1.8
+    b = min(boxes, key=lambda b: abs(b[0] - 100.33) + abs(b[3] - 110.49))
+    assert b[1] < 110.49 < b[3]
+    assert min(b[2], 105.41) - max(b[0], 102.87) >= 2.0

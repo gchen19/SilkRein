@@ -1,0 +1,10 @@
+{
+ "w1": "alpha-legal",
+ "w2": "alpha-strategic",
+ "w3": "beta-both",
+ "w4": "beta-strategic",
+ "w5": "beta-legal",
+ "w6": "alpha-base",
+ "w7": "beta-base",
+ "w8": "alpha-both"
+}

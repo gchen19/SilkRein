@@ -50,11 +50,16 @@ Then pick one of the two Python setups.
   The commands below assume this layout (`kicad_mcp/.venv/bin/python`). With
   uv, use `.venv/bin/python` instead.
 
-Check the install with the fast default suite, from `kicad_mcp/`:
+Check the install from `kicad_mcp/`. This builds a small board from a spec and
+checks it with KiCad, in about a minute (with uv, use `../.venv/bin/python`):
 
 ```bash
-.venv/bin/python -m pytest -n auto -q
+.venv/bin/python -m pytest -q -rs tests/test_phase_8_end_to_end.py
 ```
+
+Every test should pass; a skip names what is missing. The whole default suite
+(`-n auto -q`) runs for hours, also on a fast desktop: run the tests your change
+touches, and leave the rest to CI.
 
 Optional tools, needed only for the parts of the tree that use them:
 
@@ -65,7 +70,9 @@ Optional tools, needed only for the parts of the tree that use them:
 | ngspice | SPICE simulation | `sudo apt install ngspice` |
 | openEMS | FDTD field solves | see `kicad_mcp/docs/antenna_workflow.md` |
 
-Tests that need a missing tool skip rather than fail. Freerouting and KiCad are
+Tests that need a missing tool skip rather than fail. Hosted CI has no ngspice:
+its job summary lists the SPICE tests that did not run, so run those yourself
+when you change SPICE code. Freerouting and KiCad are
 downloaded or installed separately; neither is part of this repository.
 
 ## Every change starts as an issue
@@ -102,6 +109,9 @@ an issue should have it, say so there. The conditions are in
 
 These apply to anyone without write access to the repository:
 
+- **Wait for a maintainer's OK on the issue** before you write anything beyond a small fix.
+  A `low-risk` label counts as that OK. Opening the issue does not, and a pull request sent
+  without an OK may be closed.
 - **One open pull request at a time**, drafts included. GitHub refuses a second one
   until the first is merged or closed.
 - **CI starts when a maintainer approves the run**, on every push. Run the checks below
@@ -147,6 +157,11 @@ CI runs on GitHub-hosted runners (`.github/workflows/ci.yml`):
   `full-ci` label before you push, or run the CI workflow by hand on the branch
   (`gh workflow run ci.yml --ref <branch>`). Push when the work is ready rather
   than per commit;
+- **live routing tests**: a PR that changes a router, a routing tool, the
+  KiCadRoutingTools pin or these tests also runs one job with the real
+  Freerouting and KiCadRoutingTools (`.github/ci_routing_pr.py`,
+  `ROUTING_PR` in `.github/ci_shards.py`). A new routing tool needs a test
+  there: `kicad_mcp/tests/test_routing_contract_1008.py` says what kind;
 - **a leak scan** for machine-specific identifiers (hostnames, home
   directories, runner and account names). Keep them out of code, docs, commits
   and issues.
@@ -225,7 +240,14 @@ $PY .github/tool_surface.py    --vs-base origin/main
 - **Board changes** (placement, routing, board emission): paste a base-vs-head
   table from `kicad_mcp/scripts/layout_ruler_guard.py` into the PR; see
   `.claude/skills/layout-ruler-guard/SKILL.md`.
-- **Autorouter**: run `pytest -m freerouting` (skipped by default).
+- **Autorouter**: run `pytest -m "freerouting or krt"` (Freerouting tests are
+  skipped by default, KRT ones wherever it is not provisioned).
+- **A check** (new, or one that now finds more or less): bring its rows in
+  `kicad_mcp/tests/_planted_table.py`. Each row plants one fault in a clean design
+  and names the check that has to report it; the top of the file says how to add
+  one. A fault that the check misses is written there as a miss with its issue,
+  and is not left out. `tests/test_planted_faults_857.py` runs the table, a second
+  time with every net called N1, N2, ..., and also on the clean designs.
 
 The slow tiers, the openEMS solver runs and paid model evals do not run in
 hosted CI; run the ones your change touches locally and say so in the PR.

@@ -16,19 +16,17 @@ exact call SR-2534 and SR-2621 measured — and asserts:
   errors — a ratchet like the lethal-floor tables: lower it when a fix lands,
   never raise it to make the row pass.
 
-COST. One build is ~2 h (``solar_charger_full``: 6907 s on SR-2745's branch, 7543 s
+COST. One build is up to ~2 h (``solar_charger_full``: 6907 s on SR-2745's branch, 7543 s
 on a busy box, ~14000 s on a busier one). Every row is ``slow`` AND in the
 ``sch_gd_heavy`` ledger (``tests/_sch_gd_heavy.py``, shard ``heavy-large-tier``),
 so it runs in ``weekly-heavy.yml`` only — never in a gate train, never nightly.
 
-UNMEASURED BASELINES. ``solar_charger_pd`` and ``solar_mcu_display`` have not been
-built on the current default (SR-2622: "measure those two, then add the rows with
-real walls"). Their ceiling is ``None``: the row still asserts the refusal and
-partition checks — those have no baseline to wait for — but only REPORTS the ERC
-error count. The first weekly run (or a hand run on the self-hosted box) is the
-measurement: copy the printed count into ``ERC_ERROR_CEILING`` and the wall into
-the ledger, and the ratchet is live. Either row may land as a known red; if it
-does, file it, and pin the refusal with a per-PR canary in the SR-2534 pattern
+A NEW ROW without a measured build may start with a ceiling of ``None``: it still
+asserts the refusal and partition checks, which need no baseline, but only REPORTS
+the ERC error count. Its ledger entry then says ``UNMEASURED``. The first run is the
+measurement: copy the printed count into ``ERC_ERROR_CEILING`` and the wall into the
+ledger, and the ratchet is live. No row is in that state since #1209. A row that is
+refused is filed, and the refusal pinned with a per-PR canary in the SR-2534 pattern
 (``tests/test_pin_stub_maze_2534.py``: pickle the refusing stage's inputs on the
 real sheet, trim to the window, commit as JSON) so it is never found twice at
 2 h a try.
@@ -48,11 +46,10 @@ ERC_ERROR_CEILING: dict[str, int | None] = {
     # SR-2745 (2026-11-15): 0 errors, 37 warnings; netlist_partition ok with
     # merged / split / renamed all empty over 111 nets / 311 pins. Wall 6907 s.
     "solar_charger_full": 0,
-    # UNMEASURED on the current default — needs a ~2 h build on the self-hosted
-    # box before this becomes a ceiling (SR-2622).
-    "solar_charger_pd": None,
-    # UNMEASURED on the current default — as above (SR-2622).
-    "solar_mcu_display": None,
+    # #1116 (2026-12-29): 0 errors, 16 warnings. Wall 576-883 s (12-30).
+    "solar_charger_pd": 0,
+    # #1209 (2026-12-30): 0 errors, 18 warnings. Wall 1021 s.
+    "solar_mcu_display": 0,
 }
 
 LARGE = sorted(ERC_ERROR_CEILING)

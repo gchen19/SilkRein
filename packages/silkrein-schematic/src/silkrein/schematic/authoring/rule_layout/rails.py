@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from ..part_identity.kinds import TRANSISTORS
 from .connectivity import pieces, place
 from .grid import G
+from .own_ground import OwnGround
 from .scene import Scene, _touch
 from .values import CHIPS
 
@@ -17,6 +18,8 @@ FEW = 15
 PAIR = 30
 FEWEST = 3
 LEAD = 46
+SIDE = 12  # and beside a chip with a capacitor at its pin: none is led down past the chip
+NOWHERE = ("", (-1, ""))  # the group of a symbol that no part is wired to; it sorts like the rest
 
 
 def groups(spec):
@@ -25,7 +28,7 @@ def groups(spec):
     return g if len(set(g.values())) > 1 else dict.fromkeys(g, "")
 
 
-def _owners(d, group):
+def _owners(d, group, nowhere=""):
     """{glyph: group of the parts wired to it}, by following the drawn wire."""
     par = {}
 
@@ -47,22 +50,25 @@ def _owners(d, group):
                 par[find(p)] = find(a)
     vote = defaultdict(Counter)
     for at, r in pts.items():
-        vote[find(at)][group.get(r, "")] += 1
+        vote[find(at)][group.get(r, nowhere)] += 1
     return {
-        g: (vote[find(g[1])].most_common(1)[0][0] if vote[find(g[1])] else "") for g in d.powers
+        g: (vote[find(g[1])].most_common(1)[0][0] if vote[find(g[1])] else nowhere)
+        for g in d.powers
     }, find
 
 
-def rails(d, spec, plain=()):
+def rails(d, spec, plain=(), row=None, serves=None):
     """Join the symbols of each supply and ground of a block by a drawn rail where that is worth
-    its wire. The nets of ``plain`` keep a symbol at each place."""
-    group = groups(spec)
+    its wire. The nets of ``plain`` keep a symbol at each place. ``row`` says in which row of the
+    page and in which copied figure a part stands: no rail leads from one to the next. ``serves``:
+    the bypass capacitors, as :class:`.own_ground.OwnGround` takes them."""
+    group = {r: (g, (row or {}).get(r, (0, ""))) for r, g in groups(spec).items()}
     nets = {g[0] for g in d.powers} - set(plain)
     for net in sorted(nets, key=lambda n: (not d.is_ground(n), n)):
         before = (list(d.wires), list(d.powers))
         for down in (True, False):
             for _ in range(12):
-                own, find = _owners(d, group)
+                own, find = _owners(d, group, NOWHERE)
                 done = False
                 for grp in sorted({own[g] for g in own if g[0] == net}):
                     done |= _one_rail(
@@ -75,12 +81,15 @@ def rails(d, spec, plain=()):
                             if own.get(g) == grp and g[0] == net and g[1] not in d.local
                         ],
                         find,
+                        serves or {},
                     )
                 if not done:
                     break
-        if not d.is_ground(net) and _two_styles(d, net, group, before):
+        watching = getattr(serves, "watching", ())
+        if not d.is_ground(net) and _two_styles(d, net, group, before) \
+                and not _wires_a_tap(d, net, before[0], watching):  # fmt: skip
             d.wires, d.powers = before
-    while _join_two(d, group, plain):
+    while _join_two(d, group, plain, serves):
         pass
     _drop_spare(d, group)
     _drop_loose(d)
@@ -93,7 +102,7 @@ def _two_styles(d, net, group, before):
     old = [g for g in before[1] if g[0] == net]
     if not len([g for g in d.powers if g[0] == net]) < len(old) <= FEWEST:
         return False
-    own, find = _owners(d, group)
+    own, find = _owners(d, group, NOWHERE)
     joined = Counter(find(g[1]) for g in old)
     for g in d.powers:
         for h in d.powers:
@@ -107,11 +116,28 @@ def _two_styles(d, net, group, before):
     return False
 
 
-def _join_two(d, group, plain):
+def _wires_a_tap(d, net, before, watching):
+    """Has a feedback pin a wire to its supply that it had not? It keeps that (O5)."""
+    taps = [k for k in sorted(watching) if d.net_of.get(k) == net]
+    pins = [(r, q.num) for r in d.parts for q in d.pins(r) if q.net == net] if taps else []
+
+    def wired():
+        piece = pieces(d)[0]
+        return {t for t in taps if t in piece
+                and any(k != t and piece[k] == piece[t] for k in pins)}  # fmt: skip
+
+    now, wires = wired(), d.wires
+    d.wires = before
+    had = wired()
+    d.wires = wires
+    return bool(now - had)
+
+
+def _join_two(d, group, plain, serves=None):
     """Two glyphs of one net, one above the other (two inputs that share a source): one upright
     wire between their leads and one glyph less, when that wire is short and touches nothing."""
-    own, find = _owners(d, group)
-    sc, best = Scene(d), None
+    own, find = _owners(d, group, NOWHERE)
+    sc, best, own_ground = Scene(d), None, OwnGround(d, serves or {})
     for g, h in itertools.combinations(sorted(d.powers), 2):
         (xa, ya), (xb, yb) = g[1], h[1]
         if (
@@ -122,6 +148,7 @@ def _join_two(d, group, plain):
             or own[g] != own[h]
             or find(g[1]) == find(h[1])
             or ya == yb
+            or not own_ground.one_group((g[1], h[1]))
         ):
             continue
         for x in sorted({xa, xb}):
@@ -172,7 +199,7 @@ def _join(d, sc, best):
 
 def _drop_spare(d, group):
     """Two glyphs of one net on one wired piece: the later one goes."""
-    _own, find = _owners(d, group)
+    _own, find = _owners(d, group, NOWHERE)
     seen, keep = set(), []
     for g in sorted(d.powers, key=lambda g: (g[0], g[2] % 360 != 0, g[1])):
         k = (g[0], find(g[1]))
@@ -194,24 +221,27 @@ def _drop_loose(d):
     d.labels = [n for n in d.labels if find(place(n[1])) in held]
 
 
-def _one_rail(d, net, down, pool, find):
+def _one_rail(d, net, down, pool, find, serves):
     """Best single rail over these glyphs; True when it was drawn."""
     face = 0 if d.is_ground(net) == down else 180  # rotation of a glyph that hangs off this rail
     pool = [g for g in pool if g[2] % 360 in (face, 90, 270)]
     if len(pool) < 2 or not any(g[2] % 360 == face for g in pool):
         return False
     sc, sg, best = Scene(d), 1 if down else -1, None
+    one_group = OwnGround(d, serves).one_group
     rows = {round(g[1][1] / G) for g in pool if g[2] % 360 == face}
     edge = max(rows) if down else min(rows)
     ys = {r + sg * k for r in rows for k in range(5)} | {edge + sg * k for k in range(5, 13)}
     for y in [round(k * G, 4) for k in sorted(ys)]:
-        for row in _runs(sc, net, y, _feet(sc, net, y, sg, face, pool), pool, find):
+        feet = _beside(d, net, y, _feet(sc, net, y, sg, face, pool), find, serves)
+        for row in _runs(sc, net, y, feet, pool, find, one_group):
             run = row
             while len(run) > 1:
                 gain = len({find(f[1][1]) for f in run}) - 1
                 score = gain * (SMALL if len(d.parts) <= FEW else WORTH) - _length(run)
                 score -= _alike(d, net, y, run[0][0], run[-1][0])
-                if gain and score > 0 and (best is None or score > best[0] + 1e-6):
+                if (gain and score > 0 and (best is None or score > best[0] + 1e-6)
+                        and one_group([f[1][1] for f in run])):  # fmt: skip
                     spot = _spot(sc, net, y, run, face, pool)
                     if spot is not None:
                         best = (score, y, list(run), spot)
@@ -251,8 +281,17 @@ def _feet(sc, net, y, sg, face, pool):
     return sorted(out, key=lambda f: (f[0], abs(f[1][1][1] - y)))
 
 
-def _runs(sc, net, y, feet, pool, find):
-    """The feet in groups that one straight wire can join."""
+def _beside(d, net, y, feet, find, serves):
+    """Without the ones far below or above, where the symbol of an amplifier with a capacitor
+    lying at its supply pin (#1217) is among them: the symbol stands high there."""
+    high = {find(q.at) for r in getattr(serves, "at_pin", ()) for q in d.pins(r) if q.net == net}
+    if not any(find(f[1][1]) in high for f in feet):
+        return feet
+    return [f for f in feet if abs(f[1][1][1] - y) <= SIDE * G]
+
+
+def _runs(sc, net, y, feet, pool, find, one_group):
+    """The feet in groups that one straight wire can join, and may: see :mod:`.own_ground`."""
     runs = [[]]
     for f in feet:
         if runs[-1]:
@@ -266,6 +305,11 @@ def _runs(sc, net, y, feet, pool, find):
 
             if not sc.free(net, (last[0], y), (f[0], y), pool, ends, mine):
                 runs.append([])
+            elif not one_group([k[1][1] for k in (*runs[-1], f)]):
+                near = list(runs[-1])  # those before it that do belong to it
+                while near and not one_group([k[1][1] for k in (*near, f)]):
+                    near.pop(0)
+                runs.append(near)
         runs[-1].append(f)
     return runs
 
@@ -313,8 +357,8 @@ def _alike(d, net, y, x0, x1):
 
 def _straight_pins(d, sc, net, y, run, find):
     """Two or three pins of one part that shared a short bar drop to the rail one by one,
-    without the bar."""
-    out = []
+    without the bar, where the rail can be as long as the bar was."""
+    out, joined = [], {find(f[1][1]) for f in run}
     for x, g, path in run:
         root = find(g[1])
         pins = [q for q in sc.pins if q[1] == net and find(q[0]) == root]
@@ -327,7 +371,10 @@ def _straight_pins(d, sc, net, y, run, find):
         ):
             rest = [w for w in d.wires if w not in bar]
             keep, d.wires = d.wires, rest
-            if all(sc.free(net, q[0], (q[0][0], y), [g], (q[0],)) for q in pins):
+            ends = [(f([x, *[q[0][0] for q in pins]]), y) for f in (min, max)]
+            if sc.free(net, *ends, [g], (), lambda p: find(p) in joined) and all(
+                sc.free(net, q[0], (q[0][0], y), [g], (q[0],)) for q in pins
+            ):
                 out += [(q[0][0], g, [q[0], (q[0][0], y)]) for q in pins]
                 continue
             d.wires = keep

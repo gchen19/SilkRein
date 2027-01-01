@@ -12,7 +12,7 @@ supply, with a short straight lead from each pin, over no part and nothing of an
 
 Two pins next to each other on one part are one group too when a wire fits along their ends. Two
 chips or connectors are two groups, however they are joined, and so are parts of two subsystems of
-the spec.
+the spec, and the bypass capacitors of two chips (:mod:`.own_ground`).
 """
 
 from __future__ import annotations
@@ -22,8 +22,9 @@ from collections import defaultdict
 
 from .counts import solid_body
 from .grid import G, segment_in_box
+from .own_ground import OwnGround, bypass
 from .rails import groups
-from .scene import _box_hit, _touch
+from .scene import _touch, box_hit
 from .values import CHIPS
 
 WIDE = 40  # grid steps such a rail is long at most: 50.8 mm
@@ -43,10 +44,13 @@ def one_rail(s, net, skip=()):
         return []
     block, wired, way = groups(s.m.source), _wired(s, net), _Way(s, net)
     big = {r for r in s.m.dev if not s.m.is_q(r)}  # chips and connectors
+    own_ground = OwnGround(s.d, bypass(s.m))
     group = {s.wire_of(q): [q] for q in pins}
     for p, q in itertools.combinations(pins, 2):
         a, b = group[s.wire_of(p)], group[s.wire_of(q)]
         if a is b or block.get(p.ref) != block.get(q.ref):
+            continue
+        if not own_ground.one_group((p.at, q.at)):
             continue
         if p.ref == q.ref:
             one = way.beside(p, q)
@@ -100,7 +104,7 @@ class _Way:
             if a != b and (
                 any(segment_in_box(low, high, body) for body in self.bodies)
                 or any(_touch(a, b, *line) for line in self.lines)
-                or any(_box_hit(a, b, box) for box in self.boxes)
+                or any(box_hit(a, b, box) for box in self.boxes)
             ):
                 return False
         return True

@@ -22,7 +22,9 @@ CROSS = 0.7  # half the drawn cross on an open pin, with its line
 
 
 def drawn_width(s: str) -> float:
-    """Drawn width of a text, in millimetres. A text of narrow letters counts as an average one."""
+    """Drawn width of a text, in millimetres. A text of narrow letters counts as an average one.
+    The marks that tell the halves of a net apart (:mod:`.split_nets`) are not drawn."""
+    s = s.replace("\u200b", "")
     said = sum(
         _LETTERS.get(c) or (_WIDE if not c.isascii() and east_asian_width(c) in "WF" else CHAR_W)
         for c in s

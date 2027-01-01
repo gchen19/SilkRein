@@ -157,7 +157,8 @@ def _best_seed(name, stem, module, routability_select=False):
                     bk["strip_unreliable_side_hints"] = strip
                 res = build_project(rspec, td / tag, project_name=name,
                                     place_board=True, layout_recipes=[rec],
-                                    extra_lib_symbols=lib, refine_seed=seed, **bk)
+                                    extra_lib_symbols=lib, refine_seed=seed,
+                                    schematic=False, **bk)   # scored on the board alone (#1066)
                 pcb = Path(res["files"]["pcb"])
                 if recipe.layout_considerations:
                     v = score_layout_considerations(pcb, bound, parse_spec(rspec, strict=True),

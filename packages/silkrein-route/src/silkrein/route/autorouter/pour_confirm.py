@@ -240,7 +240,7 @@ def _blamed(net: str, added: list[tuple[str, tuple]]) -> dict[str, int]:
 def board_min_track_width(pcb: Path) -> float | None:
     """The board's own ``rules.min_track_width`` (mm) from its ``.kicad_pro``."""
     try:
-        pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+        pro = json.loads(pcb.with_suffix(".kicad_pro").read_text(encoding="utf-8-sig"))
         w = pro["board"]["design_settings"]["rules"]["min_track_width"]
     except (OSError, ValueError, KeyError, TypeError):
         return None
@@ -256,8 +256,8 @@ def confirm_trace_width(pcb: Path) -> float | None:
     if least is None or least >= LEAST_REAL_TRACK_MM:
         return least
     try:
-        rows = json.loads(pcb.with_suffix(".kicad_pro").read_text())["net_settings"]["classes"]
-        widths = [float(c.get("track_width") or 0) for c in rows]
+        pro = json.loads(pcb.with_suffix(".kicad_pro").read_text(encoding="utf-8-sig"))
+        widths = [float(c.get("track_width") or 0) for c in pro["net_settings"]["classes"]]
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         widths = []
     return min((w for w in widths if w >= LEAST_REAL_TRACK_MM), default=None)

@@ -10,6 +10,8 @@ from typing import Optional
 
 from silkrein.core.ignored_checks import unclean_fields
 from silkrein.core.legacy_schematic import legacy_erc, legacy_sibling
+from silkrein.core.netclass_patterns import unmatched_patterns
+from silkrein.core.report_folder import no_local_settings, report_path
 from silkrein.fab import fab_drawings, fab_interchange
 from silkrein.server import design_record_hooks, verify_summary
 from silkrein.server import design_record_writers as records
@@ -30,22 +32,21 @@ def kicad_version() -> str:
     return _cli.version()
 
 
+# Decisions behind it: SR-1795, SR-2584, SR-3086
 @mcp.tool()
 def server_info() -> dict:
-    """Where this MCP server's code came from (SR-1795): ``package_dir``, ``git_sha``,
-    ``branch`` (``None`` when detached), ``dirty``, ``behind_main`` / ``ahead_main``
-    (commits vs ``origin/main`` at the last fetch), whether the checkout's HEAD has
-    moved since the server started (``head_moved`` — restart to load it), the
-    kicad-cli version, and ``staleness`` — the warning every tool result carries as
-    ``server_staleness`` when the server is more than ``stale_commits_threshold``
-    commits behind main or its checkout moved. ``None`` means current enough.
-    ``tool_profile`` (SR-2584): which tool surface this server registered —
-    ``name`` (``all`` unless started with ``KICAD_MCP_TOOL_PROFILE``), ``tool_count``,
-    how many tools the profile ``withheld``, its ``groups`` and the ``available``
-    profile names. A tool you expected but cannot see is in another profile.
-    ``release`` (SR-3086): the release manifest — ``release`` (the bundle version an
-    MCP client pins), every ``silkrein-*`` package's own ``packages`` version, the
-    ``legacy`` kicad-mcp version, and ``source`` (``checkout`` or ``installed``)."""
+    """Report where this MCP server's code came from: ``package_dir``, ``git_sha``, ``branch``
+    (``None`` when detached), ``dirty``, ``behind_main`` / ``ahead_main`` (commits vs
+    ``origin/main`` at the last fetch), whether the checkout's HEAD has moved since the server
+    started (``head_moved`` — restart to load it), the kicad-cli version, and ``staleness`` — the
+    warning every tool result carries as ``server_staleness`` when the server is more than
+    ``stale_commits_threshold`` commits behind main or its checkout moved. ``None`` means current
+    enough. ``tool_profile``: which tool surface this server registered — ``name`` (``all`` unless
+    started with ``KICAD_MCP_TOOL_PROFILE``), ``tool_count``, how many tools the profile
+    ``withheld``, its ``groups`` and the ``available`` profile names. A tool you expected but cannot
+    see is in another profile. ``release``: the release manifest — ``release`` (the bundle version
+    an MCP client pins), every ``silkrein-*`` package's own ``packages`` version, the ``legacy``
+    kicad-mcp version, and ``source`` (``checkout`` or ``installed``)."""
     from silkrein.core.cli import KiCadCliNotFoundError
     from silkrein.server import release_manifest, server_provenance, tool_profiles
     try:
@@ -60,18 +61,19 @@ def server_info() -> dict:
             "release": release_manifest.manifest()}
 
 
+# Decisions behind it: SR-2410
 @mcp.tool()
 @records.writes_rules("pcb_path")
 def ensure_project_file(pcb_path: str, rules_from: str | None = None,
                         fab_profile: str | None = None) -> dict:
-    """Write the ``<stem>.kicad_pro`` (+ ``.kicad_dru``) a board with no project
-    needs before DRC will grade it (SR-2410) — every DRC surface refuses such a
-    board (``error: "detached_board"``) rather than grade it under KiCad's
-    built-in rules. ``rules_from``: the board / ``.kicad_pro`` / project dir the
-    board came from (its sidecars are copied). ``fab_profile``: a
-    ``list_fab_profiles`` key; the project gets that fab's floors and default
-    net class, as ``build_project`` writes them. Neither: the generic default
-    profile. Never overwrites. Returns ``{ok, project, source, written}``."""
+    """Write the ``<stem>.kicad_pro`` (+ ``.kicad_dru``) that a board with no project needs for DRC.
+    Every DRC surface refuses such a board (``error: "detached_board"``) rather than grade it under
+    KiCad's built-in rules. ``rules_from``: the board / ``.kicad_pro`` / project dir the board came
+    from (its sidecars are copied). ``fab_profile``: a ``list_fab_profiles`` key; the project gets
+    that fab's floors and default net class, as ``build_project`` writes them. Neither: the generic
+    default profile. Never overwrites; a damaged ``.kicad_pro`` there is ``error:
+    "unreadable_project"``: restore it or move it away. Returns ``{ok, project, source, written}``.
+    """
     from silkrein.authoring.project_file import ensure_project_file as _ensure
     return _ensure(pcb_path, rules_from=rules_from, fab_profile=fab_profile)
 
@@ -82,18 +84,18 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     """Run ERC on the schematic and DRC on the PCB, and summarise the bring-up
     checks and legibility.
 
-    ``project_path``: the project folder, or its .kicad_pro, .kicad_sch or .kicad_pcb.
+    ``project_path``: the folder, .kicad_pro, .kicad_sch or .kicad_pcb.
 
-    ``bring_up``: boot straps, boot sequence, power cycles, floating control
-    pins, voltage mismatches; each with ``status``, counts, ``worst`` rows
-    and the ``tool`` with the full result. ``not_assessed`` = nothing recognised
-    to check (pins go by NAME), not a pass. ``legibility``: LETHAL / HARD
+    ``bring_up``: straps, boot order, power cycles, floating control pins,
+    voltages, open supply pins, USB-C CC, crystal load, I2C addresses, bus lines, LEDs; each with
+    ``status``, counts, ``worst`` rows and the ``tool`` with all. ``not_assessed``: nothing
+    recognised (pins go by NAME), not a pass. ``legibility``: LETHAL / HARD
     counts and kinds over all sheets, as ``score_schematic``, ``lens="eyeball"``.
-    Neither changes the ERC / DRC verdict.
+    Neither changes ERC / DRC.
 
     ``max_rows`` (default 5): rows kept of each violation / unconnected list
-    (``max_rows=0``: all). Count with ``report.counts`` (by type, severity, net),
-    never ``len()`` of a cut list. ``truncated`` / ``omitted`` name what was cut,
+    (``max_rows=0``: all). Count with ``report.counts``,
+    never ``len()``. ``truncated`` / ``omitted`` name what was cut,
     ``full_report`` the kicad-cli JSON files with every row.
 
     ``erc_completeness``: KiCad calls ``multiple_net_names`` a *warning*, but a
@@ -103,18 +105,18 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     pass (``clean`` false). ``waived_checks``: accepted in ``design_review``;
     ``verdict``: ``pass_with_waivers``.
 
-    A KiCad 5 project (``.pro`` / ``.sch``, or a board beside one): kicad-cli
-    links no symbol, so ERC sees only wires.
+    A KiCad 5 project (``.pro`` / ``.sch``): ERC sees only wires.
     ``erc_completeness.legacy_schematic``: which violations are artifacts;
     ``trustworthy: false``: ERC proves nothing. DRC skips
     schematic parity there (``drc.parity_skipped``).
 
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
-    ``allow_builtin_rules=True`` (KiCad's built-in rules).
-    A ``.kicad_dru`` KiCad would silently drop is refused too (``error:
-    "rules_file_not_loaded"``; ``reason`` has the line).
-    ``drc.design_rules.dru_warnings``: rules naming a net or class the board lacks.
+    ``allow_builtin_rules=True``.
+    Nor is one whose ``.kicad_pro`` (``"unreadable_project"``) or ``.kicad_dru``
+    (``"rules_file_not_loaded"``; ``reason`` has the line) KiCad would drop.
+    ``drc.design_rules.dru_warnings``: rules naming a net or class the board lacks;
+    ``netclass_note``: net class patterns or assignments that match no net.
     ``design_records``: its index, if any.
     """
     # Distinguish "the path doesn't exist" from "the project has no schematic":
@@ -130,44 +132,56 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         sch, pcb = None, (board if board.exists() else None)
     else:
         sch, pcb = _resolve_sch_pcb(project_path)
-    index = design_record_hooks.VerifyRun(project_path, sch, pcb)    # before the checks read
-    legacy_diag = None
-    if sch:
-        erc = _cli.erc(sch)
-    elif legacy:
-        erc, legacy_diag = legacy_erc(_cli, legacy)
-    else:
-        erc = None
-    # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
-    # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
-    from silkrein.core.drc import DesignRulesError, detached_board_result
+    from silkrein.core.drc import (
+        DesignRulesError,
+        UnreadableProjectError,
+        detached_board_result,
+    )
+    from silkrein.core.erc_project import refused_erc
     from silkrein.core.run_report import read_report
-    try:
-        drc = (_cli.drc(pcb, rules_from=pcb, allow_builtin_rules=allow_builtin_rules)
-               if pcb else None)
-    except DesignRulesError as exc:
-        drc = None
-        drc_out = detached_board_result(pcb, exc)
-    else:
-        drc_out = ({**drc.to_dict(), **unclean_fields(read_report(drc), pcb)} if drc
-                   else {"skipped": "no PCB found"})
-    completeness = (_erc_completeness(read_report(erc), sch) if erc
-                    else {"skipped": "no schematic found"})
-    if legacy_diag is not None:
-        completeness["legacy_schematic"] = legacy_diag
-        if not legacy_diag["erc_trustworthy"]:
-            # Neither clean nor dirty: the report does not grade the design.
-            completeness["clean"] = False
-            completeness["trustworthy"] = False
-    summary = summarize_verify({
-        "erc": erc.to_dict() if erc else {"skipped": "no schematic found"},
-        "erc_completeness": completeness,
-        "bring_up": verify_summary.bring_up(
-            sch, lambda path: describe_project(path, cli=_cli), legacy=bool(legacy)),
-        "legibility": verify_summary.legibility(sch, legacy=bool(legacy)),
-        "drc": drc_out,
-    }, max_rows)
-    return summary | index.record(erc if sch else None, drc, completeness)
+    index = design_record_hooks.VerifyRun(project_path, sch, pcb)    # before the checks read
+    with no_local_settings(sch, pcb, legacy):
+        legacy_diag = erc = unread = None
+        try:
+            if sch:
+                erc = _cli.erc(sch, report_path=report_path(sch, "erc"))
+            elif legacy:
+                erc, legacy_diag = legacy_erc(_cli, legacy, report_path(legacy, "erc"))
+        except UnreadableProjectError as exc:       # #1061
+            unread = refused_erc(sch or legacy, exc)
+        # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
+        # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
+        try:
+            drc = (_cli.drc(pcb, report_path=report_path(pcb, "drc"), rules_from=pcb,
+                            allow_builtin_rules=allow_builtin_rules)
+                   if pcb else None)
+        except DesignRulesError as exc:
+            drc = None
+            drc_out = detached_board_result(pcb, exc)
+        else:
+            drc_out = ({**drc.to_dict(), **unclean_fields(read_report(drc), pcb)} if drc
+                       else {"skipped": "no PCB found"})
+            if drc:                                     # #1244: a note beside the rules
+                drc_out["design_rules"] = {**(drc.design_rules or {}), **unmatched_patterns(pcb)}
+        completeness = (_erc_completeness(read_report(erc), sch) if erc
+                        else {"skipped": "no schematic found"})
+        if unread:
+            completeness = {**_erc_completeness(None), "reason": unread["reason"]}
+        if legacy_diag is not None:
+            completeness["legacy_schematic"] = legacy_diag
+            if not legacy_diag["erc_trustworthy"]:
+                # Neither clean nor dirty: the report does not grade the design.
+                completeness["clean"] = False
+                completeness["trustworthy"] = False
+        summary = summarize_verify({
+            "erc": unread or (erc.to_dict() if erc else {"skipped": "no schematic found"}),
+            "erc_completeness": completeness,
+            "bring_up": verify_summary.bring_up(
+                sch, lambda path: describe_project(path, cli=_cli), legacy=bool(legacy)),
+            "legibility": verify_summary.legibility(sch, legacy=bool(legacy)),
+            "drc": drc_out,
+        }, max_rows)
+        return summary | index.record(erc if sch else None, drc, completeness)
 
 
 @mcp.tool()
@@ -178,8 +192,8 @@ def design_review(project_path: str, fab_profile: str | None = None,
                   inputs: dict | None = None, waivers: dict | None = None,
                   rail_voltages: dict | None = None) -> dict:
     """Review a KiCad board before fabrication: CALL THIS FIRST. One call runs
-    every check the project's files allow, changes no design file, and says
-    for each it could not run which call and input unlock it.
+    every check the project's files allow, writes only design records, and
+    says for each it could not run which call and input unlock it.
 
     ``project_path``: the project folder, or its .kicad_pro / .kicad_sch /
     .kicad_pcb. Nothing else is needed.
@@ -229,9 +243,11 @@ def design_review(project_path: str, fab_profile: str | None = None,
         impedance_targets=impedance_targets, cli=_cli,
         inputs=inputs or {}, waivers=waivers or {}, rail_voltages=rail_voltages or {},
         describe=lambda path: describe_project(path, cli=_cli))
-    return review_entry.with_unlocks(dr.run(review), review, recorded)
+    with no_local_settings(sch, pcb):
+        return review_entry.with_unlocks(dr.run(review), review, recorded)
 
 
+# Decisions behind it: SR-2588, SR-2589
 @mcp.tool()
 def export(
     project_path: str,
@@ -247,21 +263,18 @@ def export(
     NPTH files; ``export_fab_package`` can add layers.
     ``step`` takes ``on_escaping_models`` as ``export_pcb_3d`` does.
 
-    Opt-in kinds, never part of the default (SR-2588): ``ipcd356`` (IPC-D-356
-    bare-board electrical-test netlist, ``<stem>.d356``), ``ipc2581``
-    (``<stem>.ipc2581.xml``) and ``odb`` (ODB++ job, ``<stem>.odb.zip``). Each
-    result carries a ``check`` of the written file — for ``ipcd356`` the
-    file's ``net_count`` against the board's ``board_net_count`` — and ``ok``
-    is False when the file is malformed. An unknown kind is reported as
-    ``skipped``.
+    Opt-in kinds, never part of the default: ``ipcd356`` (IPC-D-356 bare-board electrical-test
+    netlist, ``<stem>.d356``), ``ipc2581`` (``<stem>.ipc2581.xml``) and ``odb`` (ODB++ job,
+    ``<stem>.odb.zip``). Each result carries a ``check`` of the written file — for ``ipcd356`` the
+    file's ``net_count`` against the board's ``board_net_count`` — and ``ok`` is False when the file
+    is malformed. An unknown kind is reported as ``skipped``.
 
-    Also opt-in (SR-2589): ``assembly_drawing`` — ``<stem>-assembly_top.pdf`` /
-    ``_bottom.pdf``, one per populated side (bottom mirrored): Fab outlines,
-    every reference, pad numbers, DNP parts crossed out; the result lists
-    ``missing`` references per side and where board and schematic disagree on
-    DNP. ``fab_drawing`` — ``<stem>-fab_drawing.pdf``: dimensioned outline,
-    holes, drill table, stackup, finish, as-designed minimums, and with
-    ``fab_profile`` (a ``list_fab_profiles`` key) that fab's floors.
+    Also opt-in: ``assembly_drawing`` — ``<stem>-assembly_top.pdf`` / ``_bottom.pdf``, one per
+    populated side (bottom mirrored): Fab outlines, every reference, pad numbers, DNP parts crossed
+    out; the result lists ``missing`` references per side and where board and schematic disagree on
+    DNP. ``fab_drawing`` — ``<stem>-fab_drawing.pdf``: dimensioned outline, holes, drill table,
+    stackup, finish, as-designed minimums, and with ``fab_profile`` (a ``list_fab_profiles`` key)
+    that fab's floors.
     """
     kinds = kinds or ["gerbers", "drill", "step", "pcb_pdf", "bom", "netlist", "sch_pdf"]
     if not Path(project_path).exists():

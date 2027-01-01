@@ -123,7 +123,8 @@ DIALS: tuple[Dial, ...] = (
          routers=_all("a KRT step after the route")),
     Dial("dials.pad_spokes", [True, False], False,
          "after the route, give each pad with too few spokes to its pour a short track into it; "
-         "KiCad checks every one. With engine \"best\" only the board it picked gets the step",
+         "KiCad checks every one. With engine \"best\" only the board it picked gets the step. "
+         "Without the dial, a KRT finish refused for starved pads alone still gets it",
          treats=("pour_gap",),
          effect="starved pads of the route before and after on nine boards: 1 to 0, 2 to 0, "
                 "2 to 0, 2 to 1, 9 to 1, 3 to 2, 4 to 3, 1 to 1, 3 to 3; 5 to 25 s each",

@@ -14,6 +14,7 @@ integration tests skip cleanly when ``Amplifier_Operational`` is absent.
 """
 from __future__ import annotations
 
+import copy
 import re
 
 import pytest
@@ -188,7 +189,9 @@ _BOTH_GATES = {
 def test_build_project_expands_both_gates_of_one_lm358(tmp_path):
     """Refused until SR-1862; a dict spec is now rewritten to one entry per wired
     unit before the gate, and each gate ships as its own body."""
-    r = build_project(_BOTH_GATES, tmp_path, project_name="dual", engine="sch_gd")
+    spec = copy.deepcopy(_BOTH_GATES)
+    spec["parts"][0]["no_connect"] = {"4": "not the subject", "8": "not the subject"}
+    r = build_project(spec, tmp_path, project_name="dual", engine="sch_gd")
     assert r["ok"] is True
     assert any(w.startswith("multi-unit: U1 ") and "[1, 2]" in w for w in r["warnings"])
     text = (tmp_path / "dual.kicad_sch").read_text()

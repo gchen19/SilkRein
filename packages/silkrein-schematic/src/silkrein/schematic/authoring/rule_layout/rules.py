@@ -16,12 +16,14 @@ from .box_need import is_plain
 from .buses import own_names
 from .channels import misfits
 from .connectivity import pieces, place
+from .copies import stage_of
 from .counts import crossing, metrics
 from .flow import power_flow, stays
 from .known_caps import known_part, users
 from .loops import way_between
 from .net_use import is_auto_name
 from .notes import wire_leads_to, wire_shows
+from .own_ground import SHARED, OwnGround, bypass
 from .pulls import pulls
 from .rail_groups import one_rail
 from .split_nets import real
@@ -43,10 +45,11 @@ class Rule:
     undecided: tuple[str, ...] = ()
 
 
-def check_rules(d, m, left=()):
+def check_rules(d, m, left=(), faults=None):
     """Every owner rule as a :class:`Rule`. ``m`` is the model the drawing was made from;
-    ``left`` names the notes and outlines that found no room."""
-    sheet = _Sheet(d, m, tuple(left))
+    ``left`` names the notes and outlines that found no room; ``faults`` is what
+    :func:`.counts.metrics` says of the drawing, for a caller who has asked it already."""
+    sheet = _Sheet(d, m, tuple(left), metrics(d) if faults is None else faults)
     out = []
     for rule, text, check in _RULES:
         found = check(sheet)
@@ -62,7 +65,7 @@ def check_rules(d, m, left=()):
 class _Sheet:
     """The drawing with what the checks share: which pins one drawn wire joins."""
 
-    def __init__(self, d, m, left):
+    def __init__(self, d, m, left, faults):
         self.d, self.m, self.reading, self.left = d, m, m.reading, left
         self.piece, self._find, _names = pieces(d)
         self.on = defaultdict(list)  # net -> pins that are on the sheet
@@ -70,8 +73,8 @@ class _Sheet:
             for q in d.pins(r):
                 if q.net:
                     self.on[q.net].append(q)
-        self.crossed = metrics(d).get("crossing", ())
-        self.over = metrics(d).get("wire_through_body", ())
+        self.crossed = faults.get("crossing", ())
+        self.over = faults.get("wire_through_body", ())
 
     def wire_of(self, pin):
         """The piece of drawn wire a pin is on."""
@@ -156,11 +159,11 @@ def _no_crossed_feedback(s):
     return found
 
 
-def _bypass_caps(s):
+def _bypass_caps(s, roles=("bypass", "pin_bypass")):
     """``[(capacitor, its pin on the rail, the part it is known to serve or None)]``."""
     out = []
     for c in s.d.parts:
-        if s.reading.capacitor_role(c) not in ("bypass", "pin_bypass"):
+        if s.reading.capacitor_role(c) not in roles:
             continue
         live = [q for q in s.d.pins(c) if q.net and s.m.c(q.net) != "G"]
         out += [(c, q, known_part(s.d, s.m.source, s.reading, c, q.net)) for q in live[:1]]
@@ -174,7 +177,7 @@ def _wired_to(s, pin, refs):
 
 def _bypass_shown(s):
     """O4, for the capacitors whose part is known. Where the spec names the chip, the wire must
-    lead there and nowhere else first."""
+    lead there and nowhere else first. The capacitors of two chips share no ground wire."""
     named = {str(p.get("ref")) for p in s.m.source["parts"] if p.get("decouples")}
 
     def shown(c, pin, who):
@@ -182,21 +185,27 @@ def _bypass_shown(s):
 
     told = " ".join(t for t, _at in s.d.notes)
     caps = _bypass_caps(s)
-    return [
+    dark = [
         f"nothing shows which pin {c} serves"
         for c, pin, who in caps
         if who and s.d.kinds.get(who) in CHIPS and not shown(c, pin, who)
         and c not in told and not _in_range(c, told)
-    ] if caps else None  # fmt: skip
+    ]  # fmt: skip
+    mixed = [f"{' and '.join(', '.join(g) for g in groups)} {SHARED}"
+             for groups in OwnGround(s.d, bypass(s.m)).mixed()]  # fmt: skip
+    return dark + mixed if caps or mixed else None
 
 
 def _unsaid(s):
-    """O4, the others: ``C2, C3 on +3V3`` where no wire shows a chip that the rail feeds. The
-    chip that makes the rail is not what a small capacitor is there for."""
+    """O4, the others: ``C2, C3 on +3V3`` where no wire shows a chip that the rail feeds, or any
+    chip where none is known to be fed by it. The chip that makes the rail is not what a small
+    capacitor is there for; a bulk one serves the rail of the chips that are known."""
     by = defaultdict(list)
-    for c, pin, who in _bypass_caps(s):
+    for c, pin, who in _bypass_caps(s, ("bypass", "pin_bypass", "bulk")):
         fed = users(s.d, s.reading, c, pin.net)
-        if not who and fed and not wire_shows(s.d, pin, fed):
+        if who or (fed and s.reading.capacitor_role(c) == "bulk"):
+            continue
+        if not wire_shows(s.d, pin, fed or s.reading.chips):
             by[pin.net].append(c)
     return [f"{', '.join(caps)} on {net}" for net, caps in sorted(by.items())]
 
@@ -232,11 +241,12 @@ def _wired_feedback(s):
 
 
 def _wired_pulls(s):
-    """O6."""
-    pulled, found = pulls(s.m), []
+    """O6. At the transistor of a copied stage the resistor is wired to that one."""
+    pulled, found, stage = pulls(s.m), [], stage_of(s.m)
     for q in (q for r, n in pulled.items() for q in s.d.pins(r) if q.net == real(n)):
         ends = [k for k in s.on[q.net] if k.ref in s.m.dev]
-        ends = [k for k in ends if s.d.kinds.get(k.ref) in CHIPS] or ends
+        mine = [k for k in ends if q.ref in stage and stage.get(k.ref) == stage[q.ref]]
+        ends = mine or [k for k in ends if s.d.kinds.get(k.ref) in CHIPS] or ends
         if ends and all(s.wire_of(k) != s.wire_of(q) for k in ends):
             found.append(f"{q.ref} is joined to {q.net} by name")
     return found if pulled else None

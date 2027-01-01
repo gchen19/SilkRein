@@ -48,6 +48,7 @@ from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
 from silkrein.core.keepout_zone_flags import reopen_areas, shut_areas, shut_copy
 
+from . import krt_net_args
 from . import krt_tools as _krt_tools
 from .dsn_si import FixedVia, FixedWire
 from .fanout_hole_room import keep_with_room, tool_hole_to_hole_mm
@@ -74,7 +75,7 @@ def board_design_rules(pcb: Path) -> dict:
     if not pro.exists():
         return rules
     try:
-        data = json.loads(pro.read_text())
+        data = json.loads(pro.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         return rules
     classes = data.get("net_settings", {}).get("classes", [])
@@ -107,8 +108,8 @@ def keepout_disallowed_nets(pcb: Path) -> set[str]:
             continue
         if not re.search(r"disallow[^)]*\b(?:track|via)\b", block):
             continue
-        for m in re.finditer(r"NetName\s*==\s*'([^']+)'", block):
-            nets.add(m.group(1))
+        for m in re.finditer(r"NetName\s*==\s*'((?:[^'\\]|\\.)+)'", block):
+            nets.add(sexpr.read_dru_literal(m.group(1)))
     return nets
 
 
@@ -298,12 +299,12 @@ def generate_fanout(
             "--via-size", str(via_size), "--via-drill", str(via_drill),
             "--stub-width", str(stub_width), "--clearance", str(clearance),
             "--hole-to-hole-clearance", str(tool_hole_to_hole_mm(pcb)),
-            "--exclude-nets", *exclude,
+            "--exclude-nets", *krt_net_args.names(exclude),
         ]
         if components:
             cmd += ["--components", *components]
         if nets:
-            cmd += ["--nets", *nets]
+            cmd += ["--nets", *krt_net_args.names(nets)]
         if retry:
             cmd.append("--retry")
         try:
@@ -483,7 +484,9 @@ def fanout_then_krt(
         # route_pcb otherwise forces a 0.05 mm grid + 8 rip-ups, ~4x slower —
         # enough to time out a 1095-net board. Default to route.py's own
         # defaults (0.1 mm / 3), which route the escaped kit in <3 min.
-        opts = {"grid_step": 0.1, "max_ripup": 3, **(options or {})}
+        # No hole rule (#1018): the board's own .kicad_dru is not here, and a rule in it may
+        # allow less than Board Setup, which KRT would then hold alone.
+        opts = {"grid_step": 0.1, "max_ripup": 3, "hole_clearance_rule": False, **(options or {})}
         backend = KiCadRoutingToolsBackend(krt_dir=krt_dir, python=krt_python)
         br = backend.route_pcb(staged, out_pcb, nets=nets, options=opts,
                                timeout_s=timeout_s)

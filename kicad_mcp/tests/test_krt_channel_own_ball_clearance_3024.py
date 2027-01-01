@@ -115,6 +115,7 @@ def test_move_translates_only_the_named_footprints():
     assert '(pad "1" (at 0.5 0))' in got and "(at 1 2)" in got
 
 
+@pytest.mark.krt
 def test_fixture_a_cap_move_no_longer_trips_the_grazing_channel_engine(tmp_path):
     require_krt()
     pcb = _build(tmp_path, "bga100_stm32f103", "pitch_first")
@@ -127,6 +128,7 @@ def test_fixture_a_cap_move_no_longer_trips_the_grazing_channel_engine(tmp_path)
     assert arr["escaped"] >= FIXTURE_A_FLOOR, (arr["escaped"], arr["balls_to_escape"])
 
 
+@pytest.mark.krt
 def test_ufbga81_ships_no_escape_that_grazes_its_own_balls(tmp_path):
     require_krt()
     # The old pin shipped F6/G2 GND and G7 +3V3 runs against balls E7 F1 F8,

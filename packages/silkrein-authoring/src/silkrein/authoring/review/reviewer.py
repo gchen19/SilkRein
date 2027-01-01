@@ -3,7 +3,7 @@
 End-to-end shape, mirroring the 10b extractor:
 
     project_path
-        ├── extract_spec / extract_multi_sheet_spec  (read schematic)
+        ├── circuit.read_circuit      (drawing, checked against KiCad's netlist)
         ├── render_schematic                          (PNG must exist; render if missing)
         ├── infer_subsystems_from_nets                (low_confidence_refs)
         ├── structural_consumers_check                (deterministic mismatches)
@@ -91,11 +91,10 @@ def _load_spec(project_path: Path) -> tuple[str, dict[str, Any]]:
     single ``.kicad_sch`` in the directory if nothing matches.
 
     Returns ``(project_name, spec_dict)``. Raises ``FileNotFoundError``
-    when no schematic is found.
+    when no schematic is found. ``spec["_meta"]`` says whether the nets are the
+    drawing's or KiCad's and whether they were compared (#174).
     """
-    from silkrein.schematic.authoring.sch_extractor import (
-        extract_multi_sheet_spec, extract_spec,
-    )
+    from silkrein.authoring.review.circuit import read_circuit
 
     sch_candidates = sorted(project_path.glob("*.kicad_sch"))
     if not sch_candidates:
@@ -108,12 +107,7 @@ def _load_spec(project_path: Path) -> tuple[str, dict[str, Any]]:
     chosen = name_match[0] if name_match else sch_candidates[0]
     project_name = chosen.stem
 
-    # Multi-sheet projects are detected by the presence of a (sheet ...)
-    # block on the root; extract_multi_sheet_spec falls through to
-    # extract_spec when there isn't one. Always prefer the multi-sheet
-    # variant — it's a no-op for flat projects.
-    spec = extract_multi_sheet_spec(chosen)
-    return project_name, spec
+    return project_name, read_circuit(chosen)
 
 
 def _ensure_png(project_path: Path, project_name: str) -> Optional[Path]:
@@ -404,6 +398,7 @@ def _meta(
     inputs: ReviewInputs, *, model: str, rubric_version: str,
     wall_seconds: float, **tokens: int,
 ) -> ReviewMeta:
+    read = inputs.spec.get("_meta") or {}
     return ReviewMeta(
         project_path=str(inputs.project_path),
         project_name=inputs.project_name,
@@ -413,6 +408,9 @@ def _meta(
         base_threshold=STRICTNESS_BASE_THRESHOLD[inputs.strictness],
         wall_seconds=round(wall_seconds, 2),
         png_present=inputs.png_path is not None and inputs.png_path.is_file(),
+        nets_from=read.get("nets_from"),
+        netlist_checked=read.get("netlist_checked"),
+        netlist_note=read.get("netlist_note"),
         **tokens,
     )
 

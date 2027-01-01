@@ -14,15 +14,19 @@ from .elements import CLR, RAIL_H
 from .facing import back_price, turned_back
 from .flow import backwards, power_flow
 from .grid import text_width
+from .ladder import irregular
 from .net_use import is_auto_name
 from .oscillator_figure import twisted
 from .pairs import lopsided
+from .pin_parts import remote
 from .shapes import askew, uneven
 from .split_nets import HALF, real
 from .values import PLUGS, _padkey, value_num
 
 EPS = 1e-6
 BEHIND = 3  # grid steps that a wire up the open back of a header stands further off
+LEVEL = 4  # grid steps that a capacitor may stand higher or lower than the supply pin of its chip
+ONE_ROW = 50  # crossings that two wires on one row cost: it would be a short
 COST = {
     "cross": 16.0,
     "lead": 14.0,
@@ -44,6 +48,7 @@ COST = {
     "upended": 40.0,
     "flow": 5.0,
     "fb": 6.0,
+    "outward": 24.0,  # the name of an output anywhere but behind the part that gives it (#1217)
     "gnd": 9.0,
     "sup": 7.0,
     "twin": 0.6,
@@ -52,6 +57,7 @@ COST = {
     "stack": 14.0,
     "twist": 24.0,
     "serve": 14.0,
+    "next door": 6.0,  # a capacitor nearer to another chip than to its own (O4)
     "edge": 14.0,
     "level": 40.0,  # a power connector over or under a part it feeds or is fed by, not beside it
     "backwards": 64.0,  # a power connector that faces away from what it feeds or is fed by (O14)
@@ -162,7 +168,7 @@ def _craft(sv, s):
                 0,
             )
             out += 22 * ((s.at[v] - j) * face < 0)  # nor behind the connector that feeds it
-        if nd.kind == "V" and nd.nets[0] in m.lane:
+        if nd.kind == "V" and nd.nets[0] in m.lane and v not in m.byname:
             own = {r for r in m.lane_dev[nd.nets[0]] if r in s.at}
             if own:
                 near = min((abs(s.at[r] - s.at[v]), s.at[r]) for r in own)[1]
@@ -194,6 +200,7 @@ def _craft(sv, s):
             for v in sv.names
             if m.nodes[v].kind == "V"
             and m.nodes[v].nets[0] == n
+            and v not in m.byname
             and len(m.nodes[v].refs) == 1
             and m.kind[m.nodes[v].refs[0]] == "C"
         ]
@@ -227,7 +234,7 @@ def _shape(sv, s):
         for n, _sd, dx, _dy in e.ports:
             span[n].append(s.x[s.layer_of[i]] + dx)
     out += COST["hlen"] * sum(max(v) - min(v) for v in span.values())
-    out += sum(w * abs(s.x[s.at[a]] - s.x[s.at[b]]) for a, b, w in sv.serve)
+    out += sum(w * abs(s.x[s.at[a]] - s.x[s.at[b]] - _to_pins(m, s, a, b)) for a, b, w in sv.serve)
     out += 8 * sum(
         1 for a, b, _w in sv.serve if b in sv.upright and s.at[a] == s.at[b]
     )  # load parts stand beside the crystal
@@ -270,6 +277,8 @@ def _shape(sv, s):
     for i, k in enumerate(s.key):
         if k[0] in m.nodes and s.els[i].draw and not s.els[i].row:
             first.setdefault(k[0], s.y[i])
+    out += sum(_beside_its_own(m, s, a, b, w, first) for a, b, w in sv.serve
+               if a in m.byname and a in first and b in first)  # fmt: skip
     for pair in m.twins:
         for a, b in itertools.combinations([n for n in pair if n in first and n in s.at], 2):
             if s.at[a] != s.at[b]:
@@ -279,7 +288,7 @@ def _shape(sv, s):
                     * min(12, abs(first[a] - first[b]))
                 )
     out += lopsided(m, sv.facing, s.at, first) if sv.facing else 0
-    out += uneven(m, m.pairs, s) + askew(m, s) + unlike(m, s)
+    out += uneven(m, m.pairs, s) + askew(m, s) + unlike(m, s) + irregular(m, s) + remote(m, s)
     if len(m.sections) > 1:
         box = {}
         for i, e in enumerate(s.els):
@@ -375,7 +384,7 @@ def _rail_ends(sv, s):
 LOOP = 4  # O3: a wire across the feedback of an amplifier costs as much as this many others
 
 
-def _channel(s, m, nets):
+def _channel(s, m, nets, apart=False):
     """One channel between two columns: ``(tracks from left to right, crossings, bends, upright
     length)``."""
     bends, vert, loops = 0.0, 0.0, m.loops
@@ -399,7 +408,7 @@ def _channel(s, m, nets):
     if not wig:
         return (), cross, bends, vert
     if len(wig) > 5:
-        more, tracks = _many_tracks(info, wig, loops)
+        more, tracks = _many_tracks(info, wig, loops, apart)
         return tracks, cross + more, bends, vert
     pc = {
         (a, b): _track_pair(info[a], info[b]) * (LOOP if loops & {a, b} else 1)
@@ -414,9 +423,10 @@ def _channel(s, m, nets):
     return tracks, cross + more, bends, vert
 
 
-def _many_tracks(info, wig, loops):
+def _many_tracks(info, wig, loops, apart=False):
     """``(crossings, order)`` of more tracks than all orders can be tried for. The price of each
-    pair is that of :func:`_track_pair`, for all pairs at once."""
+    pair is that of :func:`_track_pair`, for all pairs at once. The order is a quick guess, which
+    does for the search; a sheet to keep has its wires ``apart``."""
     n = len(wig)
     left, right = (
         np.array([(i, r) for i, k in enumerate(wig) for r in info[k][side]]).reshape(-1, 2)
@@ -434,7 +444,7 @@ def _many_tracks(info, wig, loops):
 
     cost = met(right) + met(left).T
     a, b = np.nonzero(right[:, 1:] == left[:, 1])  # two wires on one row
-    np.add.at(cost, (right[a, 0].astype(int), left[b, 0].astype(int)), 50)
+    np.add.at(cost, (right[a, 0].astype(int), left[b, 0].astype(int)), ONE_ROW)
     if loops:
         mine = np.array([k in loops for k in wig])
         cost = np.where(mine[:, None] | mine, LOOP, 1) * cost
@@ -442,7 +452,37 @@ def _many_tracks(info, wig, loops):
     lean = (cost.sum(1) - cost.sum(0)).tolist()
     order = sorted(range(n), key=lean.__getitem__)
     more = int(np.triu(cost[np.ix_(order, order)], 1).sum())
+    if apart and more >= ONE_ROW:
+        better = _apart(cost.tolist(), order)
+        less = int(np.triu(cost[np.ix_(better, better)], 1).sum())
+        if less < more:
+            more, order = less, better
     return more, tuple(wig[i] for i in order)
+
+
+def _apart(cost, order):
+    """The order without two wires on one row, or with as few as there must be: the order by
+    :func:`_many_tracks` does not look at that. From the left, the next track is the first one that
+    shares no row with those after it; then each moves to where it costs least."""
+    left, order = list(order), []
+    while left:
+        a = min(left, key=lambda a: sum(cost[a][b] // ONE_ROW for b in left if b != a))
+        left.remove(a)
+        order.append(a)
+    moved = True
+    while moved:
+        moved = False
+        for a in tuple(order):
+            at, rest = order.index(a), [b for b in order if b != a]
+            price = sum(cost[a][b] for b in rest)  # with the track left of all others
+            prices = [price]
+            for b in rest:
+                price += cost[b][a] - cost[a][b]
+                prices.append(price)
+            best = min(range(len(prices)), key=lambda i: (prices[i], abs(i - at)))
+            if prices[best] < prices[at]:
+                order, moved = [*rest[:best], a, *rest[best:]], True
+    return order
 
 
 def _track_pair(a, b):
@@ -450,7 +490,7 @@ def _track_pair(a, b):
     _la, ra, a0, a1 = a
     lb, _rb, b0, b1 = b
     k = sum(1 for r in ra if b0 < r < b1) + sum(1 for r in lb if a0 < r < a1)
-    k += 50 * sum(1 for r in ra if r in lb)  # two wires on one row
+    k += ONE_ROW * sum(1 for r in ra if r in lb)  # two wires on one row
     return k + 5 * (sum(1 for r in ra if r in (b0, b1)) + sum(1 for r in lb if r in (a0, a1)))
 
 
@@ -577,24 +617,81 @@ def _against_flow(sv, s, opt):
                 dst = [s.at[r] for r in m.use[k] if r in s.at]
                 cost += COST["flow"] * bool(src and s.at[n] < min(src))
                 cost += COST["flow"] * bool(dst and s.at[n] > max(dst))
-            who = m.serves.get(n)  # behind the chip that makes the rail, before the one it feeds
-            if who in s.at and who not in m.conn and n not in m.byname:
-                made, wrong = who in m.drv[nd.nets[0]], s.at[n] - s.at[who]
-                cost += COST["serve"] * (wrong < 0 if made else wrong > 0)
+            who = m.serves.get(n)
+            if who in s.at and who not in m.conn:
+                off, side = s.at[n] - s.at[who], _supply_side(m, who, nd.nets[0], opt[who])
+                if n in m.byname:  # at the pin, not over the chip
+                    cost += COST["serve"] * (off * side <= 0 if side else not off)
+                else:
+                    cost += COST["serve"] * (off * (side or -1) < 0)
         elif nd.kind == "S" and n in m.fb and opt[n].get("pose", "S") == "S":
             dev = m.fb[n][2]
             if dev in s.at:
                 away = min(2, abs(s.at[n] - s.at[dev]))
                 cost += COST["fb"] * away * (2 if sv.loop(n) else 1)
-    return cost
+    return cost + COST["outward"] * len(inward(sv, s.at)) * sv.outward
+
+
+def inward(sv, at):
+    """The open ends of outputs that do not stand behind the part that gives the output."""
+    m, out = sv.m, []
+    for n in sv.names:
+        nd = m.nodes[n]
+        if nd.kind == "T" and nd.side == "R":
+            src = [at[r] for r in m.drv[nd.net] if r in at]
+            out += [n] if src and at[n] <= max(src) else []
+    return out
+
+
+def _supply_side(m, chip, net, opt):
+    """On which side of a chip its bypass capacitor belongs, 1 for the right: behind the chip that
+    makes the rail, else where the pins of the rail are. 0 when they are on both or on top."""
+    if chip in m.drv[net]:
+        return 1
+    pins = m.dev_pins(chip, opt.get("mir"), opt.get("plan"))[0]
+    ways = {o[0] for _p, n, _t, _at, o in pins if n == net}
+    return ways.pop() if len(ways) == 1 else 0
+
+
+def _beside_its_own(m, s, cap, chip, worth, first):
+    """What it costs that a capacitor that takes its supply by symbol stands above or below the
+    supply pins of its chip, beyond what a short rail makes good, and that it is nearer to those of
+    another chip, one over or under it. ``first``: the height of each part."""
+    net = m.nodes[cap].nets[0]
+    x, y = s.x[s.at[cap]], first[cap] - s.els[s.key.index((cap, 0))].up + RAIL_H
+
+    def away(u):
+        """``(across, up or down)`` to the nearest pin of the chip on that supply."""
+        opt = s.opt[u]
+        pins = m.dev_pins(u, opt.get("mir"), opt.get("plan"))[0]
+        return min(((abs(x - s.x[s.at[u]] - at[0]), abs(y - first[u] - at[1]))
+                    for _p, n, _t, at, _o in pins if n == net), key=sum, default=None)  # fmt: skip
+
+    own = away(chip)
+    if own is None:
+        return 0
+    others = (away(u) for u in m.lane_dev[net] if u != chip and u in first and u not in m.conn)
+    nearer = any(sum(o) < sum(own) for o in others if o)
+    return worth * max(0, own[1] - LEVEL) + COST["next door"] * nearer
+
+
+def _to_pins(m, s, cap, chip):
+    """How far right of the middle line of its column a chip has the side at which a capacitor
+    stands that takes its supply by symbol. 0 for every other pair of parts: a wire joins them."""
+    if cap not in m.byname:
+        return 0
+    body = s.els[s.key.index((chip, 0))]
+    side = _supply_side(m, chip, m.nodes[cap].nets[0], s.opt[chip])
+    return (0, body.xr, -body.xl)[side]
 
 
 def price(sv, s, opt):
     """Give the solution its tracks, its columns and its cost."""
     m = sv.m
-    cross, bends, vert, s.tracks = 0, 0.0, 0.0, {}
+    cross, bends, vert, s.tracks, s.clash = 0, 0.0, 0.0, {}, False
     for c, nets in s.chan.items():
-        s.tracks[c], more, turns, tall = _channel(s, m, nets)
+        s.tracks[c], more, turns, tall = _channel(s, m, nets, sv.apart)
+        s.clash |= more >= ONE_ROW
         cross, bends, vert = cross + more, bends + turns, vert + tall
     inner, slack = _inside(s, m.loops)
     set_columns(sv, s)

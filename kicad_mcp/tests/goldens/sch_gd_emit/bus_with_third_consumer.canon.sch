@@ -1426,8 +1426,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R2"
-			(at 148.5900 97.9960 90)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 148.5900 89.6640 90)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "100"
 			(at 148.5900 98.2960 90)
@@ -1467,8 +1467,8 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "R3"
-			(at 148.5900 108.1560 90)
-			(effects (font (size 1.27 1.27)) (justify left))
+			(at 154.1300 104.1400 90)
+			(effects (font (size 1.27 1.27)) (justify right))
 		)
 		(property "Value" "100"
 			(at 148.5900 108.4560 90)
@@ -1677,13 +1677,18 @@
 		)
 	)
 	(wire
+		(pts (xy 80.0100 107.9500) (xy 80.0100 110.4900))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(wire
 		(pts (xy 80.0100 110.4900) (xy 82.5500 110.4900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 80.0100 110.4900 0)
+		(at 80.0100 107.9500 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1692,11 +1697,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_GND"
-			(at 83.0100 110.4900 0)
+			(at 83.0100 107.9500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "GND"
-			(at 80.0100 106.9340 0)
+			(at 80.0100 104.3940 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1780,9 +1785,14 @@
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
+	(wire
+		(pts (xy 90.1700 107.9500) (xy 92.7100 107.9500))
+		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
-		(at 92.7100 107.9500 90)
+		(at 90.1700 107.9500 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -1791,11 +1801,11 @@
 		(fields_autoplaced yes)
 		(uuid "<UUID>")
 		(property "Reference" "#PWR_flag_VCC"
-			(at 89.7100 107.9500 0)
+			(at 87.1700 107.9500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(property "Value" "VCC"
-			(at 89.1540 107.9500 0)
+			(at 86.6140 107.9500 0)
 			(effects (font (size 1.27 1.27)) (hide yes))
 		)
 		(pin "1" (uuid "<UUID>"))
@@ -1902,16 +1912,6 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 152.4000 91.4400) (xy 152.4000 93.9800))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 152.4000 93.9800) (xy 156.2100 93.9800))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
 		(pts (xy 152.4000 101.6000) (xy 152.4000 104.1400))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
@@ -1928,16 +1928,6 @@
 	)
 	(wire
 		(pts (xy 152.4000 115.5700) (xy 160.0200 115.5700))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 156.2100 93.9800) (xy 156.2100 110.4900))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
-		(pts (xy 156.2100 110.4900) (xy 160.0200 110.4900))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2007,12 +1997,17 @@
 		(uuid "<UUID>")
 	)
 	(label "D1_T"
-		(at 152.4000 91.4400 0)
+		(at 152.4000 93.9800 0)
 		(effects (font (size 1.27 1.27)) (justify left))
 		(uuid "<UUID>")
 	)
 	(label "D2_T"
 		(at 152.4000 101.6000 0)
+		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "<UUID>")
+	)
+	(label "D1_T"
+		(at 160.0200 110.4900 180)
 		(effects (font (size 1.27 1.27)) (justify right))
 		(uuid "<UUID>")
 	)

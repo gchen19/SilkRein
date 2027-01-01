@@ -23,9 +23,7 @@ spice_models.use_supply_lookup(resolve_supply)
 
 @mcp.tool()
 def spice_backend_diagnostics() -> dict:
-    """Phase 7a — report ngspice executable location + version, or a clean
-    remediation message if it's missing.
-    """
+    """Report ngspice's location and version, or what to install if it is missing."""
     return simulation.SpiceBackend().available()
 
 
@@ -59,8 +57,10 @@ def spice_simulate(
     ``pmos``; device lines name ``kicad_builtin_opamp`` (in+ in- vcc vee out),
     ``Dgen``, ``Qnpn``, ``Qpnp``, ``Mnmos``, ``Mpmos``) or a vendor model
     ``{mpn, lib_path | url, subckt, ref, nodes: {port: net}, fallback}``, which
-    replaces the line of ``ref`` (``add: true`` appends it). ``directives``:
-    extra SPICE lines; shell and writes outside the run are refused.
+    replaces the line of ``ref`` (``add: true`` appends it). Its ``fidelity`` says what
+    it is: vendor | from_datasheet | generic; a ``lib_path`` without it is reported as
+    ``user_supplied``. ``directives``: extra SPICE lines; shell and
+    writes outside the run are refused.
 
     Returns ``{ok, metrics, data, model_fidelity, artifacts}`` with ``time_s`` |
     ``freq_hz`` | ``sweep_v``. ``metrics`` per probe: first, last, min, max with
@@ -115,18 +115,20 @@ def spice_compare_candidates(
     dropout_current_a, output_current_limit_a``; opamp: ``gbw_hz, slew_v_per_s,
     phase_margin_deg, supply_min_v, common_mode_from_vcc_v, output_high_from_vcc_v
     (-1.5 = VCC - 1.5 V), output_current_limit_a``. ``mode``: pulse_skipping |
-    forced_pwm. A vendor model instead: ``model={lib_path | url, subckt, nodes: {port:
-    net}, parts}``, nets VIN SW OUT EN GND | INP INN VCC VEE OUT.
+    forced_pwm. A model file instead: ``model={lib_path | url, subckt, nodes: {port:
+    net}, parts, fidelity}``, nets VIN SW OUT EN GND | INP INN VCC VEE OUT; ``fidelity``:
+    vendor | from_datasheet | generic, else a ``lib_path`` is ``user_supplied``.
 
     A row has droop, overshoot, settling, ripple, switching frequency and efficiency,
-    each with its ``fidelity`` (vendor | from_datasheet | generic) and the assumed
-    numbers it hangs on. ``ranking`` never crosses fidelities. ``status`` other than ok
+    each with its ``fidelity`` and the assumed numbers it hangs on. ``ranking`` never
+    crosses fidelities; generic and user_supplied figures are not ranked. ``status`` other than ok
     (no_regulation, too_short, outside_limits, not_known, …) has reasons and no figures. ``out_dir``
     gets decks, full waveforms and ``overlay.html``.
     """
     return compare_candidates(bench, candidates, out_dir=out_dir, timeout_s=timeout_s)
 
 
+# Decisions behind it: SR-2615
 @mcp.tool()
 def spice_sweep_parameter(
     source: str,
@@ -139,7 +141,7 @@ def spice_sweep_parameter(
     timeout_s: int = 60,
     full_data: bool = False,
 ) -> dict:
-    """Phase 7a — run a SPICE analysis over a parameter sweep.
+    """Run a SPICE analysis over a parameter sweep.
 
     Equivalent to ngspice's ``.step``; each point is a ``spice_simulate`` result,
     shortened so that all points together stay small (``full_data`` as there).
@@ -154,7 +156,7 @@ def spice_sweep_parameter(
       mismatch is a failure. Define them in ``directives``, or as vendor
       ``models`` entries with ``subckt`` and no ``nodes`` (each point loads
       only its own). Other device lines are refused. Values follow the
-      SCHEMATIC convention (SR-2615): M is mega, m is milli, ``4k7`` is
+      SCHEMATIC convention: M is mega, m is milli, ``4k7`` is
       4.7k; each point's ``netlist_value`` is the SPICE spelling written
       (``"1M"`` → ``1Meg``).
     * ``{"kind": "source", "ref": "V1", "field": "dc_v",
@@ -209,8 +211,8 @@ def spice_monte_carlo(
     error_terms: dict | str | None = None,
     temperatures_c: list | None = None,
 ) -> dict:
-    """Monte Carlo over component tolerances: distribution of one measured
-    scalar, pass rate against ``limits``, dominant components.
+    """Run a Monte Carlo over component tolerances: distribution of one measured scalar, pass rate
+    against ``limits``, dominant components.
 
     ``source``/``analysis``/``sources``/``probes``/``models``/``directives``
     are ``spice_simulate``'s (kind ``op``|``ac``|``tran``|``dc``).
@@ -275,8 +277,7 @@ def spice_worst_case(
     error_terms: dict | str | None = None,
     temperatures_c: list | None = None,
 ) -> dict:
-    """Worst case of one measured scalar over component tolerances, by
-    corner analysis.
+    """Find the worst case of one measured scalar over component tolerances, by corner analysis.
 
     ``source``/``analysis``/``sources``/``probes``/``models``/``directives``
     are ``spice_simulate``'s (kind ``op``|``ac``|``tran``|``dc``);

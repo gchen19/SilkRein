@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from silkrein.analysis.analysis.graph import NetGraph
@@ -23,6 +24,7 @@ from silkrein.core.diff_pair_names import (
     unsure_pairs,
 )
 from silkrein.parts.symbols import banking
+from silkrein.server import design_review_rows
 
 #: The package has a function of this name in front of the module.
 annotate = importlib.import_module("silkrein.analysis.analysis.annotate")
@@ -88,6 +90,62 @@ def test_all_of_them_on_one_board():
     assert find_diff_pairs(reversed(names)) == sorted(PAIRS)
 
 
+# --- KiCad's own names, with the pad behind a pin name that a part has twice (#1047) ---
+
+J1_PAIR = ("Net-(J1-D+-PadA6)", "Net-(J1-D--PadA7)")
+
+
+@pytest.mark.parametrize(("pos", "neg"), [
+    J1_PAIR,
+    ("Net-(J1-DP1-PadA6)", "Net-(J1-DN1-PadB7)"),
+    ("Net-(J1-DP-PadB6)", "Net-(J1-DM-PadA7)"),
+    ("Net-(U3-TX0+-Pad12)", "Net-(U3-TX0--Pad3)"),
+    ("Net-(U2-CANH-Pad7)", "Net-(U2-CANL-Pad6)"),
+])
+def test_auto_names_pair_by_pin_name_whatever_the_pad(pos, neg):
+    assert find_diff_pairs([neg, "GND", pos]) == [(pos, neg)]
+    assert half_pairs([neg, pos]) == []
+
+
+@pytest.mark.parametrize(("a", "b"), [
+    ("Net-(J1-D+-PadA6)", "Net-(J2-D--PadA7)"),
+    ("Net-(J1-D+-PadA6)", "Net-(J2-D--PadA6)"),
+    ("Net-(J1-TX1+-PadA2)", "Net-(J1-TX2--PadB3)"),         # another lane
+    ("Net-(J1-TX1+-PadA2)", "Net-(J1-RX1--PadB10)"),
+    ("Net-(BT1-+-Pad1)", "Net-(BT1---Pad2)"),
+    ("Net-(U1-C1+-Pad1)", "Net-(U1-C1--Pad3)"),
+    ("Net-(U1-GATE_H-Pad1)", "Net-(U1-GATE_L-Pad3)"),
+    ("Net-(J1-PadA6)", "Net-(J1-PadA7)"),
+    # the leg is read off the pin, never off the reference
+    ("Net-(DP1-A-Pad1)", "Net-(DN1-A-Pad1)"),
+    ("Net-(DP1-A-Pad1)", "Net-(DN1-A-Pad2)"),
+    ("Net-(TXP-K)", "Net-(TXN-K)"),
+])
+def test_auto_names_that_must_not_pair(a, b):
+    assert find_diff_pairs([a, b]) == []
+
+
+def test_two_connectors_keep_their_own_pairs():
+    legs = [f"Net-(J{n}-D{leg})" for n in (1, 2) for leg in ("+-PadA6", "--PadA7")]
+    assert find_diff_pairs(legs) == [(legs[0], legs[1]), (legs[2], legs[3])]
+
+
+def test_a_pin_name_on_several_nets_pairs_by_the_row_of_the_receptacle_or_not_at_all():
+    rows = ["Net-(J1-D+-PadA6)", "Net-(J1-D--PadA7)", "Net-(J1-D+-PadB6)", "Net-(J1-D--PadB7)"]
+    assert find_diff_pairs(rows) == [(rows[0], rows[1]), (rows[2], rows[3])]
+    assert find_diff_pairs(rows[:3]) == [(rows[0], rows[1])]
+    assert half_pairs(rows[:3]) == [rows[2]]
+    two_ports = ["Net-(J1-D+-Pad3)", "Net-(J1-D--Pad2)", "Net-(J1-D+-Pad7)", "Net-(J1-D--Pad6)"]
+    assert find_diff_pairs(two_ports) == []                 # which goes with which is a guess
+    assert half_pairs(two_ports) == sorted(two_ports)
+
+
+def test_the_usb_pair_of_solar_charger_is_compared_and_no_lone_half():
+    res = _match(ROOT / "solar_charger/solar_charger.kicad_pcb")
+    assert "/".join(J1_PAIR) in [g["group"] for g in res["groups"]]
+    assert not [r for r in res["not_checked"] if r.get("net") in J1_PAIR]
+
+
 def _annotated(names: list[str]) -> set[tuple[str, str]]:
     graph = NetGraph.from_describe({"components": [], "nets": [
         {"code": str(i), "name": n, "nodes": []} for i, n in enumerate(names)]})
@@ -112,7 +170,8 @@ def test_the_copies_are_gone():
 
 
 @pytest.mark.parametrize(("board", "pairs"), [
-    ("solar_charger/solar_charger.kicad_pcb", [("Net-(U6-DP1)", "Net-(U6-DM1)")]),
+    ("solar_charger/solar_charger.kicad_pcb", [
+        ("Net-(J1-D+-PadA6)", "Net-(J1-D--PadA7)"), ("Net-(U6-DP1)", "Net-(U6-DM1)")]),
     (USB_UART, [("USB_DP", "USB_DN")]),
     (RS485_NODE, [("RS485_A", "RS485_B")]),
 ])
@@ -215,3 +274,70 @@ def test_a_pair_the_connector_shows_is_usb_by_its_own_names(far, cls):
     annotate.annotate(graph)
     given = {x.pattern: x.netclass for x in derive_layout_rules(graph).assignments}
     assert [given[n] for n in far] == [cls, cls]
+
+
+# --- a lone half beside a recognised pair (#982) -------------------------------------
+
+def _renamed(tmp_path: Path, **nets: str) -> Path:
+    """The fixture with nets renamed: ``USB_DP`` / ``USB_DN`` stay its one routed pair."""
+    text = (ROOT / USB_UART).read_text(encoding="utf-8")
+    for old, new in nets.items():
+        assert f'"{old}"' in text
+        text = text.replace(f'"{old}"', f'"{new}"')
+    pcb = tmp_path / "usb_uart.kicad_pcb"
+    pcb.write_text(text, encoding="utf-8")
+    return pcb
+
+
+def _match(pcb: Path, groups=None, tolerance_mm: float = 1.0) -> dict:
+    return length_match.analyze_length_match(pcb, groups, tolerance_mm=tolerance_mm)
+
+
+def test_a_lone_half_is_named_beside_a_pair_and_keeps_the_verdict_open(tmp_path):
+    res = _match(_renamed(tmp_path, UART_TX="CANH"))
+    assert [(g["group"], g["matched"]) for g in res["groups"]] == [("USB_DP/USB_DN", True)]
+    (row,) = res["not_checked"]
+    assert (row["group"], row["net"]) == (None, "CANH")
+    assert "one half of a differential pair" in row["why"] and row["why"] in res["warnings"]
+    assert res["all_matched"] is None
+
+
+def test_a_missed_pair_stays_missed_beside_a_lone_half(tmp_path):
+    assert _match(_renamed(tmp_path, UART_TX="CANH"), tolerance_mm=0.0)["all_matched"] is False
+
+
+def test_a_passed_over_plus_and_minus_is_a_warning_and_no_more(tmp_path):
+    res = _match(_renamed(tmp_path, UART_TX="SPK+", UART_RX="SPK-"))
+    assert res["all_matched"] is True and res["not_checked"] == []
+    (said,) = [w for w in res["warnings"] if "SPK+ / SPK-" in w]
+    assert "Not taken for a pair" in said
+
+
+def test_a_board_with_neither_reads_as_before():
+    res = _match(ROOT / USB_UART)
+    assert res["all_matched"] is True and res["not_checked"] == []
+    assert not any("pair" in w for w in res["warnings"])
+
+
+def test_groups_that_were_given_are_all_that_is_asked(tmp_path):
+    pcb = _renamed(tmp_path, UART_TX="CANH", UART_RX="SPK+", VBUS="SPK-")
+    res = _match(pcb, {"usb": ["USB_DP", "USB_DN"]})
+    assert res["all_matched"] is True and res["not_checked"] == []
+    assert not any("CANH" in w or "SPK" in w for w in res["warnings"])
+
+
+def test_with_no_pair_at_all_they_are_said_once(tmp_path):
+    res = _match(_renamed(tmp_path, USB_DN="OTHER"))
+    (row,) = res["not_checked"]
+    assert "USB_DP" in row["why"] and res["all_matched"] is None
+
+
+def test_the_review_row_counts_the_lone_half(tmp_path):
+    pcb = _renamed(tmp_path, UART_TX="CANH")
+    review = SimpleNamespace(pcb=pcb, routed=lambda: True,
+                             args=lambda _name: {"tolerance_mm": 1.0})
+    row = design_review_rows.length_match(review)
+    assert (row["status"], row["unassessed"]) == ("partly_assessed", 1)
+    assert "CANH" in row["unassessed_reasons"][0]["reason"]
+    review.pcb = ROOT / USB_UART
+    assert design_review_rows.length_match(review)["status"] == "pass"

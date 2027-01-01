@@ -17,7 +17,7 @@ from copy import copy
 
 from .at_pin import pin_groups
 from .channels import repeated
-from .cost import made_up
+from .cost import inward, made_up
 from .facing import (
     astray,
     back_price,
@@ -29,6 +29,7 @@ from .facing import (
     ways_to_unwind,
     wound,
 )
+from .ladder import in_line
 from .likeness import Alike
 from .moves import as_partner, moves
 from .pairs import mirrored
@@ -134,14 +135,40 @@ def improve(sv: Solver, max_evals, stop: Stop | None = None, start=None):
     lead over such a name. So in the first search the name is cheap (``sv.lenient``). A sheet
     without one has the same price either way and is the result. In one that kept a name wires take
     its place, and two shorter searches pay the full price: one goes on from there, one begins anew.
-    The cheapest of the three is kept."""
-    stop, sv.lenient = stop or Stop(), True
+    The cheapest of the three is kept.
+
+    The name of an output stands behind its driver (#1217), and that has its price only once a sheet
+    is found that has it elsewhere: neither could pass the other in the first search. Then a shorter
+    search goes on from there."""
+    stop, sv.outward = stop or Stop(), False
+    try:
+        found = _by_wires(sv, max_evals, stop, start)
+    finally:
+        sv.outward = True
+    if not inward(sv, found.at):
+        return found
+    done = sv.evals
+    sv.afresh()
+    best = redo(sv, start_of(found))
+    if not stop.why:
+        more = _Search(sv, round(max_evals * ONWARD), stop, start_of(best)[:2], best).run()
+        done += sv.evals
+        sv.afresh()
+        more = redo(sv, start_of(more))
+        best = more if more.cost < best.cost - EPS else best
+    sv.evals += done
+    return best
+
+
+def _by_wires(sv, max_evals, stop, start):
+    """The best solution at the price that the names of outputs have now."""
+    sv.lenient = True
     try:
         found = _Search(sv, max_evals, stop, start).run()
     finally:
         sv.lenient = False
     if not _made_up_names(found.opt):
-        return found
+        return _apart(sv, found)
     done = sv.evals
     sv.afresh()
     best = wired = _with_wires(sv, found)
@@ -183,8 +210,18 @@ def start_of(s):
 
 
 def redo(sv, start):
-    """The solution at ``start``, priced like one whose search ended there."""
-    return _with_backs(sv, sv.solve(*start))
+    """The solution at ``start``, priced like one whose search ended there, and its wires apart."""
+    sv.apart = True
+    try:
+        return _with_backs(sv, sv.solve(*start))
+    finally:
+        sv.apart = False
+
+
+def _apart(sv, s):
+    """The solution without two wires on one row, if another order of its tracks does that."""
+    better = redo(sv, start_of(s)) if s.clash else s
+    return better if better.cost < s.cost - EPS else s
 
 
 def _with_backs(sv, s):
@@ -282,6 +319,9 @@ class _Search:
         for pair in m.pairs:  # the two like amplifiers one over the other
             if set(pair[:3]) <= set(sv.names):
                 self._from(*stacked(m, pair, *initial(sv)), None, 0)
+        for taps in m.ladders:
+            if set(taps) <= {k for n in sv.names for k in getattr(m.nodes[n], "nets", ())}:
+                self._from(*in_line(m, taps, *initial(sv)), None, 0)
         for group in m.channels:
             if {n for c in group for n in c.nodes} <= set(sv.names):
                 _best, lay, opt = self.top

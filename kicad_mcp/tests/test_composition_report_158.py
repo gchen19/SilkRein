@@ -1,7 +1,9 @@
 """Issue #158 — the eyeball lens priced overlaps only: a sheet with detached
 decouplers and pull-ups and a value text 10 mm from its part scored (0, 0, 0, 0).
 
-``composition_report`` counts five composition shapes, REPORT-ONLY. Each
+``composition_report`` counts composition shapes, REPORT-ONLY; the five of #158 are
+here, the two bus kinds in ``test_bus_ink_report_73.py``, the label over a supply name in
+``test_label_over_supply_name_1165.py``. Each
 detector gets a tiny hand-made sheet that trips it and one that does not; the
 last block pins the contract that matters most — nothing here is a scorer
 kind, and the report's ``lex`` / ``summary`` / ``violations`` are the same with
@@ -437,7 +439,7 @@ def test_a_wired_net_and_a_four_pin_net_are_not_examined(tmp_path):
 def test_no_composition_kind_is_a_scorer_kind_or_in_a_gate_set():
     from silkrein.schematic.authoring.sch_gd.verification import legibility_floor
     kinds = set(CR.KINDS)
-    assert len(kinds) == 5
+    assert len(kinds) == 8
     assert kinds.isdisjoint({k.value for k in ViolationKind})
     for name in ("LEGIBILITY_KINDS", "RESCUE_KINDS"):
         gate = getattr(legibility_floor, name, None)

@@ -1,0 +1,22 @@
+[
+ {"kind": "edge", "a": ["J1", "J2", "J3", "J4"], "edge": "left", "why": "The brief puts the four input terminals on the left edge, where field wires enter."},
+ {"kind": "edge", "a": ["J5"], "edge": "right", "why": "The brief puts the host header on the right edge; its horizontal pins must reach past the board."},
+ {"kind": "alike", "groups": [["J1", "R11", "R12", "D1"], ["J2", "R21", "R22", "D2"], ["J3", "R31", "R32", "D3"], ["J4", "R41", "R42", "D4"]], "mm": 1.0, "why": "The brief asks for four channels laid out alike: terminal, divider and clamp have the same relative poses."},
+ {"kind": "alike", "groups": [["R13", "C11"], ["R23", "C21"], ["R33", "C31"], ["R43", "C41"]], "mm": 1.0, "why": "The RC filter of each channel is the same circuit and should be the same cell; kept apart from the terminal cell so that it may sit nearer the op-amp."},
+ {"kind": "near", "a": ["R11"], "b": "J1.1", "mm": 15, "count": 1, "why": "The 100k series resistor limits surge current into the clamp, so it belongs at the terminal and keeps the raw 0-10 V trace short. The alike rule carries this to channels 2 to 4."},
+ {"kind": "near", "a": ["D1", "R12", "R13"], "b": "R11.2", "mm": 8, "count": 3, "why": "CH1_DIV is a 32k node that picks up noise: clamp, lower divider resistor and filter resistor must sit close around it."},
+ {"kind": "near", "a": ["D2", "R22", "R23"], "b": "R21.2", "mm": 8, "count": 3, "why": "CH2_DIV is a 32k node that picks up noise: clamp, lower divider resistor and filter resistor must sit close around it."},
+ {"kind": "near", "a": ["D3", "R32", "R33"], "b": "R31.2", "mm": 8, "count": 3, "why": "CH3_DIV is a 32k node that picks up noise: clamp, lower divider resistor and filter resistor must sit close around it."},
+ {"kind": "near", "a": ["D4", "R42", "R43"], "b": "R41.2", "mm": 8, "count": 3, "why": "CH4_DIV is a 32k node that picks up noise: clamp, lower divider resistor and filter resistor must sit close around it."},
+ {"kind": "near", "a": ["C11"], "b": "U1.10", "mm": 15, "count": 1, "why": "The channel 1 filter capacitor should hold the op-amp input quiet, so the filtered trace to U1.10 is kept short; 15 mm leaves room for equal channel rows."},
+ {"kind": "near", "a": ["C21"], "b": "U1.12", "mm": 15, "count": 1, "why": "The channel 2 filter capacitor should hold the op-amp input quiet, so the filtered trace to U1.12 is kept short; 15 mm leaves room for equal channel rows."},
+ {"kind": "near", "a": ["C31"], "b": "U1.3", "mm": 15, "count": 1, "why": "The channel 3 filter capacitor should hold the op-amp input quiet, so the filtered trace to U1.3 is kept short; 15 mm leaves room for equal channel rows."},
+ {"kind": "near", "a": ["C41"], "b": "U1.5", "mm": 15, "count": 1, "why": "The channel 4 filter capacitor should hold the op-amp input quiet, so the filtered trace to U1.5 is kept short; 15 mm leaves room for equal channel rows."},
+ {"kind": "near", "a": ["C3", "C4"], "b": "U1.4", "mm": 5, "count": 1, "why": "One 100n decoupler at the op-amp supply pin V+."},
+ {"kind": "near", "a": ["C3", "C4"], "b": "U2.8", "mm": 4, "count": 1, "why": "One 100n decoupler at the ADC supply pin VDD, which is also what limits its conversion noise."},
+ {"kind": "near", "a": ["C1"], "b": "U3.1", "mm": 5, "count": 1, "why": "The LDO input capacitor must be at VIN, as the 5 V arrives over a cable."},
+ {"kind": "near", "a": ["C2"], "b": "U3.5", "mm": 5, "count": 1, "why": "The LDO output capacitor closes the regulator's loop and must be at VOUT for stability."},
+ {"kind": "apart", "a": ["J1", "R11", "R12", "R13", "D1", "J2", "R21", "R22", "R23", "D2", "J3", "R31", "R32", "R33", "D3", "J4", "R41", "R42", "R43", "D4"], "b": ["J5", "R1", "R2"], "mm": 8, "why": "The brief asks for the analog inputs away from the I2C lines: header and pull-ups carry SCL and SDA edges that couple into the high-impedance divider nodes."},
+ {"kind": "apart", "a": ["U3"], "b": ["R11", "R12", "D1", "R21", "R22", "D2", "R31", "R32", "D3", "R41", "R42", "D4"], "mm": 5, "why": "LDO heat makes the 0.1% dividers drift and raises the leakage of the Schottky clamps into a 32k node."},
+ {"kind": "flow", "parts": ["J1", "R11", "U1", "U2", "J5"], "axis": "any", "why": "The signal runs terminal, divider, buffer, ADC, host header, so that analog and I2C copper do not cross."}
+]

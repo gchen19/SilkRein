@@ -245,6 +245,8 @@ def antenna_defaults_check(
         "margin_cells": (None if not resolution_mm
                          else round(air_margin_mm / resolution_mm, 2)),
         "pml_cells": PML_CELLS,
+        "settings_checked": ["boundary", "air_margin_mm", "z_air_above_mm", "z_air_below_mm",
+                             *(["end_criteria"] if end_criteria is not None else [])],
         "problems": problems,
         "warnings": warnings,
     }

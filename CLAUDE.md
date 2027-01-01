@@ -55,12 +55,16 @@ steps run every time, in order**:
    identical spec, a `board`-block change or a `pcb_at_mm` / `pcb_rotation_deg`
    change is reused.
    **Which engine draws the sheet (#366).** `sheet_layout="auto"`, the default, draws a
-   single sheet of up to 15 parts by the owner's drafting rules
+   single sheet of up to 25 parts by the owner's drafting rules
    (`experiments/rule_layout/OWNER_RULES.md`) when the spec, the options and the lock fix
    no pose on it; every other sheet, and any rule-drawn one that misses a check, is
    sch_gd's. `"search"` always takes sch_gd, `"rule"` also draws over legacy `at_mm` and
    on larger sheets. Read `result["sheet_layout"]`: who drew it and why, symbols it
    replaced, rules it missed, and `cut_short` when the clock or a stop ended its search.
+   **A design of many parts is drawn as titled blocks on several sheets (#719)**, by the
+   same rules: divide the spec with `clusters`, then `check_sheets(spec_path)` and
+   `compose_sheets(spec_path, out_dir, project_name)`. The skill `hierarchical-schematic`
+   has the steps; `build_project` then makes only the board (`schematic=False`).
    Give a part KiCad's own symbol, not a header strip: the
    spec check names the one that fits (`parts.chip_as_connector`).
    Last, each sheet's visible Reference / Value texts, and nothing else, are moved
@@ -102,7 +106,10 @@ steps run every time, in order**:
    `checked` on every `ok` result.
    Since #693 so does a spec node whose pin has no pad on its footprint
    (`node_without_pad`, before the search; `nodes_without_pad` in the report):
-   give the part a `pin_map`. Pins stacked on a wired pin (a module's hidden GND
+   give the part a `pin_map`. So does a supply pin in no net (`supply_pin_unwired`, #854):
+   wire it, or list it in the part's `no_connect: {pin: why}`; `strict_supply_pins=False` builds
+   with a warning and leaves the net checks on (#1187). A part in no net at all is not
+   refused: it builds with a "has no supply" warning. Pins stacked on a wired pin (a module's hidden GND
    pins) get its net on the board, as in KiCad's netlist.
    Since SR-1974 the same report also compares the schematic's net NAMES
    with the names on the board's pads: a `renamed` entry (what
@@ -267,6 +274,12 @@ state instead of dumping whole-board listings.
   each). Run them explicitly when you touch the autorouter or before a full
   regression: `pytest -m freerouting` for just those, `pytest -m ""` for the
   whole suite.
+- **A test that needs KRT carries a lane mark (#1008).** Use `@requires_krt`, or
+  `@pytest.mark.krt` + `require_krt()`, from `tests/conftest.py`: no other lane has KRT,
+  so an unmarked one runs nowhere, and the gate fails it. A tool under `@records.routes`
+  needs a test that calls it with the real router
+  (`tests/test_routing_contract_1008.py`). A PR that touches routing runs these in
+  `ci.yml`'s `routing-pr` job; the full set is nightly.
 - **sch_gd work gates on the canonical train:** run
   `kicad_mcp/scripts/sch_gd_gate_train.sh` (from `kicad_mcp/`) before
   committing any schematic-writer change. Three tiers: full (`main` group
@@ -471,6 +484,11 @@ Unlabelled priority is the normal case — don't label everything.
   board position: a part with only `sch_at_mm` is still at (100, 50) on the
   board. They are pins on the sheet (#405, `schematic_pins` in the result);
   legacy `at_mm` / `rotation_deg` only seed it.
+- **Two board placers; the default picks (#162).** A board with a size is placed by the
+  floorplan (up to a minute or two), any other by the cascade, which also takes over when the
+  floorplan refuses. `placement["placer"]` says which ran and why; `placement="cascade"`
+  asks for the cascade, a spec's `placement` block for the floorplan. The rule:
+  `pcb/default_placer.py`; for users: `docs/placement_brief.md`.
 - **DRC refuses a board with no `<stem>.kicad_pro` beside it (SR-2410).** Every
   surface (`run_drc`, refill, `verify`, `autoroute`, fab DRC) returns or raises
   `detached_board` instead of grading it under KiCad's built-in rules. A renamed

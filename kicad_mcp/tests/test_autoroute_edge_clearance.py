@@ -70,10 +70,19 @@ def test_rect_outline_gives_four_bands_inside_it():
             assert 0.0 <= x <= 36.0 and 0.0 <= y <= 24.0, (a["name"], x, y)
 
 
-def test_polygon_outline_is_reported_not_guessed():
+def test_polygon_outline_gets_its_band_too():
+    """#491: this outline used to be reported and left alone; see
+    ``test_edge_outline_491.py`` for the geometry."""
     ek = edge_keepout_areas_from_dsn(_POLY_DSN, 0.5)
+    assert ek["applied"] and ek["areas"], ek["reason"]
+
+
+def test_an_outline_that_crosses_itself_is_reported_not_guessed():
+    dsn = _RECT_DSN.replace("36000 0  0 0  0 -24000  36000 -24000  36000 0",
+                            "0 0  36000 -24000  30000 0  0 -20000  0 0")
+    ek = edge_keepout_areas_from_dsn(dsn, 0.5)
     assert not ek["applied"] and not ek["areas"]
-    assert "not an axis-aligned rectangle" in ek["reason"]
+    assert "crosses itself" in ek["reason"]
 
 
 def test_zero_or_missing_clearance_is_a_noop():
@@ -380,7 +389,18 @@ def test_default_route_with_edge_errors_reroutes_walled_and_keeps_the_better(fak
     ek = out["edge_keepout"]
     assert ek["path"] == "walled" and ek["applied"] and ek["band_mm"] == pytest.approx(0.35)
     assert ek["unwalled_score"]["total"] == 5 and ek["walled_score"]["total"] == 1
-    assert out["unconnected_after"] == 1
+    assert out["unconnected_after"] == 1 and ek["unwalled_loops"] == 0
+
+
+def test_a_cut_out_without_a_wall_is_still_said_when_the_walled_board_ships(
+        fake_route, monkeypatch):
+    bow_tie = ('    (keepout "" (polygon signal 0  10000 -10000  20000 -12000  20000 -10000'
+               "  10000 -12000  10000 -10000))\n    (rule\n")
+    monkeypatch.setitem(globals(), "_ruled", lambda w, was=_ruled: was(w).replace(
+        "    (rule\n", bow_tie, 1))
+    out = fake_route(_graded(0, {"copper_edge_clearance": 5}), _graded(1, {}))
+    ek = out["edge_keepout"]
+    assert ek["path"] == "walled" and ek["applied"] and ek["unwalled_loops"] == 1
 
 
 @pytest.mark.parametrize("walled", [

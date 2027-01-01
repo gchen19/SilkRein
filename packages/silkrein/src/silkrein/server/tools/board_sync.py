@@ -9,6 +9,7 @@ from silkrein.layout.authoring.pcb import board_schematic_sync
 from silkrein.server.mcp_app import mcp
 
 
+# Decisions behind it: SR-2612
 @mcp.tool()
 def sync_board_to_schematic(
     pcb_path: str,
@@ -17,8 +18,8 @@ def sync_board_to_schematic(
     in_place: bool = False,
     verify: bool = True,
 ) -> dict:
-    """Carry a schematic edited OUTSIDE ``build_project`` to its board — KiCad's
-    *Update PCB from Schematic* for the edits that need no new geometry.
+    """Sync a board to a schematic edited OUTSIDE ``build_project``, for edits that need no new
+    geometry.
 
     ``sch_path`` is the ROOT sheet (default: the same-stem ``.kicad_sch`` beside
     the board). Every pad gets the net name ``kicad-cli``'s netlist of the
@@ -26,13 +27,13 @@ def sync_board_to_schematic(
 
     * ``sync.nets_renamed`` / ``nets_merged`` — a board net whose pads ALL moved
       to one schematic net is renamed (or merged into it) whole; its tracks,
-      vias and zones follow.
+      vias, zones, net class and rules follow (``rules_carried``).
     * ``sync.pads_renetted`` / ``pads_named`` — anything else changes pad by
       pad and the copper stays where it is: ``drc_delta`` shows the shorts and
       opens to re-route.
     * ``sync.fields_added`` / ``fields_updated`` — missing symbol fields added;
       ``Value``, ``Datasheet``, ``Description`` and mirrored fields rewritten.
-    * ``sync.attrs_updated`` (SR-2612): footprint ``dnp`` / BOM / pos-file flags.
+    * ``sync.attrs_updated``: footprint ``dnp`` / BOM / pos-file flags.
     * ``sync.extra_footprints`` / ``footprint_mismatch`` — reported, left alone.
 
     NEVER writes over the saved board unasked: give ``out_pcb``, or

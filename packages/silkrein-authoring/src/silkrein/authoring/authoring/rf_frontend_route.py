@@ -134,13 +134,13 @@ def _net_field(text: str, net: str) -> str:
 
 def route_rf_chain(pcb_path: str, plan: dict, width_mm: float | None = None,
                    out_path: str | None = None, ground_vias: bool = True) -> dict:
-    """Draws the planned RF line and its ground vias on the board, locked, before autoroute.
+    """Draw the planned RF line and its ground vias on the board, locked, before autoroute.
 
     ``plan`` is the ``plan`` block ``plan_rf_frontend`` returned and ``pcb_path``
     the board ``build_project`` made from its spec. Run it before ``autoroute``,
     which then works around the locked line. ``width_mm`` defaults to the plan's
     solved width of each net; the net at the radio's ANT pin is held to the pin's own width.
-    Writes in place unless ``out_path`` is given (no project file is copied).
+    Writes in place unless ``out_pcb`` is given (no project file is copied).
 
     ``ground_vias`` also seats a via beside each shunt part's and connector's
     ground pad, a grid of vias in the radio's exposed pad (via in pad: have them

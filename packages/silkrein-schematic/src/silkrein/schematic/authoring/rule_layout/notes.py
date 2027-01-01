@@ -7,8 +7,10 @@ import re
 import textwrap
 from collections import defaultdict
 
+from ..sch.text_layout import wrapped
 from .grid import G, drawn_width, snap
 from .known_caps import known_part, makers, users
+from .legend import WIDTH
 from .rails import groups
 from .regions import _hull
 from .scene import Scene
@@ -68,6 +70,21 @@ def _span(refs):
     if len(refs) > 3 and rest and len(refs) - len(rest) > 2:  # C1-C4, Cbulk
         return ", ".join([_span([r for r in refs if r not in rest]), *rest])
     return ", ".join(refs)
+
+
+_SERVES = re.compile(r"(\S+(?:, \S+)*): (?:at|bypass) ")
+
+
+def served_in(texts):
+    """The capacitors that the notes of :func:`_bypass` among these texts put at a pin or a part:
+    ``C4, C5: at U2 pin 6``."""
+    out = set()
+    for text in texts:
+        for names in _SERVES.findall(" ".join(text.split())):  # it may be broken anywhere
+            for name in names.split(", "):
+                m = re.fullmatch(r"([A-Za-z]+)(\d+)-\1(\d+)", name)
+                out |= {f"{m[1]}{k}" for k in range(int(m[2]), int(m[3]) + 1)} if m else {name}
+    return out
 
 
 def _run_mm(d, net, a, b):
@@ -198,9 +215,10 @@ def _wrap(text, width):
 
 def _wraps(text):
     """The text on one line, and broken into two to four lines at narrower widths."""
+    wide = max(map(len, text.split("\n"))) > WIDTH  # what an author wrote may be of any length
+    out = ["\n".join(wrapped(text, WIDTH)) if wide else text]
     if "\n" in text:
-        return [text]
-    out = [text]
+        return out
     for w in (34, 26, 20, 16):
         t = _wrap(text, w)
         if t not in out and t.count("\n") < 4:
@@ -388,8 +406,9 @@ def _num(r):
     return [int(t) if t.isdigit() else t for t in re.split(r"(\d+)", r)]
 
 
-def notes(d, spec, reading):
-    """Write the notes. Returns the texts that found no room."""
+def notes(d, spec, reading, said=()):
+    """Write the notes, and what the author ``said`` of some parts, ``[(text, parts)]``. Returns
+    the texts that found no room."""
     todo = []  # (text, refs it is about)
     by = defaultdict(list)
     for what, caps in _bypass(d, spec, reading).items():
@@ -428,7 +447,7 @@ def notes(d, spec, reading):
             todo.append((f"{d.parts[r].ref}: placement critical", whole))
     done = {re.match(r"[^:]*", t)[0] for t, _at in d.notes}  # placed with its part already
     todo = [(t, rs) for t, rs in todo if re.match(r"[^:]*", t)[0] not in done or "bypass" in t]
-    return _placed(d, spec, todo)
+    return _placed(d, spec, [*said, *todo])
 
 
 def _placed(d, spec, todo):

@@ -30,6 +30,8 @@ class Solver:
     def __init__(self, m: Model, b: Builder, names, wide=0):
         self.m, self.b, self.names, self.wide = m, b, list(names), wide
         self.lenient = False  # whether a name that KiCad made up is cheap: only on the way
+        self.outward = True  # whether an output's name has to stand behind its driver: not at first
+        self.apart = False  # whether tracks move until no two wires are on one row: to keep a sheet
         self.afresh()
         self.power = defaultdict(set)  # net -> inductor / fuse / bead that meets a device pin on it
         for r, a, c in m.S:
@@ -455,6 +457,8 @@ class _Rows:
                 self._even(group)
         if self.sv.facing:
             self._level_halves()
+        for a, c in self._linked():
+            self._tie(a, c, 0.0)
         pairs = sorted(self._wire_pairs())
         for *_w, n, _far, i, k, dy, dk in pairs:
             # the two sides of a bus are a row apart: no entry runs on through it
@@ -547,6 +551,17 @@ class _Rows:
         ly = self.s.order[self.s.layer_of[a]]
         i, k = sorted((ly.index(a), ly.index(c)))
         return any(self.s.els[q].dummy for q in ly[i + 1 : k])
+
+    def _linked(self):
+        """The bodies of the neighbours in a chain of equal chips, which stand level."""
+        body = {}
+        for i, e in enumerate(self.s.els):
+            if e.draw and not e.row:
+                body.setdefault(self.s.key[i][0], i)
+        for chain in self.m.chains:
+            for a, c in itertools.pairwise(chain):
+                if a in body and c in body:
+                    yield body[a], body[c]
 
     def _level_halves(self):
         """The two halves of a cross-coupled pair stand level, and one base wire runs a lane over

@@ -1,0 +1,3810 @@
+[
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b3_photodiode",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "Both keep the summing node short and flow left to right. B puts the 5 V header at the board edge and the output-stage gain and series resistors between U2 and J2, while A sets J1 back from the edge and has a wandering VREF and an output that crosses back over U2.",
+  "defects": [
+   {
+    "side": "mcp",
+    "kind": "connector edge or facing",
+    "what": "5 V header sits about 3 mm in from the top edge, although the edge is free",
+    "where": "J1",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Output leaves the left side of U2 and has to cross the whole chip to R6 and J2",
+    "where": "U2, R5, R6, J2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "VREF runs from the top left corner through D1, under U1, to R4, C3 and on to J2, crossing signals on the way",
+    "where": "U3, R7, D1, U1, R4, C3, J2",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "function split up or mixed with another",
+    "what": "Filter parts hang below U1, with R2, R3 and C2 connections folded over each other away from the pins",
+    "where": "R2, R3, C2, C3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Filter output from the right of U1 has to cross under U2 to reach its bottom right pin",
+    "where": "U1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Reference is fed from the far side: 5 V goes from J1 and C8 past C5 and across U2 to C6 and U3",
+    "where": "J1, C8, C5, C6, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "R2 sits over the top left of U1 and its net to C2/R3 crosses the U1 supply at C4",
+    "where": "R2, C2, R3, C4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "VREF to the photodiode crosses under U1 and the input area",
+    "where": "D1, U1, C3, R7",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b7_esp32",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "clear",
+  "reason": "B's headers are ordered to match the module pins, so most GPIO lines run nearly parallel, and the USB to ESD to bridge chain is clean. In A both headers fan out reversed and cross each other completely.",
+  "defects": [
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Header pin order is reversed against the module, so all the GPIO nets cross in a bundle at the top left module pins",
+    "where": "J2, U3",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Same reversed fan at the bottom header, all nets crossing near the lower module pins",
+    "where": "J3, U3, R13, D4, R12",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Reset button in the far lower left with its net running diagonally across the USB bridge to Q1 and the module",
+    "where": "SW1, U2, Q1, R9",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "I2C connector in the top left corner, with SDA and SCL running the length of the board through the header row",
+    "where": "J4, R14, R15, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "I2C connector, pull-ups, D2 and the regulator are packed above the USB connector",
+    "where": "J4, R14, R15, D2, C2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "Supply, UART and auto-reset nets all cross in the middle between the bridge and the transistors",
+    "where": "U2, R4, R5, R6, R8, Q2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Button nets run diagonally across the regulator, bridge and centre of the board to the reset circuit",
+    "where": "SW1, SW2, Q1, Q2",
+    "severity": "major"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "I2C runs from the top left connector along the full top side to the module",
+    "where": "J2, U4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "3.3 V feed to R12 and the pull-ups runs long diagonals from the regulator across the board and under the module",
+    "where": "R9, R12, C3, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "Regulator, its capacitors and the bridge's resistors are packed tightly under the bridge",
+    "where": "U2, U3, C4, C5, R4, R5, R6, C3",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b1_buck",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A is a proper buck layout, with input capacitors at the pins, a short switch node, output capacitors between inductor and terminal, and mounting holes. B puts the inductor and bootstrap capacitor at the opposite end of the board from the IC, so the switch node crosses everything.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "Inductor is at the bottom while the IC is at the top, so the switch node runs about 15 mm under the bulk capacitor",
+    "where": "U1, L1, C1",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Bootstrap capacitor is beside the inductor, far from the BOOT and SW pins",
+    "where": "C4, U1",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Output capacitors are scattered: C6 under the IC and C7 in the lower left corner behind the input terminal, neither at the inductor output",
+    "where": "C6, C7, L1, J2",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Feedback divider sits at the bottom edge and its sense line runs alongside the switch and boot nets up to the IC",
+    "where": "R1, R2, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "connector edge or facing",
+    "what": "Both screw terminals are set back from the board edges",
+    "where": "J1, J2",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Right and top right of the board are empty while the left and centre are packed",
+    "where": "J2, U1, L1",
+    "severity": "minor"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Power-good net runs diagonally across the input supply from the IC to the bottom left corner",
+    "where": "R3, TP1, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Inductor sits up and to the right of the IC with C4 in between, so the switch node is a little longer than needed",
+    "where": "L1, U1, C4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Bulk capacitor is off to the side of the path from the terminal to the IC",
+    "where": "C1, J1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "C6 and C7 fill the gap between the IC side and the output terminal tightly",
+    "where": "C6, C7, J2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b4_lipo",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "clear",
+  "reason": "B follows the power flow from USB through the charger and battery to the boost and output, with a compact boost loop and connectors at the edges. In A the boost output capacitors are across the board at the output header and the ESD diode is far from the USB connector.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "hot loop or supply path",
+    "what": "Boost output capacitors are at the output header, about 20 mm from the rectifier diode and IC, so the boost loop is very large",
+    "where": "C4, C5, D3, U2",
+    "severity": "blocker"
+   },
+   {
+    "side": "floorplan",
+    "kind": "thermal, noise or antenna separation",
+    "what": "VBUS ESD diode sits beyond the charger, far from the USB connector it should protect",
+    "where": "D1, J1, U1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "5 V output runs from D3 across the inductor and past the switch to reach the output",
+    "where": "D3, L1, R7, SW1, J3",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "USB-C is set back from the left edge, and the battery connector is set back from the bottom edge",
+    "where": "J1, J2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "Slide switch is in the middle of the board, hard to reach and blocking the output path",
+    "where": "SW1",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Boost, switch and LED parts are jammed together while large areas are empty",
+    "where": "U2, L1, C2, C3, R7, D4, SW1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Enable and battery lines to the slide switch run a long way up to the top edge",
+    "where": "SW1, U2, C3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "5 V output goes up to the LED resistor and back down, a longish path to the header",
+    "where": "C5, R7, J3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Status LED and resistor sit in the lower left, away from the charger",
+    "where": "D2, R4, U1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "control",
+  "brief": "b2_sensor",
+  "judge": "opus",
+  "vote": "TIE",
+  "strength": "none",
+  "reason": "The two placements look identical in every position, orientation and connection.",
+  "defects": [
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "SDA, SCL and 3.3 V to the two sensors cross around R2 and between U2 and U3",
+    "where": "R2, U2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "hot loop or supply path",
+    "what": "3.3 V reaches the sensors only through the level shifter and pull-up area, a long thin path from the regulator",
+    "where": "C2, Q1, R2, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "mounting",
+    "what": "No mounting holes, although there is free room in the corners",
+    "where": "board corners",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "SDA, SCL and 3.3 V to the two sensors cross around R2 and between U2 and U3",
+    "where": "R2, U2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "hot loop or supply path",
+    "what": "3.3 V reaches the sensors only through the level shifter and pull-up area, a long thin path from the regulator",
+    "where": "C2, Q1, R2, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "mounting",
+    "what": "No mounting holes, although there is free room in the corners",
+    "where": "board corners",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b8_relay",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B has four identical channel rows from input through optocoupler and driver to a relay right behind each terminal, with logic and contacts apart. A scatters relays and optocouplers, so contact nets cross the logic and each other.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Optocouplers, bulk capacitor and logic sit between the relays and the output terminals, so mains-side contact nets cross the logic",
+    "where": "U2, U3, U4, C1, D1, K1, K2, J3, J4",
+    "severity": "blocker"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "Relays are not behind their own terminals: K1 is mid board, and K4 is behind K3 with its contacts passing K3 to reach J6",
+    "where": "K1, K3, K4, J3, J5, J6",
+    "severity": "blocker"
+   },
+   {
+    "side": "floorplan",
+    "kind": "repeated channels not alike",
+    "what": "Each of the four input and relay channels has a different arrangement and rotation",
+    "where": "U1, U2, U3, U4, K1, K2, K3, K4",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "24 V input lines run across the whole board to optocouplers on the right, one passing through the K2 relay",
+    "where": "J1, R4, U4, K2, R2, U3",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "hot loop or supply path",
+    "what": "Protection diode and bulk capacitor are on the right side of the board, far from the 5 V terminal",
+    "where": "D1, C1, J2, F1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "Relay coil drives fan out in long crossing diagonals through the other relays",
+    "where": "U5, K1, K3, K4, D13",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Lower left and top left are empty while the centre is a tangle",
+    "where": "U5, D3, D7, R2, D4, K1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Drives for the two lower channels run long and cross the 5 V feed near C2",
+    "where": "U5, C2, D12, D13",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "5 V for the relay coils goes through the optocoupler column and round by U5 rather than straight from C1",
+    "where": "C1, C3, U4, U3, C2, R11",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Input common crosses the lines of channels 3 and 4 at the input terminal",
+    "where": "J1, D7, R3, R4",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b5_can",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B groups power, CAN and MCU cleanly, with decouplers around the MCU, the crystal at its pins and short GPIO lines. A scatters resistors along the bottom edge and splits the CAN termination, leaving long crossing nets all over.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Resistors and the ferrite bead are lined up on the bottom edge, 20 to 30 mm from the pins they serve",
+    "where": "R2, R3, R4, R5, FB1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "CAN termination is split: jumper on the far side of the MCU, resistor at the bottom, ESD part mid board, with CAN lines crossing the MCU and crystal",
+    "where": "JP1, R1, D2, U2, J1",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Many long nets cross under the crystal and transceiver between the MCU and the lower edge",
+    "where": "U3, Y1, U2, R3, R4, R5, SW1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "mounting",
+    "what": "Regulator and its input capacitor sit right against the top left mounting hole, where a screw head would hit them",
+    "where": "MH1, U1, C1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "5 V enters at the bottom of the terminal, goes to D1 low on the board, then back up to the regulator in the top corner",
+    "where": "J1, D1, C1, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "crowding or no room to route",
+    "what": "Capacitors, transceiver and crystal are packed against the left of the MCU while the right and lower right are empty",
+    "where": "C5, C8, C9, C10, C13, U2, Y1",
+    "severity": "minor"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Crystal is below the MCU while its connections go to the left side pins, and load capacitor C11 is on the far side",
+    "where": "Y1, C11, C12, U3",
+    "severity": "major"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "One SWD line runs from J2 right across the MCU to its lower side",
+    "where": "J2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "CANH and CANL cross between the terminal and the ESD part",
+    "where": "J1, D2, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "Crystal, C9, C8, FB1 and C10 are tight along the bottom of the MCU, with the reset and LED nets passing through",
+    "where": "Y1, C8, C9, FB1, C10, R4, R5",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "3.3 V to the GPIO header comes through the decoupling group below the MCU",
+    "where": "J3, FB1, C9",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b2_sensor",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B flows left to right: header, shifters, sensors, with the sensors at the right edge away from the regulator. A stacks everything on the left half, puts the regulator beside the sensors against the brief, and has a tangle of crossed connections.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Regulator sits directly next to the BME280/SHT31 pair, against the brief's request to keep the sensors away from its heat",
+    "where": "U1, U2, U3",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "All parts are on the left half; the right half, where the sensors were asked for, is empty",
+    "where": "U2, U3, whole board",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "I2C lines from header to shifters, sensors and pull-ups cross each other and pass over the regulator and sensors",
+    "where": "J1, Q1, Q2, R2, R3, R4, R5",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "Pull-up resistors are gathered in a block at the bottom, far from the level-shift MOSFETs at the top",
+    "where": "R2, R3, R4, R5, Q1, Q2",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Regulator capacitor is about 7 mm from the regulator, up and to the right beyond Q2",
+    "where": "C1, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Capacitors are stacked beside the sensors rather than each at its own supply pin; C4 is off the corner of U3",
+    "where": "C2, C3, C4, U2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "3.3 V and I2C runs to the two sensors fan out over a fairly long distance and overlap near R2 and R3",
+    "where": "R2, R3, U2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "U2 capacitors are stacked on its right side, with C3 below the pin row rather than tight at the pin",
+    "where": "C3, C4, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "mounting",
+    "what": "Header is set in from the left edge rather than right on it",
+    "where": "J1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b5_can",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A puts the CAN transceiver and termination between the screw terminal and the MCU, with the regulator on the supply path and short fan-outs to every header. B puts the transceiver on the far side of the board beyond the MCU, so the CAN pair crosses the board and the right side is jammed and crossed.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "CAN transceiver is at the top right, about 30 mm from the CAN terminal and its ESD/termination parts",
+    "where": "U2, J1, D2, JP1, R1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "CANH/CANL run across the board under the reset switch and SWD header lines",
+    "where": "J1, D2, U2, SW1, J2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "CAN TX/RX and SWD lines cross right over the MCU body to pins on its far side",
+    "where": "U2, U3, J2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Crystal, LEDs, ferrite and capacitors are packed between MCU and GPIO header, in the way of the GPIO lines",
+    "where": "C8, C9, C4, C12, FB1, R4, D3, Y1, J3",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "The whole bottom third is empty while the top right is crowded",
+    "where": "U2, U3, Y1, SW1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "Screw terminal is set about 2 mm in from the left edge",
+    "where": "J1",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "other",
+    "what": "Reset button is squeezed directly under the SWD header, hard to reach with a cable fitted",
+    "where": "SW1, J2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "One SWD header line crosses diagonally over the MCU to its bottom side",
+    "where": "J2, U3, C10",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "CANH and CANL cross between the terminal and the ESD part",
+    "where": "J1, D2, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "C9, C8 and FB1 are jammed side by side at the corner beside the crystal, where the LED lines also leave",
+    "where": "C9, C8, FB1, R4, R5",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Reset line passes alongside the crystal and its load capacitor",
+    "where": "C10, SW1, Y1, C12",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b4_lipo",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "A has the more compact boost cell: inductor, input capacitor, diode and output capacitors sit tight round U2, and the battery node is short to charger and boost. B has a longer battery run and its inductor input end is far from the input capacitor.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "5 V run from output capacitors to the header goes a long way across the right side via the LED resistor",
+    "where": "C5, R7, J3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Charge LED and its resistor sit at the bottom left away from the charger; STAT line and VBUS feed are long and cross",
+    "where": "D2, R4, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Slide switch is about 9 mm from the boost enable pin and battery node",
+    "where": "SW1, U2, C3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Diode cathode is at the far end from U2, so the output capacitor loop doubles back over D3",
+    "where": "D3, C4, C5, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Right third is almost empty, output header alone far from the converter",
+    "where": "J3, R7, D4",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "Input capacitor is on the left of U2 while the battery end of the inductor is at the bottom, about 8 mm away",
+    "where": "C3, L1, U2",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Battery supply runs a long diagonal from the charger to J2 and on to the boost inductor",
+    "where": "C2, J2, L1",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "Output capacitors are split on two sides of the large diode, with C5 off its corner",
+    "where": "C4, C5, D3",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "connector edge or facing",
+    "what": "Battery connector is held back from the bottom edge rather than reaching it",
+    "where": "J2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "Boost, switch, divider, output header and LED are packed into the right side while the middle and lower left are empty",
+    "where": "U2, SW1, R5, R6, D3, C5, J3",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "part far from the pin it serves",
+    "what": "ESD part is above the USB connector body, off the VBUS path to the charger",
+    "where": "D1, J1, C1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b8_relay",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "The two are near-identical in structure, but A keeps the relay LEDs and resistors well away from the relay COM pins and its coil connections run cleaner. B puts each indicator LED about 2 mm from a contact pin and crosses the coil drive with the 5 V feed.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Driver is high on the board, so the outputs to channels 3 and 4 are long and cross the 5 V feed",
+    "where": "U5, D12, D13, C2, R11",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Input lines to channels 3 and 4 run long diagonals and the common line crosses them",
+    "where": "J1, R3, R4, D7",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "5 V for the relays goes up through the optocoupler column and back down to K3 and K4, although the bulk capacitor is at the bottom",
+    "where": "C1, C3, U4, U3, C2, R12",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Indicator LEDs sit only about 2 mm from the relay COM contact pins, weakening logic-to-contact separation",
+    "where": "D9, D10, D11, D12, K1, K2, K3, K4",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "In each relay channel the coil drive and 5 V feed cross around the resistor and LED",
+    "where": "R9, D9, R10, D10, R11, D11, R12, D12",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Channel 4 drive runs a long diagonal through the channel 3 parts",
+    "where": "U5, R11, D11, K4",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "5 V takes a long diagonal from the bulk capacitor to the optocouplers and then to the relays",
+    "where": "C1, U4, C2, R10",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "mounting",
+    "what": "Supply and input terminals are set in from the left edge by about 1 mm",
+    "where": "J1, J2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "control",
+  "brief": "b4_lipo",
+  "judge": "opus",
+  "vote": "TIE",
+  "strength": "none",
+  "reason": "The two pictures show the same placement; every part is at the same position and rotation.",
+  "defects": [
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "5 V run from output capacitors to the header is long and goes via the LED resistor",
+    "where": "C5, R7, J3",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "Charge LED and resistor are away from the charger with crossing lines",
+    "where": "D2, R4, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "Slide switch is far from the boost enable pin",
+    "where": "SW1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "5 V run from output capacitors to the header is long and goes via the LED resistor",
+    "where": "C5, R7, J3",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "Charge LED and resistor are away from the charger with crossing lines",
+    "where": "D2, R4, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "Slide switch is far from the boost enable pin",
+    "where": "SW1, U2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b6_motor",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B puts the motor driver next to the motor terminals with its sense resistors and capacitors at its pins, and the MCU and crystal apart from it. A puts the driver under the MCU close to the crystal, with sense resistors far away and a dense tangle of crossings through the middle.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "Current sense resistors are far from the driver, one about 16 mm away near the bottom edge",
+    "where": "R5, R6, U1",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Motor outputs run about 25 mm across the board, start from both sides of the driver and cross under it and through C5 and C1",
+    "where": "U1, J2, J3, C5, C1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "MCU, driver, UART and LED lines cross in a dense bundle over and around the driver",
+    "where": "U2, U1, J5, D2, R3",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Motor driver sits directly below the MCU and only a few millimetres from the crystal, against the brief",
+    "where": "U1, Y1, C13, U2",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "Motor supply goes from the left terminal down through the regulator area and C4 at the bottom edge before reaching the driver",
+    "where": "J1, U3, C4, C3, C1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Driver-side capacitor is stranded at the bottom among the LED resistors, about 20 mm from U1",
+    "where": "C4, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "No capacitor is near the regulator output tab; the 5 V capacitors are all up at the MCU",
+    "where": "U3, C9, C10",
+    "severity": "minor"
+   },
+   {
+    "side": "cascade",
+    "kind": "connector edge or facing",
+    "what": "Supply and motor terminals are set in from the board edges",
+    "where": "J1, J2, J3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "MCU to driver lines cross over the MCU because some control pins are on its far side",
+    "where": "U2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Bulk capacitor is about 8 mm above the driver supply pins, with a long run from the supply terminal",
+    "where": "C1, C6, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Fault LED pull-ups are fed 5 V by a long diagonal across the motor supply",
+    "where": "R3, R4, C10, C1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "ISP lines pass across the MCU to its far side",
+    "where": "J4, U2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b1_buck",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B lays the converter out as a clean left-to-right flow with input capacitors at the VIN side, inductor and output capacitors next to the output terminal. A crosses input and output, puts the output capacitors on the far side of the inductor, and sends the 3.3 V back over the converter.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "hot loop or supply path",
+    "what": "Output capacitors are at the top and left of the inductor, away from the output terminal; output current must come back past the converter",
+    "where": "C6, C7, L1, J2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "Input feed from J1 crosses the 3.3 V line to the LED on the left side",
+    "where": "J1, U1, C7, R4",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "Output LED and resistor are beside the input terminal, far from the 3.3 V output",
+    "where": "R4, D1, J1",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "hot loop or supply path",
+    "what": "Bulk input capacitor is on the output side of the board, on the other side of the chip from the input terminal",
+    "where": "C1, J1, U1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "Both screw terminals are set in from their edges, about 2 mm on the left and 1 mm on the right",
+    "where": "J1, J2",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "Power-good line runs diagonally past the feedback divider and over C1's corner",
+    "where": "R3, TP1, U1, C1",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Inductor, bootstrap and VCC capacitors are jammed above the chip, so the switch node passes through C4",
+    "where": "L1, C4, C5, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Inductor is a few millimetres above the chip, so the switch node runs up past the bootstrap capacitor",
+    "where": "L1, C4, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Bulk input capacitor is up in the corner, off the direct path from the terminal to the chip",
+    "where": "C1, J1, C2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "3.3 V for the divider and power-good pull-up comes by a long run from the output via the LED resistor",
+    "where": "R4, R1, R3, C7",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b2_sensor",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "clear",
+  "reason": "A puts both sensors on the right side, well away from the regulator, and flows left to right from header to level shifters to sensors. B puts U2 and U3 mid-board just below regulator U1, and leaves the right side and bottom of the board mostly empty.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "The pull-ups and shifters sit mid-board, so SDA, SCL and 3.3 V all run long diagonals to the two sensors",
+    "where": "R2, R3, U2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The SDA/SCL fan-out to the two stacked sensors crosses between R2/R3 and U2/U3",
+    "where": "R2, R3, U2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "mounting",
+    "what": "No mounting holes, though there is free space in the corners",
+    "where": "board corners",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "thermal, noise or antenna separation",
+    "what": "The sensors sit in the middle of the board, with U2 only a few millimetres below the regulator, so its heat biases the temperature readings. The brief asked for the right side, away from the regulator",
+    "where": "U1, U2, U3",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Everything is packed into the upper left and centre, while the right third and the bottom 40 percent are nearly empty",
+    "where": "U1, U2, U3, Q1, Q2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "U2 is boxed in by C2, C3, C5, R3 and U3, so there is little room for escape or for thermal isolation of the sensor",
+    "where": "U2, C2, C3, C5, U3",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "The level-shifter pull-ups and the sensor capacitors are mixed together between Q1/Q2 and U2",
+    "where": "R2, R3, C2, C3, C5",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "Supply and bus lines cross in the U2 cluster",
+    "where": "U1, R2, U2, R3, C3",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "The power LED is alone in the top right corner on a long 3.3 V branch from the sensor area",
+    "where": "R1, D1, C4",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b1_buck",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "Both have a similar tight converter core with the small input capacitor at the VIN pins. B adds four corner mounting holes, centres the terminals, and has a shorter, cleaner output path through C6/C7 to J2, while A scatters its output capacitors.",
+  "defects": [
+   {
+    "side": "mcp",
+    "kind": "function split up or mixed with another",
+    "what": "The output capacitors are split into two groups. C7/C8 sit on a branch to the right of L1, away from the L1 to J2 path",
+    "where": "C7, C8, C9, C10, L1",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "mounting",
+    "what": "No mounting holes on a board with screw terminals that take wiring force",
+    "where": "board corners",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "C5, C6, C9, L1 and R2 are packed tightly at the right of U1, which leaves little room for switch-node and VCC copper",
+    "where": "C5, C6, C9, L1, R2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "The bottom third of the board between the terminals is empty while the upper part is dense",
+    "where": "J1, J2, TP1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Bulk capacitor C1 hangs on its own branch above J1 instead of on the path from J1 to C2",
+    "where": "C1, J1, C2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "The inductor is above and to the right of the IC, so the switch node runs diagonally past C4",
+    "where": "L1, C4, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The output sense line runs from the output capacitors by way of R4 back to R1 and R3",
+    "where": "R4, R1, R3, C7",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "control",
+  "brief": "b6_motor",
+  "judge": "opus",
+  "vote": "TIE",
+  "strength": "none",
+  "reason": "The two placements look identical in every part position and connection.",
+  "defects": [
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "The control lines from U2 to U1 cross each other, and two come from the left and bottom sides of U2 across its body",
+    "where": "U2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "The fault LED and pull-up supply is a long diagonal from C10 across the bulk capacitor area",
+    "where": "C10, R3, R4, D2",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "connector edge or facing",
+    "what": "The UART header is set in from the bottom edge",
+    "where": "J5",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "The ISP signals cross over U2 to reach its right side",
+    "where": "J4, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "The control lines from U2 to U1 cross each other, and two come from the left and bottom sides of U2 across its body",
+    "where": "U2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "The fault LED and pull-up supply is a long diagonal from C10 across the bulk capacitor area",
+    "where": "C10, R3, R4, D2",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "connector edge or facing",
+    "what": "The UART header is set in from the bottom edge",
+    "where": "J5",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "The ISP signals cross over U2 to reach its right side",
+    "where": "J4, U2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b6_motor",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B places the driver right beside the motor terminals with mirrored sense resistors, and keeps the MCU and crystal in their own zone. A jams the driver under the MCU next to the crystal, and its J3 motor lines and the R6 sense line cross the MCU area.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "hot loop or supply path",
+    "what": "The motor outputs to J3 run diagonally from U1 past the MCU corner and its decoupling, so the high-current path is long and crosses logic signals",
+    "where": "U1, J3, U2, C8",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "thermal, noise or antenna separation",
+    "what": "The crystal sits directly above the motor driver and beside a bridge sense resistor, although the brief asked for the motor current to stay away from it",
+    "where": "Y1, U1, R6, C6",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "Sense resistor R6 is up beside the MCU, on the far side from its U1 pin, so the bridge current passes under the crystal and MCU corner",
+    "where": "R6, U1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "There is a dense knot of crossing signals between U2, U1, J4 and J5",
+    "where": "U2, U1, J4, J5",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "U1 is almost touching U2, with Y1, C6 and R6 packed alongside, so there is no escape channel and little copper for driver heat",
+    "where": "U1, U2, Y1, R6, C6",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "repeated channels not alike",
+    "what": "The two bridges are laid out differently: R5 is below the driver and R6 is up beside the MCU",
+    "where": "R5, R6, J2, J3",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "The lower left and top left are empty while the centre right is congested",
+    "where": "C1, U1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "The supply terminal is set back from the left edge, and the motor terminals are set back from the right edge",
+    "where": "J1, J2, J3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Some U2 to U1 control lines cross and start from the far side of the MCU",
+    "where": "U2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The 5 V feed to the fault LED and pull-up is a long diagonal across the motor supply",
+    "where": "C10, R3, R4, D2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "connector edge or facing",
+    "what": "The UART header is set in from the bottom edge",
+    "where": "J5",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b5_can",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "The two share nearly the same floorplan, but A brings the GPIO out of the MCU side that faces the header in a clean parallel bundle and puts the headers nearer their edges. B's GPIO lines fan out from the top of the MCU across the LED parts and C6.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "CANH and CANL cross between the terminal and the ESD part",
+    "where": "J1, D2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "Y1, C4, C9, C8 and FB1 are packed right against the bottom pins of the MCU, and the reset line threads through them",
+    "where": "Y1, C4, C8, C9, FB1, C10",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "An SWD or reset line crosses the whole MCU body from the top header to the bottom pins",
+    "where": "J2, U3, C10",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The LED lines run through the C8/FB1 area and cross the 3.3 V feed to the header",
+    "where": "R4, R5, FB1, J3",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "The GPIO lines leave from the top right of the MCU and fan out across C6 and the LED resistors to reach the header",
+    "where": "U1, J2, C6, R6, D4",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "connector edge or facing",
+    "what": "The SWD and GPIO headers are set well back from their edges, leaving unused strips outside them",
+    "where": "J3, J2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "The termination branch from D1/U2 to JP1 runs over U2 and crosses the CAN area",
+    "where": "JP1, R2, U2, D1",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "The reset line runs across the MCU body and past the crystal load capacitor to the button",
+    "where": "J3, U1, C13, R4, C14, SW1",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "The crystal is wedged between C5, C12, C9 and C13 against the MCU",
+    "where": "Y1, C5, C9, C12, C13",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b3_photodiode",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B follows the signal chain left to right with the photodiode, feedback parts and TIA input tightly together. A separates the amplifier, its feedback parts and the photodiode, so the summing node runs across much of the board.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "The summing node runs from D1 up to R1 and U1 and also down to the C3/C1 area, so the most sensitive node is very long",
+    "where": "D1, R1, U1, C1, C3",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "The TIA feedback capacitor is at the bottom centre while its amplifier is at the top, so it is not a tight feedback loop",
+    "where": "C1, U1, R1",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "The filter and gain passives are lined up in rows at the bottom, away from the amplifiers they belong to",
+    "where": "C2, C3, R2, R3, R4, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Many long signal lines cross in the middle of the board",
+    "where": "U1, U2, C2, C3, R3, R4",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "There is no left to right flow: the output amplifier is at the lower left and its output crosses the whole board to J2",
+    "where": "U2, J2",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "All parts are in the left half, and the right half is empty except for J2",
+    "where": "J2, U1, U2",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "connector edge or facing",
+    "what": "The power header is inside the board between the photodiode and the amplifier, not on an edge",
+    "where": "J1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Reference capacitor C7 is far from U3",
+    "where": "C7, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The filter output runs under U2 to its far side pin",
+    "where": "C2, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The 5 V line to the reference passes across U2",
+    "where": "C5, U2, C6",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "R2 above U1 takes the filter input over the top of U1 and past C4",
+    "where": "R2, C4, C2, R3",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b7_esp32",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B has a clean USB-C to ESD to bridge chain, keeps the antenna over the right edge and puts the capacitors at the module's supply pin. In A the ESD part, bridge, regulator, buttons and resistors are jumbled together, with crossing connections everywhere.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "A dense tangle of crossing lines fills the left half and would be very hard to route on two layers",
+    "where": "J1, U1, U3, SW2, R4, R8, Q1, Q2",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "USB data goes from J1 down to the ESD array and back up to the bridge past the reset button, so the pair is long and crossed",
+    "where": "J1, U1, U3, SW2",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "The I2C pull-ups are in the bottom left corner while the connector is in the top left, with lines running through the USB connector",
+    "where": "R15, R16, J2",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "The module's decoupling is on the left side of the module, far from its supply pin at the right end of the top row",
+    "where": "C6, C7, U4",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "The buttons are buried in the middle between the bridge, regulator and transistors, where they are hard to reach",
+    "where": "SW1, SW2",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "The two auto-reset transistors are far apart on opposite sides of the board",
+    "where": "Q1, Q2, R4, R8",
+    "severity": "minor"
+   },
+   {
+    "side": "cascade",
+    "kind": "connector edge or facing",
+    "what": "The USB-C connector is set inside the left edge rather than at or over it",
+    "where": "J1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "crowding or no room to route",
+    "what": "Small parts are crammed into the lower left around D1 and U1",
+    "where": "D1, C9, R5, R6, R7, R11, R14, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The button and auto-reset lines run long diagonals across the centre to the transistors and the module",
+    "where": "SW1, SW2, Q1, Q2, R9",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The I2C lines run most of the board length from J2 to the module, below J3",
+    "where": "J2, U4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "A 3.3 V branch crosses the module diagonally to reach R12",
+    "where": "R9, R12, U4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "The regulator and the small parts of the bridge are close together under U3",
+    "where": "C4, C5, R4, R5, U2, U3",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b8_relay",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B puts each relay directly behind its terminal, with four identical opto channels flowing left to right through the ULN2003A. A stacks the relays on the left and middle of the board, far from the output terminals, so contact wiring crosses the whole board and the logic.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "Relays sit in a 2x2 block at the left and centre instead of one behind each output terminal as the brief asks",
+    "where": "K1, K2, K3, K4, J3-J6",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Contact side is not kept apart from logic: relay contacts sit next to the input terminal and the K4 contact nets run across the ULN2003A",
+    "where": "K1, K3, K4, J1, U5, J6",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Contact nets run 40 to 80 mm across the board, through other relays and over each other",
+    "where": "K1-K4 to J3-J6",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "Input resistors, indicator LEDs and relay LEDs are lined up in rows at the bottom, away from the optocouplers and relays they serve, giving a dense tangle of crossed nets",
+    "where": "R1-R12, D2-D13, U1-U4",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "repeated channels not alike",
+    "what": "No input or output channel repeats the layout of another",
+    "where": "R1-R4, D2-D9, K1-K4",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "Bulk capacitor is across the board from the supply terminal, fuse and diode",
+    "where": "C1, J2, F1, D1",
+    "severity": "minor"
+   },
+   {
+    "side": "cascade",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Large empty strip in front of the output terminals and at bottom right while the bottom left is packed",
+    "where": "J3-J6, R3, D4, D5, R10",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Drive lines for channels 3 and 4 run down from the driver, across the 5 V feed and close past C2, because the driver sits high",
+    "where": "U5, D12, D13, C2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b7_esp32",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "clear",
+  "reason": "A puts the module's antenna end at the right board edge and its decoupling at the 3.3 V pin. B leaves the antenna set back over a strip of board, puts the module capacitors far from the pin and wedges the buttons between header and module.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Auto-reset, button and UART lines run diagonally across the middle and cross each other and the supplies",
+    "where": "Q1, Q2, SW1, SW2, U3, R13, R10",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "I2C lines run along most of the board from the connector at top left to the module",
+    "where": "J2, U4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "USB bridge, regulator and their passives are packed together while the area left of the module is open",
+    "where": "U3, U2, C4, C5, R4, R5, R6",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "I2C and enable pull-up supplies are strung over long distances",
+    "where": "R12, R9, R15",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "Module 3.3 V decoupling is about 15 mm from the supply pin at the top right of the module",
+    "where": "C6, C9, U4",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Module is set back from the right edge, so board material remains beyond the antenna end instead of the antenna being at the edge",
+    "where": "U4",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Both buttons stand in the interior between header and module, in the path of the module's top-row signals and hard to reach beside the header",
+    "where": "SW1, SW2, C9, J3",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "USB-C receptacle is set slightly inside the left edge instead of flush or overhanging",
+    "where": "J1",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "All header signals fan out sideways in long parallel runs to the module because the headers are shifted left",
+    "where": "J3, J4, U4",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Bridge, transistors and passives are tightly packed between the module and USB with crossed nets",
+    "where": "U3, Q1, Q2, R7, R8, R13, R6",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b3_photodiode",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A flows left to right in one line from photodiode through amplifier and filter to the output header, with parts at their pins. B folds the circuit into the left half with crossed nets and a long output run.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Virtual-ground net runs under the first op-amp and across the filter parts to reach the photodiode",
+    "where": "D1, U1, C3, R7",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Filter output crosses under the second op-amp to its far-side input pin",
+    "where": "C2, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "5 V feed to the reference runs across the second op-amp",
+    "where": "C5, U2, C6, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "Signal goes down from the photodiode, back up through the second op-amp and out over the top instead of left to right",
+    "where": "D1, U1, U2, R5, R6, J2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Everything is packed in the left half; the right half is nearly empty",
+    "where": "U1, U2, U3, R6, J2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "Output and VREF run about 20 mm to the header",
+    "where": "R5, R6, U3, J2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "Filter nets loop around the first op-amp and cross the feedback and supply connections",
+    "where": "R2, R3, C2, C3, C4, U1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "Second op-amp's decoupling capacitor sits at the package corner away from the reference and bulk capacitor cluster, with a supply net running across the op-amp pins",
+    "where": "C5, U2, C8",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Feedback and filter parts are jammed between the two op-amps",
+    "where": "C1, C4, R2, C2, U1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b4_lipo",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B keeps the boost inductor, diode and capacitors around the converter and follows the power path from USB to charger to battery to boost to output. A places the inductor and diode across the board from the converter, which ruins the switching loop.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "Boost inductor and diode are at the top, about 18 mm from the converter at bottom left; the switch node crosses the USB connector and charger",
+    "where": "U2, L1, D3, C4",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "Converter sits below the USB connector and its parts are mixed with those of the charger",
+    "where": "U2, C3, C4, D3, L1, U1, D1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Feedback, CC, status and enable nets cross all over the left half",
+    "where": "R1, R2, R3, R4, R6, D2, SW1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "connector edge or facing",
+    "what": "Switch actuator points into the board and the USB-C is set inside the left edge",
+    "where": "SW1, J1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "CC resistors are far from the connector's CC pins",
+    "where": "R1, R2, J1",
+    "severity": "minor"
+   },
+   {
+    "side": "cascade",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Right half is empty except for the output header while the left is crowded; the 5 V output has a long run",
+    "where": "J3, C5",
+    "severity": "major"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Switch is some way from the converter, so battery and enable lines run long side by side",
+    "where": "SW1, U2, C3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Output capacitors are stacked above the diode rather than closing directly on the converter's ground pin",
+    "where": "D3, C4, C5, U2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b6_motor",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "Both have the same sound floor plan. A leaves the space between controller and motor driver open and groups supply, controller and driver more cleanly, while B puts the ISP header in the way and the fault LED far from the driver.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Bulk capacitor is about 8 mm from the driver supply pins and its supply end faces away from the driver",
+    "where": "C1, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Sleep/fault and control lines cross under the controller and each other on the way to the driver",
+    "where": "U2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "5 V feed runs through the ISP header and past the reset parts to the controller",
+    "where": "U3, J4, R1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Fault LED and pull-up supply is a long diagonal across the bulk capacitor area",
+    "where": "R3, R4, D2, C10",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "ISP header is directly between controller and driver, so all drive signals must pass through it",
+    "where": "J4, U1, U2",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Fault LED is at the bottom, with the fault net running from the driver down and back past the crystal to the controller",
+    "where": "D2, R5, R6, U2, U1, Y1",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "Motor supply runs from the left edge up to the regulator and then back down to the bulk capacitor and driver",
+    "where": "J1, U3, C2, C1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "Crystal, its load capacitors and the decoupling parts are jammed against the controller",
+    "where": "Y1, C8, C9, C4, C5",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "control",
+  "brief": "b8_relay",
+  "judge": "opus",
+  "vote": "TIE",
+  "strength": "none",
+  "reason": "The two placements look identical in every part position and connection.",
+  "defects": [
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "Drive lines for channels 3 and 4 run down from the driver, across the 5 V feed and past C2",
+    "where": "U5, D12, D13, C2",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "Drive lines for channels 3 and 4 run down from the driver, across the 5 V feed and past C2",
+    "where": "U5, D12, D13, C2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b2_sensor",
+  "judge": "opus",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "Both follow the same plan with sensors right and regulator top left. A is more orderly, with two matching level-shifter rows and the regulator capacitors on either side of the chip, while B is a little less regular but has a simpler bus between the sensors.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Bus and 3.3 V lines fan out from the pull-ups to both sensors and cross each other",
+    "where": "R2, R3, U2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "3.3 V reaches the sensors only by way of the level shifter and pull-up parts",
+    "where": "C2, Q1, R2, U2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "repeated channels not alike",
+    "what": "The two level-shifter channels have their 3.3 V pull-ups in different orientations and positions",
+    "where": "R1, R2, Q1, Q2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "3.3 V output net crosses back over the regulator from its output capacitor on the way to the shifters",
+    "where": "C2, U1, Q1",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "thermal, noise or antenna separation",
+    "what": "The two sensors and their capacitors are close together in one cluster at the right",
+    "where": "U2, U3, C3, C5",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "connector edge or facing",
+    "what": "Header is set slightly further in from the left edge",
+    "where": "J1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b3_photodiode",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "A keeps the photodiode, the feedback R and C and U1's input pin much closer together, which the brief stresses (short summing node). B's Sallen-Key group is tidier, but its summing node is visibly longer.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "function split up or mixed with another",
+    "what": "The filter passives are scattered around U1 (one above, two to the right, one below), giving a long signal line from R2 to C2/R3.",
+    "where": "R2, C2, R3, C3, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Parts bunch in a central band while the lower strip and left corners stay empty.",
+    "where": "U1, U2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "connector edge or facing",
+    "what": "The output header sits slightly in from the right edge.",
+    "where": "J2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "mounting",
+    "what": "No mounting holes.",
+    "where": "board",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "part far from the pin it serves",
+    "what": "The photodiode to U1 summing-node run is long, with R1 and C1 strung along it and not tight at the input pin.",
+    "where": "D1, R1, C1, U1",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "VREF runs long across the board from the reference at top left to the photodiode, C3 and the output header, crossing signal lines.",
+    "where": "U3, R7, D1, C3, J2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "connector edge or facing",
+    "what": "The output header sits slightly in from the right edge.",
+    "where": "J2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "mounting",
+    "what": "No mounting holes.",
+    "where": "board",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b7_esp32",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "Both have the same overall layout. A's lower-left and centre are a little more orderly, with fewer long lines crossing the headers, while B pushes the I2C connector into the corner against USB and lengthens its run.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The I2C lines run most of the board from the JST connector to the module, and its pull-ups sit at the connector.",
+    "where": "J2, R1, R15, U4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Auto-reset, button and UART nets cross each other between the bridge, the transistors and the module.",
+    "where": "U3, Q1, Q2, SW1, SW2, R9, R10",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "The regulator sits at bottom left, far from the module's 3.3 V pin at top right.",
+    "where": "U2, C3, U4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "mounting",
+    "what": "No mounting holes.",
+    "where": "board",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "The I2C connector and its resistors are wedged into the top-left corner against the USB receptacle.",
+    "where": "J4, R14, R15, J1",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "The I2C lines cross the whole board and over the top header's pins.",
+    "where": "J4, R14, R15, J2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Button, LED and auto-reset nets cross diagonally through the middle of the board.",
+    "where": "SW1, SW2, R3, D3, Q1, Q2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "mounting",
+    "what": "No mounting holes.",
+    "where": "board",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b1_buck",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B wraps the input caps, bootstrap cap, inductor, output caps and feedback divider tightly round the regulator and has mounting holes. A scatters the inductor, bootstrap cap, divider and output caps far from U1, so its switching loop is unusable.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "The inductor is at the bottom of the board, far from the switch pin, so the switch node crosses the whole board.",
+    "where": "L1, U1",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "The bootstrap capacitor sits by the inductor, far from the BOOT and SW pins.",
+    "where": "C4, U1",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "The feedback divider is at the bottom edge next to the inductor, with a long FB trace back to U1.",
+    "where": "R1, R2, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "The output capacitors are split and away from the inductor, one in the lower-left corner.",
+    "where": "C6, C7, L1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "connector edge or facing",
+    "what": "Both screw terminals sit inset from the board edges.",
+    "where": "J1, J2",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Long crossing feedback, switch and power-good lines run over the bulk capacitor.",
+    "where": "C1, C4, R1, R2, TP1, R3",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "mounting",
+    "what": "No mounting holes.",
+    "where": "board",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "The bulk capacitor is in the top-left area, away from the regulator's input.",
+    "where": "C1, U1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b4_lipo",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A keeps the boost inductor, diode and output capacitors tight around U2. B puts the output capacitors by the output header, far from the diode, which breaks the boost loop, and also strands the VBUS ESD part and the switch.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "connector edge or facing",
+    "what": "The output header is set slightly in from the right edge.",
+    "where": "J3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The enable line from the switch at the top edge runs some distance to the boost IC.",
+    "where": "SW1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "mounting",
+    "what": "No mounting holes.",
+    "where": "board",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "hot loop or supply path",
+    "what": "The boost output capacitors are beside the output header, across the board from the rectifier diode and boost IC.",
+    "where": "C4, C5, D3, U2",
+    "severity": "blocker"
+   },
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "The VBUS ESD protector is next to the charger, far from the USB receptacle.",
+    "where": "D1, J1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "The slide switch is in the middle of the board, not at an edge.",
+    "where": "SW1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "The USB receptacle and battery connector sit slightly in from their edges.",
+    "where": "J1, J2",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "The output LED and its resistor are wedged among boost parts, and the charger status LED parts are stretched from the charger.",
+    "where": "R7, D4, R4",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "mounting",
+    "what": "No mounting holes.",
+    "where": "board",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "control",
+  "brief": "b2_sensor",
+  "judge": "sonnet",
+  "vote": "TIE",
+  "strength": "none",
+  "reason": "The two pictures show the same placement.",
+  "defects": [
+   {
+    "side": "A",
+    "kind": "mounting",
+    "what": "No mounting holes.",
+    "where": "board",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "connector edge or facing",
+    "what": "The header is very slightly in from the left edge, which is negligible.",
+    "where": "J1",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "mounting",
+    "what": "No mounting holes.",
+    "where": "board",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "connector edge or facing",
+    "what": "The header is very slightly in from the left edge, which is negligible.",
+    "where": "J1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b8_relay",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A has four identical input and output channels, each relay behind its terminal and logic separated from contacts. B scatters relays, optocouplers and passives, puts relays in the middle of the logic and produces a heavily crossed ratsnest.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "The bulk capacitor and supply entry are far from the relay coils, giving a long 5 V path.",
+    "where": "C1, K1-K4, U5",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "The lower centre of the board is empty while the channels could be spaced or shortened.",
+    "where": "U5, C1",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Relay contact nets cross the logic area and relays sit among optocouplers and the driver, so there is no isolation between logic and contacts.",
+    "where": "K1, K2, U1-U5, J3-J6",
+    "severity": "blocker"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "Relays are not one behind each terminal; K1 and K2 are far from any terminal and the order does not match.",
+    "where": "K1, K2, K3, K4, J3-J6",
+    "severity": "blocker"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "The ratsnest is heavily crossed with many board-spanning lines.",
+    "where": "J1, R4, U5, J3, J4, J6",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "repeated channels not alike",
+    "what": "The four input channels are each placed and oriented differently, with parts strewn across the board.",
+    "where": "U1-U4, R1-R4, D2-D9, R5-R8",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "The reverse-polarity diode is far from the supply terminal, on the other side of the board.",
+    "where": "D1, J2, F1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "hot loop or supply path",
+    "what": "The 5 V supply wanders across the board through the bulk cap to the relays.",
+    "where": "F1, C1, D1, R9-R12",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Relay LED parts are packed in a column between U5 and K1 while large areas are empty.",
+    "where": "D10-D13, R9-R12",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b5_can",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A groups the regulator, CAN section, crystal, decoupling and LEDs around the pins they serve. B places the crystal among other parts, strews resistors along the bottom edge and has a badly crossed ratsnest.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "Capacitors, ferrite and crystal parts are tight under the MCU's lower side, restricting escape.",
+    "where": "C8, C9, C10, FB1, Y1, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "The termination jumper and resistor are below the transceiver, away from the CANH/CANL run.",
+    "where": "JP1, R1, D2",
+    "severity": "minor"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Status LED resistors, the CAN slope resistor, another resistor and the ferrite are lined along the bottom edge, far from their ICs.",
+    "where": "R2, R3, R4, R5, FB1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "MCU decoupling capacitors are stacked in a column on the left side only, and others are away from their supply pins.",
+    "where": "C5, C8, C9, C10, C13, C4, C3, U3",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "The ratsnest is heavily crossed, with long diagonals across the board.",
+    "where": "U2, U3, R1-R5, JP1, J3",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "The CAN transceiver, its ESD part, jumper and termination resistor are spread over the board, with the jumper on the far side of the MCU.",
+    "where": "U2, D2, JP1, R1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Crystal load capacitors and the crystal are poorly arranged against the oscillator pins, with the transceiver and other parts in between.",
+    "where": "Y1, C11, C12, U3",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "mounting",
+    "what": "The corner hole at top left is crowded by the regulator and its capacitor, leaving no room for a screw head.",
+    "where": "MH1, U1, C1",
+    "severity": "major"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b2_sensor",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A flows from header to regulator and level shifters to sensors on the right, with capacitors at their parts. B crams both sensors against the header and regulator, leaves the right half empty and has a tangle of crossed nets.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Both sensors sit directly beside or below the regulator on the left half, against the brief's request for the right side and away from heat.",
+    "where": "U2, U3, U1",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Signals run the full board height from level shifters at the top to pull-ups at the bottom, crossing each other repeatedly.",
+    "where": "Q1, Q2, R2, R3, R4, R5, J1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Everything is packed into the left half; the right half is completely empty.",
+    "where": "whole board",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "The regulator capacitors are away from U1: C1 is far up and right, C2 sits on the other side of U2.",
+    "where": "C1, C2, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "Pull-ups are dumped in a grid at the bottom with the LED, far from their MOSFETs, and the decoupling capacitors are scattered among the other parts.",
+    "where": "R2, R3, R4, R5, Q1, Q2, C3, C4, C5",
+    "severity": "major"
+   },
+   {
+    "side": "cli",
+    "kind": "other",
+    "what": "The LED and its resistor sit alone at the bottom, with a long supply run up to the regulator output.",
+    "where": "R1, D1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b5_can",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B puts the CAN transceiver and termination beside the terminal, the crystal and capacitors round the MCU and LEDs at the edge, giving short, mostly uncrossed nets. A puts the transceiver across the board from J1 and crowds everything into an upper-right cluster with many crossings.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "The CAN transceiver is at the top right, far from the screw terminal, so CANH and CANL cross most of the board past the switch and SWD header.",
+    "where": "U2, J1, D2, R1, JP1",
+    "severity": "blocker"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "MCU signals to SWD, GPIO, reset and crystal cross each other heavily.",
+    "where": "U3, J2, J3, SW1, Y1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "The crystal and its load capacitors are off the MCU's right side, mixed with other capacitors and the ferrite, with long crossing oscillator nets.",
+    "where": "Y1, C11, C12, U3",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Capacitors, LEDs, ferrite and crystal are jammed between the MCU and J3, leaving little escape for the GPIO.",
+    "where": "C4, C8, C9, C12, R4, FB1, D3, J3",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "The bottom third of the board is empty while the top is congested.",
+    "where": "whole board",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "Termination, jumper and CAN protection are separated from the transceiver, and the switch is wedged between the SWD header and it.",
+    "where": "R1, JP1, D2, U2, SW1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "Several MCU decoupling capacitors sit away from their supply pins or beside the transceiver.",
+    "where": "C5, C6, C7, C10, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "other",
+    "what": "The jumper and termination resistor hang below the CAN protection, adding a stub to the bus.",
+    "where": "JP1, R1, U2, D2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "The reset switch and its capacitor are below the crystal, so the reset trace must pass the oscillator area.",
+    "where": "SW1, C10, Y1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b4_lipo",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "clear",
+  "reason": "B's boost stage is tighter: L1, D3 and the input and output capacitors hug U2, and ESD sits at VBUS. A leaves the input capacitor away from the inductor's feed pad and routes the battery net on long diagonals.",
+  "defects": [
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "C3 is on the far side of U2 from the inductor's input pad, so the boost input loop is long.",
+    "where": "C3, L1, U2",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "The output capacitors are split, one above D3 and one below its right end, giving a wider switching return than needed.",
+    "where": "D3, C4, C5, U2",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "The battery net runs on long diagonals from the charger to J2 and back up to L1.",
+    "where": "J2, U1, L1",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "other",
+    "what": "The ESD diode is above the connector, beyond the VBUS pads, on a stub and not in line with the incoming supply.",
+    "where": "D1, J1",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "C2, R4 and D2 are packed tight against the charger output side.",
+    "where": "C2, R4, D2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "The charge LED and resistor are at the bottom left, away from the charger's status pin.",
+    "where": "R4, D2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The enable net runs diagonally from the switch down to U2 past the divider.",
+    "where": "SW1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "connector edge or facing",
+    "what": "The slide switch sits near the top edge but its body does not clearly reach it for access.",
+    "where": "SW1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b8_relay",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "The two are very alike; B's indicator resistor and LED pairs sit vertically by each relay coil and the driver outputs fan out in nested order with fewer crossings than A.",
+  "defects": [
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Driver output nets run diagonally across the indicator parts and supply nets and cross on the way to the coils.",
+    "where": "U5, D9, D10, D11, D12, K1, K2, K3, K4",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "part far from the pin it serves",
+    "what": "Indicator resistor and LED lie in a horizontal row mid-relay rather than between the coil pins, adding detours.",
+    "where": "R9, D9, R10, D10, R11, D11, R12, D12",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "The 5 V feed travels from the bulk capacitor diagonally through the opto output column to reach the relays.",
+    "where": "C1, U4, C2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The fourth driver output runs a long way down past C2 and the supply chain to the last relay.",
+    "where": "U5, D13, K4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "The coil supply is daisy-chained through the indicator resistors from a point near U5, far from the bulk capacitor.",
+    "where": "C1, C2, C3, K1, K2, K3, K4",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "control",
+  "brief": "b4_lipo",
+  "judge": "sonnet",
+  "vote": "TIE",
+  "strength": "none",
+  "reason": "The two pictures show the same placement; I see no difference.",
+  "defects": [
+   {
+    "side": "A",
+    "kind": "part far from the pin it serves",
+    "what": "The charge LED and resistor are at the bottom left, away from the charger status pin.",
+    "where": "R4, D2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "The enable net runs diagonally from the switch to U2.",
+    "where": "SW1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "part far from the pin it serves",
+    "what": "The charge LED and resistor are at the bottom left, away from the charger status pin.",
+    "where": "R4, D2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "The enable net runs diagonally from the switch to U2.",
+    "where": "SW1, U2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b6_motor",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A runs power on the left, MCU in the middle and driver next to the motor terminals, with the crystal well away from motor current. B puts the driver mid-board between MCU and everything else, with long motor, sense and capacitor runs and heavy crossings.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "The driver is far from the motor terminals, so motor current crosses a large part of the board past the bulk capacitor.",
+    "where": "U1, J2, J3",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Sense resistors are scattered far below the driver.",
+    "where": "R5, R6, U1",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "A dense web of long crossing nets runs between the MCU, driver, UART header and bottom resistors.",
+    "where": "U2, U1, J5, R1, R3, SW1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Driver and supply capacitors are stranded near the regulator and bottom edge, far from their pins.",
+    "where": "C2, C4, C6, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "thermal, noise or antenna separation",
+    "what": "The crystal and MCU sit just above the driver, with motor-side nets close by.",
+    "where": "Y1, U2, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "Motor supply has a long path from J1 on the left to the driver and bulk capacitor in the middle.",
+    "where": "J1, C1, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "The bulk capacitor is above and left of the driver and the supply feed from J1 to it crosses the regulator area.",
+    "where": "C1, J1, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "MCU-to-driver control nets cross on diagonals, and the fault LED is far off at the top.",
+    "where": "U2, U1, D2, R3, R4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "Capacitors packed against the driver's left side hinder escape of the control nets.",
+    "where": "C2, C3, C4, C5, U1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b1_buck",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "clear",
+  "reason": "A keeps a left-to-right input, converter, inductor, output flow with connectors flush on their edges. B puts the output capacitors on the input side of the inductor, sends the output path back and forth and leaves both terminals inset from the edges.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "hot loop or supply path",
+    "what": "Output capacitors are above and left of the inductor, away from the output terminal and the IC ground, so the output current path doubles back.",
+    "where": "C6, C7, L1, J2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "Both screw terminals are set in from the board edges.",
+    "where": "J1, J2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "The output LED and resistor are at the input side below J1, with a long diagonal 3.3 V run.",
+    "where": "R4, D1",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "mounting",
+    "what": "No mounting holes are provided.",
+    "where": "board",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "The bulk input capacitor is up at the top left, away from the converter's VIN.",
+    "where": "C1, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Output capacitor grounds are on the right, away from the input capacitor ground and IC, lengthening the return.",
+    "where": "C6, C7, U1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b2_sensor",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "clear",
+  "reason": "B puts both sensors on the right, away from the regulator, with their capacitors beside them, and keeps the two level-shifter channels parallel. A packs the sensors in the middle next to U1 and leaves the bottom third of the board empty.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Sensors sit mid-board directly below the regulator and its capacitors, not on the right side as the brief asks, so they will be heated by it.",
+    "where": "U2, U3, U1",
+    "severity": "blocker"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Sensors, capacitors, pull-ups and FETs are jammed in one central cluster with crossing supply and signal lines.",
+    "where": "U2, C2, C3, C5, R2, R3, Q1, Q2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "The whole bottom third and much of the upper right are unused while the middle is crowded.",
+    "where": "board",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "Power LED and resistor are stranded in the top right, in the sensor area and far from the regulator.",
+    "where": "R1, D1",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "repeated channels not alike",
+    "what": "The two I2C shifter channels have their high-side pull-ups placed differently.",
+    "where": "Q1, R2, Q2, R3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The LED resistor and LED are at the bottom left, far from the 3.3 V source, giving a long supply run across the FETs.",
+    "where": "R1, D1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Bus lines from the pull-ups fan out and cross on their way to the two sensors.",
+    "where": "R2, R3, U2, U3",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b1_buck",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "Both have a similar tight converter core, but A has four mounting holes and keeps both output capacitors together by the inductor. B splits its output capacitors into two groups and has no mounting holes.",
+  "defects": [
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Bulk capacitor is up in the top left, away from the ceramic input capacitors and the IC input pins.",
+    "where": "C1, C2, C3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Power-good pull-up and LED supply runs are long, along the bottom of the board.",
+    "where": "R3, R4, D1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Output capacitors are stacked below the inductor with their ground ends far from the IC ground side, so the output return is longer than needed.",
+    "where": "L1, C6, C7",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "Output capacitors are split, two to the right of the inductor and two below it, giving a sprawling output loop and a zigzag output path.",
+    "where": "L1, C7, C8, C9, C10",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "mounting",
+    "what": "No mounting holes on a board with screw terminals.",
+    "where": "board",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "Feedback resistors are squeezed between the IC and the output capacitor, close to the inductor's output side.",
+    "where": "R1, R2, C10",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "function split up or mixed with another",
+    "what": "LED and resistor are tucked under the output terminal in the bottom right.",
+    "where": "R4, D1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "control",
+  "brief": "b6_motor",
+  "judge": "sonnet",
+  "vote": "TIE",
+  "strength": "none",
+  "reason": "The two placements are identical as far as the pictures show.",
+  "defects": [
+   {
+    "side": "A",
+    "kind": "hot loop or supply path",
+    "what": "Bulk motor capacitor is well away from the supply terminal and above, not at, the driver supply pins; the motor supply crosses the board.",
+    "where": "J1, C1, U1",
+    "severity": "major"
+   },
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "Control and ISP nets cross heavily between the MCU, the driver and the ISP header.",
+    "where": "U2, U1, J4",
+    "severity": "major"
+   },
+   {
+    "side": "A",
+    "kind": "function split up or mixed with another",
+    "what": "Fault LED and its resistors are scattered at the top right, with R3 apart from D2.",
+    "where": "D2, R3, R4",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "UART header is bottom left while its pins leave the MCU's left side, giving long runs.",
+    "where": "J5, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "hot loop or supply path",
+    "what": "Bulk motor capacitor is well away from the supply terminal and above, not at, the driver supply pins; the motor supply crosses the board.",
+    "where": "J1, C1, U1",
+    "severity": "major"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "Control and ISP nets cross heavily between the MCU, the driver and the ISP header.",
+    "where": "U2, U1, J4",
+    "severity": "major"
+   },
+   {
+    "side": "B",
+    "kind": "function split up or mixed with another",
+    "what": "Fault LED and its resistors are scattered at the top right, with R3 apart from D2.",
+    "where": "D2, R3, R4",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "UART header is bottom left while its pins leave the MCU's left side, giving long runs.",
+    "where": "J5, U2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b6_motor",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A separates motor driver, MCU, crystal and regulator into readable groups with a short motor path. B piles crystal, sense resistor, MCU and driver together with a badly tangled ratsnest.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Crystal is wedged against a motor sense resistor and close to the driver, despite the brief asking to keep the motor path away from it.",
+    "where": "Y1, C12, C13, R6, U1",
+    "severity": "blocker"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "Ratsnest is heavily tangled: MCU, driver, UART and ISP nets cross over one another.",
+    "where": "U2, U1, J4, J5",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Driver is jammed against the MCU with passives all round while the left half of the board is largely empty.",
+    "where": "U1, U2, Y1, C6",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "Sense resistors and several capacitors are scattered away from the pins they serve.",
+    "where": "R6, R5, C5, C11, C13",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "LED and pull-up parts are strung through the middle between regulator, crystal and MCU; reset button is far from its resistor group.",
+    "where": "D1, D2, R2, R3, R4, SW1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "Bulk capacitor is away from the supply terminal and offset from the driver supply pins, giving a long motor supply run.",
+    "where": "J1, C1, U1",
+    "severity": "major"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Control and ISP nets cross between MCU, driver and ISP header.",
+    "where": "U2, U1, J4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "function split up or mixed with another",
+    "what": "Fault LED parts are scattered at the top right, far from the MCU.",
+    "where": "D2, R3, R4",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b5_can",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "clear",
+  "reason": "B turns the MCU so the GPIO lines run to the right header nearly uncrossed and puts the LEDs out of that path. A has the GPIO nets fanning from the top pins across the LED nets to the header.",
+  "defects": [
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "GPIO nets leave the MCU's top pins and cross each other and the LED nets on the way to the header.",
+    "where": "U1, J2, D3, D4, R5, R6",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Termination resistor and jumper are below the ESD part and cross the CAN lines to the transceiver.",
+    "where": "R2, JP1, D1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "Crystal, load capacitors and supply capacitors are packed tight under the MCU, with reset nets running through them.",
+    "where": "Y1, C5, C9, C12, C13, R4",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "part far from the pin it serves",
+    "what": "Regulator input capacitor and protection diode arrangement makes the input path double back.",
+    "where": "D2, C1, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "Capacitors and ferrite are crowded at the MCU's lower right beside the crystal, hampering fan-out.",
+    "where": "C8, C9, FB1, Y1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "LED nets and reset net run long past the crystal area.",
+    "where": "R4, R5, C10, SW1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "CAN lines and termination connections cross around the ESD part.",
+    "where": "D2, JP1, R1, J1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b3_photodiode",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A follows the signal left to right with the TIA parts at the photodiode and amplifier. B scatters everything, with a very long summing node and feedback parts across the board.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Summing node runs from the photodiode to the feedback resistor and capacitor at the opposite corner of the board and to the op-amp.",
+    "where": "D1, R1, R2, C1, U1",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Ratsnest is a web of long crossing lines across the whole board.",
+    "where": "U1, U2, C1, C2, C3, R2-R7",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Decoupling capacitors are not at their chips' supply pins.",
+    "where": "C5, C6, C7, U2, U3",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "connector edge or facing",
+    "what": "Supply header is in the board interior, between photodiode and op-amp, not on an edge.",
+    "where": "J1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "Signal does not flow left to right; filter and buffer parts are mixed with reference parts.",
+    "where": "U1, U2, U3",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Everything is crammed into the left half and the right half is empty.",
+    "where": "board",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Parts sit in a narrow central band with empty strips at the bottom and corners; no mounting holes.",
+    "where": "board",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Filter nets cross between the two op-amps and the capacitor column.",
+    "where": "R2, R3, C2, C3, U1, U2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b7_esp32",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A has a logical USB, ESD, bridge, auto-reset, module flow with buttons at an edge. B is randomly scattered, with buttons buried among parts and nets crossing everywhere.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Massive crossing ratsnest, including USB and UART nets running all over the board; the USB data pair goes through a tangle to reach the ESD array and bridge.",
+    "where": "J1, U1, U3, Q1, Q2",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "connector edge or facing",
+    "what": "Both buttons are buried in the middle of the board among other parts and next to a header, where they are hard to press.",
+    "where": "SW1, SW2",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "Module, bridge and regulator capacitors and CC resistors are scattered away from their pins.",
+    "where": "C5, C6, C8, C9, R1, R2, U4, U3",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "crowding or no room to route",
+    "what": "Small resistors and LEDs are piled into the lower left corner with little escape room.",
+    "where": "R5, R6, R7, R10, R11, R15, R16, D1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "Auto-reset transistors, regulator and LED circuits are split up and interleaved.",
+    "where": "Q1, Q2, U2, C3, C4",
+    "severity": "major"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "I2C connector at the top left is far from the module, with long lines across the board.",
+    "where": "J2, R15, U4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "Auto-reset and button nets cross diagonally over the middle of the board.",
+    "where": "Q1, Q2, SW1, SW2, R9, R10, R11",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "A pull-up or strap resistor sits alone at the module's lower right corner near the antenna end.",
+    "where": "R12, U4",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b8_relay",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A flows input to opto to ULN2003 to relay to terminal, with each relay directly behind its terminal. B stacks relays on the left and middle, dumps the passives in a strip at the bottom and crosses the whole ratsnest.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "Relays are in two rows at top-left and centre, not one behind each output terminal, so contact nets run across the whole board.",
+    "where": "K1-K4, J3-J6",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "thermal, noise or antenna separation",
+    "what": "Contact-side copper and relay bodies are mixed into the logic area and next to the input terminal. Contact traces must cross the logic parts, so logic and contact sides are not separated.",
+    "where": "K1-K4, J1, U1-U5",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "All series resistors, LEDs and capacitors are lined up in a strip at the bottom, far from their optos, relays and ICs.",
+    "where": "R1-R12, D2-D13, C2, C3",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Long connections cross each other all over the board and would be very hard to route on 2 layers.",
+    "where": "U5, D10-D13, R5-R8, K1-K4",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "repeated channels not alike",
+    "what": "The four input and four relay channels have no common layout.",
+    "where": "U1-U4, K1-K4",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "connector edge or facing",
+    "what": "The supply terminal is crammed directly under the input terminal, with fuse, resistors and LEDs packed into the corner under it.",
+    "where": "J2, J1, F1, R3, D4",
+    "severity": "minor"
+   },
+   {
+    "side": "cascade",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Parts are crowded into the bottom-left while the bottom-middle and middle-right are empty.",
+    "where": "D5, R10-R12, D10-D13",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "A small capacitor sits by the bulk capacitor at the bottom, away from any IC that it could decouple.",
+    "where": "C3, C1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The 5 V feed runs from the bottom supply up past the optos and daisy-chains to the four relay channels. It needs a deliberate wide trunk.",
+    "where": "C3, U1-U4, R9-R12, K1-K4",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b7_esp32",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "clear",
+  "reason": "B puts the buttons at the bottom edge where a finger can reach them, keeps the module's capacitors close to its supply end and lets the antenna overhang the board. A wedges the buttons between a header and the module and leaves the module decoupling scattered far from the module.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "The capacitors that should bypass the module's 3V3 pin sit mid-board near the regulator and buttons, far from the pin at the top right.",
+    "where": "U4, C7, C9, C6",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "BOOT and RESET are jammed between the top header and the module, with a capacitor squeezed between them. They are hard to press and block the module's GPIO escape.",
+    "where": "SW1, SW2, C9, J3, U4",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "thermal, noise or antenna separation",
+    "what": "The antenna sits wholly over the board, so it depends on a large keep-out with board material under it instead of overhanging.",
+    "where": "U4",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "Regulator, I2C pull-ups, button resistors and reset parts are interleaved in the centre.",
+    "where": "U2, R5, R15, R16, R9, R10, Q1",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "The I2C pull-ups are well away from the I2C connector, and the power LED is squeezed into the top-left corner above it.",
+    "where": "R15, R16, J2, D2, R3",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "USB-UART and auto-reset nets cross each other between the bridge and the transistors.",
+    "where": "U3, Q1, Q2, R6-R8",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The BOOT and RESET nets run diagonally across the whole board from the bottom-left buttons to the reset circuit and module.",
+    "where": "SW1, SW2, Q1, Q2, R9-R11",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The I2C lines run the full length of the board from the top-left connector to the module and cross the area under the top header.",
+    "where": "J2, R15, U4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "thermal, noise or antenna separation",
+    "what": "A module capacitor sits at the top right corner beside the antenna region.",
+    "where": "C7, C8, U4",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "The regulator area with its capacitors, the CP2102N passives and the diode is tight and crossed by several supply connections.",
+    "where": "U2, C2-C5, R4-R6, D1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "floorplan",
+  "brief": "b3_photodiode",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "B is a clean left-to-right chain with the photodiode, feedback network and first amplifier tight together. A folds the chain into the left half, puts the photodiode vertically above the amplifier and leaves the right half empty.",
+  "defects": [
+   {
+    "side": "floorplan",
+    "kind": "part far from the pin it serves",
+    "what": "The summing node runs from the photodiode down to R1 and U1 and on to C1 on the other side of the chip, so it is long and wandering.",
+    "where": "D1, R1, C1, U1",
+    "severity": "blocker"
+   },
+   {
+    "side": "floorplan",
+    "kind": "function split up or mixed with another",
+    "what": "Signal does not flow left to right. Stages go down and back up, with filter parts, reference and supply header intermixed.",
+    "where": "U1, U2, U3, R2, R3, J1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Everything is crowded into the left half while the right half holds only one resistor and the header.",
+    "where": "R6, J2",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "connector edge or facing",
+    "what": "The supply header is in the middle of the lower board area, right beside the input stage and not clearly on an edge.",
+    "where": "J1",
+    "severity": "major"
+   },
+   {
+    "side": "floorplan",
+    "kind": "long or crossed connections",
+    "what": "The output, VREF and filter connections are long and cross between the chips.",
+    "where": "R5, R6, J2, C2, U2, U3",
+    "severity": "minor"
+   },
+   {
+    "side": "floorplan",
+    "kind": "crowding or no room to route",
+    "what": "Passives are packed tightly between U1, U2 and U3.",
+    "where": "C1, C2, C4, R2, C6, C8",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The supply enters at the top, and VREF has to run from the reference at the bottom across to the diode and both amplifiers.",
+    "where": "J1, U3, C3, D1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "The feedback network is at the diode side, but the R1 and C1 output end has to reach round to the amplifier output through R2.",
+    "where": "R1, C1, R2, U1",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "cascade",
+  "brief": "b4_lipo",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "overwhelming",
+  "reason": "A lays out USB, charger, battery, boost and output left to right with a compact boost stage. B splits the boost converter's IC, inductor and diode to different ends of the board with everything crossing.",
+  "defects": [
+   {
+    "side": "cascade",
+    "kind": "hot loop or supply path",
+    "what": "The boost IC is at the bottom-left while its inductor and diode are at the top, and the output capacitor is far to the right, giving a huge switching loop.",
+    "where": "U2, L1, D3, C5, C3",
+    "severity": "blocker"
+   },
+   {
+    "side": "cascade",
+    "kind": "long or crossed connections",
+    "what": "Ratsnest crosses the whole board in all directions.",
+    "where": "U1, U2, SW1, D2, R1-R7",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "part far from the pin it serves",
+    "what": "CC resistors, the programming resistor, feedback resistors and LED resistors are parked in rows at the bottom, away from their pins.",
+    "where": "R1-R7, D4",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "function split up or mixed with another",
+    "what": "Charger and boost parts are interleaved around the USB connector.",
+    "where": "U1, U2, C1-C4, D1",
+    "severity": "major"
+   },
+   {
+    "side": "cascade",
+    "kind": "connector edge or facing",
+    "what": "The battery connector body stops short of the bottom edge, and the output header is set in from the right edge.",
+    "where": "J2, J3",
+    "severity": "minor"
+   },
+   {
+    "side": "cascade",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "The left half is crowded while the right half is nearly empty.",
+    "where": "J3, C5",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "The switch node and output loop could be tighter: the diode and output capacitors are stacked beside the IC with the inductor below it.",
+    "where": "U2, D3, C4, C5, L1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "part far from the pin it serves",
+    "what": "The charge LED and its resistor are down at the bottom-left, away from the charger status pin.",
+    "where": "D2, R4, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The enable line runs from the top-edge switch down to the boost IC.",
+    "where": "SW1, U2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b6_motor",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "slight",
+  "reason": "B keeps the ISP header to the left of the MCU, leaving a clean path from MCU to driver, and has a tidy crystal group. A puts the ISP header in the MCU-to-driver channel, though its bulk capacitor is somewhat closer to the driver.",
+  "defects": [
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "The ISP header sits right against the MCU on its driver-facing side, so the control lines must thread through or around its pins.",
+    "where": "J4, U1, U2",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "The fault LED and its resistor are at the bottom edge, forcing a long nFAULT run across the board and back to the MCU.",
+    "where": "D2, R5, U2, U1",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "The motor supply runs from the left terminal up over to the regulator and then to the bulk capacitor in a roundabout path.",
+    "where": "J1, U3, C1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "crowding or no room to route",
+    "what": "Driver capacitors are packed against the driver's left pins, where the logic lines also have to enter.",
+    "where": "C10-C13, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "hot loop or supply path",
+    "what": "The bulk electrolytic is well up and left of the driver's motor supply pin, and the motor supply reaches it by a long run from the left terminal.",
+    "where": "C1, U1, J1",
+    "severity": "major"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The fault LED and resistors are in the top-right, with a long supply line running diagonally from the MCU area.",
+    "where": "D2, R3, R4, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "crowding or no room to route",
+    "what": "Driver capacitors sit in the path of the MCU-to-driver control lines.",
+    "where": "C2-C5, U1, U2",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "UART and reset lines cross each other between the MCU and the bottom header and button.",
+    "where": "J5, SW1, R1, U2",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "control",
+  "brief": "b8_relay",
+  "judge": "sonnet",
+  "vote": "TIE",
+  "strength": "none",
+  "reason": "The two placements are identical as far as the pictures show.",
+  "defects": [
+   {
+    "side": "A",
+    "kind": "part far from the pin it serves",
+    "what": "A small capacitor sits by the bulk capacitor, away from any IC that it could decouple.",
+    "where": "C3",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "part far from the pin it serves",
+    "what": "A small capacitor sits by the bulk capacitor, away from any IC that it could decouple.",
+    "where": "C3",
+    "severity": "minor"
+   },
+   {
+    "side": "A",
+    "kind": "long or crossed connections",
+    "what": "The 5 V feed daisy-chains from the bottom supply past the optos to all four relay channels.",
+    "where": "C3, U1-U4, R9-R12",
+    "severity": "minor"
+   },
+   {
+    "side": "B",
+    "kind": "long or crossed connections",
+    "what": "The 5 V feed daisy-chains from the bottom supply past the optos to all four relay channels.",
+    "where": "C3, U1-U4, R9-R12",
+    "severity": "minor"
+   }
+  ]
+ },
+ {
+  "kind": "pcb",
+  "arm": "mcp",
+  "brief": "b2_sensor",
+  "judge": "sonnet",
+  "vote": "cli",
+  "strength": "clear",
+  "reason": "B has two identical level-shifter channels in straight rows and a regulator with input and output capacitors cleanly on either side. A has staggered, unlike channels and a more tangled regulator corner.",
+  "defects": [
+   {
+    "side": "mcp",
+    "kind": "repeated channels not alike",
+    "what": "The SDA and SCL level shifters are laid out differently with staggered, scattered pull-ups.",
+    "where": "Q1, Q2, R1-R4",
+    "severity": "major"
+   },
+   {
+    "side": "mcp",
+    "kind": "hot loop or supply path",
+    "what": "The regulator capacitors are placed awkwardly, one crammed on its left side and the other below, giving a less direct input and output path.",
+    "where": "U1, C1, C2",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "long or crossed connections",
+    "what": "Supply connections zigzag diagonally through the shifter area and cross signal lines.",
+    "where": "C1, R1, R2, R3, R4",
+    "severity": "minor"
+   },
+   {
+    "side": "mcp",
+    "kind": "wasted space or lopsided use of the board",
+    "what": "Parts bunch at the top and middle while the bottom strip and lower right are empty.",
+    "where": "U1, C2, D1",
+    "severity": "minor"
+   },
+   {
+    "side": "cli",
+    "kind": "long or crossed connections",
+    "what": "The power LED resistor's supply run cuts diagonally from the bottom-left under the second shifter.",
+    "where": "R1, D1, Q2",
+    "severity": "minor"
+   }
+  ]
+ }
+]

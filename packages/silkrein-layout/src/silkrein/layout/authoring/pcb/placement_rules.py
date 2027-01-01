@@ -12,6 +12,9 @@ bound it was held to — and a severity:
   pair KiCad DRC would report (drawn courtyards overlap, pads short or sit
   inside the clearance rule) is a collision, a pair with only its margins
   overlapping is spacing;
+* ``mounting_holes`` (error) — a part on a mounting hole of the board, nearer to
+  it than the board's clearance of a hole, or in its keep-out (a plan made from
+  a ``placement`` block only, #1207);
 * ``off_outline`` (error for a pad, warning for a courtyard) — parts past a
   REQUESTED outline;
 * ``constraints`` (error) — a ``.constraints.json`` pose, edge or region the
@@ -39,7 +42,7 @@ import math
 from . import footprint_geom as geom
 from .decap_distance import DECOUPLER_FAR_MM, decoupler_distance_rows
 from .emit_geom import _effective_pose
-from .stacked_guard import find_stacks
+from .stacked_guard import find_stacks, touching
 
 #: a crystal's longer pad-to-pin leg past this is a warning. Calibrated on the
 #: SR-1792 A/B corpus (#370): 31 agent placements of a 3225 crystal at a QFN
@@ -104,7 +107,7 @@ def _rule(severity: str, rows: list, **extra) -> dict:
 
 
 # ------------------------------------------------------------------ legality
-def _overlaps(parts, nets, positions, rotations, clearance):
+def _overlaps(parts, nets, positions, rotations, clearance, shapes=None):
     """``(collisions, spacing)`` rows. Candidates are every same-side pair whose
     spacing envelopes overlap OR come within :data:`_NEAR_MM`: the placer's score
     lists a pair only past an AREA floor, and KiCad reports a courtyard overlap
@@ -112,18 +115,26 @@ def _overlaps(parts, nets, positions, rotations, clearance):
     error with an overlap area of 1e-4 mm² (#370, measured on an agent board)."""
     from .board_score import OVERLAP_EPS_MM2
     from .outline_fit import placement_collisions
+    from .stepped_shape import overlap_area, pieces_world
     rects = {p.ref: _rect(p, positions, rotations) for p in parts}
     back = {p.ref for p in parts if str(getattr(p, "layer", "")).startswith("B.")}
     refs = [p.ref for p in parts if rects[p.ref] is not None]
+    pieces = {p.ref: pieces_world(p, positions[p.ref], rotations[p.ref])     # #1152
+              for p in parts if rects[p.ref] is not None}
     pairs, area = [], {}
     for i, a in enumerate(refs):
         for b in refs[i + 1:]:
             if (a in back) != (b in back) or _gap(rects[a], rects[b]) > _NEAR_MM:
                 continue
             pairs.append((a, b))
-            area[(a, b)] = geom.aabb_overlap_area(rects[a], rects[b])
-    hits = {frozenset(h["refs"]): h
-            for h in placement_collisions(parts, nets, pairs, clearance)}
+            area[(a, b)] = overlap_area(rects[a], pieces[a], rects[b], pieces[b])
+    found = placement_collisions(parts, nets, pairs, clearance)
+    if shapes is not None:      # #162: what the build judges, and nothing else
+        found = shapes.collisions(shapes.met, found)
+        found = [h for h in found if all(rects[r] is not None for r in h["refs"])]
+        pairs = [tuple(h["refs"]) for h in found]
+        area = {p: geom.aabb_overlap_area(*(rects[r] for r in p)) for p in pairs}
+    hits = {frozenset(h["refs"]): h for h in found}
     collisions, spacing = [], []
     for a, b in pairs:
         hit = hits.get(frozenset((a, b)))
@@ -139,9 +150,10 @@ def _overlaps(parts, nets, positions, rotations, clearance):
     return collisions, spacing
 
 
-def _off_outline(parts, outline_bbox, outline_polygon, cutouts=()) -> tuple[list, list]:
+def _off_outline(parts, outline_bbox, outline_polygon, cutouts=(),
+                 shapes=None) -> tuple[list, list]:
     from .outline_fit import check_outline_fit
-    fit = check_outline_fit(parts, outline_bbox, outline_polygon, cutouts)
+    fit = check_outline_fit(parts, outline_bbox, outline_polygon, cutouts, shapes)
     errors, warns = [], []
     for row in fit.get("parts") or []:
         keep = {k: row[k] for k in ("ref", "finding", "pads_off_board", "pads_over_edge",
@@ -393,7 +405,7 @@ def _keep_together(circuit, parts, positions, rotations) -> list:
 # ---------------------------------------------------------------- the checker
 def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
                      outline_requested: bool = False, constraints=None,
-                     clearance=None) -> dict:
+                     clearance=None, shapes=None) -> dict:
     """Every rule in the module docstring on ``circuit`` (a parsed, pin-bound
     :class:`CircuitSpec` whose parts carry their board poses).
 
@@ -401,20 +413,24 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     count, rows}}, measured: {crystals, companions, connectors}}``. ``ok`` is
     ``errors == 0``. ``measured`` lists what was measured and passed too, so a
     rule that found nothing can be told from a rule that had nothing to look at.
+    ``shapes`` as in :func:`.board_score.score_board`.
     """
     parts = _unique(circuit.parts)
     nets = list(circuit.nets)
     positions, rotations = _poses(parts)
     rules: dict[str, dict] = {}
-    stacks = [{"refs": g, "at": [_r(v) for v in positions[g[0]]]} for g in find_stacks(parts)]
+    stacks = [{"refs": g, "at": [_r(v) for v in positions[g[0]]]}
+              for g in touching(find_stacks(parts), shapes)]
     rules["stacked"] = _rule("error", stacks)
-    collisions, spacing = _overlaps(parts, nets, positions, rotations, clearance)
+    collisions, spacing = _overlaps(parts, nets, positions, rotations, clearance, shapes)
     rules["collisions"] = _rule("error", collisions)
     rules["spacing"] = _rule("warning", spacing)
+    if shapes is not None:
+        rules["mounting_holes"] = _rule("error", shapes.at_holes())
     if outline_requested:
         off_err, off_warn = _off_outline(
             parts, outline_bbox, outline_polygon,
-            [c.polygon for c in getattr(circuit.board, "cutouts", None) or ()])
+            [c.polygon for c in getattr(circuit.board, "cutouts", None) or ()], shapes)
         rules["off_outline"] = _rule("error", off_err)
         rules["courtyard_over_edge"] = _rule("warning", off_warn)
     rules["constraints"] = _rule("error", _constraint_rows(
@@ -432,8 +448,9 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     errors = sum(r["count"] for r in rules.values() if r["severity"] == "error")
     warnings = sum(r["count"] for r in rules.values() if r["severity"] == "warning")
     return {"ok": errors == 0, "errors": errors, "warnings": warnings,
-            "verdict_basis": "placer spacing envelope (pads + drawn courtyard + 0.25 mm); "
-                             "check_placement on the emitted board is the legality authority",
+            "verdict_basis": ("placer spacing envelope (pads + drawn courtyard + 0.25 mm); "
+                              if shapes is None else "courtyards, holes and copper as drawn; ")
+                             + "check_placement on the emitted board is the legality authority",
             "rules": rules,
             "measured": {"decouplers": decaps, "crystals": xtal, "companions": comp,
                          "connectors": conns}}

@@ -12,6 +12,7 @@ from .elements import Node
 from .equal_boxes import spread_alike
 from .flow import signal_flow
 from .guards import guarded, to_the_clamp
+from .ladder import ladders
 from .likeness import MOST, figures
 from .oscillator_figure import rows_between
 from .poses import level, standing, upright
@@ -19,7 +20,7 @@ from .rails import groups
 from .serves import share
 from .shapes import amp_pairs, bridges
 from .underside import NEAR, chip_over
-from .values import SERIES_KINDS
+from .values import AMPLIFIERS, SERIES_KINDS, value_num
 
 _PREFER = {"L": 0, "R": 1, "LED": 1, "FB": 2, "D": 3, "C": 4}
 
@@ -29,7 +30,7 @@ def build_nodes(m):
     a part in the signal path is ``(ref, net, net)``."""
     _read_sides(m)
     path, strings = _sort_branches(m)
-    path, strings = bridges(m, path, strings)
+    path, strings = ladders(m, *bridges(m, path, strings))
     _drawn_rails(m, path, strings)
     strings = _pin_strings(m, path, strings)
     path, strings = _dividers(m, path, strings)
@@ -134,7 +135,7 @@ def _drawn_rails(m, path, strings):
         series[a] += 1
         series[b] += 1
     m.lane, m.lane_dev = set(), defaultdict(set)
-    for n in [n for n, c in m.cls.items() if c == "P"]:
+    for n in [n for n, c in m.cls.items() if c == "P" and not m.reading.bare & {*m.nodes_of[n]}]:
         chips = {r for r, _s, t in m.lr[n] if t != "input" and r not in m.conn}
         plugs = {r for r, *_ in m.lr[n] if r in m.conn}
         if len(chips) > 2 and not chips <= m.conv:
@@ -154,15 +155,18 @@ def _drawn_rails(m, path, strings):
 # --- strings on the top and bottom pins of a transistor or a three-pin passive
 def _pin_strings(m, path, strings):
     """``m.stack``: ``{ref: {pin: (refs, nets)}}``, each string listed from the pin outwards.
-    Returns the strings that are left; a part taken from ``path`` is removed there."""
+    Returns the strings that are left; a part taken from ``path`` is removed there. The pins of one
+    net on one side, the drain pads of a transistor, have one string between them: they are drawn
+    as one point."""
     m.stack = defaultdict(dict)
     left = list(strings)
     for r in m.dev:
         pot = m.kind[r] == "R" and not m.is_q(r) and r not in m.conn and r not in m.strip
         if not (m.is_q(r) or pot or r in m.strip):
             continue
+        hung = set()
         for p, n, _t, _at, o in m.dev_pins(r, m.mirror[r])[0]:
-            if o[1] == 0 or n is None or m.c(n) != "S":
+            if o[1] == 0 or n is None or m.c(n) != "S" or (n, o) in hung:
                 continue
             if r in m.strip and len(m.nodes_of[n]) != 2:
                 continue  # several parts on a pin of a box: they stand on its wire
@@ -177,6 +181,8 @@ def _pin_strings(m, path, strings):
                 if lying:
                     path.remove(lying)
                     m.stack[r][p] = ([lying[0]], [n, m.other(lying[0], n)])
+            if p in m.stack.get(r, ()):
+                hung.add((n, o))
     return left
 
 
@@ -270,8 +276,11 @@ def _bypasses(m, strings):
         ends = {a, b}
         signal = "S" in {m.c(a), m.c(b)} or len(set(map(m.c, nets))) > 2
         if not signal and a in m.lane and cap(refs) and m.c(b) == "G":
-            if not _away_from_rail(m, refs[0], a):
+            if not _away_from_rail(m, refs[0], a, strings):
                 keep.append((refs, nets))
+            continue
+        if not signal and b in m.lane and cap(refs) and m.c(a) == "G" \
+                and _at_its_pin(m, refs[0], b, "D", strings):  # fmt: skip
             continue
         if signal or ends & m.lane or not cap(refs):
             keep.append((refs, nets))
@@ -311,18 +320,37 @@ def _over(m, rail, chosen, own):
     return min(top, key=lambda r: len(m.topbank.get((r, rail), ())))
 
 
-def _away_from_rail(m, ref, rail):
+def _away_from_rail(m, ref, rail, strings):
     """Put the capacitor of a chip that takes a drawn rail by its symbol at that chip: over its
     supply pin, or beside it. True when it left the rail for good."""
     who = m.serves.get(ref)
     if who is None or who in m.conn or who in m.lane_dev[rail]:
         return False
-    if any((r, way) == (who, "U") for r, way, _t in m.ud[rail]) and not m.is_amp(who):
+    if _at_its_pin(m, ref, rail, "U", strings):
+        return True
+    if not m.is_amp(who) and any((r, way) == (who, "U") for r, way, _t in m.ud[rail]):
         m.topbank[who, rail].append(ref)
         return True
     m.beside[ref] = who
     m.byname.add(ref)
     return False
+
+
+def _at_its_pin(m, ref, rail, way, strings):
+    """Lay the capacitor of an amplifier that takes a drawn rail by its symbol at its supply pin, as
+    on a sheet without drawn rails (#1217): the smallest one it has there, of equal ones the first.
+    True when this is the one."""
+    who = m.serves.get(ref)
+    if who is None or m.kind[who] not in AMPLIFIERS or who in m.lane_dev[rail] \
+            or not any((r, w) == (who, way) for r, w, _t in m.ud[rail]):  # fmt: skip
+        return False
+    own = [refs[0] for refs, nets in strings
+           if len(refs) == 1 and m.kind[refs[0]] == "C" and m.serves.get(refs[0]) == who
+           and rail in nets and {m.c(n) for n in nets if n != rail} == {"G"}]  # fmt: skip
+    if ref != min(own, key=lambda c: value_num(m.p2[c].value)):
+        return False
+    m.pincap[who, rail] = ref
+    return True
 
 
 # --- repeated blocks

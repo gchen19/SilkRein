@@ -61,7 +61,7 @@ def oracles(root: Path, subs: dict[Path, str], touched: list[Path], lens: str,
     target = _stage(root, subs, work)
     d = root.parent
     with ThreadPoolExecutor(max_workers=2) as ex:
-        erc_f = ex.submit(cli.erc, target, report_path=work / "erc.json")
+        erc_f = ex.submit(V._erc_report, cli, target, work)
         net_f = ex.submit(V._netlist, cli, target, work)
         score = {}
         with V._SCORE_LOCK:
@@ -69,7 +69,7 @@ def oracles(root: Path, subs: dict[Path, str], touched: list[Path], lens: str,
                 score[p.name] = score_schematic_report(
                     str(work / p.resolve().relative_to(d.resolve())), lens=lens,
                     by_rule=by_rule[p])
-        out = {"erc": erc_f.result().report, "net": net_f.result(), "score": score}
+        out = {"erc": erc_f.result(), "net": net_f.result(), "score": score}
     if out["erc"] is not None and out["net"] is not None:
         if len(V._ORACLE_CACHE) >= V._ORACLE_CACHE_MAX:
             V._ORACLE_CACHE.pop(next(iter(V._ORACLE_CACHE)))

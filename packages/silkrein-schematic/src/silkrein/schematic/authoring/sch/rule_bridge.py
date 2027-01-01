@@ -16,6 +16,7 @@ can tell what its owner moved, so its sheet stays with the search engine.
 from __future__ import annotations
 
 import json
+import re
 import statistics
 from collections import Counter
 from collections.abc import Callable, Mapping
@@ -45,9 +46,21 @@ from .netclass_flags import add_netclass_flags
 from .sheets_block import sheet_metadata, sheet_paper
 
 LOCK_KEY = "sheet_layout"
+#: The generator that ``compose_sheets`` names in the header of its pages.
+COMPOSED_BY = "silkrein_compose"
 
 
 # --- the lock -----------------------------------------------------------------
+
+def is_composed(sch_path: Path | str) -> bool:
+    """Whether ``compose_sheets`` wrote this page, by the generator in its header."""
+    try:
+        with Path(sch_path).open(encoding="utf-8", errors="replace") as page:
+            head = page.read(400)
+    except OSError:
+        return False
+    return re.search(rf'\(generator\s+"{COMPOSED_BY}"\)', head) is not None
+
 
 def read_mark(sch_path: Path | str) -> dict | None:
     """The mark on the lock of a sheet, ``None`` when there is no lock or no mark."""
@@ -221,46 +234,54 @@ def _with_hand(result, drawing, hand: ByHand) -> Sheet:
 def draw_sheet(spec: dict, out: Path, *, sheet_uuid: str, project: str,
                max_parts: int | None, max_seconds: float,
                hand: ByHand | None = None, asked: Callable[[], bool] | None = None,
-               accept: Callable[[Sheet], bool] | None = None) -> Sheet:
+               accept: Callable[[Sheet], bool] | None = None,
+               finish: Callable | None = None, max_evals: int = rule_layout.MAX_EVALS) -> Sheet:
     """Draw ``spec`` (see :func:`layout_spec`) into the file ``out``, with the parts of ``hand``
     where they were put. The result's drawing stands where it stands on the page; without one no
     file is written. ``asked()``, once true, ends the search like the clock does; but first
     ``accept(sheet)`` is asked about the sheet as it is then, in ``out``, and a no lets the search
     go on for a while. When that sheet is the last, accepted or not, it is returned and its file
     left as ``accept`` left it.
+    ``finish(drawing, doc)`` gives both back as they shall be written; ``max_evals`` is the effort.
     Raises ``CannotHoldError`` when a moved part cannot be wired."""
     shown = []  # the sheet ``accept`` was asked about
 
     def good(result) -> bool:
         try:
-            shown[:] = [(result.drawing, _written(result, spec, out, sheet_uuid, project, hand))]
+            shown[:] = [(result.drawing, _written(
+                result, spec, out, sheet_uuid, project, hand, finish))]
         except rule_layout.CannotHoldError:
             return False
         return accept(shown[0][1])
 
-    result = rule_layout.draw(spec, max_parts=max_parts, max_seconds=max_seconds, asked=asked,
-                              accept=accept and good)
+    result = rule_layout.draw(spec, max_parts=max_parts, max_evals=max_evals,
+                              max_seconds=max_seconds, asked=asked, accept=accept and good)
     if shown and result.drawing is shown[0][0]:
         return shown[0][1]
     if result.drawing is None:
         return Sheet(None, result.report)
-    return _written(result, spec, out, sheet_uuid, project, hand)
+    return _written(result, spec, out, sheet_uuid, project, hand, finish)
 
 
 def _written(result, spec: dict, out: Path, sheet_uuid: str, project: str,
-             hand: ByHand | None) -> Sheet:
+             hand: ByHand | None, finish: Callable | None = None) -> Sheet:
     """The sheet of a drawing, written into the file ``out``."""
     circuit = parse_spec(spec, strict=False)
     refs = {p.ref for p in result.drawing.parts.values()}
+    names = result.report.renamed         # a property is found by the name the sheet has
+    nets = [{**n, "name": names.get(n["name"], n["name"])} for n in spec.get("nets") or ()]
     doc = rule_layout.Document(
         sheet_uuid=sheet_uuid, project=project, paper=sheet_paper(circuit),
         metadata=sheet_metadata(circuit), annotations=tuple(circuit.annotations or ()),
-        fields=net_intent_properties(spec.get("nets") or (), refs))
+        fields=net_intent_properties(nets, refs))
     drawing, doc = rule_layout.page(result.drawing, doc)
     sheet = Sheet(drawing, result.report)
     if hand is not None and (hand.poses or any(hand.shift)):
         sheet = _with_hand(result, drawing, hand)
     flags = _flagged(sheet.drawing, circuit, result.report.renamed)
+    if finish is not None:
+        drawing, doc = finish(sheet.drawing, doc)
+        sheet = replace(sheet, drawing=drawing)
     text = rule_layout.sheet_text(sheet.drawing, flags, doc)
     out.write_text(text, encoding="utf-8")
     add_netclass_flags(out, [(n.name, n.length_class, n.nodes) for n in circuit.nets

@@ -55,4 +55,14 @@ jobs:
             tests/test_authoring.py \
             tests/test_render_part.py \
             tests/test_symbol_erc_roundtrip.py \
-            tests/test_nogold_seed_tie_break.py
+            tests/test_nogold_seed_tie_break.py \
+            tests/test_stock_library_paths_1068.py \
+            tests/test_file_queries_873.py \
+            tests/test_describe_net_arcs_392.py \
+            tests/test_describe_region_249.py \
+            tests/test_ipc_add_via_size_247.py \
+            tests/test_ipc_flip_424.py \
+            tests/test_ipc_rotate_keeps_items_421.py \
+            tests/test_ipc_via_net_check_264.py \
+            tests/test_ipc_via_padstack_279.py \
+            $(grep -l _stock_extraction tests/test_*.py)

@@ -21,7 +21,10 @@ from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 from tests._circuits_366 import written
 
 _RAILS = {"+5V": "P", "GND": "G", "-5V": "P"}
-MODEL = SimpleNamespace(c=lambda n: _RAILS.get(n, "S"), below=lambda n: n == "-5V")
+MODEL = SimpleNamespace(c=lambda n: _RAILS.get(n, "S"), below=lambda n: n == "-5V",
+                        # no capacitor is there for a supply
+                        d=SimpleNamespace(parts=(), net_of={}), bank=[],
+                        reading=SimpleNamespace(alone=None))
 
 
 @pytest.fixture(scope="module", autouse=True)

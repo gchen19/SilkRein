@@ -53,7 +53,12 @@ CASES = [
     ("build_project", {"ok": T, "lethal_visual_short": {"total": 1}}, 1),
     ("build_project", {"ok": T, "lethal_wire_on_body": {"total": 1}}, 1),
     ("build_project", {"ok": T, "lethal_visual_short": {"total": 0}}, 0),
-    ("build_project", {"ok": T, "spec_check": {"checked": T, "counts": {"error": 1}}}, 1),
+    ("build_project", {"ok": T, "spec_check": {"checked": T, "counts": {
+        "by_severity": {"error": 1, "warning": 0}}}}, 1),
+    ("build_project", {"ok": T, "spec_check": {"checked": T, "counts": {
+        "by_severity": {"error": 0, "warning": 2}}}}, 0),
+    ("place_to_match_datasheet", {"ok": T, "spec_check": {"checked": T, "counts": {
+        "by_severity": {"error": 1}}}}, 1),
     ("build_project", {"ok": T, "antenna": {"rules_ok": F}}, 1),
     ("place_to_match_datasheet", {"ok": T, "schematic_erc": {"checked": T, "errors": 2}}, 1),
     ("move_symbol", {"ok": T, "erc_delta": {"errors_before": 0, "errors_after": 2}}, 1),
@@ -68,8 +73,11 @@ CASES = [
     ("panelize_board", {"ok": T, "warnings": ["panel substrate falls into 2 disconnected pieces"]},
      1),
     ("export_pin_map", {"ok": T, "mcus": [{"ref": "U1", "dtc_check": {"ran": T, "ok": F}}]}, 1),
-    ("export_pin_map", {"ok": T, "mcus": [{"ref": "U1", "compile_check": {
-        "ran": F, "reason": "no C compiler"}}]}, 3),
+    ("export_pin_map", {"ok": T, "mcus": [{"ref": "U1"}], "compile_check": {
+        "ran": F, "reason": "no C compiler"}}, 3),
+    ("export_pin_map", {"ok": T, "mcus": [{"ref": "U1"}], "compile_check": {
+        "ran": T, "ok": F}}, 1),
+    ("place_board", {"ok": T, "report": {"pcb_pose_overridden": ["U1"]}}, 3),
     ("export_pin_map", {"ok": T, "mcus": [{"ref": "U1", "dtc_check": {"ran": T, "ok": T}}]}, 0),
     ("export_pin_map", {"ok": T, "mcus": [{}], "unsupported": [{"ref": "U2"}]}, 3),
     ("export_fab_package", {**PACK, "bom_reports": {"jlcpcb": {"part_check": {
@@ -87,6 +95,11 @@ CASES = [
     ("route_diff_pairs", {**ROUTE, "impedance_model": MODEL, "warnings": [OFF]}, 1),
     ("route_diff_pairs", {**ROUTE, "impedance_model": {**MODEL, "source": "none"}}, 3),
     ("route_diff_pairs", {**ROUTE, "diff_pairs": {"routed": ["USB"], "failed": []}}, 0),
+    ("route_in_corridor", {**ROUTE, "corridor_check": {"status": "findings"}}, 1),
+    ("route_in_corridor", {**ROUTE, "corridor_check": {"status": "not_checked"}}, 3),
+    ("route_in_corridor", {**ROUTE, "corridor_check": {"status": "pass"}}, 0),
+    ("route_guide", {**ROUTE, "corridor_check": {"status": "findings"}}, 1),
+    ("route_guide", ROUTE, 0),
     ("route_through_waypoints", {**ROUTE, "waypoints": [{"net": "A", "steered": F}]}, 1),
     ("route_through_waypoints", {**ROUTE, "regressed": T}, 1),
     ("route_through_waypoints", {**ROUTE, "waypoints": [{"steered": T}], "skipped": [["B", "x"]]},
@@ -293,6 +306,20 @@ def test_a_warning_is_on_the_verdict_line():
         "warnings": ["tolerance corner er+ FAILED, 1.2 dB over the |S11| limit"]})
     assert (word, code) == ("CLEAN", 0)
     assert "er+ FAILED" in why
+
+
+def test_a_numeric_warning_count_does_not_crash_judge():
+    """``check_placement`` returns ``warnings`` as a count, not a list (#1012)."""
+    word, why, code = judge("check_placement", {
+        "ok": T, "legal": T, "errors": 0, "warnings": 2, "counts": {}})
+    assert (word, code) == ("CLEAN", 0)
+    assert "2 warnings" in why
+    assert judge("check_placement", {
+        "ok": T, "legal": T, "errors": 0, "warnings": 0, "counts": {}})[2] == 0
+    gap_word, gap_why, gap_code = judge("delete_tracks", {
+        "ok": T, "warnings": ["verify skipped: no kicad-cli"]})
+    assert (gap_word, gap_code) == ("INCOMPLETE", 3)
+    assert "verify skipped: no kicad-cli" in gap_why
 
 
 def _paths():

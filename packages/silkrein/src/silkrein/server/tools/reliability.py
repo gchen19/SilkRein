@@ -33,43 +33,31 @@ def estimate_reliability(
     out_dir: str | None = None,
     top_n: int = 10,
 ) -> dict:
-    """OPTIONAL parts-count failure rate / MTBF. Never a gate.
+    """Estimate a parts-count failure rate / MTBF: a rough ranking aid, never a gate.
 
-    Read-only. Pass ONE of ``project_path`` (``.kicad_pro`` / ``.kicad_sch``)
-    or ``spec``. Method: MIL-HDBK-217F Notice 2 Appendix A,
-    ``lambda = sum(lambda_g * pi_Q)``; ``standard`` in the result names the
-    document and each part's ``source`` cites its page and row. A bid-stage
-    ballpark for ranking contributors.
+    Read-only. Pass ONE of ``project_path`` (``.kicad_pro`` / ``.kicad_sch``) or ``spec``. Method:
+    MIL-HDBK-217F Notice 2 Appendix A, ``lambda = sum(lambda_g * pi_Q)``; each part's ``source``
+    cites its page and row.
 
-    * ``environment`` — ``GB`` | ``GF`` | ``GM`` (ground benign / fixed /
-      mobile). The other handbook environments are not vendored and refuse.
-    * ``quality`` — ``commercial`` (default: the handbook's lowest rung per
-      family) | ``mil_spec``; ``quality_by_family={"resistor": "m"}`` sets
-      one family (levels in ``quality.levels``).
-    * ``part_categories={"U1": "ic_mos_microprocessor_32bit"}`` — declares a
-      row (see ``categories``). **Every IC is ``unrated`` until
-      declared**: its row is chosen by gate / transistor count, which no
-      netlist carries. A ``Reliability_Category`` part property does the same.
-    * ``lambda_overrides={"U1": {"fit": 12, "source": "vendor report"}}`` —
-      a manufacturer rate beats the handbook; ``source`` is mandatory, no
-      quality factor is applied, the row says ``source_kind: "override"``.
+    Read ``verdict`` first: ``complete`` | ``incomplete`` | ``no_rated_parts``. ``incomplete``: the
+    parts in ``unrated`` are left out, so lambda is a LOWER bound and MTBF an UPPER one.
 
-    Read ``verdict`` first: ``complete`` | ``incomplete`` | ``no_rated_parts``.
-    ``incomplete`` names every part in ``unrated`` with the reason, and the
-    totals are then a LOWER bound on lambda / UPPER bound on MTBF
-    (``mtbf_is_upper_bound``). ``assumed: true`` on a part marks a row chosen
-    by a stated default (an SMD capacitor taken as ceramic chip). DNP parts
-    and test points are in ``excluded``.
+    * ``part_categories={"U1": "ic_mos_microprocessor_32bit"}`` (or a ``Reliability_Category``
+      property); see ``categories``. **Every IC is ``unrated`` until you declare it.**
+    * ``environment``: ``GB`` | ``GF`` | ``GM`` (ground benign / fixed / mobile); others refuse.
+    * ``quality``: ``commercial`` (default, the lowest rung) | ``mil_spec``;
+      ``quality_by_family={"resistor": "m"}`` sets one family (``quality.levels``).
+    * ``lambda_overrides={"U1": {"fit": 12, "source": "vendor report"}}``: the maker's rate, used as
+      it is; ``source`` is mandatory.
 
-    ``not_modelled`` is part of the answer: no electrical or thermal stress
-    (``check_derating_tool`` ratios are NOT applied), no board or solder
-    joints, no redundancy, no wear-out.
+    ``assumed: true``: the row was a default (an SMD capacitor taken as ceramic). DNP parts and test
+    points are in ``excluded``. ``not_modelled``: no electrical or thermal stress, board, solder
+    joints, redundancy or wear-out.
 
-    ``out_dir`` writes ``reliability_estimate.json`` + ``.csv`` and returns
-    their SHA-256 in ``artifacts``.
+    ``out_dir``: writes ``reliability_estimate.json`` + ``.csv`` (SHA-256 in ``artifacts``).
 
-    Returns ``{ok, verdict, summary, lambda_fpmh, lambda_fit, mtbf_hours,
-    top_contributors, by_category, parts, unrated, excluded, ...}``.
+    Returns ``{ok, verdict, summary, lambda_fpmh, lambda_fit, mtbf_hours, top_contributors,
+    by_category, parts, unrated, excluded, ...}``.
     """
     from silkrein.analysis.analysis.reliability import (
         RELIABILITY_CSV_COLUMNS,
@@ -95,6 +83,7 @@ def estimate_reliability(
     return out
 
 
+# Decisions behind it: SR-2592
 @mcp.tool()
 def fmea_skeleton(
     project_path: str | None = None,
@@ -102,7 +91,7 @@ def fmea_skeleton(
     part_categories: dict | None = None,
     out_dir: str | None = None,
 ) -> dict:
-    """SR-2592 — OPTIONAL FMEA worksheet SKELETON. Not an assessment, no gate.
+    """Emit an FMEA worksheet SKELETON (OPTIONAL). Not an assessment, no gate.
 
     Read-only. Pass ONE of ``project_path`` or ``spec``. One row per
     populated part x generic failure mode for its class (``failure_modes``:

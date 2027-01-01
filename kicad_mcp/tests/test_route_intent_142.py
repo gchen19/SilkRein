@@ -37,6 +37,8 @@ from silkrein.route.intent_krt import (
 )
 from silkrein.route.intent_route import engine_arms, route_with_intent
 
+from tests.conftest import require_krt
+
 HERE = Path(__file__).resolve().parent
 DSN = (HERE / "datasets/dsn_si_reference/real_kicad_export.dsn").read_text()
 WIRING = """  (wiring
@@ -343,11 +345,12 @@ def _krt_py_router() -> Path | None:
     return None
 
 
+@pytest.mark.krt
 def test_our_fold_charges_the_nets_krts_own_fold_charges(tmp_path):
     """Region for region, for every net, against the ``intent_costs`` of the KRT in use."""
+    require_krt()
     root = _krt_py_router()
-    if root is None:
-        pytest.skip("KiCadRoutingTools checkout not present")
+    assert root is not None
     pytest.importorskip("numpy")
     sys.path.insert(0, str(root))
     try:

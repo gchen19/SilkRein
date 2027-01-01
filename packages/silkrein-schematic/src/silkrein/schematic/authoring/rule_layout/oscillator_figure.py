@@ -353,6 +353,7 @@ class _Upright(_Figure):
             near = s.body[2] + 0.9 + self.wide(ref)
         at = math.ceil(u + near + (0.5 if u else 1))
         x0 = self.x(at)
+        self.behind = at + self._reach(s.body, 1)
         self.parts.append((ref, x0, 0, s.rot, s.mirror))
         self.boxes.append(tuple(v + (0 if k % 2 else x0) for k, v in enumerate(s.body)))
         turn = at
@@ -384,6 +385,7 @@ class _Upright(_Figure):
         for cap, arm in zip(self.caps, self.arms, strict=True):
             if cap:
                 inner = max(inner, math.ceil(self._lead_edge() + self.wide(arm.cap) / 2 - cap[0]))
+                inner = max(inner, self._past_crystal(cap))
         for i, cap in enumerate(self.caps):
             if not cap:
                 continue
@@ -405,6 +407,14 @@ class _Upright(_Figure):
             self.wire(self.osc.ground, (self.x(u), y), (x, y))
         self.wire(self.osc.ground, (x, min(rows)), (x, max(rows)))
         self.earth(x, max(rows))
+
+    def _past_crystal(self, cap):
+        """Where a short capacitor begins that would stand beside the crystal, on its rows."""
+        half, body, _place = cap
+        s = self.stand.body
+        if self.half - max(-body[1], body[3]) >= max(-s[1], s[3]) + _AIR:
+            return 0
+        return math.ceil(self.behind + _AIR + self._reach(body, -1) - half)
 
     def _lead_edge(self):
         """How far the names of the resistors in line reach."""

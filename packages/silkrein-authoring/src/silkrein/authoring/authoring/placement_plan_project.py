@@ -51,6 +51,7 @@ def plan_project_placement(spec, out_dir: Path | str, *, rules: bool = True,
         _project_rules,
     )
     from silkrein.layout.authoring.pcb.board_emit import plan_board
+    from silkrein.layout.authoring.pcb.default_placer import within_budget
     from silkrein.layout.authoring.pcb.placement_plan import plan_from_board_plan, plan_path_for
     from silkrein.parts.authoring.symbol_text import symbol_snapshot
 
@@ -73,8 +74,9 @@ def plan_project_placement(spec, out_dir: Path | str, *, rules: bool = True,
         identity = _predict_identity(opts, mine, None)
         no_connect = None if isinstance(identity, Exception) else identity["single_pin_nets"]
         clearance = _tail_clearance(mine, proj)
-        bp = plan_board(mine, proj.pcb_path, clearance=clearance,
-                        **board_pcb_kwargs(opts, copy.deepcopy(recipes), no_connect))
+        with within_budget(opts.build_budget_seconds):       # as the build chooses its placer
+            bp = plan_board(mine, proj.pcb_path, clearance=clearance,
+                            **board_pcb_kwargs(opts, copy.deepcopy(recipes), no_connect))
     anchors = getattr(recipes.constraints, "fixed", None) or {}
     plan = plan_from_board_plan(bp, proj.pcb_path, rules=rules, clearance=clearance,
                                 anchor_refs=frozenset(anchors))

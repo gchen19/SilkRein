@@ -37,6 +37,7 @@ import math
 from itertools import pairwise
 
 from silkrein.core import sexpr
+from silkrein.parts.authoring.library_footprint import _as_field
 from silkrein.parts.authoring.pcb.back_side import (
     is_back,
     mirror_bbox,
@@ -198,9 +199,11 @@ def _library_envelope(footprint_key: str) -> dict | None:
             if not isinstance(child, list):
                 continue
             tag = sexpr.tag_of(child)
-            if tag == "property" and len(child) >= 3 and str(child[1]) == "Reference":
+            field = _as_field(child)        # #1248: KiCad 6 / 7 write it as an ``fp_text``
+            if (sexpr.tag_of(field) == "property" and len(field) >= 3
+                    and str(field[1]) == "Reference"):
                 if through_hole:
-                    ref = _ref_text_info(child)
+                    ref = _ref_text_info(field)
                 continue
             if not (tag or "").startswith("fp_"):
                 continue
@@ -631,25 +634,10 @@ def body_centre_local(bbox: tuple[float, float, float, float]) -> tuple[float, f
             0.0 if abs(cy) <= _CENTRED_EPS_MM else cy)
 
 
-def body_centre_offset(part, *, rot_deg: float | None = None) -> tuple[float, float]:
-    """SR-1943 — where the part's BODY centre sits relative to its footprint
-    origin at ``rot_deg`` (default ``part.rotation_deg``), board frame.
-
-    The body is the courtyard KiCad itself sees: the drawn ``*.CrtYd`` outline
-    of a library footprint, else the pad union — for a catalog-emitted
-    footprint unioned with the body it draws, which is the centre of the
-    courtyard the emitter writes (SR-2085, :func:`emitted_courtyard_local`).
-    Deliberately not :func:`courtyard_offset_rect`: that is the
-    placer's SPACING envelope, which for a through-hole part also spans its
-    silkscreen and Reference text — a DIP-8's is centred 1 mm north of the
-    package. This is the point "which side of the IC is it on" is measured
-    from, and it is the same point :func:`placement_board.body_centres` reads
-    back off an emitted board.
-
-    Exactly ``(0.0, 0.0)`` for an origin-centred footprint. A pin-1-origin one
-    (pin header, DIP, radial/axial THT) is offset by half its pin row: a 1x08
-    header by 8.89 mm."""
-    rot = part.rotation_deg if rot_deg is None else rot_deg
+def body_bbox_local(part) -> tuple[float, float, float, float]:
+    """The part's BODY box in the footprint's own frame (no clearance, no
+    Reference text): the courtyard KiCad sees, as :func:`body_centre_offset`
+    describes it. All zeros for a footprint with no pads and no drawing."""
     bbox = _drawn_courtyard_bbox(part.footprint)
     if bbox is not None and is_back(part):
         bbox = mirror_bbox(bbox)
@@ -669,8 +657,31 @@ def body_centre_offset(part, *, rot_deg: float | None = None) -> tuple[float, fl
                 xs.append(dx)
                 ys.append(dy)
         if not xs:
-            return (0.0, 0.0)
+            return (0.0, 0.0, 0.0, 0.0)
         bbox = (min(xs), min(ys), max(xs), max(ys))
+    return bbox
+
+
+def body_centre_offset(part, *, rot_deg: float | None = None) -> tuple[float, float]:
+    """SR-1943 — where the part's BODY centre sits relative to its footprint
+    origin at ``rot_deg`` (default ``part.rotation_deg``), board frame.
+
+    The body is the courtyard KiCad itself sees: the drawn ``*.CrtYd`` outline
+    of a library footprint, else the pad union — for a catalog-emitted
+    footprint unioned with the body it draws, which is the centre of the
+    courtyard the emitter writes (SR-2085, :func:`emitted_courtyard_local`).
+    Deliberately not :func:`courtyard_offset_rect`: that is the
+    placer's SPACING envelope, which for a through-hole part also spans its
+    silkscreen and Reference text — a DIP-8's is centred 1 mm north of the
+    package. This is the point "which side of the IC is it on" is measured
+    from, and it is the same point :func:`placement_board.body_centres` reads
+    back off an emitted board.
+
+    Exactly ``(0.0, 0.0)`` for an origin-centred footprint. A pin-1-origin one
+    (pin header, DIP, radial/axial THT) is offset by half its pin row: a 1x08
+    header by 8.89 mm."""
+    rot = part.rotation_deg if rot_deg is None else rot_deg
+    bbox = body_bbox_local(part)
     cx, cy = body_centre_local(bbox)
     if cx == 0.0 and cy == 0.0:
         return (0.0, 0.0)

@@ -229,9 +229,8 @@ def _detect_pulls_and_effective_voltage(graph: NetGraph) -> None:
 def _identify_diff_pairs(graph: NetGraph) -> None:
     """Phase 12a — tag the nets that :func:`find_diff_pairs` pairs by name, both ways.
 
-    Does **not** handle partner nets with additional suffixes that also differ (e.g.
-    ``Net-(J1-D+-PadA6)`` vs ``Net-(J1-D--PadA7)`` — pad numbers differ too),
-    which requires structural (connector-pin) matching. See LIMITATIONS.md.
+    A pair whose names say nothing (``Net-(U1-PA12)`` / ``Net-(U1-PA11)`` at a receptacle)
+    is left to :func:`_identify_diff_pairs_structural`.
     """
     # #702: a pair the spec declared is not re-paired by name, from either end.
     names = [n for n in graph.nets
@@ -256,11 +255,11 @@ _CONN_NEG_TOKENS = ("D-", "DM")
 def _identify_diff_pairs_structural(graph: NetGraph) -> None:
     """Phase 12a close-out — pair connector D+/D- nets structurally.
 
-    When a USB-C-style receptacle carries labels like
-    ``Net-(J1-D+-PadA6)`` / ``Net-(J1-D--PadA7)``, the pad numbers differ so
-    :func:`_identify_diff_pairs` can't reach them by name substitution. This
-    pass walks each connector's pins, finds the net attached to its D+ pin
-    and the net attached to its D- pin, and pairs those directly.
+    A receptacle's data nets may be named after the other end
+    (``Net-(U1-PA12)`` / ``Net-(U1-PA11)``), where
+    :func:`_identify_diff_pairs` finds no pair. This pass walks each
+    connector's pins, finds the net attached to its D+ pin and the net attached to
+    its D- pin, and pairs those directly.
 
     Skips pairs already set by the name-based pass so we don't clobber an
     established ``diff_partner``.

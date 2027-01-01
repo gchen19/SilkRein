@@ -108,7 +108,7 @@ def synthesize_dual_band_antenna(
     low_max_db: float = -10.0, high_max_db: float = -6.0,
     substrate: str | dict = "fr4", max_solves: int = 12,
 ) -> dict:
-    """One printed antenna for 2.4 and 5 GHz Wi-Fi: board size in, tuned board out.
+    """Synthesize one printed antenna for 2.4 and 5 GHz Wi-Fi: board size in, tuned board out.
 
     An inverted-F for the low band with a grounded side-arm beside its feed for the high
     one. Writes a ``.kicad_pcb`` (footprint ``AE1``, 50 ohm feed, port, keepout, ground)
@@ -188,6 +188,18 @@ def _tune(board: Board, bands: list[Band], max_solves: int) -> dict:
         t = tune_dual_band(board, bands, max_solves=max_solves, solve=lambda s: solve_shape(
             s, board, bands, Path(tmp) / "shape.kicad_pcb"))
     return {"shape": t["best"]["shape"], **t}
+
+
+def why_not(board_mm: list, depth: float, bands: list[Band], substrate: str | dict) -> str | None:
+    """What :func:`synthesize_dual_band_antenna` would refuse this board for."""
+    spans = [[b.lo_hz, b.hi_hz] for b in bands]
+    if bad := _check("a.kicad_pcb", board_mm, depth, *spans, tuple(b.bar_db for b in bands), 0):
+        return bad
+    try:
+        _tune(_board(board_mm, depth, substrate)[0], bands, 0)
+    except (ValueError, TypeError) as exc:
+        return str(exc)
+    return None
 
 
 def _view(row: dict) -> dict:

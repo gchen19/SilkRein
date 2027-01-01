@@ -14,9 +14,6 @@ from __future__ import annotations
 import copy
 
 import pytest
-
-pytest.importorskip("kipy")
-
 from kipy.board_types import (
     Barcode,
     BoardLayer,

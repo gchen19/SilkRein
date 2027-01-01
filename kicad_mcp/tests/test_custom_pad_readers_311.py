@@ -1,6 +1,6 @@
 """#311 — the board readers #310 left on a ``custom`` pad's anchor read its copper.
 
-A custom pad's ``(size …)`` is only its ANCHOR (5 µm on the VQFN-HR-10 comb
+A custom pad's ``(size …)`` is only its ANCHOR (0.4 mm on the VQFN-HR-10 comb
 pad 8). These readers took it, or could not take the shape at all: the stencil
 area ratio, the DFT probe disc, the openEMS pad drawing, the mask openings, the
 anchor canon's connectivity, the regex readers (hot-loop stubs, ground-truth
@@ -28,7 +28,13 @@ from silkrein.core.analysis.pdn_parse import _Pad, _Via, pad_rect_of
 from silkrein.core.authoring.board_spec import get_fab_profile
 from silkrein.core.copper_geometry import trapezoid_corners
 from silkrein.core.copper_raster import Raster
-from silkrein.core.pad_copper import PadCopper, copper_box, iter_file_pad_copper
+from silkrein.core.pad_copper import (
+    PadCopper,
+    copper_box,
+    iter_file_pad_copper,
+    pad_node_copper,
+)
+from silkrein.core.pad_outline import copper_polygons
 from silkrein.core.pad_rect import PadRect, parse_at
 from silkrein.layout.authoring.pcb.dft import read_probe_geometry
 from silkrein.layout.authoring.recipes import ground_truth_runner as gtr
@@ -159,7 +165,7 @@ def _off_copper(cu: PadCopper, gap: float) -> tuple[float, float]:
 def test_stencil_grades_the_real_aperture(footprints, tmp_path, path, rot, side):
     """Every custom pad's area ratio is its copper's area over its perimeter
     times the foil, and its aspect ratio the largest inscribed disc over the
-    foil — not the anchor's (5 µm on the VQFN) nor the box's."""
+    foil — not the anchor's (0.4 mm on the VQFN) nor the box's."""
     board = _build(tmp_path, footprints[path], rot, side)
     pads = _custom(board)
     assert pads
@@ -224,7 +230,9 @@ def test_dft_probe_is_the_largest_disc_in_the_copper(footprints, tmp_path, path,
     for num, (_pad, cu) in _custom(board).items():
         p = pts[num]
         r = p.diameter_mm / 2.0
-        assert r > cu.rect.w / 2.0 + 0.04, num             # not the anchor
+        # Not the anchor. The VQFN's disc touches the bar's far edge and both corners of
+        # a finger's root: r = (0.4² + 0.125²) / 0.8 = 0.2195 round a 0.2 anchor.
+        assert r > cu.rect.w / 2.0 + (0.015 if path == "vqfn" else 0.04), num
         assert _disc_inside(cu, *p.at_mm, r - 1e-4), num
         if rot != 33.0:
             continue
@@ -298,6 +306,27 @@ def test_footprint_thermal_reader_reads_the_copper(footprints, tmp_path, path):
         got = PadRect(x, y, w, h, parse_at(pad)[2])
         assert _flat(got.corners()) == pytest.approx(_flat(want.corners()), abs=1e-9), num
     assert seen
+
+
+def _rect_area(points) -> float:
+    xs, ys = zip(*points, strict=True)
+    return (max(xs) - min(xs)) * (max(ys) - min(ys))
+
+
+@pytest.mark.parametrize("only", [None, "8"], ids=["package", "comb pad 8"])
+def test_the_heat_rectangle_of_unturned_pads_is_the_copper_s(footprints, tmp_path, only):
+    """#1040: the rectangle a lead-frame heat source is spread over, drawn round the pads'
+    boxes, is the one round their copper. A comb's notches do not move it. Pads that are not
+    turned only: ``pad_bbox_area_mm2`` ignores a pad's own angle."""
+    doc = sexpr.load(tmp_path / _MODS["vqfn"])
+    nodes = [p for p in sexpr.find_all(doc, "pad") if only in (None, str(p[1]))]
+    rows = [r for r in thermal_geometry._iter_pads(doc) if only in (None, r[0])]
+    assert len(rows) == len(nodes) > 0
+    assert {parse_at(p)[2] for p in nodes} == {0.0}
+    copper = [pad_node_copper((0.0, 0.0, 0.0), p) for p in nodes]
+    assert any(cu.is_custom for cu in copper)
+    want = _rect_area([pt for cu in copper for poly in copper_polygons(cu) for pt in poly])
+    assert thermal_geometry.pad_bbox_area_mm2(rows) == pytest.approx(want, abs=1e-6)
 
 
 # --- regex readers -------------------------------------------------------------------

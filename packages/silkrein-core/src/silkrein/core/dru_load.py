@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .analysis.net_lookup import suggest_nets
+from .netclass_patterns import holds
 from .unrun_check import TOOL_FAILURES, unrun
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -68,8 +69,9 @@ _SEVERITIES = ("error", "warning", "ignore", "exclusion")
 _TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[()]|[^\s()"]+|"')
 _VERSION = re.compile(r"\(kicad_pcb\s*\(version\s+(\d+)\)")
 _NET = re.compile(r'\(net\s+(?:(?:\d+\s+)?"((?:[^"\\]|\\.)*)"|\d+\s+([^\s()"]+))\s*\)')
-_NAME_TEST = re.compile(r"\b(?:AB?|B)\.(NetName|NetClass)\s*[=!]=\s*'([^']+)'")
-_CLASS_CALL = re.compile(r"\b(?:AB?|B)\.has(?:Exact)?Netclass\(\s*'([^']+)'\s*\)", re.IGNORECASE)
+_NAME_TEST = re.compile(r"\b(?:AB?|B)\.(NetName|NetClass)\s*[=!]=\s*'((?:\\'|[^'])+)'")
+_CLASS_CALL = re.compile(r"\b(?:AB?|B)\.has(?:Exact)?Netclass\(\s*'((?:\\'|[^'])+)'\s*\)",
+                         re.IGNORECASE)
 
 #: ``{(kicad-cli, rules text, probe board): (loaded, line, why)}`` for this process: a
 #: route grades the same rules many times. An answer KiCad did not give is not kept.
@@ -323,25 +325,15 @@ def _matches(pattern: str, names: set[str]) -> bool:
     return any(rx.fullmatch(n.replace("{slash}", "/")) for n in names)
 
 
-def _pattern_hits(pattern: str, names: set[str]) -> bool:
-    """A net-class pattern of the project: a wildcard, or a regular expression."""
-    if _matches(pattern, names):
-        return True
-    try:
-        rx = re.compile(pattern)
-    except re.error:
-        return False
-    return any(rx.search(n) for n in names)
-
-
 def _classes_in_use(pcb: Path, nets: set[str]) -> set[str] | None:
-    """The net classes some net of the board is in; ``None`` with no project to read."""
+    """The net classes some net of the board is in, or may be in through a pattern that was
+    not read; ``None`` with no project to read."""
     try:
         doc = json.loads(pcb.with_suffix(".kicad_pro").read_text(encoding="utf-8"))
         settings = doc.get("net_settings") or {}
         used = {"Default"}
         for row in settings.get("netclass_patterns") or ():
-            if _pattern_hits(str(row.get("pattern", "")), nets):
+            if holds(str(row.get("pattern", "")), nets) is not False:
                 used.add(str(row.get("netclass", "")))
         for net, classes in (settings.get("netclass_assignments") or {}).items():
             if net in nets:
@@ -371,10 +363,12 @@ def unmatched_names(pcb: Path | str, dru: Path) -> list[dict]:
         for clause in rule.nodes():
             if clause.head != "condition":
                 continue
-            said = " ".join(clause.words()[1:])
+            # as KiCad reads it: the string first, then \' in a name (#106)
+            said = unescape(" ".join(clause.words()[1:]))
             tests = [*_NAME_TEST.findall(said),
                      *(("NetClass", name) for name in _CLASS_CALL.findall(said))]
-            for prop, name in tests:
+            for prop, literal in tests:
+                name = literal.replace("\\'", "'")
                 have = known[prop]
                 if have is None or _matches(name, have):
                     continue

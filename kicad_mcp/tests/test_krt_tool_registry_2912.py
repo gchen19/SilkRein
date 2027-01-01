@@ -16,22 +16,15 @@ from __future__ import annotations
 
 import subprocess
 
-import pytest
+from tests.conftest import requires_krt
 
 KRT_TEST = "tests/test_937_tool_registry.py"
 
 
-def _krt():
+@requires_krt
+def test_installed_krt_tool_registry_is_complete():
     from kicad_mcp.autorouter.routability import KiCadRoutingToolsBackend
     backend = KiCadRoutingToolsBackend()
-    ok, why = backend.available()
-    if not ok:
-        pytest.skip(why)
-    return backend
-
-
-def test_installed_krt_tool_registry_is_complete():
-    backend = _krt()
     script = backend.dir / KRT_TEST
     assert script.is_file(), f"KRT at {backend.dir} has no {KRT_TEST}"
     proc = subprocess.run([str(backend.python), str(script)], cwd=str(backend.dir),

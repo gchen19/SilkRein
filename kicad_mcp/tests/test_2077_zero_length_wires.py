@@ -51,6 +51,13 @@ def _point_wires(text: str) -> list[tuple[str, str]]:
     return [pts[0] for pts in _wires(text) if len(set(pts)) == 1]
 
 
+def _flag_anchors(text: str) -> set[tuple[str, str]]:
+    return {(_written(at[1]), _written(at[2]))
+            for s in sexpr.find_all(sexpr.loads(text), "symbol")
+            if (lib := sexpr.first(s, "lib_id")) and lib[1] == "power:PWR_FLAG"
+            and (at := sexpr.first(s, "at"))}
+
+
 def _junctions(text: str) -> set[tuple[str, str]]:
     out = set()
     for j in sexpr.find_all(sexpr.loads(text), "junction"):
@@ -101,8 +108,11 @@ def test_fresh_emit_of_a_former_carrier_has_no_point_wire(fx):
         f"wire(s) — a SR-2104 source is creating them again")
     assert _point_wires(shipped) == []
     # SR-3292's trunk pass converts a striking wire net to per-pin labels on the
-    # shipped build only, so the ship frame may drop wires but never add one.
-    assert set(_wires(shipped)) <= set(_wires(raw))
+    # shipped build only, so the ship frame may drop wires but adds none, save the
+    # stub of a PWR_FLAG that got a place of its own there (#915).
+    flags = _flag_anchors(shipped)
+    added = [w for w in _wires(shipped) if w not in set(_wires(raw))]
+    assert [w for w in added if not flags & set(w)] == []
     assert set(_junctions(shipped)) <= set(_junctions(raw))
 
 

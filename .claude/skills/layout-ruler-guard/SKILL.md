@@ -26,7 +26,9 @@ and none tracks it, so a craft column can inform a review and can never fail a P
 
 Board set, both stages: `afe4ch`, `rp2040_min`, `rs485_node` (2-layer, 40–45 parts) and
 `daq_node` (4-layer, 89 parts) — the SR-1792 specs the rulers were back-filled on, so every column
-has a history. Each side is built by **its own checkout's code**; every board is measured by
+has a history. **None of the four names a board size, so both sides are placed by the cascade**: the
+floorplan, the default for a board with a size (#162), is not checked by this guard. A change to it is
+measured with `experiments/placement_default_162`. Each side is built by **its own checkout's code**; every board is measured by
 **one** instrument, the rulers of the checkout the script runs from.
 
 **The verdict.** `fail` when a gated column on the head board is above **every** base run; the
@@ -207,8 +209,8 @@ done; done
 $PY $H/compose_pairs.py $J/pairs --modality pcb --controls 4 base=$J/png/base1 head=$J/png/head
 # 3. Opus on the image and on its mirror, with the targeted question (--dry-run first: prints the estimate)
 for b in $J/pairs/batch*; do
-  $PY $H/judge_api.py $b --out $J/j_std/$(basename $b) --judges j1=claude-opus-5-5          --targeted --max-usd 1 --key-file ~/.secrets/anthropic_key
-  $PY $H/judge_api.py $b --out $J/j_mir/$(basename $b) --judges j1_mirrored=claude-opus-5-5 --targeted --max-usd 1 --key-file ~/.secrets/anthropic_key
+  $PY $H/judge_api.py $b --out $J/j_std/$(basename $b) --judges j1=claude-opus-5-6          --targeted --max-usd 1 --key-file ~/.secrets/anthropic_key
+  $PY $H/judge_api.py $b --out $J/j_mir/$(basename $b) --judges j1_mirrored=claude-opus-5-6 --targeted --max-usd 1 --key-file ~/.secrets/anthropic_key
 done
 # 4. unseal: holistic tally, then `targeted crystal` and `targeted connector`; exit 1 = a control drew a preference
 $PY $H/judge_report.py $J/pairs --head head --runs $J/j_std $J/j_mir

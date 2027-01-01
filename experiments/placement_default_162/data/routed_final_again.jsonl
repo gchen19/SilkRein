@@ -1,0 +1,6 @@
+{"board": "daq_node_80x55", "arm": "cascade", "seconds": 158, "cut_off": false, "open": 0, "errors": {"hole_to_hole": 1}, "vias": 139, "engine": null}
+{"board": "n03_f103_board", "arm": "cascade", "seconds": 2, "cut_off": false, "failed": "placement has 2 error(s) no router can fix (outside_outline=2); not routed. Fix the placement (check_placement lists them) or pass placement_preflight='warn' to route anyway."}
+{"board": "n03_f103_board", "arm": "floorplan", "seconds": 59, "cut_off": false, "open": 0, "errors": {}, "vias": 60, "engine": null}
+{"board": "daq_node_80x55", "arm": "floorplan", "seconds": 294, "cut_off": false, "open": 0, "errors": {}, "vias": 165, "engine": null}
+{"board": "n09_c3_sensor", "arm": "floorplan", "seconds": 296, "cut_off": false, "open": 6, "errors": {"drill_out_of_range": 12}, "vias": 30, "engine": null}
+{"board": "n09_c3_sensor", "arm": "cascade", "seconds": 749, "cut_off": false, "open": 5, "errors": {"drill_out_of_range": 12}, "vias": 72, "engine": null}

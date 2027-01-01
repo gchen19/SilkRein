@@ -302,7 +302,8 @@ def _says_connector(p: _Part, _parts) -> tuple | None:
 def _says_value(p: _Part, _parts) -> tuple | None:
     stock, by_ref = p.stock.kind, reference_kind(p.ref)
     vague = stock == "transistor" and purpose_kind(p.raw.get("purpose"), by_ref)
-    if stock and not vague and (stock != "ic" or by_ref in ("ic", None)):
+    chip = by_ref == "connector" and p.stock.exact and p.footprint.startswith("Package_")
+    if stock and not vague and (stock != "ic" or by_ref in ("ic", None) or chip):
         how = "is" if p.stock.exact else "is of the family of"
         return (stock, .85 if p.stock.exact else .75,
                 f"its value {how} KiCad's {p.stock.named}", "")

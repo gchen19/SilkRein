@@ -1,0 +1,10 @@
+(version 1)
+(rule "via_hole_clearance"
+	(constraint hole_clearance (min 0.2mm))
+	(condition "A.Type == 'Via' && (B.Type != 'Pad' || B.Pad_Type == 'SMD')"))
+(rule "pad_annular_ring"
+	(constraint annular_width (min 0.18mm))
+	(condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole' && A.Hole_Size_X > 0.3mm"))
+(rule "pad_hole_to_track"
+	(constraint hole_clearance (min 0.28mm))
+	(condition "A.Type == 'Pad' && A.Pad_Type == 'Through-hole' && A.Hole_Size_X > 0.3mm && B.Type != 'Pad'"))

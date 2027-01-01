@@ -34,7 +34,7 @@ and moving their lens is a different issue.
 """
 from __future__ import annotations
 
-from . import build_deadline, search_stops
+from . import build_deadline, search_stops, ship_finish
 
 #: The lex tiers the guard compares — ``(lethal, hard)``. A HARD-tier floor, not
 #: a whole-lex re-ranker: the soft/cosmetic tiers are what the production lex
@@ -172,8 +172,13 @@ def shipped_prod_lex(spec, combo, res=None):
     prices a power glyph on its own net's pin axis on the legacy path, where it is
     always the COSMETIC ``structural_pin_label``; the production default (ink ON,
     SR-1536) applies SR-1552's rule, so 3 mm² or more of glyph inside the body is the
-    HARD ``power_symbol_inside_body``. On tps61088 the rescued ``{}`` draws GND
-    3.82 mm² inside C7: (0, 1, 3, 9) here, (0, 0, 2, 10) in the guard's lens."""
+    HARD ``power_symbol_inside_body``. When SR-2863 was measured, tps61088's rescued
+    ``{}`` drew GND 3.82 mm² inside C7: (0, 1, 3, 9) here, (0, 0, 2, 10) in the guard's
+    lens. That glyph was a PWR_FLAG and has since moved out (#915, #1145), so tps61088
+    no longer shows the split. lm2662 does, by another kind: its rescued ``{}`` reads
+    (0, 2, 0, 3) here and (0, 0, 0, 5) to the guard, the two HARDs being
+    ``label_on_connector_strip`` (``test_ship_guard_prod_veto_2863``). No recorded fixture
+    holds the ``power_symbol_inside_body`` form of the split in a real-lens test today."""
     import tempfile
     from pathlib import Path
     key = ("prod", *_key(spec, combo))
@@ -256,7 +261,8 @@ def _worse_in_production(spec, chosen, combo, res=None) -> bool:
     """SR-2863: would shipping ``combo`` (post-rescue) instead of the refused pick
     ``chosen`` regress ``(lethal, hard)`` in the PRODUCTION scorer
     (:func:`shipped_prod_lex`)? The guard's lens can read a sheet clean that
-    ships a HARD the production scorer counts (tps61088's rescued ``{}``), so it
+    ships a HARD the production scorer counts (lm2662's rescued ``{}`` today; it was
+    tps61088's when this was written), so it
     may not buy its own verdict with a defect the production lex sees.
     Unmeasurable on either side → False (the guard's verdict stands)."""
     pick_prod = PICK_PROD_LEX.get(_key(spec, chosen[0]))
@@ -265,7 +271,8 @@ def _worse_in_production(spec, chosen, combo, res=None) -> bool:
 
 def _worse_than_pick(spec, chosen, combo) -> bool:
     """A fallback may not be worse than the refused pick in the ink lens
-    (SR-2481) or the production lex (SR-2863)."""
+    (SR-2481) or the production lex (SR-2863), as the guard read both: unfinished.
+    Before that keeps the refused pick, ``ship_finish.second_look`` asks again."""
     return (_worse_on_ink(spec, chosen, combo)
             or _worse_in_production(spec, chosen, combo))
 
@@ -384,6 +391,7 @@ def guard_fires(spec, combo, *, metered=False) -> bool:
              and guard_regresses(pick_lex, (0,) * GUARD_TIERS)
              and guard_regresses(pick_lex, rescued_base_lex(spec, metered=metered)))
     if fired:
+        ship_finish.REFUSED[_key(spec, combo)] = (dict(shipped_combo), bool(metered))
         PICK_INK_LEX[_key(spec, combo)] = shipped_ink_lex(spec, shipped_combo, res)
         PICK_PROD_LEX[_key(spec, combo)] = shipped_prod_lex(spec, shipped_combo, res)
     slot = guard_handoff_key(spec, combo)
@@ -496,10 +504,16 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
 
     SR-2863: the same veto in the PRODUCTION lex (:func:`_worse_in_production`).
     The guard's ink-off lens prices an own-axis glyph inside a body as COSMETIC
-    where the production scorer charges a HARD, so its baseline read tps61088's
-    rescued ``{}`` (0, 0) while it ships ``power_symbol_inside_body``; on SR-2794's
+    where the production scorer charges a HARD, so when SR-2863 was measured its baseline
+    read tps61088's rescued ``{}`` (0, 0) while it shipped ``power_symbol_inside_body``
+    (it no longer does, #1145); on SR-2794's
     first head the guard then traded a pick at production (0, 0, 3, 6) for that
     sheet at (0, 1, 3, 9).
+
+    #1125: both vetoes read unfinished sheets, before the lane search and with
+    the #438 pass off. So when they leave nothing but the refused pick, the vetoed
+    closures and then ``{}`` are compared with it once more as they would ship
+    (:func:`ship_finish.second_look`), and one that finishes cleaner is taken.
 
     And each probe's rescue ladder is capped at :func:`fallback_probe_builds`;
     a probe that outgrows it is skipped as unmeasured (:func:`probe_rescue`).
@@ -517,7 +531,7 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
     base_lex = rescued_base_lex(spec, metered=metered)
     if base_lex is None:
         return base
-    seen, cands = set(), []
+    seen, cands, vetoed = set(), [], []
     for t in pool:
         k = tuple(sorted(t[0].items()))
         if not t[0] or k in seen or t[0] == chosen[0]:
@@ -539,11 +553,15 @@ def guarded_fallback(spec, chosen, pool, base, *, family, metered=False,
         if alt_lex is None or guard_regresses(alt_lex, base_lex):
             continue
         if _worse_than_pick(spec, chosen, alt_combo):
+            vetoed.append((t[0], alt_combo))
             continue
         if not guard_fires(spec, t[0], metered=metered):
             return t
     from .selection import _spec_key
     base_combo = SHIPPED_LEX_CACHE.get(("rescued_base_combo", _spec_key(spec), bool(metered)))
     if base_combo is not None and _worse_than_pick(spec, chosen, base_combo):
-        return chosen
+        combo = ship_finish.second_look(
+            spec, chosen[0], [*vetoed, (base[0], base_combo)],
+            lambda c: bool(c) and guard_fires(spec, c, metered=metered))
+        return next(t for t in (chosen, base, *cands, *steps) if t[0] == combo)
     return base

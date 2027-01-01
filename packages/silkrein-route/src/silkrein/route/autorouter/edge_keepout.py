@@ -12,8 +12,8 @@ Freerouting honours ``(keepout …)`` polygons as walls on every copper layer,
 which is the semantics of an edge band. So: read the DSN's own
 ``(boundary (path pcb 0 x y …))``, and when it is an axis-aligned rectangle
 emit bands just inside it, in the dict shape :func:`dsn_si._keepout_blocks`
-consumes (``{name, polygon}`` in mm, KiCad y-down). A non-rectangular outline
-is reported, not guessed at — an inward polygon offset is a later slice.
+consumes (``{name, polygon}`` in mm, KiCad y-down). Any other outline gets its
+band from :mod:`edge_outline` (#491), one strip along each edge.
 
 Two things SR-1981 measured, and this module now does:
 
@@ -45,9 +45,15 @@ import re
 from pathlib import Path
 
 from .dsn_si import _UNIT_TO_UM, _detect_unit, _trace_defaults
+from .edge_outline import band_areas, outline_ring, pad_polygon
 
 _BOUNDARY = re.compile(
     r"\(boundary\s*\(path\s+pcb\s+[-\d.]+\s+(?P<coords>[-\d.\s]+)\)", re.DOTALL)
+_FURTHER_PATH = re.compile(r"\s*\(path\s+pcb\s+[-\d.]+\s+(?P<coords>[-\d.\s]+)\)", re.DOTALL)
+#: How KiCad writes a cut-out in the outline. A rule area or an unplated hole names a
+#: copper layer where this says ``signal``.
+_CUTOUT = re.compile(
+    r'\(keepout\s+""\s*\(polygon\s+signal\s+[-\d.]+\s+(?P<coords>[-\d.\s]+)\)', re.DOTALL)
 
 KICAD_DEFAULT_EDGE_CLEARANCE_MM = 0.5
 
@@ -70,7 +76,7 @@ def board_edge_rule_mm(pcb: Path | str) -> tuple[float | None, str]:
     """
     pro = Path(pcb).with_suffix(".kicad_pro")
     try:
-        doc = json.loads(pro.read_text())
+        doc = json.loads(pro.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return KICAD_DEFAULT_EDGE_CLEARANCE_MM, "KiCad default (no readable .kicad_pro)"
     ds = ((doc.get("board") or {}).get("design_settings") or {}) if isinstance(doc, dict) else {}
@@ -87,15 +93,47 @@ def board_edge_rule_mm(pcb: Path | str) -> tuple[float | None, str]:
 def boundary_points_mm(dsn_text: str) -> list[tuple[float, float]]:
     """The DSN boundary path as KiCad-frame mm points (y down). Empty when
     the DSN carries no ``(boundary (path pcb …))``."""
+    return next(iter(_outline_paths(dsn_text)), [])
+
+
+def _outline_paths(dsn_text: str) -> list[list[tuple[float, float]]]:
+    """Every path of the DSN's boundary, the largest first: KiCad writes an island in a
+    cut-out before the board around it."""
     m = _BOUNDARY.search(dsn_text)
     if not m:
         return []
+    scale = _UNIT_TO_UM[_detect_unit(dsn_text)] / 1000.0
+    paths, at = [_points_mm(m, scale)], m.end()
+    while more := _FURTHER_PATH.match(dsn_text, at):
+        paths.append(_points_mm(more, scale))
+        at = more.end()
+
+    def size(pts) -> float:
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        return (max(xs) - min(xs)) * (max(ys) - min(ys)) if pts else 0.0
+    return sorted(paths, key=size, reverse=True)
+
+
+def _points_mm(m: re.Match, scale: float) -> list[tuple[float, float]]:
     raw = m.group("coords").split()
     if len(raw) < 4 or len(raw) % 2:
         return []
-    scale = _UNIT_TO_UM[_detect_unit(dsn_text)] / 1000.0   # DSN units → mm
     return [(float(raw[i]) * scale, -float(raw[i + 1]) * scale)
             for i in range(0, len(raw), 2)]
+
+
+def board_rings(dsn_text: str) -> list[list[tuple[float, float]]]:
+    """Every edge of the board: the outline first, then any further one and the cut-outs,
+    each with the board on its left (:mod:`.edge_outline`). Empty when the outline itself
+    encloses nothing or crosses itself; a further one that does is left out."""
+    rings = [outline_ring(p) for p in _outline_paths(dsn_text)]
+    if not rings or rings[0] is None:
+        return []
+    scale = _UNIT_TO_UM[_detect_unit(dsn_text)] / 1000.0
+    for cut in _CUTOUT.finditer(dsn_text):
+        ring = outline_ring(_points_mm(cut, scale))
+        rings.append(ring[::-1] if ring else None)
+    return [r for r in rings if r]
 
 
 def _is_axis_aligned_rect(pts: list[tuple[float, float]], tol: float = 1e-3) -> bool:
@@ -179,8 +217,15 @@ def _padstack_extent(node: list) -> list[tuple[float, float, float]]:
 
 
 def pad_boxes_mm(dsn_text: str) -> list[tuple[str, float, float, float, float]]:
-    """Every pad of every placed component as ``(ref-pin, x0, y0, x1, y1)`` —
-    the bounding box of its copper over all layers, KiCad-frame mm (y down).
+    """:func:`pad_discs_mm` as bounding boxes: ``(ref-pin, x0, y0, x1, y1)``."""
+    return [(name, min(x - r for x, _, r in discs), min(y - r for _, y, r in discs),
+             max(x + r for x, _, r in discs), max(y + r for _, y, r in discs))
+            for name, discs in pad_discs_mm(dsn_text)]
+
+
+def pad_discs_mm(dsn_text: str) -> list[tuple[str, list[tuple[float, float, float]]]]:
+    """Every pad of every placed component as ``(ref-pin, [(x, y, radius), …])`` —
+    its copper over all layers is what lies between the discs, KiCad-frame mm (y down).
     Read from the DSN's own ``placement`` + ``library``, so it is the geometry
     Freerouting will see. Empty when the DSN carries neither."""
     tree = _sexpr(dsn_text)
@@ -227,15 +272,13 @@ def pad_boxes_mm(dsn_text: str) -> list[tuple[str, float, float, float, float]]:
         flip = -1.0 if side == "back" else 1.0
         for padstack, pin, px, py, prot in images.get(image, []):
             pc, ps = math.cos(math.radians(prot)), math.sin(math.radians(prot))
-            xs, ys = [], []
+            discs = []
             for sx, sy, r in extent.get(padstack) or [(0.0, 0.0, 0.0)]:
                 fx = flip * (px + sx * pc - sy * ps)        # footprint frame
                 fy = py + sx * ps + sy * pc
                 wx, wy = cx + fx * c - fy * s_, cy + fx * s_ + fy * c
-                xs += [wx - r, wx + r]
-                ys += [wy - r, wy + r]
-            out.append((f"{ref}-{pin}", min(xs) * scale, -max(ys) * scale,
-                        max(xs) * scale, -min(ys) * scale))
+                discs.append((wx * scale, -wy * scale, r * scale))
+            out.append((f"{ref}-{pin}", discs))
     return out
 
 
@@ -255,58 +298,15 @@ def _complement(lo: float, hi: float, windows: list[tuple[float, float]],
     return [(a, b) for a, b in out if b - a > min_len]
 
 
-def edge_keepout_areas_from_dsn(dsn_text: str, clearance_mm: float, *,
-                                router_clearance_mm: float | None = None) -> dict:
-    """``{areas, applied, reason, outline_mm, band_mm, router_clearance_mm, spared_pads}``.
-
-    ``areas`` are ``{name, polygon}`` rectangles along the top/bottom/left/right
-    of a rectangular outline that keep Freerouting's copper ``clearance_mm``
-    off the edge — or empty, with ``reason``, when the outline is missing,
-    degenerate, or not a rectangle, or the router's own clearance already
-    covers the rule.
-
-    The band is ``clearance_mm − router_clearance_mm + BAND_SAFETY_MM`` wide,
-    because Freerouting adds its own clearance to a keep-out (module
-    docstring). ``router_clearance_mm`` defaults to the DSN's structure-level
-    ``(rule (clearance …))``; pass ``0`` for a band of the full rule. A side is
-    one rectangle unless a pad reaches into ``band + router clearance`` of that
-    edge; each such pad (``spared_pads``) opens a window of its own extent plus
-    one clearance and one default track width either way.
-    """
-    none = {"areas": [], "applied": False, "outline_mm": None, "band_mm": None,
-            "router_clearance_mm": None, "spared_pads": []}
-    if clearance_mm is None or clearance_mm <= 0:
-        return {**none, "reason": "no clearance requested"}
-    pts = boundary_points_mm(dsn_text)
-    if not pts:
-        return {**none, "reason": "no (boundary (path pcb …)) in DSN"}
-    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
-    x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
-    if not _is_axis_aligned_rect(pts):
-        return {**none, "outline_mm": (x0, y0, x1, y1),
-                "reason": "outline is not an axis-aligned rectangle "
-                          f"({len(pts)} boundary points) — inward offset not implemented"}
-    scale = _UNIT_TO_UM[_detect_unit(dsn_text)] / 1000.0
-    def_w, def_c = _trace_defaults(dsn_text)
-    rc = def_c * scale if router_clearance_mm is None else max(0.0, float(router_clearance_mm))
-    c = float(clearance_mm)
-    if c <= rc:
-        return {**none, "outline_mm": (x0, y0, x1, y1), "router_clearance_mm": round(rc, 6),
-                "reason": f"the router's own clearance ({rc:g} mm) already keeps copper "
-                          f"{c:g} mm off the outline"}
-    band = round(c - rc + (BAND_SAFETY_MM if rc > 0 else 0.0), 6)
-    if (x1 - x0) <= 2 * band or (y1 - y0) <= 2 * band:
-        return {**none, "outline_mm": (x0, y0, x1, y1),
-                "reason": f"outline {x1 - x0:.2f}x{y1 - y0:.2f} mm too small for a "
-                          f"{band} mm band"}
-
-    # A pad whose copper comes within band + router clearance of an edge would
-    # be inside the wall or in violation against it; give it a window.
-    halo = band + rc
-    gap = rc + def_w * scale
+def _rect_band_areas(box, band: float, halo: float, gap: float, pads) -> tuple[list[dict], list]:
+    """:func:`.edge_outline.band_areas` for the rectangle ``box``: one keep-out a side,
+    cut only where a pad opens a window."""
+    x0, y0, x1, y1 = box
     win: dict[str, list[tuple[float, float]]] = {"top": [], "bottom": [], "left": [], "right": []}
     spared = []
-    for name, bx0, by0, bx1, by1 in pad_boxes_mm(dsn_text):
+    for name, bx0, by0, bx1, by1 in pads:
+        if bx0 >= x1 or bx1 <= x0 or by0 >= y1 or by1 <= y0:
+            continue                                # parked beside the board, or on another one
         hit = False
         for side, dist, lo, hi in (("top", by0 - y0, bx0, bx1), ("bottom", y1 - by1, bx0, bx1),
                                    ("left", bx0 - x0, by0, by1), ("right", x1 - bx1, by0, by1)):
@@ -329,13 +329,84 @@ def edge_keepout_areas_from_dsn(dsn_text: str, clearance_mm: float, *,
         areas.append(rect("left", x0, a, x0 + band, b))
     for a, b in _complement(y0, y1, win["right"], band):
         areas.append(rect("right", x1 - band, a, x1, b))
-    reason = (f"{len(areas)} band(s) of {band:g} mm inside the rectangular outline "
+    return areas, sorted(spared)
+
+
+def edge_keepout_areas_from_dsn(dsn_text: str, clearance_mm: float, *,
+                                router_clearance_mm: float | None = None) -> dict:
+    """``{areas, applied, reason, outline_mm, band_mm, router_clearance_mm, spared_pads,
+    unwalled_loops}``.
+
+    ``areas`` are ``{name, polygon}`` pieces that keep Freerouting's copper
+    ``clearance_mm`` off the edge: rectangles along the top/bottom/left/right of a
+    rectangular outline, strips along every edge of any other
+    (:func:`.edge_outline.band_areas`). Empty, with ``reason``, when the outline is
+    missing or degenerate, or the router's own clearance already covers the rule.
+
+    The band is ``clearance_mm − router_clearance_mm + BAND_SAFETY_MM`` wide,
+    because Freerouting adds its own clearance to a keep-out (module
+    docstring). ``router_clearance_mm`` defaults to the DSN's structure-level
+    ``(rule (clearance …))``; pass ``0`` for a band of the full rule. A side is
+    one rectangle unless a pad reaches into ``band + router clearance`` of that
+    edge; each such pad (``spared_pads``) opens a window of its own extent plus
+    one clearance and one default track width either way. ``unwalled_loops`` counts the
+    further edges that got no band, for :func:`board_rings` could not use them.
+    """
+    none = {"areas": [], "applied": False, "outline_mm": None, "band_mm": None,
+            "router_clearance_mm": None, "spared_pads": [], "unwalled_loops": 0}
+    if clearance_mm is None or clearance_mm <= 0:
+        return {**none, "reason": "no clearance requested"}
+    pts = boundary_points_mm(dsn_text)
+    if not pts:
+        return {**none, "reason": "no (boundary (path pcb …)) in DSN"}
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
+    rect, rings = _is_axis_aligned_rect(pts), board_rings(dsn_text)
+    if not rings and not rect:
+        return {**none, "outline_mm": (x0, y0, x1, y1),
+                "reason": f"the {len(pts)}-point outline encloses nothing or crosses itself"}
+    scale = _UNIT_TO_UM[_detect_unit(dsn_text)] / 1000.0
+    def_w, def_c = _trace_defaults(dsn_text)
+    rc = def_c * scale if router_clearance_mm is None else max(0.0, float(router_clearance_mm))
+    c = float(clearance_mm)
+    if c <= rc:
+        return {**none, "outline_mm": (x0, y0, x1, y1), "router_clearance_mm": round(rc, 6),
+                "reason": f"the router's own clearance ({rc:g} mm) already keeps copper "
+                          f"{c:g} mm off the outline"}
+    band = round(c - rc + (BAND_SAFETY_MM if rc > 0 else 0.0), 6)
+    if (x1 - x0) <= 2 * band or (y1 - y0) <= 2 * band:
+        return {**none, "outline_mm": (x0, y0, x1, y1),
+                "reason": f"outline {x1 - x0:.2f}x{y1 - y0:.2f} mm too small for a "
+                          f"{band} mm band"}
+
+    # A pad whose copper comes within band + router clearance of an edge would
+    # be inside the wall or in violation against it; give it a window.
+    halo, gap = band + rc, rc + def_w * scale
+    shape, areas, spared = "outline", [], []
+    if rect:
+        shape = "rectangular outline"
+        areas, spared = _rect_band_areas((x0, y0, x1, y1), band, halo, gap,
+                                         pad_boxes_mm(dsn_text))
+    if cuts := len(rings) - 1 if rings else 0:
+        shape += f" and {cuts} more edge loop(s)"
+    drawn = len(_outline_paths(dsn_text)) + sum(1 for _ in _CUTOUT.finditer(dsn_text))
+    walled = rings[1:] if rect else rings
+    pads = [(name, pad_polygon(discs)) for name, discs in pad_discs_mm(dsn_text)] if walled else []
+    for i, ring in enumerate(rings):
+        if i or not rect:
+            more, near = band_areas(ring, band, halo, gap, pads)
+            areas += [{**a, "name": f"{a['name']}_{i}"} for a in more]
+            spared = sorted({*spared, *near})
+    reason = (f"{len(areas)} band(s) of {band:g} mm inside the {shape} "
               f"({c:g} mm rule minus {rc:g} mm router clearance)")
     if spared:
         reason += f"; windows left for {len(spared)} pad(s) already inside the band"
+    if lost := drawn - (len(rings) or 1):
+        reason += (f"; no wall along {lost} more edge loop(s): each encloses nothing, crosses "
+                   "itself or has no usable outline around it")
     return {"areas": areas, "applied": bool(areas), "reason": reason,
             "outline_mm": (x0, y0, x1, y1), "band_mm": band,
-            "router_clearance_mm": round(rc, 6), "spared_pads": sorted(spared)}
+            "router_clearance_mm": round(rc, 6), "spared_pads": spared, "unwalled_loops": lost}
 
 
 def resolve_edge_keepout(pcb: Path | str, dsn_text: str,
@@ -347,7 +418,7 @@ def resolve_edge_keepout(pcb: Path | str, dsn_text: str,
     the wall off. ``info`` is what the route result reports as
     ``edge_keepout``: ``clearance_mm``, ``source``, ``applied``, ``reason``,
     ``outline_mm``, ``n_areas``, ``band_mm``, ``router_clearance_mm``,
-    ``spared_pads``.
+    ``spared_pads``, ``unwalled_loops``.
     """
     if board_edge_clearance_mm is None:
         edge_mm, source = board_edge_rule_mm(pcb)
@@ -358,14 +429,15 @@ def resolve_edge_keepout(pcb: Path | str, dsn_text: str,
     if not edge_mm or edge_mm <= 0:
         return [], {"clearance_mm": None, "source": source, "applied": False,
                     "reason": off_reason, "outline_mm": None, "n_areas": 0,
-                    "band_mm": None, "router_clearance_mm": None, "spared_pads": []}
+                    "band_mm": None, "router_clearance_mm": None, "spared_pads": [],
+                    "unwalled_loops": 0}
     ek = edge_keepout_areas_from_dsn(dsn_text, edge_mm)
     return ek["areas"], {
         "clearance_mm": float(edge_mm), "source": source, "applied": ek["applied"],
         "reason": ek["reason"], "outline_mm": ek["outline_mm"],
         "n_areas": len(ek["areas"]), "band_mm": ek["band_mm"],
         "router_clearance_mm": ek["router_clearance_mm"],
-        "spared_pads": ek["spared_pads"]}
+        "spared_pads": ek["spared_pads"], "unwalled_loops": ek["unwalled_loops"]}
 
 
 def edge_route_score(result: dict) -> dict | None:

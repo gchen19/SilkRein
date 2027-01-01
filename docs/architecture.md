@@ -90,7 +90,7 @@ silkrein.authoring.authoring.project_builder:build_project
   │ 7 outline    refuse early if the outline cannot fit the parts (SR-3447)   [layout]
   │ 8 schematic  sch_gd: gate → motifs → place → levers → wires → labels      [schematic]
   │              + lock file (hand edits) + reuse cache + netlist_partition   [schematic, core netlist]
-  │ 9 board      emit .kicad_pcb, place (cascade→pack→legalize→refine),       [layout]
+  │ 9 board      emit .kicad_pcb, place (floorplan, or the cascade, #162),    [layout]
   │              pours / stitching / recipes stamped
   │10 verdicts   lethal scans, isolation verdict, antenna verdict             [authoring, analysis, em]
   ▼
@@ -471,7 +471,7 @@ most of them docstring) [V]
      - before-DRC on the input (`rules_from=pcb`);
      - `refill_and_drc` on the routed copy (refill only if it has a pour);
      - `simple_drc_delta`;
-     - `drc_verdict` (`:1463`), which yields `drc_errors_by_type`,
+     - `drc_verdict` (`drc_tally.py`), which yields `drc_errors_by_type`,
        `drc_errors_added_by_type`, `unconnected_after` and `drc_clean`;
      - `not_clean_reasons`.
   6. `isolation_gate` (SR-751), then `_try_short_repair` (rip up and re-route nets the
@@ -620,9 +620,10 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
 6. **Private cross-module and cross-package APIs** [V].
    - layout and authoring import `engines._count_copper`, `_verify._has_copper_pour` and
      `_simple_drc_delta`.
-   - `_has_copper_pour` lives in `orchestrator.py` and is re-imported from 4 modules.
+   - `_has_copper_pour` lives in `drc_tally.py`, is re-exported by `orchestrator.py`
+     and is imported from there by 4 modules.
    - `engines.py` imports private names from `orchestrator`.
-7. **`orchestrator.py` is 1,495 lines, 5 under the 1,500-line module ratchet** [V].
+7. **`orchestrator.py` is 1,444 lines, 56 under the 1,500-line module ratchet** [V].
    - `_AutoroutePass.__init__` takes 26 parameters, and each stage
      unpacks `self.x` into locals and writes them back. That is the shape of a
      mechanically split monolith. The next feature will hit the +20 lines/PR cap.
@@ -635,7 +636,6 @@ Trouting. FR's share is also capped at `FR_FINISH_TIMEOUT_S` = 180 s.
    - The route package README also does not mention external routers, hybrids or `best_arms` (the top-level README now does).
 9. **Known router limits** (from `LIMITATIONS.md`, still open):
    - Trouting overruns `--max-minutes` and saves nothing when killed;
-   - arcs are not locked by `lock_routed_copper`;
    - hybrid rip-up is per net, so one GND graze strips all of GND;
    - Trouting can lay a via within `hole_to_hole` of a locked via;
    - Freerouting is copper-only and blind to `hole_clearance`, worked around by DSN
@@ -736,7 +736,7 @@ Each failed tier keeps its reason (`tier3_reason`, `tier4_reason`, …), and tho
 - registers the part with the library server catalog.
 
 **c. Parametric generators**
-- `footprints/generators.py` (1,490 lines) builds footprints in memory with `footprints/writer.py`, our own `.kicad_mod` writer (#600): `twopad`, `sod`, `do214`, `soic`, `to92`, `sot23`, `to220`, `to252`, `lqfp`, `dip`, `qfn`, `bga`, `land_pattern`. It also carries four bespoke single-part footprints (`vqfn_hr10_rpa`, `wqfn_fcrlf33`, `qfn18_udcf`, `vqfn_rhl0020a`).
+- `footprints/generators.py` (1,336 lines) builds footprints in memory with `footprints/writer.py`, our own `.kicad_mod` writer (#600): `twopad`, `sod`, `do214`, `soic`, `to92`, `sot23`, `to220`, `to252`, `lqfp`, `dip`, `qfn`, `bga`, `land_pattern`. `footprints/land_patterns_ti.py` holds the single-part lands read off a TI drawing and `footprints/land_patterns_adi.py` the one read off an Analog Devices drawing (the LT8640's UDCF); `wqfn_fcrlf33`, `vqfn_rhl0020a` and `qfn18_udcf` in `generators.py` are earlier names for three of them.
 - `validate.py` and `diff.py` compare a footprint against an expected one.
 - `symbols/generators.py` is a hand-rolled `.kicad_sym` emitter (format 20251024). Layout comes from `symbols/layout.py`, role banking from `banking.py`, multi-unit from `multi_unit.py`, and `derived.py` builds derived symbols.
 - `connectors/generators.py` (771 lines) covers pin header, JST, screw terminal, FFC/FPC and USB-C 16P/24P. `connectors/build.py:generate_connector` emits mod + sym together.
@@ -819,7 +819,7 @@ A stdlib `http.server` that implements KiCad's HTTP-library GET endpoints over a
 #### Weak spots / candidate next fixes
 
 **Verified**
-1. **`footprints/generators.py` is at the size ratchet's edge** (1,499 lines; the threshold is 1,500). Its four bespoke single-part footprints could move to their own module.
+1. **`footprints/generators.py` is under the size ratchet's threshold** (1,336 lines; the threshold is 1,500) since its bespoke single-part footprints moved to the `land_patterns_*` modules (#1082, #1114).
 2. ~~`generate_part` is near the 400-line function cap.~~ Split in #576: `_Cascade` keeps the bookkeeping.
 3. **The two parts paths use DigiKey differently.** `fetch_footprint`'s default order includes `digikey` and `ultralibrarian` (which delegates to DigiKey online). `generate_part` turned DigiKey off by default after it measured 0/15 usable CAD (`generate_part_entry.py:80-92`). With credentials set, `fetch_footprint` still spends a DigiKey call on every LCSC miss.
 4. **Pad generation is duplicated.** `footprint_catalog.py` has its own `_soic_pads` / `_qfn_pads` / `_sot23_pads`, independent of `footprints/generators.py:soic/qfn/sot23`. Two sources of truth for the same land shapes can drift.
@@ -921,7 +921,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `spice_deck_edit` puts a new value or model name on one device line and gives each call its own run folder; `spice_deck_audit` fails a run in which ngspice ignored part of the deck (two definitions of one name, an unknown op-amp parameter).
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
 - `simulate()` fails a run that ngspice gave up before its end (`spice_netlist_parts.gave_up`): ngspice says so on stderr only, returns 0 and writes the points it has.
-- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
+- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, user-supplied, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
 - `spice_compare/result.py` shortens what `spice_simulate` and `spice_sweep_parameter` return: figures of each probe, `.meas` results, and curves (`curves.py`) that keep the lowest and highest sample of each span. The library function `simulate()` still returns every point; `design_orchestrator`, `spice_tolerance`, the IBIS analysis and the eval grader read that.
 
 **g. Traceability** (`traceability/`, 13 modules)
@@ -1035,6 +1035,14 @@ a docstring.
   captions and every check, and only then to `out_dir`; any miss falls back to
   `_emit_schematic_single`. The lock's `sheet_layout` mark keeps who drew the sheet and what was
   moved by hand. The board of a rule-drawn sheet follows its net names (#159).
+- `silkrein.authoring.sheets` (`check_sheets`, `compose_sheets`, #719) does not go through
+  `build_project`. It reads `sheets` and `clusters` (`division.py`), has `block_sheets.repaired` move
+  parts that stand in the wrong block, and `block_sheets.compose_pages` draws: every block alone by
+  the rule layout in a worker process (`workers.py`, `block.py`), equal ones once and unchanged ones
+  not at all (`store.py`), what the rest of the project means for a block told by
+  `rule_layout.outside`. `page.py` packs the blocks, `further.py` divides a sheet that does not fit on
+  A3, and `root.py` hands the top page to `sch.hierarchy:_build_root_sch`. Then `compose.py` compares
+  the netlist and runs ERC in a scratch directory, and only then `files.py` puts the files in place.
 - `caption_stage.settle_captions` → `sch.caption_place:place_captions` (plots with kicad-cli, then
   `caption_sheet` / `caption_ink` / `caption_candidates` / `caption_choose`) and
   `sch.sheet_reuse:record_captions/placed_captions`.
@@ -1144,6 +1152,7 @@ Stage order, verified at glue.py l.554-786:
   can HALLUCINATE a HARD" (`glue.select_best_levers` docstring). Ship-frame judges come on top of
   that:
   - `ship_guard` (SR-126): fall back to `{}` if the pick ships worse `(lethal, hard)`
+    than it; before it ships a pick it refused, it compares finished sheets (`ship_finish`, #1125)
   - `lethal_floor` (SR-1596/1692)
   - `ship_lethal_guard.guard_ship` (SR-2209): never ship a LETHAL the incumbent didn't, checked
     together with `shipped_partition_counts`
@@ -1202,6 +1211,10 @@ compensation_network, multi_channel_repeat, current_mirror, coupled_mirror).
   compensation, soft start, unknown), `analysis/analysis/support_pins.py` checks its wiring, and
   `sch/support_pin_notes.py` writes the note after layout. Authoring calls them through
   `support_pin_check.py` and reports `support_pins`; a sheet with no finding is not touched.
+- Wiring checks (#868): `analysis/analysis/bus_lines.py` and `part_wiring.py` read an annotated
+  net graph. `authoring/authoring/wiring_checks.py` gives them the pin functions of an MCU and
+  the graph of a spec, and runs the spec's polarity rules on a schematic; `verify`,
+  `enhanced_erc_report` and `check_spec` call it. Nothing they find changes an emitted file.
 
 #### Serialize
 
@@ -1310,6 +1323,9 @@ These are S-expression edits, never IPC. Each writes only after kicad-cli oracle
     names are kept
   - an `erc_delta` (added/removed, `library_config` split out)
   - a `lex_delta` from `score_schematic`
+
+  `schematic_edit_drawing.finish_drawing` runs before that: it places the captions of the edited
+  part anew when one landed on something, and names the LETHAL / HARD findings the edit adds.
 - `schematic_circuit_edit.py` (691 lines, SR-2583): `add_part`, `remove_part`, `connect_pins`.
   - It uses text splicing (`schematic_splice.py`) so a brownfield file's untouched bytes survive.
   - `schematic_circuit_hier.py` resolves instance paths and `schematic_circuit_route.py` draws
@@ -1553,6 +1569,8 @@ authoring and the server.
     far does not have)
   - `describe_placement_context`, `check_placement`, `report_placement_channels`,
     `report_board_craft` and `report_bga_escape`
+- `router_brief.py` defines `export_router_brief` (#1054); the work is in
+  `silkrein.layout.authoring.pcb.router_brief`
 - `fab.py` defines these tools:
   - `dft_coverage`, `plan_test_points` and `validate_against_fab`, imported in `mcp_app.py:121-131`
     from `pcb/dft` and `pcb/assembly_review`
@@ -1588,7 +1606,8 @@ Some of those modules now live in core or parts.
    5. **`_pcb_place`** (l.979) runs only when placement is on:
       1. It loads the `{project}.constraints.json` sidecar (Phase 16 A1) and merges recipe anchors
          under it; the sidecar wins.
-      2. It calls `board_placer.place_board`.
+      2. It calls `default_placer.place_default`: the floorplan (`pcb/floorplan/`) on a board with a
+         size when nobody chose a placer, else the cascade, `board_placer.place_board` (#162).
       3. It records `board_score`, HPWL before and after, and decoupler-distance warnings (SR-2564).
       4. It judges legality on the placed parts with `outline_fit.placement_legality`, using the
          clearance KiCad's DRC will apply (`clearance_rules.for_board`, SR-2031) and the
@@ -1624,7 +1643,8 @@ Some of those modules now live in core or parts.
 - `isolation_rules.py` (939 lines, SR-750) derives creepage and clearance per isolation domain pair
   into netclass-conditioned DRU rules.
 
-**B. Board placer** (`pcb/board_placer.py`, a 201-line re-export facade).
+**B. The cascade** (`pcb/board_placer.py`, a 201-line re-export facade). `pcb/default_placer.py` says
+when it places a board and when the floorplan does.
 The real entry is `placer_cascade.py:place_board` (l.1347). It runs these steps in order:
 
 1. **Underside decaps (SR-2564).** `_place_with_underside` → `decap_underside*.py` puts the caps
@@ -1701,6 +1721,10 @@ Separate placement-adjacent pieces:
 - `bga_escape.py:report_bga_escape` (SR-2550) checks dogbone, via-in-pad and channel-fit
   arithmetic per area array and net class against the board's rules. `bga_escape_build` copies the
   same verdict into the `build_project` result.
+- `router_brief/` (#1054) measures a placed board for somebody who writes or picks a router:
+  `view.py` reads it once, `sets.py`, `access.py` (pad exits) and `cuts.py` (congestion) compute
+  the information sets, `problem.py` writes the board as plain numbers. Backtest and agent pilot:
+  `experiments/router_brief_1054`.
 - `dft.py` (1,016 lines) handles `dft_coverage`, `plan_test_points` and `insert_test_points`.
 - `assembly_review.validate_against_fab` wraps the core validator and adds stencil and test
   coverage (SR-3087).
@@ -2473,8 +2497,7 @@ ship as separate wheels:
 10. **A wall of modules just under the 1,500-line cap [V].**
     - At or over the cap: `em/openems/server.py` (1,579, the one offender),
       `ifa_tune.py`, `chip_antenna.py` and `recipes/grader.py` (1,499 each).
-    - Just under: `distributed_elements.py` (1,498), `autorouter/orchestrator.py`
-      (1,495), `simulation.py` and `sch_gd/glue_stages_labels.py` (1,493 each),
+    - Just under: `distributed_elements.py` (1,498), `simulation.py` and `sch_gd/glue_stages_labels.py` (1,493 each),
       `footprints/generators.py` (1,490), `panelize.py` (1,480),
       `project_builder_stages.py` (1,472), `placer_cascade.py` (1,462).
     - Functions near 400 lines: `glue._run_once` (376),

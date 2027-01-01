@@ -1,0 +1,234 @@
+{"board": "pcb_HDMI2RGB_HDMI2RGB", "half": "dev", "connections": 340, "forecast": 306, "kicad": 306, "nets": 130, "nets_off": 0, "worst": {}}
+{"board": "eurorack_headphones_eurorack_headphones", "half": "held", "connections": 70, "forecast": 49, "kicad": 49, "nets": 23, "nets_off": 0, "worst": {}}
+{"board": "kitspace_glasgow", "half": "dev", "connections": 808, "forecast": 744, "kicad": 499, "nets": 226, "nets_off": 133, "worst": {"+1V2": [14, 0], "+5V": [10, 0], "/IO_Banks/IO_Buffer_A/Z0": [5, 0], "/IO_Banks/IO_Buffer_A/Z1": [5, 0], "/IO_Banks/IO_Buffer_A/Z2": [5, 0]}}
+{"board": "wiggleport_wiggle-spine", "half": "dev", "connections": 600, "forecast": 585, "kicad": 499, "nets": 172, "nets_off": 79, "worst": {"Net-(C24-Pad1)": [5, 0], "/FPGA/DMX_GATE1": [2, 0], "/FPGA/DMX_GATE2": [2, 0], "Net-(D5-Pad1)": [2, 0], "/Clock Source/CLK0": [1, 0]}}
+{"board": "zx-sizif-512-ext_sizif512ext", "half": "held", "connections": 519, "forecast": 405, "kicad": 418, "nets": 179, "nets_off": 1, "worst": {"GND": [0, 13]}}
+{"board": "kitspace_40-channel-hv-switching-board", "half": "dev", "connections": 604, "forecast": 530, "kicad": 499, "nets": 194, "nets_off": 21, "worst": {"OUT31": [3, 0], "OUT33": [3, 0], "OUT35": [3, 0], "OUT37": [3, 0], "OUT39": [3, 0]}}
+{"board": "CoreOne-xCORE200-Original_CoreOne", "half": "dev", "connections": 807, "forecast": 548, "kicad": 499, "nets": 245, "nets_off": 49, "worst": {"GNDD": [0, 16], "/Eth-KSZ8081/D1V2": [5, 0], "/ETH_INT": [3, 0], "/AUD_MCLK2A": [2, 0], "/AUD_MCLK2B": [2, 0]}}
+{"board": "VB-IoT1_VB-IoT1_v1", "half": "dev", "connections": 584, "forecast": 413, "kicad": 446, "nets": 195, "nets_off": 1, "worst": {"BatteryIN-": [0, 33]}}
+{"board": "DSP-ADAU1452_DSP-ADAU1452", "half": "held", "connections": 744, "forecast": 451, "kicad": 465, "nets": 190, "nets_off": 1, "worst": {"GNDD": [0, 14]}}
+{"board": "DAC-ADAU1966_DAC-ADAU1966", "half": "held", "connections": 623, "forecast": 341, "kicad": 339, "nets": 172, "nets_off": 2, "worst": {"VDD": [6, 5], "VPP": [16, 15]}}
+{"board": "kitspace_BalthazarKeyboard3-keycaps", "half": "dev", "connections": 317, "forecast": 302, "kicad": 302, "nets": 117, "nets_off": 0, "worst": {}}
+{"board": "mppt-2420-hpx_mppt-2420-hpx", "half": "held", "connections": 403, "forecast": 339, "kicad": 339, "nets": 116, "nets_off": 0, "worst": {}}
+{"board": "kitspace_lpa96", "half": "held", "connections": 341, "forecast": 210, "kicad": 211, "nets": 132, "nets_off": 1, "worst": {"GND": [2, 3]}}
+{"board": "freeDSP-CLASSIC-SMD-BALANCED_FreeDSP_BAL", "half": "dev", "connections": 472, "forecast": 357, "kicad": 357, "nets": 148, "nets_off": 0, "worst": {}}
+{"board": "front-end-modules_LimeSDR_Sony", "half": "dev", "connections": 814, "forecast": 409, "kicad": 410, "nets": 124, "nets_off": 1, "worst": {"GND": [116, 117]}}
+{"board": "74Logic_SA_ADC_SA-ADC", "half": "held", "connections": 449, "forecast": 314, "kicad": 314, "nets": 127, "nets_off": 0, "worst": {}}
+{"board": "mppt-2420-hc_mppt-2420-hc", "half": "dev", "connections": 323, "forecast": 267, "kicad": 267, "nets": 94, "nets_off": 0, "worst": {}}
+{"board": "SAMPad_SAMPad", "half": "dev", "connections": 285, "forecast": 241, "kicad": 244, "nets": 79, "nets_off": 1, "worst": {"VSS": [0, 3]}}
+{"board": "Librecalc-Hardware__autosave-calculator", "half": "held", "connections": 500, "forecast": 427, "kicad": 431, "nets": 128, "nets_off": 2, "worst": {"GND": [25, 30], "+2.5V": [27, 26]}}
+{"board": "zx-sizif-128_sizif128", "half": "dev", "connections": 326, "forecast": 271, "kicad": 272, "nets": 120, "nets_off": 1, "worst": {"GND": [0, 1]}}
+{"board": "KiwiSDR_PCB_kiwi", "half": "held", "connections": 497, "forecast": 299, "kicad": 329, "nets": 119, "nets_off": 4, "worst": {"GND": [0, 33], "/ADC/VA": [10, 9], "1.0": [20, 19], "1.8": [11, 10]}}
+{"board": "kitspace_XassetteAsterisk", "half": "dev", "connections": 443, "forecast": 316, "kicad": 316, "nets": 151, "nets_off": 0, "worst": {}}
+{"board": "LibreSolar_MPPT_charger_20A", "half": "dev", "connections": 318, "forecast": 264, "kicad": 264, "nets": 102, "nets_off": 0, "worst": {}}
+{"board": "Board-RZA1L_BoardRZA1", "half": "dev", "connections": 504, "forecast": 419, "kicad": 423, "nets": 167, "nets_off": 1, "worst": {"VSS": [120, 124]}}
+{"board": "HamShield09_HamShield09", "half": "dev", "connections": 374, "forecast": 252, "kicad": 255, "nets": 100, "nets_off": 1, "worst": {"GND": [0, 3]}}
+{"board": "mppt-2420-rc_mppt-2420-rc", "half": "dev", "connections": 247, "forecast": 200, "kicad": 201, "nets": 71, "nets_off": 1, "worst": {"GND": [38, 39]}}
+{"board": "draco_draco", "half": "held", "connections": 418, "forecast": 369, "kicad": 372, "nets": 154, "nets_off": 1, "worst": {"+3.3V": [30, 33]}}
+{"board": "timecircuits-hardware_BTTF-TimeCircuits", "half": "held", "connections": 446, "forecast": 396, "kicad": 396, "nets": 249, "nets_off": 0, "worst": {}}
+{"board": "Apple-M0110-BT_Apple M0110", "half": "held", "connections": 220, "forecast": 216, "kicad": 216, "nets": 84, "nets_off": 0, "worst": {}}
+{"board": "HY-AI7688H-RevA_HY-AI7688H", "half": "dev", "connections": 375, "forecast": 166, "kicad": 166, "nets": 80, "nets_off": 0, "worst": {}}
+{"board": "bms-8s50-ic_bms-8s50-ic", "half": "dev", "connections": 392, "forecast": 295, "kicad": 295, "nets": 125, "nets_off": 0, "worst": {}}
+{"board": "ADC-PCM4202_ADC-PCM4202", "half": "held", "connections": 436, "forecast": 272, "kicad": 272, "nets": 87, "nets_off": 0, "worst": {}}
+{"board": "pwm-2420-lus_pwm-2420-lus", "half": "dev", "connections": 263, "forecast": 205, "kicad": 207, "nets": 73, "nets_off": 1, "worst": {"+3V3": [17, 19]}}
+{"board": "kitspace_mppt-1210-hus", "half": "held", "connections": 290, "forecast": 186, "kicad": 189, "nets": 79, "nets_off": 1, "worst": {"GND": [13, 16]}}
+{"board": "wavegen_rev3", "half": "dev", "connections": 475, "forecast": 197, "kicad": 220, "nets": 75, "nets_off": 1, "worst": {"GNDA": [6, 29]}}
+{"board": "kitspace_ardfpga", "half": "dev", "connections": 214, "forecast": 167, "kicad": 167, "nets": 84, "nets_off": 0, "worst": {}}
+{"board": "Keyboard_PCB_Keyboard", "half": "dev", "connections": 534, "forecast": 318, "kicad": 324, "nets": 140, "nets_off": 1, "worst": {"GND": [20, 26]}}
+{"board": "kitspace_dropbot_control_board", "half": "held", "connections": 307, "forecast": 233, "kicad": 238, "nets": 94, "nets_off": 2, "worst": {"GND": [17, 21], "Net-(D1-Pad2)": [1, 2]}}
+{"board": "kitspace_PSLab", "half": "held", "connections": 339, "forecast": 285, "kicad": 289, "nets": 114, "nets_off": 1, "worst": {"GND": [28, 32]}}
+{"board": "BLDC-controller_BLDC_controller", "half": "dev", "connections": 229, "forecast": 133, "kicad": 139, "nets": 64, "nets_off": 1, "worst": {"GND": [0, 6]}}
+{"board": "iotuz-esp32-hardware_IoTuz", "half": "dev", "connections": 360, "forecast": 244, "kicad": 251, "nets": 82, "nets_off": 1, "worst": {"+3V3": [3, 10]}}
+{"board": "OpenHardwareExG_Shield_OpenHardwareExG_Shield_Test_Board", "half": "held", "connections": 238, "forecast": 208, "kicad": 208, "nets": 105, "nets_off": 0, "worst": {}}
+{"board": "SunLeaf_SunLeaf_V2", "half": "dev", "connections": 347, "forecast": 277, "kicad": 277, "nets": 92, "nets_off": 0, "worst": {}}
+{"board": "eeg_brainboardv1", "half": "held", "connections": 331, "forecast": 245, "kicad": 259, "nets": 86, "nets_off": 1, "worst": {"AGND": [0, 14]}}
+{"board": "kitspace_120-channel-test-board", "half": "held", "connections": 249, "forecast": 124, "kicad": 124, "nets": 125, "nets_off": 0, "worst": {}}
+{"board": "badge2016_Badge_init", "half": "dev", "connections": 76, "forecast": 76, "kicad": 76, "nets": 9, "nets_off": 0, "worst": {}}
+{"board": "sweet-sixteen_sweet-sixteen", "half": "dev", "connections": 329, "forecast": 278, "kicad": 278, "nets": 190, "nets_off": 0, "worst": {}}
+{"board": "kitspace_teensy-fx", "half": "held", "connections": 196, "forecast": 177, "kicad": 177, "nets": 77, "nets_off": 0, "worst": {}}
+{"board": "xmasOrn_xmasOrn", "half": "held", "connections": 340, "forecast": 96, "kicad": 98, "nets": 57, "nets_off": 1, "worst": {"GND": [0, 2]}}
+{"board": "Solar_Project_Solar", "half": "held", "connections": 328, "forecast": 195, "kicad": 195, "nets": 80, "nets_off": 0, "worst": {}}
+{"board": "kitspace_dropbot-front-panel", "half": "dev", "connections": 205, "forecast": 183, "kicad": 186, "nets": 139, "nets_off": 1, "worst": {"GND": [3, 6]}}
+{"board": "typec-charger_TypeC-DC-Charger", "half": "dev", "connections": 232, "forecast": 147, "kicad": 161, "nets": 65, "nets_off": 4, "worst": {"GND": [30, 36], "VBUS": [2, 7], "/USBC Controller/DVDD": [4, 6], "Net-(Q6-Pad3)": [0, 1]}}
+{"board": "RF_SIGNAL_GENERATOR_HARDWARE_RF Signal Generator", "half": "dev", "connections": 247, "forecast": 148, "kicad": 153, "nets": 80, "nets_off": 1, "worst": {"GND": [0, 5]}}
+{"board": "kitspace_Heltec_Node", "half": "dev", "connections": 37, "forecast": 14, "kicad": 14, "nets": 16, "nets_off": 0, "worst": {}}
+{"board": "pmod-rgmii_pmod-rgmii-RTL8211E-module", "half": "held", "connections": 212, "forecast": 120, "kicad": 122, "nets": 54, "nets_off": 2, "worst": {"GND": [0, 3], "/VCC3V3": [20, 19]}}
+{"board": "S1G-Mod_S1G_Mod_868", "half": "held", "connections": 207, "forecast": 115, "kicad": 114, "nets": 73, "nets_off": 1, "worst": {"+3V3": [21, 20]}}
+{"board": "f4fc_f4fc", "half": "held", "connections": 208, "forecast": 180, "kicad": 193, "nets": 81, "nets_off": 2, "worst": {"GNDPWR": [38, 52], "VDD": [32, 31]}}
+{"board": "Aria_Aria", "half": "held", "connections": 239, "forecast": 202, "kicad": 202, "nets": 83, "nets_off": 0, "worst": {}}
+{"board": "balena-rover-wide-hat_resin-rover", "half": "held", "connections": 217, "forecast": 156, "kicad": 163, "nets": 64, "nets_off": 1, "worst": {"GND": [0, 7]}}
+{"board": "96boards-robomezzi_96boards-robomezzi", "half": "dev", "connections": 282, "forecast": 245, "kicad": 245, "nets": 103, "nets_off": 0, "worst": {}}
+{"board": "rgb2ypbpr_rgb2ypbpr", "half": "dev", "connections": 104, "forecast": 61, "kicad": 62, "nets": 27, "nets_off": 1, "worst": {"GND": [0, 1]}}
+{"board": "kitspace_USB-C-Screen-Adapter", "half": "held", "connections": 194, "forecast": 132, "kicad": 134, "nets": 51, "nets_off": 1, "worst": {"GND": [0, 2]}}
+{"board": "PocketBone_pocketbone-kicad", "half": "held", "connections": 202, "forecast": 133, "kicad": 143, "nets": 74, "nets_off": 1, "worst": {"GND": [0, 10]}}
+{"board": "pocketbone-kicad_pocketbone-kicad", "half": "dev", "connections": 196, "forecast": 133, "kicad": 143, "nets": 74, "nets_off": 1, "worst": {"GND": [0, 10]}}
+{"board": "1Bitsy_1bitsy", "half": "dev", "connections": 160, "forecast": 102, "kicad": 102, "nets": 63, "nets_off": 0, "worst": {}}
+{"board": "kitspace_USBee32-S2", "half": "dev", "connections": 159, "forecast": 141, "kicad": 140, "nets": 59, "nets_off": 1, "worst": {"/VI": [11, 10]}}
+{"board": "wt-rpm_rasp_side", "half": "dev", "connections": 151, "forecast": 136, "kicad": 136, "nets": 92, "nets_off": 0, "worst": {}}
+{"board": "TX5823_TX5823", "half": "held", "connections": 244, "forecast": 208, "kicad": 208, "nets": 71, "nets_off": 0, "worst": {}}
+{"board": "DoroidOscillo-Board_Android_Oscilloscope", "half": "held", "connections": 291, "forecast": 290, "kicad": 290, "nets": 77, "nets_off": 0, "worst": {}}
+{"board": "a123-battery-integration_BCM", "half": "held", "connections": 162, "forecast": 89, "kicad": 90, "nets": 59, "nets_off": 2, "worst": {"GND": [3, 5], "+3V3": [15, 14]}}
+{"board": "Inhibition_amplifier", "half": "dev", "connections": 147, "forecast": 110, "kicad": 110, "nets": 51, "nets_off": 0, "worst": {}}
+{"board": "memsarray_mems_array", "half": "dev", "connections": 245, "forecast": 237, "kicad": 237, "nets": 66, "nets_off": 0, "worst": {}}
+{"board": "ESP32-board_esp32_board", "half": "dev", "connections": 129, "forecast": 82, "kicad": 84, "nets": 63, "nets_off": 2, "worst": {"+5V": [2, 3], "GND": [0, 1]}}
+{"board": "RC2014_RC2014 Tandy Sound Card", "half": "dev", "connections": 125, "forecast": 99, "kicad": 99, "nets": 49, "nets_off": 0, "worst": {}}
+{"board": "WHCS-Base-Station_base-station", "half": "dev", "connections": 128, "forecast": 67, "kicad": 67, "nets": 43, "nets_off": 0, "worst": {}}
+{"board": "esp32-cantroller_EltekController", "half": "held", "connections": 100, "forecast": 53, "kicad": 53, "nets": 27, "nets_off": 0, "worst": {}}
+{"board": "PSU-5V-6V-Dual9V_PSU-5V-6V-Dual9V", "half": "held", "connections": 177, "forecast": 60, "kicad": 60, "nets": 23, "nets_off": 0, "worst": {}}
+{"board": "kitspace_sympetrum-v2%20FF1.1", "half": "dev", "connections": 146, "forecast": 137, "kicad": 137, "nets": 39, "nets_off": 0, "worst": {}}
+{"board": "LoRaPP_loramod", "half": "held", "connections": 164, "forecast": 112, "kicad": 118, "nets": 58, "nets_off": 1, "worst": {"GND": [0, 6]}}
+{"board": "OricMouse_OricMouse", "half": "dev", "connections": 151, "forecast": 91, "kicad": 91, "nets": 68, "nets_off": 0, "worst": {}}
+{"board": "tinyFISH_tinyFISH", "half": "dev", "connections": 177, "forecast": 113, "kicad": 129, "nets": 56, "nets_off": 1, "worst": {"GND": [0, 16]}}
+{"board": "blinky-badge_blinky", "half": "held", "connections": 23, "forecast": 19, "kicad": 19, "nets": 12, "nets_off": 0, "worst": {}}
+{"board": "data-manager_data-manager", "half": "dev", "connections": 92, "forecast": 81, "kicad": 81, "nets": 39, "nets_off": 0, "worst": {}}
+{"board": "kitspace_T32_ref", "half": "held", "connections": 137, "forecast": 128, "kicad": 128, "nets": 66, "nets_off": 0, "worst": {}}
+{"board": "hamityanik_ULP-Weather-Logger", "half": "dev", "connections": 162, "forecast": 89, "kicad": 95, "nets": 26, "nets_off": 1, "worst": {"GND": [2, 8]}}
+{"board": "kitspace_flypi", "half": "held", "connections": 114, "forecast": 67, "kicad": 67, "nets": 38, "nets_off": 0, "worst": {}}
+{"board": "led_array_atmega8_led_array", "half": "dev", "connections": 128, "forecast": 122, "kicad": 122, "nets": 25, "nets_off": 0, "worst": {}}
+{"board": "PDB_OSD_HARDWARE_Quadcopter Power Board", "half": "held", "connections": 138, "forecast": 113, "kicad": 113, "nets": 34, "nets_off": 0, "worst": {}}
+{"board": "kitspace_spike_n_hold", "half": "dev", "connections": 90, "forecast": 68, "kicad": 68, "nets": 33, "nets_off": 0, "worst": {}}
+{"board": "scimpy_amp", "half": "held", "connections": 90, "forecast": 63, "kicad": 63, "nets": 32, "nets_off": 0, "worst": {}}
+{"board": "stm32-network-rs232_stm32-network-rs232", "half": "held", "connections": 148, "forecast": 105, "kicad": 105, "nets": 57, "nets_off": 0, "worst": {}}
+{"board": "TinyTracker_ub-minimal", "half": "held", "connections": 159, "forecast": 99, "kicad": 109, "nets": 42, "nets_off": 1, "worst": {"GND": [0, 10]}}
+{"board": "navelino-leaf_navelino-leaf", "half": "dev", "connections": 29, "forecast": 29, "kicad": 29, "nets": 11, "nets_off": 0, "worst": {}}
+{"board": "LoRaCatKitty_NodeLoRaGroveKitty", "half": "held", "connections": 110, "forecast": 75, "kicad": 78, "nets": 35, "nets_off": 1, "worst": {"GND": [1, 4]}}
+{"board": "phone_rtty_interface_phone_rtty_rev_b", "half": "held", "connections": 67, "forecast": 49, "kicad": 49, "nets": 22, "nets_off": 0, "worst": {}}
+{"board": "4_digit_hex_display_4_digit_display", "half": "dev", "connections": 108, "forecast": 100, "kicad": 100, "nets": 75, "nets_off": 0, "worst": {}}
+{"board": "Shift-out-32-HC595_Shift-out", "half": "dev", "connections": 178, "forecast": 96, "kicad": 96, "nets": 42, "nets_off": 0, "worst": {}}
+{"board": "analogevse_AnalogEVSE", "half": "dev", "connections": 142, "forecast": 101, "kicad": 101, "nets": 47, "nets_off": 0, "worst": {}}
+{"board": "TB6600StepperDriver_DEW_TB6600-V1", "half": "dev", "connections": 164, "forecast": 164, "kicad": 164, "nets": 58, "nets_off": 0, "worst": {}}
+{"board": "keyboard_converter_converter", "half": "dev", "connections": 112, "forecast": 87, "kicad": 88, "nets": 28, "nets_off": 1, "worst": {"GND": [0, 1]}}
+{"board": "Hornbill-ESP32-DEV_Hornbill Devboard", "half": "held", "connections": 121, "forecast": 118, "kicad": 117, "nets": 56, "nets_off": 1, "worst": {"GND": [26, 25]}}
+{"board": "bmw-ibus-bluetooth_bmw_bt_cdcemu_digital", "half": "held", "connections": 125, "forecast": 98, "kicad": 101, "nets": 65, "nets_off": 1, "worst": {"GNDD": [0, 3]}}
+{"board": "phone_amp_phone_amp", "half": "held", "connections": 88, "forecast": 62, "kicad": 62, "nets": 31, "nets_off": 0, "worst": {}}
+{"board": "AVR-ZIF-Programmer_AVR-ZIF-Prog", "half": "held", "connections": 87, "forecast": 65, "kicad": 65, "nets": 26, "nets_off": 0, "worst": {}}
+{"board": "boatcontrol_NonLatchingNO30A", "half": "dev", "connections": 87, "forecast": 86, "kicad": 86, "nets": 49, "nets_off": 0, "worst": {}}
+{"board": "HID_PID_controller", "half": "dev", "connections": 126, "forecast": 92, "kicad": 96, "nets": 50, "nets_off": 1, "worst": {"GND": [0, 4]}}
+{"board": "laptimer58_Chickadee", "half": "held", "connections": 79, "forecast": 48, "kicad": 49, "nets": 27, "nets_off": 1, "worst": {"+5V": [3, 4]}}
+{"board": "rk86kngmd_rk86kngmd", "half": "dev", "connections": 219, "forecast": 219, "kicad": 219, "nets": 101, "nets_off": 0, "worst": {}}
+{"board": "wifi-iot-core-hw_wifi-iot-core-hw", "half": "dev", "connections": 143, "forecast": 103, "kicad": 111, "nets": 54, "nets_off": 1, "worst": {"GNDREF": [0, 8]}}
+{"board": "16x12-bits-I2C_I2C_Servo", "half": "held", "connections": 112, "forecast": 82, "kicad": 83, "nets": 46, "nets_off": 1, "worst": {"GND": [0, 1]}}
+{"board": "rxadc_14_rxadc_14", "half": "dev", "connections": 124, "forecast": 75, "kicad": 78, "nets": 49, "nets_off": 2, "worst": {"GND": [0, 4], "+3.3VADC": [10, 9]}}
+{"board": "kitspace_Potentiometer_mount_24LED", "half": "held", "connections": 48, "forecast": 48, "kicad": 48, "nets": 48, "nets_off": 0, "worst": {}}
+{"board": "pcb-covox-amp-v2_pcb-covox-amp-v2", "half": "held", "connections": 125, "forecast": 92, "kicad": 98, "nets": 45, "nets_off": 1, "worst": {"GND": [0, 6]}}
+{"board": "STM32F373_LQFP48_STM32_LQFP48", "half": "dev", "connections": 83, "forecast": 68, "kicad": 69, "nets": 46, "nets_off": 1, "worst": {"VSS": [0, 1]}}
+{"board": "ESP_BaPoTeSta_ESP_BaPoTeSta", "half": "dev", "connections": 108, "forecast": 77, "kicad": 84, "nets": 31, "nets_off": 2, "worst": {"GND": [0, 5], "GNDPWR": [0, 2]}}
+{"board": "server_lader_server_lader", "half": "held", "connections": 155, "forecast": 149, "kicad": 150, "nets": 49, "nets_off": 1, "worst": {"AGND": [16, 17]}}
+{"board": "Dekada_dekada_TopoR_curves", "half": "dev", "connections": 117, "forecast": 117, "kicad": 117, "nets": 41, "nets_off": 0, "worst": {}}
+{"board": "MAVRIC_Hardware_pcieduino", "half": "held", "connections": 103, "forecast": 78, "kicad": 82, "nets": 41, "nets_off": 1, "worst": {"GND": [12, 16]}}
+{"board": "moonpunchorg_pcieduino", "half": "held", "connections": 103, "forecast": 78, "kicad": 82, "nets": 41, "nets_off": 1, "worst": {"GND": [12, 16]}}
+{"board": "basic_esp_board_basic_esp_board", "half": "held", "connections": 84, "forecast": 59, "kicad": 59, "nets": 29, "nets_off": 0, "worst": {}}
+{"board": "Thremal-Printer_thermal printer", "half": "dev", "connections": 74, "forecast": 54, "kicad": 54, "nets": 26, "nets_off": 0, "worst": {}}
+{"board": "fan_controller_fan_controller", "half": "dev", "connections": 115, "forecast": 77, "kicad": 77, "nets": 37, "nets_off": 0, "worst": {}}
+{"board": "ChirpHardware_chirp", "half": "held", "connections": 97, "forecast": 93, "kicad": 92, "nets": 35, "nets_off": 1, "worst": {"VEE": [4, 3]}}
+{"board": "dust_sensor_dust_sensor", "half": "dev", "connections": 79, "forecast": 56, "kicad": 56, "nets": 30, "nets_off": 0, "worst": {}}
+{"board": "Radar-System_fmcw_radar", "half": "held", "connections": 74, "forecast": 37, "kicad": 46, "nets": 21, "nets_off": 1, "worst": {"GND": [0, 9]}}
+{"board": "vatx_vatx", "half": "held", "connections": 64, "forecast": 43, "kicad": 43, "nets": 19, "nets_off": 0, "worst": {}}
+{"board": "wifi_pstn_cid_tel_interf", "half": "held", "connections": 114, "forecast": 114, "kicad": 114, "nets": 45, "nets_off": 0, "worst": {}}
+{"board": "custom_cpu--ALU_custom_cpu--ALU", "half": "held", "connections": 83, "forecast": 69, "kicad": 69, "nets": 46, "nets_off": 0, "worst": {}}
+{"board": "atmel-programmer_atmel_programmer", "half": "dev", "connections": 39, "forecast": 24, "kicad": 24, "nets": 13, "nets_off": 0, "worst": {}}
+{"board": "Prototyping_Workshop_Prototyping_PCB", "half": "held", "connections": 80, "forecast": 80, "kicad": 80, "nets": 40, "nets_off": 0, "worst": {}}
+{"board": "disco-dongle_DiscoDongle", "half": "held", "connections": 55, "forecast": 38, "kicad": 38, "nets": 18, "nets_off": 0, "worst": {}}
+{"board": "ESP07-Breakout_ESP07-Breakout", "half": "dev", "connections": 65, "forecast": 49, "kicad": 49, "nets": 22, "nets_off": 0, "worst": {}}
+{"board": "Arduino_Lipo_Storage_Discharger_Lipo_Storage_Discharger", "half": "dev", "connections": 72, "forecast": 56, "kicad": 56, "nets": 31, "nets_off": 0, "worst": {}}
+{"board": "stm32_ccd_camera_ccd", "half": "held", "connections": 102, "forecast": 83, "kicad": 88, "nets": 43, "nets_off": 1, "worst": {"GND": [14, 19]}}
+{"board": "TLPHnodeV2_TLPHnodeV2", "half": "held", "connections": 89, "forecast": 88, "kicad": 88, "nets": 23, "nets_off": 0, "worst": {}}
+{"board": "DasBlinkinput_Das Blinkinput", "half": "held", "connections": 72, "forecast": 70, "kicad": 70, "nets": 19, "nets_off": 0, "worst": {}}
+{"board": "komputer-klavier_KomputerKlavier", "half": "held", "connections": 87, "forecast": 60, "kicad": 60, "nets": 41, "nets_off": 0, "worst": {}}
+{"board": "prog-cc-100mA_prog-cc-100mA", "half": "held", "connections": 66, "forecast": 47, "kicad": 47, "nets": 23, "nets_off": 0, "worst": {}}
+{"board": "card_card", "half": "held", "connections": 28, "forecast": 28, "kicad": 28, "nets": 10, "nets_off": 0, "worst": {}}
+{"board": "kitspace_pmt_combiner", "half": "dev", "connections": 35, "forecast": 35, "kicad": 35, "nets": 11, "nets_off": 0, "worst": {}}
+{"board": "onion2-breakout_onion2 breakout", "half": "held", "connections": 62, "forecast": 50, "kicad": 51, "nets": 37, "nets_off": 1, "worst": {"GND": [0, 1]}}
+{"board": "TeensyProtoboard_TeensyProtoboard", "half": "held", "connections": 119, "forecast": 119, "kicad": 119, "nets": 38, "nets_off": 0, "worst": {}}
+{"board": "Omega2-mini-dock_Omega2 mini-dock", "half": "held", "connections": 76, "forecast": 55, "kicad": 55, "nets": 32, "nets_off": 0, "worst": {}}
+{"board": "JLink-SWD_JLink-SWD", "half": "held", "connections": 44, "forecast": 29, "kicad": 29, "nets": 17, "nets_off": 0, "worst": {}}
+{"board": "audprog_audprog_v2", "half": "dev", "connections": 87, "forecast": 82, "kicad": 82, "nets": 37, "nets_off": 0, "worst": {}}
+{"board": "rc2014_bank_switcher_z80_cpm_mmu", "half": "dev", "connections": 55, "forecast": 49, "kicad": 49, "nets": 32, "nets_off": 0, "worst": {}}
+{"board": "Teensy-Hats_Teensy-LCD-LiDAR-Hat", "half": "held", "connections": 49, "forecast": 37, "kicad": 37, "nets": 27, "nets_off": 0, "worst": {}}
+{"board": "HIDIRT-for-STM32F103C8T6-DevBoard_STM32F103C8T6-DEV-BOARD-addon", "half": "dev", "connections": 55, "forecast": 45, "kicad": 45, "nets": 28, "nets_off": 0, "worst": {}}
+{"board": "keytee_pcb", "half": "dev", "connections": 50, "forecast": 50, "kicad": 50, "nets": 31, "nets_off": 0, "worst": {}}
+{"board": "radio_antenna-iridium", "half": "dev", "connections": 72, "forecast": 45, "kicad": 70, "nets": 20, "nets_off": 2, "worst": {"GND": [0, 26], "/V_REG": [11, 10]}}
+{"board": "sv650sds_sds_tool", "half": "dev", "connections": 38, "forecast": 29, "kicad": 29, "nets": 21, "nets_off": 0, "worst": {}}
+{"board": "Arduino-Theremin_arduino-theremin-v1", "half": "dev", "connections": 27, "forecast": 17, "kicad": 17, "nets": 15, "nets_off": 0, "worst": {}}
+{"board": "nrf52-kicad_nrf51x22_qfax_dcdc", "half": "dev", "connections": 73, "forecast": 22, "kicad": 25, "nets": 13, "nets_off": 1, "worst": {"GND": [0, 3]}}
+{"board": "avr_frs_shield_avr_frs", "half": "held", "connections": 62, "forecast": 62, "kicad": 62, "nets": 44, "nets_off": 0, "worst": {}}
+{"board": "Planet_Vocab", "half": "held", "connections": 59, "forecast": 50, "kicad": 50, "nets": 21, "nets_off": 0, "worst": {}}
+{"board": "R1002_R1002", "half": "held", "connections": 52, "forecast": 24, "kicad": 24, "nets": 16, "nets_off": 0, "worst": {}}
+{"board": "bullion_bullion", "half": "held", "connections": 51, "forecast": 50, "kicad": 50, "nets": 21, "nets_off": 0, "worst": {}}
+{"board": "nikon_gps_nikon_gps", "half": "dev", "connections": 57, "forecast": 58, "kicad": 57, "nets": 20, "nets_off": 1, "worst": {"GND": [20, 19]}}
+{"board": "1-Wire-Wing-pcb_1-Wire_Wing", "half": "dev", "connections": 48, "forecast": 39, "kicad": 40, "nets": 20, "nets_off": 1, "worst": {"GND": [5, 6]}}
+{"board": "hotstick_Wand", "half": "held", "connections": 57, "forecast": 57, "kicad": 56, "nets": 24, "nets_off": 1, "worst": {"GND": [18, 17]}}
+{"board": "SynthDrumTrigger_Synth Drum Trigger", "half": "dev", "connections": 51, "forecast": 35, "kicad": 35, "nets": 18, "nets_off": 0, "worst": {}}
+{"board": "tinyisp-micro_tinyispmicro", "half": "held", "connections": 53, "forecast": 54, "kicad": 53, "nets": 24, "nets_off": 1, "worst": {"GND": [16, 15]}}
+{"board": "kitspace_BQ25570_Harvester", "half": "dev", "connections": 45, "forecast": 18, "kicad": 18, "nets": 13, "nets_off": 0, "worst": {}}
+{"board": "thingBot-LoRa_thingBot-LoRa_v1P0", "half": "dev", "connections": 65, "forecast": 25, "kicad": 25, "nets": 15, "nets_off": 0, "worst": {}}
+{"board": "NeoWall_NeoWall", "half": "dev", "connections": 32, "forecast": 8, "kicad": 8, "nets": 6, "nets_off": 0, "worst": {}}
+{"board": "gdrom_adapter_board_adapter", "half": "held", "connections": 109, "forecast": 109, "kicad": 109, "nets": 40, "nets_off": 0, "worst": {}}
+{"board": "LVDS2TMDS_LVDS2TMDS", "half": "held", "connections": 47, "forecast": 34, "kicad": 39, "nets": 26, "nets_off": 1, "worst": {"GND": [1, 6]}}
+{"board": "LongPixel_AnalogDriverMini", "half": "held", "connections": 44, "forecast": 42, "kicad": 43, "nets": 16, "nets_off": 1, "worst": {"GND": [14, 15]}}
+{"board": "headstage-adapter_headstage adapter", "half": "held", "connections": 110, "forecast": 72, "kicad": 72, "nets": 66, "nets_off": 0, "worst": {}}
+{"board": "esp-serial-terminal_esp-com", "half": "dev", "connections": 59, "forecast": 59, "kicad": 59, "nets": 22, "nets_off": 0, "worst": {}}
+{"board": "tbd_tbd", "half": "held", "connections": 37, "forecast": 24, "kicad": 24, "nets": 16, "nets_off": 0, "worst": {}}
+{"board": "kika-in-space_DS8500", "half": "held", "connections": 44, "forecast": 24, "kicad": 28, "nets": 10, "nets_off": 1, "worst": {"GND": [0, 4]}}
+{"board": "Youyue-858D-plus-MCU-adapter_youyue-858d-plus-mcu-adapter", "half": "dev", "connections": 123, "forecast": 123, "kicad": 123, "nets": 27, "nets_off": 0, "worst": {}}
+{"board": "Phased-Array-Microphone-using-FPGA_SateliteMicrophone", "half": "dev", "connections": 33, "forecast": 23, "kicad": 23, "nets": 11, "nets_off": 0, "worst": {}}
+{"board": "LAUNCHXL-F28027-isolation-PCB_project1", "half": "held", "connections": 35, "forecast": 23, "kicad": 24, "nets": 12, "nets_off": 1, "worst": {"GND_isol": [0, 1]}}
+{"board": "6N137-TTL-Serial-Optoisolator_6N137-TTL-Serial-Optoisolator", "half": "dev", "connections": 28, "forecast": 22, "kicad": 22, "nets": 14, "nets_off": 0, "worst": {}}
+{"board": "BB-PWR-8009_BB-PWR-8009_revA", "half": "held", "connections": 22, "forecast": 14, "kicad": 15, "nets": 6, "nets_off": 1, "worst": {"GND": [0, 1]}}
+{"board": "ciurlys_ciurlys", "half": "held", "connections": 33, "forecast": 24, "kicad": 25, "nets": 11, "nets_off": 1, "worst": {"GND": [0, 1]}}
+{"board": "ABOVISP_ABOVISP", "half": "held", "connections": 31, "forecast": 27, "kicad": 27, "nets": 13, "nets_off": 0, "worst": {}}
+{"board": "RFM69-PowerMonitor_RFM69-PowerMonitor", "half": "held", "connections": 37, "forecast": 37, "kicad": 37, "nets": 14, "nets_off": 0, "worst": {}}
+{"board": "JavierIH_kameshield", "half": "dev", "connections": 29, "forecast": 17, "kicad": 17, "nets": 10, "nets_off": 0, "worst": {}}
+{"board": "IR-Transponder-ATTiny85-v2_Transponder_v2", "half": "dev", "connections": 21, "forecast": 14, "kicad": 14, "nets": 11, "nets_off": 0, "worst": {}}
+{"board": "OpenHardwareExG_ActiveElectrode_OpenHardwareExG_ActiveElectrode", "half": "held", "connections": 26, "forecast": 22, "kicad": 22, "nets": 10, "nets_off": 0, "worst": {}}
+{"board": "ATtiny461Breakout_ATTiny461DevBoard", "half": "held", "connections": 38, "forecast": 38, "kicad": 38, "nets": 20, "nets_off": 0, "worst": {}}
+{"board": "jetson-orin-baseboard", "half": "outside", "connections": 1868, "forecast": 1629, "kicad": 499, "nets": 644, "nets_off": 568, "worst": {"+3V3": [87, 0], "+5V": [29, 0], "+1V8": [27, 0], "/USB Debug, DP/FTDI_3V3": [16, 0], "3V3_STDB": [14, 0]}}
+{"board": "sdi-mipi-video-converter", "half": "outside", "connections": 1079, "forecast": 947, "kicad": 499, "nets": 334, "nets_off": 278, "worst": {"+1V5": [41, 0], "/Power Supply/VREF_0V45": [8, 0], "/Peripherals/FTDI_VCCIO": [5, 0], "USB_POWER_IN": [5, 0], "/Peripherals/FFC1_PEN": [4, 0]}}
+{"board": "maxwell-main", "half": "outside", "connections": 3931, "forecast": 3807, "kicad": 499, "nets": 918, "nets_off": 914, "worst": {"/GND": [1280, 322], "/3V3_SB": [142, 0], "/2V5": [115, 0], "/12V0": [88, 0], "/1V5": [76, 0]}}
+{"board": "scalenode-cm4-baseboard", "half": "outside", "connections": 446, "forecast": 321, "kicad": 324, "nets": 135, "nets_off": 6, "worst": {"GND": [100, 108], "3V3_OUT": [2, 1], "3V3_RPi": [22, 21], "3V3_SSD": [7, 6], "Net-(D4-Pad1)": [3, 2]}}
+{"board": "stm32h7-hdmi-board-sodimm-module", "half": "outside", "connections": 567, "forecast": 569, "kicad": 499, "nets": 96, "nets_off": 45, "worst": {"/CKE1": [4, 0], "/CLK1": [4, 0], "/S1": [4, 0], "/EEPROM/EEPROM.SDA": [3, 0], "/DQMB1": [2, 0]}}
+{"board": "butterstick", "half": "outside", "connections": 1187, "forecast": 1111, "kicad": 499, "nets": 317, "nets_off": 267, "worst": {"P_1.35_DRAM": [72, 0], "P_1V2_FPGA": [33, 0], "+5V": [20, 0], "V_DRAMREF": [14, 0], "/SYZYGY0.VIO1": [10, 0]}}
+{"board": "antmicro-hdmi-mipi-bridge-hw", "half": "outside", "connections": 353, "forecast": 240, "kicad": 304, "nets": 105, "nets_off": 5, "worst": {"GND": [0, 68], "+3V3": [40, 39], "+5V": [10, 9], "CH1_1V2": [5, 4], "CH2_1V2": [5, 4]}}
+{"board": "zynq-som", "half": "outside", "connections": 1171, "forecast": 1046, "kicad": 499, "nets": 393, "nets_off": 94, "worst": {"GND": [312, 0], "+1V35": [51, 0], "+1V8": [57, 7], "+1V0": [33, 0], "+3V3_SC": [6, 0]}}
+{"board": "stmp15x-base-som-evb-rev-b", "half": "outside", "connections": 905, "forecast": 675, "kicad": 499, "nets": 327, "nets_off": 145, "worst": {"GND": [0, 6], "/I2C1(6)_SCL": [5, 0], "/I2C1(6)_SDA": [5, 0], "Net-(C26-Pad1)": [5, 0], "/HTX0N": [3, 0]}}
+{"board": "cm4-lvds-adapter", "half": "outside", "connections": 377, "forecast": 329, "kicad": 330, "nets": 106, "nets_off": 6, "worst": {"GND": [96, 100], "+3V3": [15, 14], "+5V": [13, 12], "+VLED": [2, 1], "-VLED": [2, 1]}}
+{"board": "hdmi2usb", "half": "outside", "connections": 1856, "forecast": 1507, "kicad": 499, "nets": 479, "nets_off": 472, "worst": {"VCC1V5": [68, 0], "VCC1V2": [59, 0], "VCC3V3": [189, 133], "VCC12V0": [27, 0], "/HDMI/HDMI_VCC5V0": [17, 0]}}
+{"board": "imx8mplus-som-evb-rev-b", "half": "outside", "connections": 997, "forecast": 755, "kicad": 499, "nets": 360, "nets_off": 148, "worst": {"+3.3VPCIe": [13, 0], "Net-(C21-Pad1)": [12, 0], "GND": [0, 11], "Net-(C18-Pad1)": [6, 0], "/1.25_EXT": [4, 0]}}
+{"board": "gatematea1-evb-rev-c", "half": "outside", "connections": 920, "forecast": 645, "kicad": 499, "nets": 264, "nets_off": 119, "worst": {"GND": [0, 19], "VDD_NB": [13, 0], "/VDD_SER": [6, 0], "/RP2040_RST#": [5, 0], "/VDD_SER_PLL": [4, 0]}}
+{"board": "praline", "half": "outside", "connections": 1364, "forecast": 1301, "kicad": 499, "nets": 430, "nets_off": 319, "worst": {"GND": [329, 229], "VAA": [94, 0], "VCC": [44, 0], "3V3CLK": [19, 0], "3V3LED": [17, 0]}}
+{"board": "reform2-rk3588", "half": "outside", "connections": 647, "forecast": 454, "kicad": 458, "nets": 279, "nets_off": 11, "worst": {"GND": [0, 4], "Net-(J1-BT1120_D13{slash}PCIE20X1_2_CLKREQN_M1{slash}HDMI_TX0_SCL_M0{slash}I2C5_SDA_M1{slash}SPI3_CLK_M1{slash}GPIO4_B7_u)": [1, 0], "Net-(J1-BT1120_D14{slash}PCIE20X1_2_WAKEN_M1{slash}HDMI_TX0_SDA_M0{slash}I2C8_SCL_M3{slash}SPI3_CS0_M1{slash}GPIO4_C0_u)": [1, 0], "Net-(J1-BT1120_D15{slash}SPDIF1_TX_M2{slash}PCIE20X1_2_PERSTN_M1{slash}HDMI_TX0_CEC_M0{slash}I2C8_SDA_M3{slash}PWM6_M1{slash}SPI3_CS1_M1{slash}GPIO4_C1_d)": [1, 0], "Net-(J1-CIF_D13{slash}PCIE20X1_2_PERSTN_M0{slash}HDMI_RX_CEC_M1{slash}UART4_TX_M1{slash}PWM9_M2{slash}SPI0_MISO_M3{slash}GPIO3_D1_d)": [1, 0]}}
+{"board": "mobo", "half": "outside", "connections": 813, "forecast": 462, "kicad": 462, "nets": 206, "nets_off": 1, "worst": {"Net-(U16-RT{slash}CLK)": [1, 0]}}
+{"board": "cynthion", "half": "outside", "connections": 974, "forecast": 702, "kicad": 499, "nets": 337, "nets_off": 136, "worst": {"GND": [0, 30], "/Power Distribution and Monitoring/~{POWER_GOOD}": [9, 0], "VCCRAM": [27, 19], "AUX_VBUS_IN": [6, 0], "CONTROL_VBUS_IN": [6, 0]}}
+{"board": "kintex-pcie", "half": "outside", "connections": 706, "forecast": 691, "kicad": 499, "nets": 178, "nets_off": 118, "worst": {"+1V0": [36, 0], "/MGTAVCC": [10, 0], "/MGTAVTT": [14, 5], "GNDA": [9, 0], "Net-(U2-PadE2)": [4, 0]}}
+{"board": "lpddr4-testbed", "half": "outside", "connections": 344, "forecast": 332, "kicad": 329, "nets": 57, "nets_off": 3, "worst": {"GND": [167, 166], "VDD2": [41, 40], "VDDQ": [39, 38]}}
+{"board": "hackrf-one", "half": "outside", "connections": 1016, "forecast": 954, "kicad": 499, "nets": 319, "nets_off": 260, "worst": {"/mcu/usb/power/REG_OUT1": [5, 0], "/mcu/usb/power/REG_OUT2": [5, 0], "/mcu/usb/power/VIN": [5, 0], "AMP_BYPASS": [5, 0], "GCK1": [5, 0]}}
+{"board": "rk3328-som-evb-rev-a", "half": "outside", "connections": 462, "forecast": 328, "kicad": 336, "nets": 164, "nets_off": 9, "worst": {"GND": [0, 8], "/MDI[0]+": [1, 0], "/MDI[0]-": [1, 0], "/MDI[1]+": [1, 0], "/MDI[1]-": [1, 0]}}
+{"board": "glasgow", "half": "outside", "connections": 811, "forecast": 747, "kicad": 499, "nets": 226, "nets_off": 143, "worst": {"/IO_Banks/VIOB": [28, 0], "/IO_Banks/VIOA": [27, 0], "/IO_Banks/IO_Buffer_A/Z4": [5, 0], "/IO_Banks/IO_Buffer_A/Z5": [5, 0], "/IO_Banks/IO_Buffer_A/Z6": [5, 0]}}
+{"board": "emberone", "half": "outside", "connections": 862, "forecast": 802, "kicad": 499, "nets": 225, "nets_off": 164, "worst": {"/5V": [75, 0], "/stack7/1V2-2": [12, 2], "/Data/SCL": [6, 0], "/Data/SDA": [6, 0], "/stack7/0V8-0": [4, 0]}}
+{"board": "h616-devboard", "half": "outside", "connections": 670, "forecast": 421, "kicad": 472, "nets": 174, "nets_off": 10, "worst": {"GND": [0, 59], "+3.3VD": [20, 15], "+5VP": [24, 27], "+3.3V": [22, 20], "/POWER/VDD_GPU": [20, 19]}}
+{"board": "rp2040-base", "half": "outside", "connections": 744, "forecast": 670, "kicad": 499, "nets": 186, "nets_off": 95, "worst": {"+3.3VA": [21, 0], "+5V": [14, 0], "GND_ISO": [10, 0], "+5V_ISO": [9, 0], "+5V_ISO_FILT": [5, 0]}}
+{"board": "cm5-minima-3", "half": "outside", "connections": 387, "forecast": 210, "kicad": 208, "nets": 95, "nets_off": 3, "worst": {"+5V": [23, 22], "M2_3V3": [16, 15], "Net-(J701-DAS{slash}~{DSS}{slash}~{LED1})": [1, 0]}}
+{"board": "xerxes", "half": "outside", "connections": 313, "forecast": 166, "kicad": 184, "nets": 100, "nets_off": 4, "worst": {"GND": [12, 32], "/CM5_5V": [5, 4], "/M2_3v3": [2, 1], "Net-(J3-DAS{slash}~{DSS}{slash}~{LED1})": [1, 0]}}
+{"board": "moteus-x1", "half": "outside", "connections": 409, "forecast": 264, "kicad": 263, "nets": 106, "nets_off": 5, "worst": {"+12V": [6, 5], "Net-(U1-RT{slash}SYNC)": [1, 0], "Net-(U2-FB{slash}VSET)": [1, 0], "Net-(U2-MODE{slash}S-CONF)": [1, 0], "Net-(U3-MODE{slash}S-CONF)": [1, 0]}}
+{"board": "kit-dev-coldfire-xilinx-5213", "half": "outside", "connections": 534, "forecast": 478, "kicad": 478, "nets": 209, "nets_off": 4, "worst": {"/CLKIN{slash}EXTAL": [3, 0], "/inout_user/CTS2{slash}CANH": [1, 0], "/inout_user/TXD2{slash}CANL": [1, 0], "Net-(U102-TCLK{slash}PSTCLK{slash}CLKOUT)": [1, 0]}}
+{"board": "bms-c1", "half": "outside", "connections": 417, "forecast": 289, "kicad": 290, "nets": 118, "nets_off": 7, "worst": {"GND": [8, 14], "+3V3": [16, 15], "/BAT+": [5, 4], "/BAT-": [4, 3], "/PACK+": [9, 8]}}
+{"board": "ecp5-mini", "half": "outside", "connections": 402, "forecast": 339, "kicad": 339, "nets": 148, "nets_off": 2, "worst": {"+1V1": [16, 15], "GND": [67, 68]}}
+{"board": "mainboard-mini", "half": "outside", "connections": 278, "forecast": 201, "kicad": 202, "nets": 101, "nets_off": 34, "worst": {"/PA1{slash}TIM2_CH2": [6, 0], "/PA5{slash}ADC5": [5, 0], "/PB0{slash}ADC8": [5, 0], "/PA2{slash}ADC2": [3, 0], "/PA3{slash}ADC3": [3, 0]}}
+{"board": "inv-board", "half": "outside", "connections": 386, "forecast": 240, "kicad": 241, "nets": 94, "nets_off": 2, "worst": {"+3V3": [16, 18], "+12V": [11, 10]}}
+{"board": "cheap-focer-2-60mm", "half": "outside", "connections": 395, "forecast": 268, "kicad": 271, "nets": 120, "nets_off": 2, "worst": {"GND": [4, 6], "/Mosfet driver/H1_VS": [4, 5]}}
+{"board": "argos-demo", "half": "outside", "connections": 230, "forecast": 135, "kicad": 133, "nets": 74, "nets_off": 1, "worst": {"Shield": [2, 0]}}
+{"board": "tigard", "half": "outside", "connections": 290, "forecast": 220, "kicad": 221, "nets": 85, "nets_off": 1, "worst": {"GND": [0, 1]}}
+{"board": "pocketbeagle", "half": "outside", "connections": 296, "forecast": 194, "kicad": 194, "nets": 133, "nets_off": 0, "worst": {}}
+{"board": "trellis-core", "half": "outside", "connections": 204, "forecast": 127, "kicad": 128, "nets": 43, "nets_off": 3, "worst": {"+3V3": [31, 30], "GND": [0, 1], "Net-(U4-VBUS)": [0, 1]}}
+{"board": "f3-backplane", "half": "outside", "connections": 196, "forecast": 69, "kicad": 81, "nets": 31, "nets_off": 1, "worst": {"GND": [21, 33]}}
+{"board": "stickhub", "half": "outside", "connections": 226, "forecast": 128, "kicad": 128, "nets": 45, "nets_off": 0, "worst": {}}
+{"board": "flat-hierarchy", "half": "outside", "connections": 127, "forecast": 87, "kicad": 87, "nets": 34, "nets_off": 0, "worst": {}}
+{"board": "jtagprogrammer", "half": "outside", "connections": 260, "forecast": 261, "kicad": 258, "nets": 63, "nets_off": 3, "worst": {"/JTAG/VIO_JTAG": [10, 9], "/UART/VIO_UART": [11, 10], "/VBUS_FILT": [12, 11]}}
+{"board": "rp2040-pico-pc-rev-d", "half": "outside", "connections": 169, "forecast": 111, "kicad": 121, "nets": 60, "nets_off": 1, "worst": {"GND": [0, 10]}}
+{"board": "watchy", "half": "outside", "connections": 192, "forecast": 193, "kicad": 192, "nets": 53, "nets_off": 4, "worst": {"Net-(U4-LNA_IN{slash}RF)": [2, 0], "GND": [59, 58], "Net-(U4-U0RXD{slash}PROG{slash}GPIO44)": [1, 0], "Net-(U4-U0TXD{slash}PROG{slash}GPIO43)": [1, 0]}}
+{"board": "pic-programmer", "half": "outside", "connections": 125, "forecast": 86, "kicad": 86, "nets": 34, "nets_off": 1, "worst": {"/VPP{slash}MCLR": [4, 0]}}
+{"board": "interf-u", "half": "outside", "connections": 200, "forecast": 161, "kicad": 164, "nets": 110, "nets_off": 2, "worst": {"GND": [2, 5], "Net-(U9-P{slash}A3)": [3, 0]}}
+{"board": "chainlinkdriver", "half": "outside", "connections": 201, "forecast": 181, "kicad": 181, "nets": 83, "nets_off": 0, "worst": {}}
+{"board": "loadcellsensor", "half": "outside", "connections": 157, "forecast": 153, "kicad": 153, "nets": 43, "nets_off": 0, "worst": {}}
+{"board": "water-level", "half": "outside", "connections": 52, "forecast": 36, "kicad": 36, "nets": 20, "nets_off": 0, "worst": {}}
+{"board": "sonde-xilinx", "half": "outside", "connections": 66, "forecast": 48, "kicad": 48, "nets": 26, "nets_off": 0, "worst": {}}

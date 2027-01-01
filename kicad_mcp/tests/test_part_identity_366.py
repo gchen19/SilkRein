@@ -36,6 +36,8 @@ from silkrein.schematic.authoring.part_identity.rails import (
     is_positive_supply,
 )
 
+from tests._circuits_366 import written
+
 DATASETS = Path(__file__).parent / "datasets"
 CORPUS = sorted({*DATASETS.rglob("spec.json"), *DATASETS.rglob("*.spec.json")})
 needs_stock = pytest.mark.skipif("Regulator_Linear:MCP1700x-330xxTT" not in stock_index(),
@@ -358,6 +360,22 @@ def test_a_header_faces_its_circuit_with_its_pins_in_order():
     assert CONNECTOR.pin_order == "physical"
 
 
+@pytest.mark.parametrize("flow", ["input", "output"])
+@pytest.mark.parametrize("symbol", ["Device:FerriteBead", "Device:L", "Device:Fuse", "Device:D"])
+def test_a_connector_is_followed_through_a_part_in_its_line(symbol, flow):
+    """The net of the header has a name that says nothing. Only the pin of the chip behind the
+    part in the line tells which way the power goes (O14)."""
+    spec = {"parts": [{"ref": "J1", "value": "PWR", "symbol": _strip(2),
+                       "footprint": "PinHeader_1x2"},
+                      {"ref": "X1", "value": "", "symbol": symbol, "footprint": ""},
+                      {"ref": "U1", "value": "XR9", "symbol": _strip(2), "footprint": "",
+                       "pins": {"1": {"role": "ground"}, "2": {"role": flow}}}],
+            "nets": [{"name": "RAW", "nodes": [["J1", "1"], ["X1", "1"]]},
+                     {"name": "MID", "nodes": [["X1", "2"], ["U1", "2"]]},
+                     {"name": "GND", "nodes": [["J1", "2"], ["U1", "1"]]}]}
+    assert _part(spec, "J1").flow == flow
+
+
 def test_a_pin_nobody_identifies_gets_no_side():
     part = _part(_spec("Q1", {**FET, "1": "CTL"}, value="XYZ", footprint="", symbol=_strip(3)),
                  "Q1")
@@ -423,3 +441,13 @@ def test_no_false_alarm_over_the_dataset_specs():
 MILD = 58
 OFFERED = {("chip_as_connector", True): 10, ("chip_as_connector", False): 40,
            ("symbol_wrong_kind", True): 9, ("unpolarised_symbol", True): 6}
+
+
+def test_a_chip_is_no_connector_because_of_its_reference():
+    """`USB1` is a socket, unless its value is a chip of KiCad's and it stands on a chip's pads."""
+    strip = "Connector_Generic:Conn_01x08"
+    chip = ("USB1 | CH9102F | " + strip + " | Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "ic")
+    plug = ("USB1 | USB_C | " + strip + " | Connector_USB:USB_C_Plug_X", "connector")
+    for row, kind in (chip, plug):
+        spec = written(row + "\nR1 | 1k", "GND: USB1.1 R1.2\nTXD: USB1.2 R1.1")
+        assert identify_parts(spec).parts["USB1"].kind == kind

@@ -71,6 +71,16 @@ def note_rewritten(pcb: Path | str, rewrite: Callable[[str], str]) -> None:
     _note_pending(pcb, [rewrite(b) for b in read_record(pcb).get(_PENDING) or ()])
 
 
+def rewrite_recorded_rules(pcb: Path | str, rewrite: Callable[[str], str]) -> None:
+    """A tool rewrote the build's rules in the ``.kicad_dru`` after the build (#1161): the
+    record gets the same text, or the next build takes them for the user's."""
+    record = read_record(pcb)
+    now = {key: [rewrite(b) for b in record[key]]
+           for key in ("dru_rules", _PENDING) if record.get(key)}
+    if any(record[key] != blocks for key, blocks in now.items()):
+        write_record(pcb, {**record, **now})
+
+
 def _untouched(record: dict, dru: Path) -> bool:
     files = record.get("files")
     return (isinstance(files, dict) and dru.is_file()

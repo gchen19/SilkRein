@@ -7,6 +7,7 @@ real one through the MCP tools.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import multiprocessing
 import shutil
@@ -399,7 +400,8 @@ def test_a_routed_copy_is_verified_into_its_origins_index(built):
     (p.home / f"demo_routed{schematic.ORIGIN_RECORD_SUFFIX}").write_text(
         json.dumps({"schematic": "demo.kicad_sch"}))
     core.verify(str(p.home / "demo_routed.kicad_pcb"))
-    assert dr.read_index(p)[0]["drc"]["path"] == "demo_routed.drc.json"
+    assert dr.read_index(p)[0]["drc"]["path"] == (
+        "demo.kicad_mcp.records/reports/demo_routed.drc.json")
     assert not (p.home / "demo_routed.kicad_mcp.records").exists()
 
 
@@ -426,3 +428,56 @@ def test_an_index_that_cannot_be_written_does_not_fail_the_build(tmp_path):
     (tmp_path / "project.kicad_mcp.records").write_text("a file where the directory goes")
     got = hooks.indexes_build(build_project)({"parts": []}, str(tmp_path))
     assert got["ok"] and got["design_records"]["recorded"] is False
+
+
+def test_an_index_that_fails_in_any_way_returns_the_result_of_the_build(tmp_path, monkeypatch):
+    """#1174: only ``OSError`` and ``ValueError`` were caught, and any other error stood in
+    the place of the answer."""
+    made = {"ok": False, "refused": True, "reason": "two nets are one",
+            "files": {"pro": str(tmp_path / "project.kicad_pro")}}
+
+    def build_project(spec, out_dir, project_name="project"):
+        Path(made["files"]["pro"]).write_text("{}")
+        return dict(made)
+
+    def broken(*_args):
+        return {}["seeded"]
+
+    for step in ("_start_build", "_finish_build"):
+        with monkeypatch.context() as m:
+            m.setattr(hooks, step, broken)
+            got = hooks.indexes_build(build_project)({"parts": []}, str(tmp_path))
+        note = got.pop("design_records")
+        assert note == {"recorded": False, "reason": "KeyError: 'seeded'"}
+        assert got == made
+
+
+def _one_name_twice() -> dict:
+    """Two sheets, and two nets that KiCad reads as one name: refused once it is written."""
+    fp = "Resistor_SMD:R_0402_1005Metric"
+    return {"parts": [{"ref": f"R{i}", "value": "10k", "footprint": fp, "symbol": "Device:R",
+                       "sheet": "A" if i < 3 else "B"} for i in range(1, 5)],
+            "nets": [{"name": "P/0", "nodes": [["R1", "1"], ["R3", "1"]]},
+                     {"name": "P{slash}0", "nodes": [["R2", "1"], ["R3", "2"]]},
+                     {"name": "X", "nodes": [["R1", "2"], ["R4", "1"]]},
+                     {"name": "Y", "nodes": [["R2", "2"], ["R4", "2"]]}]}
+
+
+@needs_kicad
+def test_a_refused_build_of_two_sheets_says_why_through_the_server(tmp_path):
+    """#1174: the client got ``AttributeError`` for it."""
+    from silkrein.server import server
+    r = asyncio.run(server.mcp._tool_manager.call_tool("build_project", {
+        "spec": _one_name_twice(), "out_dir": str(tmp_path), "project_name": "demo"}))
+    assert r["ok"] is False
+    assert r["refused"] is True, r
+    why = r["error"]["message"]
+    assert all(name in why for name in ("P/0", "P{slash}0", "R1.1", "R2.1")), why
+    # and the build is in the index: every sheet and lock it left
+    assert "reason" not in r["design_records"], r["design_records"]
+    entries, problems = dr.read_index(dr.Project(tmp_path, "demo"))
+    assert problems == []
+    assert entries["build"]["outcome"]["ok"] is False
+    left = {e["path"] for n, e in entries.items() if n.startswith(("schematic", "lock"))}
+    assert {Path(p).name for p in left} == {
+        f.name for f in tmp_path.iterdir() if f.name.endswith((".kicad_sch", ".lock.json"))}

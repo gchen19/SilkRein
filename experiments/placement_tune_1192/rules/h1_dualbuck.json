@@ -1,0 +1,22 @@
+[
+ {"kind": "near", "a": ["C11", "C21"], "b": "U1.3", "mm": 3, "count": 1, "why": "5 V hot loop: one 100 nF ceramic directly at the IN pin takes the fast switching edges"},
+ {"kind": "near", "a": ["C12", "C22"], "b": "U1.4", "mm": 5.5, "count": 1, "why": "5 V hot loop: one 10 uF input ceramic returns directly to the converter GND pin, so the pulsed input current stays in a small loop"},
+ {"kind": "near", "a": ["C13"], "b": "U1.6", "mm": 4, "count": 1, "why": "5 V bootstrap capacitor sits at BST beside SW; its loop carries fast gate-charge current"},
+ {"kind": "near", "a": ["L1"], "b": "U1.5", "mm": 6, "count": 1, "why": "5 V switch node is short and small: the inductor's SW pad is next to the SW pin"},
+ {"kind": "near", "a": ["C14", "C15"], "b": "L1.2", "mm": 8, "count": 2, "why": "5 V output capacitors both sit at the output end of the inductor, closing the ripple-current loop"},
+ {"kind": "near", "a": ["R11", "R12"], "b": "U1.1", "mm": 5, "count": 2, "why": "5 V feedback divider sits at the FB pin so the high-impedance node is short"},
+ {"kind": "near", "a": ["C11", "C21"], "b": "U2.3", "mm": 3, "count": 1, "why": "3.3 V hot loop: one 100 nF ceramic directly at the IN pin takes the fast switching edges"},
+ {"kind": "near", "a": ["C12", "C22"], "b": "U2.4", "mm": 5.5, "count": 1, "why": "3.3 V hot loop: one 10 uF input ceramic returns directly to the converter GND pin, so the pulsed input current stays in a small loop"},
+ {"kind": "near", "a": ["C23"], "b": "U2.6", "mm": 4, "count": 1, "why": "3.3 V bootstrap capacitor sits at BST beside SW; its loop carries fast gate-charge current"},
+ {"kind": "near", "a": ["L2"], "b": "U2.5", "mm": 6, "count": 1, "why": "3.3 V switch node is short and small: the inductor's SW pad is next to the SW pin"},
+ {"kind": "near", "a": ["C24", "C25"], "b": "L2.2", "mm": 8, "count": 2, "why": "3.3 V output capacitors both sit at the output end of the inductor, closing the ripple-current loop"},
+ {"kind": "near", "a": ["R21", "R22"], "b": "U2.1", "mm": 5, "count": 2, "why": "3.3 V feedback divider sits at the FB pin so the high-impedance node is short"},
+ {"kind": "near", "a": ["F1", "D1"], "b": "J1", "mm": 14, "count": 2, "why": "fuse and TVS are at the input terminal, so a surge or fault is handled before it spreads over the board"},
+ {"kind": "near", "a": ["U1", "U2"], "b": "C1.1", "mm": 22, "count": 2, "why": "the single bulk capacitor serves both converters, so it is reasonably close to both IN pins"},
+ {"kind": "apart", "a": ["R11", "R12", "R21", "R22"], "b": ["L1", "L2"], "mm": 2.5, "why": "feedback dividers keep clear of the inductors and switch nodes of both converters, whose fields would couple into FB"},
+ {"kind": "apart", "a": ["U1"], "b": ["U2"], "mm": 8, "why": "each 2 A converter needs its own copper area on a 2-layer board, and the two unsynchronised switching loops should not couple"},
+ {"kind": "edge", "a": ["J1"], "edge": "left", "why": "the brief puts the input terminal on the left edge"},
+ {"kind": "edge", "a": ["J2", "J3"], "edge": "right", "why": "the brief puts both output terminals on the right edge"},
+ {"kind": "alike", "groups": [["U1", "L1", "C11", "C12", "C13", "C14", "C15", "R11", "R12"], ["U2", "L2", "C21", "C22", "C23", "C24", "C25", "R21", "R22"]], "mm": 1.0, "why": "the brief asks for the two converters to be laid out alike; same circuit, same package, same parts"},
+ {"kind": "flow", "parts": ["J1", "F1", "U1", "J2"], "axis": "any", "why": "power runs one way from the input terminal through the fuse and converter to the output terminal, without doubling back"}
+]
