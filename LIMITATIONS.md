@@ -2580,7 +2580,12 @@ We adopted the direct-emit path. Much cleaner surface.
   sheets are refused. A `decouples` on such a part may name a pin (`"U1.8"`,
   #1176) or only the part: the bare `"U1"` means its supply pin, as on a part of
   one unit (#1303). The board and both sheet engines put the capacitor at the
-  chip it names, at the unit that has the pin (#1255). Human edits to a
+  chip it names, at the unit that has the pin (#1255). The last passes over a
+  search-engine sheet find a pin on the unit that draws it, and its supply
+  pins on every unit (#1173; before, one of them could cut such a pin off its
+  net). A pass that cannot place every pin leaves the sheet as it is. Two of
+  them skip units: wires between two chips are not drawn as a bus, and a label
+  turned the wrong way on a unit is not turned back. Human edits to a
   multi-unit instance's position are lock-stable but cannot be re-detected from
   the sheet (all instances carry the same Reference, so `extract_part_positions`
   is ambiguous). Reference/Value text anchors use the whole-symbol bbox (not
