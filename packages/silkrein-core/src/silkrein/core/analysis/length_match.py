@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
-from typing import Optional
 
 from ..diff_pair_names import find_diff_pairs, half_pairs, no_pair_reason, unsure_reason
 from ..inputs import COPPER_UM, InputError, number
@@ -36,7 +35,7 @@ from .tline import (
 )
 
 
-def _net_geometry(tracks, net_id: int) -> Optional[dict]:
+def _net_geometry(tracks, net_id: int) -> dict | None:
     """Dominant routed layer + width + total length for a net's tracks."""
     by_layer: dict[str, float] = {}
     by_lw: dict[tuple[str, float], float] = {}
@@ -219,6 +218,69 @@ def _line_delay_ps(row: dict) -> float:
     return row.get("delay_line_ps", row.get("delay_masked_ps", row["delay_ps"]))
 
 
+def _pin_delay_setup(pin_delay_ps, name_to_id, not_checked: list,
+                     warnings: list) -> dict:
+    """Resolve and validate a net -> package pin delay map (Allegro Pin Delay)."""
+    pins, unknown = by_board_net("pin_delay_ps", pin_delay_ps, name_to_id)
+    not_checked += unknown
+    warnings += [n["why"] for n in unknown]
+    for n, v in list(pins.items()):
+        if (isinstance(v, bool) or not isinstance(v, (int, float))
+                or not math.isfinite(float(v)) or float(v) < 0):
+            pins[n] = 0.0
+            why = f"pin_delay_ps of {n!r} must be a non-negative finite number"
+            not_checked.append({"group": None, "net": n, "why": why})
+            warnings.append(why)
+    return pins
+
+
+def _with_pin_delay(leg: dict, pin: float) -> None:
+    """Add a leg's package pin delay to every delay basis before skew."""
+    for k in ("delay_masked_ps", "delay_line_ps"):
+        if k in leg:
+            leg[k] = round(leg[k] + pin, 2)
+    leg["delay_ps"] = round(leg["delay_ps"] + pin, 2)
+    if pin:
+        leg["pin_delay_ps"] = round(pin, 2)
+
+
+def _measure_leg(net: str, board_net: str, geom: dict, *, name_to_id: dict,
+                 stackup: dict, coverage, gaps: dict, pins: dict,
+                 dielectric_height_mm, dielectric_eps_r,
+                 copper_thickness_mm) -> tuple[dict, bool, list[str]]:
+    """One group leg's length, per-layer delay and pin delay."""
+    notes = _path_notes(net, geom["path"])
+    nid = name_to_id[board_net]
+    geo = _resolve_geometry(
+        stackup, geom["dominant_layer"], height_mm=dielectric_height_mm,
+        eps_r=dielectric_eps_r, thickness_mm=copper_thickness_mm,
+    )
+    gap_used = False
+    masked: dict = {}
+    sect: dict = {}
+    if geo is not None:
+        gap = gaps.get(board_net) if geo["kind"] == "microstrip" else None
+        if gap:
+            gap_used = True
+        eps_eff = _leg_eps_eff(geo, geom["dominant_width_mm"], gap)
+        masked, sect = _leg_delay_keys(geo, geom, eps_eff, coverage, nid, gap)
+    else:
+        eps_eff = dielectric_eps_r or 4.5  # fall back to FR4-ish
+    delay = geom["total_length_mm"] * propagation_delay_ps_per_mm(eps_eff)
+    leg = {
+        "net": net,
+        "length_mm": round(geom["total_length_mm"], 3),
+        **_via_keys(geom["path"]),
+        **tie_keys(geom["path"].ties, propagation_delay_ps_per_mm(eps_eff)),
+        "delay_ps": round(delay, 2),
+        **{k: v for k, v in masked.items()
+           if k in ("delay_basis", "delay_masked_ps", "delay_line_ps")},
+        **sect,
+    }
+    _with_pin_delay(leg, float(pins.get(board_net, 0.0)))
+    return leg, gap_used, notes
+
+
 def _skew_keys(rows: list[dict]) -> dict:
     """``skew_ps`` across report rows, on each line's own delay (SR-3147); where
     any of them is under a declared mask, ``delay_basis`` and ``skew_bare_ps``
@@ -356,14 +418,15 @@ def _group_members(group_name: str, members: list[str], pcb: dict, stackup
 
 def analyze_length_match(
     pcb_path: Path | str,
-    groups: Optional[dict] = None,
+    groups: dict | None = None,
     *,
-    tolerance_mm: Optional[float] = None,
-    tolerance_ps: Optional[float] = None,
-    dielectric_height_mm: Optional[float] = None,
-    dielectric_eps_r: Optional[float] = None,
-    copper_thickness_mm: Optional[float] = None,
+    tolerance_mm: float | None = None,
+    tolerance_ps: float | None = None,
+    dielectric_height_mm: float | None = None,
+    dielectric_eps_r: float | None = None,
+    copper_thickness_mm: float | None = None,
     coplanar_gaps: dict[str, float] | None = None,
+    pin_delay_ps: dict | None = None,
 ) -> dict:
     """Length / propagation-delay matching across net groups.
 
@@ -390,6 +453,13 @@ def analyze_length_match(
     line's (under the mask, where the stackup declares one) instead of a
     microstrip's of the same width.
 
+    ``pin_delay_ps`` maps a net name to the package/pin delay in ps (driver and
+    receiver pin delays summed, as in Allegro's Pin Delay / Relative
+    Propagation Delay). It is added to every delay basis of that leg before the
+    group's skew is computed, so a net whose package is slower can be
+    compensated by a shorter board trace. A key that is not a measured net is
+    reported in ``warnings``, never applied silently.
+
     A net name finds its net with or without the leading ``/``. A member not on
     the board, unrouted, named twice, open, branched or poured, and a group with
     fewer than two measured nets, are listed in ``not_checked`` (``{group, why}``,
@@ -415,39 +485,26 @@ def analyze_length_match(
     not_checked += unknown
     warnings += [n["why"] for n in unknown]
     gaps_used: set[str] = set()
+    pins = _pin_delay_setup(pin_delay_ps, name_to_id, not_checked, warnings)
+    pins_used: set[str] = set()
     coverage = mask_coverage(pcb_path, tracks, stackup, net_names)
 
     for group_name, members in groups.items():
         legs: list[dict] = []
         measured, missing = _group_members(group_name, members, pcb, stackup)
         for net, board_net, geom in measured:
-            warnings += _path_notes(net, geom["path"])
-            nid = name_to_id[board_net]
-            geo = _resolve_geometry(
-                stackup, geom["dominant_layer"], height_mm=dielectric_height_mm,
-                eps_r=dielectric_eps_r, thickness_mm=copper_thickness_mm,
-            )
-            masked: dict = {}
-            sect: dict = {}
-            if geo is not None:
-                gap = gaps.get(board_net) if geo["kind"] == "microstrip" else None
-                if gap:
-                    gaps_used.add(board_net)
-                eps_eff = _leg_eps_eff(geo, geom["dominant_width_mm"], gap)
-                masked, sect = _leg_delay_keys(geo, geom, eps_eff, coverage, nid, gap)
-            else:
-                eps_eff = dielectric_eps_r or 4.5  # fall back to FR4-ish
-            delay = geom["total_length_mm"] * propagation_delay_ps_per_mm(eps_eff)
-            legs.append({
-                "net": net,
-                "length_mm": round(geom["total_length_mm"], 3),
-                **_via_keys(geom["path"]),
-                **tie_keys(geom["path"].ties, propagation_delay_ps_per_mm(eps_eff)),
-                "delay_ps": round(delay, 2),
-                **{k: masked[k] for k in ("delay_basis", "delay_masked_ps",
-                                          "delay_line_ps") if k in masked},
-                **sect,
-            })
+            leg, gap_used, notes = _measure_leg(
+                net, board_net, geom, name_to_id=name_to_id, stackup=stackup,
+                coverage=coverage, gaps=gaps, pins=pins,
+                dielectric_height_mm=dielectric_height_mm,
+                dielectric_eps_r=dielectric_eps_r,
+                copper_thickness_mm=copper_thickness_mm)
+            warnings += notes
+            if gap_used:
+                gaps_used.add(board_net)
+            if board_net in pins:
+                pins_used.add(board_net)
+            legs.append(leg)
         if len(legs) < 2 and not missing:
             missing.append({"group": group_name,
                             "why": f"group {group_name!r}: fewer than two nets to compare"})
@@ -471,6 +528,8 @@ def analyze_length_match(
 
     warnings += [f"coplanar_gaps: the gap of net {n!r} was not used: no group measured "
                  f"it as an outer-layer line" for n in gaps if n not in gaps_used]
+    warnings += [f"pin_delay_ps: the delay of net {n!r} was not used: no group "
+                 f"measured it" for n in pins if n not in pins_used]
     unjudged = _no_tolerance(groups_report, tolerance_mm, tolerance_ps)
     not_checked += unjudged
     warnings += [n["why"] for n in unjudged]
