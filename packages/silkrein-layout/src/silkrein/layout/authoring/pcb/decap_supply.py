@@ -48,6 +48,16 @@ def without_pad(parts) -> dict[str, str]:
     return dict(sorted(out.items()))
 
 
+def instead_of_no_pad(parts, nets) -> dict[str, str]:
+    """``{cap: "U1.8"}``: the supply pin of the chip for each capacitor :func:`without_pad`
+    names (#1323), as if it had named the chip only. One that shares nothing but ground with
+    the chip is left out."""
+    lost = without_pad(parts)
+    bare = [replace(p, decouples=lost[p.ref].partition(".")[0]) if p.ref in lost else p
+            for p in parts]
+    return {ref: pin for ref, pin in name_supply_pins(bare, nets).items() if ref in lost}
+
+
 def _named_pin(part, by_ref) -> tuple:
     """``(chip, pin, pad)`` of a ``decouples`` that names a pin of a part that is there."""
     ref, _, pin = str(getattr(part, "decouples", None) or "").partition(".")

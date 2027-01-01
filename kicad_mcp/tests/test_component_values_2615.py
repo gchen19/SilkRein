@@ -412,3 +412,19 @@ def test_the_registered_tools_report_the_normalisation(tmp_path):
     for tool in ("spice_simulate", "spice_sweep_parameter"):
         doc = server.mcp._tool_manager.get_tool(tool).description
         assert "M is mega" in doc and "values" in doc, tool
+
+
+@pytest.mark.parametrize(("text", "value"), [
+    ("100uF 35V", 100e-6), ("4.7u/16V", 4.7e-6), ("100 nF 50V", 100e-9), ("10 u, X7R", 10e-6),
+    ("10uF", 10e-6), ("100 50V", None), ("R010", None), ("DNP", None), ("", None), (None, None)])
+def test_a_field_with_a_rating_says_its_value_first(text, value):
+    got = cv.parse_field(text)
+    assert got is None if value is None else got == pytest.approx(value)
+
+
+@pytest.mark.parametrize(("text", "ohm"), [
+    ("R010", 0.01), ("R005", 0.005), ("R47", 0.47), ("r0005 1%", 0.0005), ("0.01 1%", 0.01),
+    ("4k7 1%", 4700.0), ("R0402_2R2_1%", None), ("R", None), ("R10k", None)])
+def test_a_resistor_below_an_ohm_is_read_by_its_marking(text, ohm):
+    got = cv.parse_field(text, resistor=True)
+    assert got is None if ohm is None else got == pytest.approx(ohm)

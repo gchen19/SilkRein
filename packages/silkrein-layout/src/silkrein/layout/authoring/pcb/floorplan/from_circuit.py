@@ -21,7 +21,7 @@ from .. import clearance_rules
 from ..board_features import _board_keepout_layers
 from ..board_score import score_board
 from ..board_walls import circle_outline
-from ..decap_supply import guessed_pairs, on_pads, unresolved, with_supply_pins
+from ..decap_supply import guessed_pairs, instead_of_no_pad, on_pads, unresolved, with_supply_pins
 from ..explicit_pose_hold import hold_explicit_poses
 from ..placer_constraints import UNNAMED_EDGE, _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
@@ -439,6 +439,7 @@ def place_by_brief(
     circuit, constraints = _held(circuit, constraints)
     parts, resolved = with_supply_pins(circuit.parts, circuit.nets)
     declared = {p.ref: str(p.decouples) for p in parts if p.decouples}
+    declared |= instead_of_no_pad(parts, circuit.nets)     # #1323: near the chip all the same
     problem, brief, lost, got, placed = _search(circuit, constraints, declared, floorplans)
     box = problem.rect
     score = score_board(
