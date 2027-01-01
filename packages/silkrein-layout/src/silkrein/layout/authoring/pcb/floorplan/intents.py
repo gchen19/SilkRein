@@ -458,7 +458,10 @@ def _regulates(nl: Netlist, at, switchers: set[str]) -> bool:
     charger only passes a rail on; where the names do not tell, a chip is taken for one of them."""
     part, rail = nl.part(at), nl.pad(at).net
     if part.prefix == "L":
-        return part.ref in _makes_a_rail(nl, rail) and not _filters(nl, at)
+        # one beside the plug is an input filter, whatever clamp or transistor is there too
+        ends = {q[0] for p in part.pads if p.net != rail for q in nl.nets.get(p.net, ())}
+        plug = any(nl.problem.by_ref[r].prefix in CONNECTORS for r in ends)
+        return part.ref in _makes_a_rail(nl, rail) and not plug and not _filters(nl, at)
     if part.prefix == "D":
         return any(p.net in switch_nodes(nl) for p in part.pads)
     if part.prefix not in (*ACTIVE, "PS", "VR"):
@@ -491,7 +494,8 @@ def _users_and_makers(nl: Netlist, rail: str) -> tuple[list, list, list]:
         return loads, sources, entries
     # with no pin typed as a supply, one that measures the output or is a second land of it is
     # taken for one: it has no name, or it is on the chip that makes the rail
-    coils, makers = _makes_a_rail(nl, rail), {at[0] for at in sources}
+    coils = _makes_a_rail(nl, rail) & {at[0] for at in nl.nets[rail]}
+    makers = {at[0] for at in sources}
     for n in switch_nodes(nl):
         refs = {at[0] for at in nl.nets[n]}
         makers |= refs if refs & coils else set()
@@ -574,12 +578,13 @@ def _small_seats(small, size, pins, free, converters, out, elsewhere) -> dict[st
         if size[small[-1]] >= INPUT_FARADS if short else size[small[-1]] > size[small[0]]:
             got[small.pop()] = at
     first = set(got.values())
+    makers = {at[0] for at in out.values() if at not in pins}
     order = sorted(
         free,
         key=lambda at: (
             at in first,
             sum(p[0] == at[0] for p in pins[: pins.index(at)]),
-            at in out.values(),
+            at in out.values() or at[0] in makers,
             short and at in linear,
         ),
     )

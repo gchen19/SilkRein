@@ -342,3 +342,36 @@ def test_a_small_output_capacitor_from_the_spec_is_not_doubled():
     caps = cap("C1", "3V3", "1uF"), cap("C2", "3V3", "100nF")
     got = links(LDO, MCU, *caps, declared={"C1": "U3.3"})
     assert at(got, "C2") == {"U1.1"}
+
+
+def test_a_second_converter_and_a_processor_on_the_rail_do_not_make_it():
+    """VCORE is no name of a supply, so without pin types it looks like a switch node."""
+    first = chip("U1", "5V::VIN", "GND", "SW1::SW", "3V3::FB", footprint="SOT-23-5")
+    second = chip("U2", "3V3::VIN", "GND", "SW2::SW", "VCORE::FB", footprint="SOT-23-5")
+    soc = chip("U3", "3V3::VDDIO", "VCORE::CORE", "GND", "SDA")
+    coils = two("L1", "SW1", "3V3", "4.7uH"), two("L2", "SW2", "VCORE", "1uH")
+    caps = [cap("C1", "3V3", "22uF"), cap("C2", "3V3", "10uF"), cap("C3", "3V3", "100nF")]
+    got = links(first, second, soc, *coils, *caps)
+    where = [at(got, c) for c in ("C1", "C2", "C3")]
+    assert {"U2.1"} in where and {"U3.1"} in where
+
+
+def test_the_output_pin_of_a_boost_converter_keeps_its_capacitor_beside_a_fuse():
+    boost = chip("U1", "VBAT::VIN", "GND", "SW::SW", "5V::VOUT", "FB::FB", footprint="QFN-32")
+    fuse, plug = two("F1", "5V", "5V_USB"), chip("J1", "5V_USB", "GND", footprint="USB_C")
+    got = links(boost, two("L1", "VBAT", "SW", "2.2uH"), fuse, plug, cap("C1", "5V", "22uF"))
+    assert at(got, "C1") == {"U1.4"}
+
+
+def test_the_coil_of_an_input_filter_makes_nothing():
+    plug, clamp = chip("J1", "DC_IN", "GND", footprint="Screw"), two("D1", "DC_IN", "GND")
+    ldo = chip("U3", "VIN_F:power_in:VIN", "GND:power_in:GND", "3V3:power_out:VOUT")
+    coil = two("L1", "DC_IN", "VIN_F", "10uH")
+    got = links(plug, clamp, coil, ldo, MCU, cap("C1", "VIN_F", "10uF"))
+    assert at(got, "C1") == {"U3.1"}
+
+
+def test_a_chip_that_makes_the_rail_it_uses_waits_for_the_next_with_its_second():
+    usb = chip("U0", "3V3:power_in:VCC", "GND:power_in:GND", "3V3:power_out:V3", "DP", "DM")
+    got = links(usb, MCU, cap("C1", "3V3", "10uF"), cap("C2", "3V3", "100nF"))
+    assert at(got, "C1") == {"U0.3"} and at(got, "C2") == {"U1.1"}
