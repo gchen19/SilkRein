@@ -31,7 +31,6 @@ against it then reads ``pass_with_waivers``, never ``pass`` or ``clean``.
 """
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import Any
@@ -39,6 +38,8 @@ from typing import Any
 from silkrein.core.authoring.dru_build_rules import users_rules
 from silkrein.core.authoring.project_writer import IGNORED_DRC_RULES, IGNORED_ERC_RULES
 from silkrein.core.check_waivers import RULE, WAIVED, accepted, rule_hash
+
+from .kicad_files import read_project
 
 # Both tables are what KiCad 10.0.9 writes into an empty ``{}`` project: the DRC half from
 # pcbnew's ``SaveProject``, the ERC half from eeschema's Save. A check in neither is a
@@ -116,7 +117,7 @@ def _severities(design: Path, kind: str) -> dict:
     """The ``rule_severities`` of the project beside ``design``. A project that is not
     there or does not parse sets none: KiCad grades by its defaults then."""
     try:
-        node = json.loads(design.with_suffix(".kicad_pro").read_text(encoding="utf-8"))
+        node = read_project(design.with_suffix(".kicad_pro"))
     except (OSError, ValueError):
         return {}
     path = ("erc",) if kind == "erc" else ("board", "design_settings")

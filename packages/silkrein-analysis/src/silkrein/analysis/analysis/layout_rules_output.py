@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from silkrein.core.kicad_files import read_project
 from silkrein.core.netclass_floors import clamp_netclass_to_floors
 from silkrein.core.netclass_floors import project_netclass_floors as _project_netclass_floors
 
@@ -40,7 +41,7 @@ def apply_layout_rules_to_pro(
     differ between before/after.
     """
     pro = Path(pro_path)
-    doc = json.loads(pro.read_text())
+    doc = read_project(pro)
 
     before = json.loads(json.dumps(doc.get("net_settings", {})))  # deep copy
 

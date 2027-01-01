@@ -28,9 +28,10 @@ catalog pad.
 from __future__ import annotations
 
 import fnmatch
-import json
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+
+from silkrein.core.kicad_files import read_project
 
 # KiCad's built-in ``Default`` net class clearance — what DRC uses when the
 # project declares no net classes (or there is no project file).
@@ -127,7 +128,7 @@ def from_project(pro_path: Path | str, hole: float = KICAD_DEFAULT_HOLE_MM
     missing or not JSON. ``hole``: the clearance of a hole when the file has none,
     as the one ``build_pcb`` writes has not."""
     try:
-        data = json.loads(Path(pro_path).read_text())
+        data = read_project(Path(pro_path))
     except (OSError, ValueError):
         return None
     rules = ((data.get("board") or {}).get("design_settings") or {}).get("rules") or {}

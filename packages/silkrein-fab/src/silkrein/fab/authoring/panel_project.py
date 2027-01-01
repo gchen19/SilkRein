@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from silkrein.core.authoring.dru_build_rules import carry_build_rules
+from silkrein.core.kicad_files import read_project
 
 
 def copy_net_name(name: str, k: int) -> str:
@@ -56,7 +57,7 @@ def board_copy_classes(source_ns: dict, count: int) -> tuple[list, dict | None]:
 
 def _read_net_settings(source_pcb: Path) -> dict:
     try:
-        doc = json.loads(source_pcb.with_suffix(".kicad_pro").read_text())
+        doc = read_project(source_pcb.with_suffix(".kicad_pro"))
     except (OSError, ValueError):
         return {}
     ns = doc.get("net_settings") if isinstance(doc, dict) else None
@@ -88,7 +89,7 @@ def write_panel_project(source_pcb: Path | str, panel_pcb: Path | str,
     """
     source_pcb, panel_pcb = Path(source_pcb), Path(panel_pcb)
     try:
-        doc = json.loads(source_pcb.with_suffix(".kicad_pro").read_text())
+        doc = read_project(source_pcb.with_suffix(".kicad_pro"))
     except (OSError, ValueError):
         return None
     if not isinstance(doc, dict):

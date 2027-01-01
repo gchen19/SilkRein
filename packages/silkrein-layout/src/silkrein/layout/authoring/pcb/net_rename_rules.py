@@ -31,6 +31,7 @@ from silkrein.core.authoring.board_record import write_outside_build
 from silkrein.core.authoring.dru_build_rules import carry_build_rules, rewrite_recorded_rules
 from silkrein.core.authoring.net_constraints import CONSTRAINTS_VAR
 from silkrein.core.dru_load import _matches
+from silkrein.core.kicad_files import parse_project
 from silkrein.core.netclass_patterns import holds
 from silkrein.core.sexpr import dru_literal, read_dru_literal
 
@@ -77,7 +78,7 @@ def rule_files(pcb: Path, sch: Path | None = None) -> dict[str, Path]:
 def _load(text: str) -> dict:
     """The project, ``{}`` when it cannot be read as one."""
     try:
-        doc = json.loads(text)
+        doc = parse_project(text)
     except ValueError:
         return {}
     return doc if isinstance(doc, dict) else {}

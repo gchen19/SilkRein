@@ -16,10 +16,9 @@ reader of the verdict.
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
-from ..kicad_files import project_error
+from ..kicad_files import project_error, read_project
 
 #: The ``.kicad_pro`` ``text_variables`` key.
 CORNERS_VAR = "SILKREIN_ANTENNA_CORNERS"
@@ -58,7 +57,7 @@ def required_by_project(pcb: Path | str) -> bool:
     if unreadable(pcb):
         return True
     try:
-        doc = json.loads(Path(pcb).with_suffix(".kicad_pro").read_bytes())
+        doc = read_project(Path(pcb).with_suffix(".kicad_pro"))
         said = doc["text_variables"][CORNERS_VAR]
     except (FileNotFoundError, KeyError, TypeError):
         return False

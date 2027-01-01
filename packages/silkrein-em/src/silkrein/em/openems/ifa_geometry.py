@@ -13,6 +13,7 @@ import shutil as _shutil
 from pathlib import Path
 
 from silkrein.core import sexpr
+from silkrein.core.kicad_files import read_project
 
 from .farfield import lambda0_mm
 from .ifa_depth import check_layout_depth
@@ -707,7 +708,7 @@ def board_edge_clearance_mm(pcb_path) -> float:
     """
     pro = Path(pcb_path).with_suffix(".kicad_pro")
     try:
-        doc = _json.loads(pro.read_text())
+        doc = read_project(pro)
         val = doc["board"]["design_settings"]["rules"]["min_copper_edge_clearance"]
     except (OSError, ValueError, KeyError, TypeError):
         return IFA_EDGE_CLEARANCE_MM

@@ -18,6 +18,7 @@ from typing import Optional
 from silkrein.analysis.analysis.pdn import detect_stale_fills, stale_fill_text
 from silkrein.core.analysis.parsed_copper import pad_on_layer
 from silkrein.core.analysis.pdn_parse import copper_layers_on, pad_rect_of
+from silkrein.core.kicad_files import read_project
 
 from .polygon_clip import clip_to_rect, holds, is_a_sliver
 
@@ -52,11 +53,10 @@ def _netclass_clearance_mm(pcb_path) -> Optional[float]:
     clearance, and the modeled 0.16 mm gap matches the filled polygon's
     0.1605 mm ground truth.
     """
-    import json
 
     pro = Path(pcb_path).with_suffix(".kicad_pro")
     try:
-        classes = (json.loads(pro.read_text())
+        classes = (read_project(pro)
                    .get("net_settings", {}).get("classes", []))
     except (OSError, ValueError):
         return None
@@ -85,11 +85,10 @@ def _net_class_clearances(pcb_path) -> tuple[dict, dict, list]:
     3× too-tight coplanar gap. Empty structures when there is no project
     file / nothing parseable.
     """
-    import json
 
     pro = Path(pcb_path).with_suffix(".kicad_pro")
     try:
-        ns = json.loads(pro.read_text()).get("net_settings", {})
+        ns = read_project(pro).get("net_settings", {})
     except (OSError, ValueError):
         return {}, {}, []
     clearances = {

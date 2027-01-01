@@ -38,6 +38,7 @@ from silkrein.core.authoring.board_spec import (
     resolve_stackup,
 )
 from silkrein.core.authoring.fab_stackup_catalog import published_copper_weight
+from silkrein.core.kicad_files import read_project
 from silkrein.core.unrun_check import TOOL_FAILURES, mark
 
 __all__ = [
@@ -533,9 +534,8 @@ def quote_spec_from_pcb(pcb_path: Path | str, quantity: int, *,
     pro = path.with_suffix(".kicad_pro")
     if pro.is_file():
         try:
-            import json
 
-            classes = (json.loads(pro.read_text()).get("net_settings", {})
+            classes = (read_project(pro).get("net_settings", {})
                        .get("classes", []))
             clearances = [c["clearance"] for c in classes
                           if isinstance(c, dict) and "clearance" in c]

@@ -23,11 +23,11 @@ whatever it is called.
 """
 from __future__ import annotations
 
-import json
 import re
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+from ..kicad_files import read_project
 from ..sexpr_strings import dru_literal, read_dru_literal
 
 #: The gap may move this far from the solved one: 20 %, which moves Zdiff 3-7 %
@@ -204,7 +204,7 @@ def nets_by_pair_class(pcb_path: Path | str, net_names: list[str]) -> dict[str, 
     ``pcb_path`` that a net of the board is assigned to. ``{}`` with no
     readable project."""
     try:
-        doc = json.loads(Path(pcb_path).with_suffix(".kicad_pro").read_text())
+        doc = read_project(Path(pcb_path).with_suffix(".kicad_pro"))
         ns = doc.get("net_settings") or {}
         classes = {str(c["name"]): c for c in ns.get("classes") or ()
                    if c.get("diff_pair_gap") and c.get("name") != "Default"}

@@ -41,7 +41,6 @@ table). No score; nothing here routes or stamps copper.
 from __future__ import annotations
 
 import itertools
-import json
 import math
 from collections import Counter
 from dataclasses import dataclass
@@ -55,6 +54,7 @@ from silkrein.core.authoring.pad_holes import PadHole
 
 # The cap-box test is core's since SR-3089 (fanout shares it); re-exported here.
 from silkrein.core.escape_plan import CAP_BOX_TOL, in_cap_box  # noqa: F401
+from silkrein.core.kicad_files import read_project
 
 from .board_craft import _natural, _numbered, array_geometry
 from .placement_board import (
@@ -394,7 +394,7 @@ def _board_floors(pcb: Path) -> tuple[dict, str]:
     """``(floors, source)``: the ``.kicad_pro`` rules and the ``.kicad_dru`` hole rules."""
     out, source = dict(_KICAD_RULES), "project"
     try:
-        data = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+        data = read_project(pcb.with_suffix(".kicad_pro"))
         rules = ((data.get("board") or {}).get("design_settings") or {}).get("rules") or {}
     except (OSError, ValueError, AttributeError):
         rules, source = {}, "kicad_default"

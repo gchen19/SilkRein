@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 BOARD, SCHEMATIC, PROJECT, FOOTPRINT = "board", "schematic", "project", "footprint"
 
@@ -241,6 +242,19 @@ def project_error(pro: Path | str) -> KiCadFileError | None:
     except OSError as exc:
         return KiCadFileError(p, UNREADABLE, f"{p.name} cannot be opened ({exc.strerror}).")
     return None
+
+
+def parse_project(text: str) -> Any:
+    """The JSON of a ``.kicad_pro``. KiCad reads past a byte-order mark; ``json`` refuses one
+    (#1065). ``ValueError`` when it is no JSON."""
+    return json.loads(text.removeprefix("\ufeff"))
+
+
+def read_project(pro: Path | str) -> Any:
+    """:func:`parse_project` of the file at ``pro``: the one reader of a project's settings
+    outside ``silkrein.route`` (#1292). ``OSError`` when it is not there, ``ValueError`` when
+    it holds no JSON; :func:`project_error` says which, in words for the user."""
+    return parse_project(Path(pro).read_text(encoding="utf-8"))
 
 
 # --- the project a path names -------------------------------------------------------
