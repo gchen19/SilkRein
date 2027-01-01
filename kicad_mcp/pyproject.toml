@@ -80,10 +80,14 @@ ipc = ["kicad-python>=0.9.3"]
 # fail (#1068), and 80 tests of the live-board tools were skipped, in CI too, with
 # a green run (#1128). So a test imports kipy outright, never by `importorskip`. They are listed one by one, not as `kicad-mcp[gerber,…]`, because
 # the name `kicad-mcp` belongs to another project on PyPI.
+#
+# openpyxl and junitparser read back the XLSX and JUnit files the requirements trace
+# writes (#330). Only tests/test_requirements_trace_2674.py imports them.
 dev = ["pytest>=8.0", "pytest-xdist>=3.0", "reportlab>=5.2.0", "matplotlib>=3.7",
        "Pillow>=10.0", "scipy>=1.10", "ruff>=0.17.8,<0.18", "mypy>=1.11",
        "gerbonara>=1.0", "anthropic>=2.25.0", "pydantic>=2.0", "pypdf>=4.0",
-       "easyeda2kicad>=1.0.0", "kicad-python>=0.9.3"]
+       "easyeda2kicad>=1.0.0", "kicad-python>=0.9.3",
+       "openpyxl>=3.1", "junitparser>=5.0"]
 # Gerber/Excellon INSPECT path (read side of the fab pipeline). gerbonara is a
 # pure-Python RS-274X + Excellon parser used by gerber_inspect to summarize an
 # exported fab folder, rasterize per-layer PNGs (via the already-present
