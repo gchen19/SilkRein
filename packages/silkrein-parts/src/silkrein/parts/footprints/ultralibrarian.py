@@ -38,6 +38,7 @@ from typing import Any, Optional
 
 from silkrein.parts.footprints.adopted import bundle_files, bundle_inodes, is_original
 from silkrein.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
+from silkrein.parts.footprints.owned import choose, record
 from silkrein.parts.footprints.ul_variant import pick_footprint_member
 
 _BUNDLE_SUFFIXES = (".kicad_mod", ".kicad_sym", ".step", ".stp")
@@ -178,16 +179,19 @@ class UltraLibrarianBackend:
         warnings: list[str] = list(found.pop("notes", []))
         kicad_mod_dst = out_dir / f"{stem}.pretty" / f"{stem}.kicad_mod"
         in_place = is_original(kicad_mod_dst, originals)
-        self._place_member(found, ".kicad_mod", kicad_mod_dst, originals, warnings)
+        kicad_mod_dst = self._place_member(
+            found, ".kicad_mod", kicad_mod_dst, originals, warnings, query)
         symbol_dst = step_dst = None
         if found.get(".kicad_sym"):
             symbol_dst = out_dir / f"{stem}.kicad_sym"
-            self._place_member(found, ".kicad_sym", symbol_dst, originals, warnings)
+            symbol_dst = self._place_member(
+                found, ".kicad_sym", symbol_dst, originals, warnings, query)
         # UL ships either .step or .stp — prefer .step.
         step_suffix = ".step" if found.get(".step") else ".stp"
         if found.get(step_suffix) is not None:
             step_dst = out_dir / f"{stem}.step"
-            self._place_member(found, step_suffix, step_dst, originals, warnings)
+            step_dst = self._place_member(
+                found, step_suffix, step_dst, originals, warnings, query)
 
         return FootprintArtifact(
             ok=True, source=self.name,
@@ -244,20 +248,25 @@ class UltraLibrarianBackend:
     @classmethod
     def _place_member(
         cls, found: dict[str, Any], suffix: str, dst: Path,
-        originals: set[tuple[int, int]], warnings: list[str],
-    ) -> None:
+        originals: set[tuple[int, int]], warnings: list[str], query: FootprintQuery,
+    ) -> Path:
         """Write the found member to ``dst``, or take what is there when that is
         the member itself or another file of the bundle. The caller's own file
-        is not rewritten even with equal bytes: its mtime is theirs too."""
+        is not rewritten even with equal bytes: its mtime is theirs too. Nor is any
+        other file that is not ours; the member then goes beside it (#59).
+        The file to name."""
         if not is_original(dst, originals):
-            cls._write_member(found[suffix], dst)
-            return
+            whose = {"part": query.part_number, "manufacturer": query.manufacturer}
+            dst = cls._write_member(found[suffix], choose(dst, **whose, notes=warnings))
+            record(dst, **whose)
+            return dst
         if dst.read_bytes() != Path(found[suffix]).read_bytes():
             warnings.append(
                 f"{dst} is another file of the bundle: it was not overwritten "
                 f"with member {_member_name(found[suffix])!r} and is the one "
                 f"adopted — choose an out_dir outside the bundle to get the member")
             found[suffix] = dst
+        return dst
 
     @staticmethod
     def _write_member(src: Any, dst: Path) -> Path:

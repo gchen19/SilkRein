@@ -9,6 +9,7 @@ from __future__ import annotations
 import collections
 import re
 
+from silkrein.core.authoring.sch.supply_pins import is_connector_part
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 
@@ -78,7 +79,8 @@ class Circuit:
 
     ``net_class``: ``{net: ("S", "P" or "G", its name on the sheets)}``; ``signal``: the nets of
     class ``S``; ``on``: ``{net: [(part, pin)]}``; ``nets``: ``{part: {net}}``; ``types``: ``{(part,
-    pin): KiCad's type}``; ``kind``: ``{part: what it is}``."""
+    pin): KiCad's type}``; ``kind``: ``{part: what it is}``; ``power_role``: ``{connector: "input"
+    or "load"}`` where the spec says so (#1298)."""
 
     def __init__(self, spec: dict):
         reading = Reading(layout_spec(spec))
@@ -89,6 +91,11 @@ class Circuit:
         self.kind = {package.get(r, r): p.kind for r, p in reading.parts.items()}
         self.symbol = {p["ref"]: p.get("symbol") or "" for p in spec["parts"]}
         self.value = {p["ref"]: str(p.get("value") or "") for p in spec["parts"]}
+        self.power_role = {
+            p["ref"]: p["power_role"] for p in spec["parts"] if p.get("power_role")
+            and is_connector_part(p["ref"], self.symbol[p["ref"]], str(p.get("footprint") or ""),
+                                  p.get("role"))
+        }  # fmt: skip
         self.on = {n["name"]: [(str(r), str(p)) for r, p in n["nodes"]] for n in spec["nets"]}
         self.signal = {n for n in self.on if self.net_class[n][0] == "S"}
         self.nets, self.pins = collections.defaultdict(set), collections.Counter()

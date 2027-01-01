@@ -127,6 +127,18 @@ class PartSpec:
     ``no_connect`` (#854) says which pins are left open on purpose: ``{pin: reason}``
     (a plain list of pins is read with empty reasons). The sheet marks every pin in no net
     as a no-connect either way; the spec check names the supply pins that are not listed.
+
+    ``unwired`` (#1301) says why the whole part is in no net on purpose. With a reason its
+    "in no net" and "has no supply" warnings become a waiver the spec check lists; ``""``
+    (declared without a reason) waives nothing. A part that is in a net cannot have it.
+
+    ``power_role`` (#1298) says which way the supply goes at a connector, a battery or a test
+    point, where names and parts do not show it: ``"input"`` or ``"load"``
+    (:data:`POWER_ROLE_ENUM`). The power map of ``compose_sheets`` and the spec check read it.
+
+    ``keepout_diameter_mm`` (#1302) is for a part that is a mounting hole: the circle a screw
+    head covers, as ``board.mounting_holes[].keepout_diameter_mm`` is for a hole of the board
+    block. No other part, track, via or pour may be in it, on either side.
     """
     ref: str
     value: str
@@ -184,6 +196,9 @@ class PartSpec:
     decouples: Optional[str] = None
     spice: Optional[dict] = None
     no_connect: dict[str, str] = field(default_factory=dict)
+    unwired: str | None = None
+    power_role: str | None = None
+    keepout_diameter_mm: float | None = None
     # Where the footprint goes on the board. ``at_mm`` / ``rotation_deg`` pose the
     # symbol on the schematic sheet, and changing either can redraw the schematic;
     # these two never change it. ``None`` ⇒ the board uses ``at_mm`` /
@@ -341,6 +356,8 @@ DENSITY_ENUM: frozenset[str] = frozenset({"compact", "spaced"})
 EDGE_ENUM: frozenset[str] = frozenset({"left", "right", "top", "bottom"})
 # #162: how the board placer clusters the interior. ``role`` is the default.
 GROUP_BY_ENUM: frozenset[str] = frozenset({"role", "function"})
+# #1298: which way the supply goes at a connector (``PartSpec.power_role``).
+POWER_ROLE_ENUM: frozenset[str] = frozenset({"input", "load"})
 
 
 @dataclass

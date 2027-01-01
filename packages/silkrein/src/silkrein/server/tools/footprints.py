@@ -53,6 +53,9 @@ def generate_footprint_twopad(
     Returns ``ok: false`` with ``error`` and writes nothing when a dimension is
     not positive or the pads overlap or touch; else ``warnings``, one of them for
     a body that does not reach the pads or sticks out past them.
+
+    Use the ``path`` returned: a file of that name that SilkRein did not write, or that was
+    edited since, is kept, and the footprint is ``<name>_silkrein`` beside it, with a warning.
     """
     try:
         refuse_bad_dimensions(
@@ -105,6 +108,9 @@ def generate_footprint_soic(
     Returns ``ok: false`` with ``error`` and writes nothing when a dimension is
     not positive, ``pincount`` is odd, or pads overlap or touch; else
     ``warnings``, one of them for a body that does not sit between the rows.
+
+    Use the ``path`` returned: a file of that name that SilkRein did not write, or that was
+    edited since, is kept, and the footprint is ``<name>_silkrein`` beside it, with a warning.
     """
     try:
         refuse_bad_dimensions(
@@ -172,6 +178,9 @@ def generate_footprint_qfn(
     positive, the pads do not divide over the sides, or pads overlap or touch,
     the exposed pad included; else ``warnings``, one of them for a body that does
     not sit between the rows.
+
+    Use the ``path`` returned: a file of that name that SilkRein did not write, or that was
+    edited since, is kept, and the footprint is ``<name>_silkrein`` beside it, with a warning.
     """
     try:
         refuse_bad_dimensions(
@@ -228,6 +237,9 @@ def generate_footprint_bga(
     Not covered: staggered grids, different X / Y pitch, mixed land sizes.
     Returns ``ok: false`` with ``error`` and writes nothing on bad input or on
     pads that touch; else ``resolved`` and ``warnings``.
+
+    Use the ``path`` returned: a file of that name that SilkRein did not write, or that was
+    edited since, is kept, and the footprint is ``<name>_silkrein`` beside it, with a warning.
     """
     length = body_length_mm if body_length_mm is not None else (cols - 1) * pitch_mm + 1.0
     width = body_width_mm if body_width_mm is not None else (rows - 1) * pitch_mm + 1.0
@@ -308,13 +320,15 @@ def generate_footprint_dip(
         width ``= row_spacing_mm - 1.27``. Those reproduce the stock DIP-8
         body exactly (10.16 x 6.35); pass datasheet values for anything else.
 
-    Does NOT do: 3D model attachment (see ``attach_3d_model``), symbol
-    generation (see ``generate_part``), or SIP/ZIP single-row parts (use
-    ``generate_connector`` for pin headers).
+    Not here: a 3D model (``attach_3d_model``), the symbol (``generate_part``),
+    single-row parts (``generate_connector``).
 
     Returns the ``resolved`` geometry and ``warnings`` (one for a body that does
     not sit between the rows), or ``ok: false`` with ``error`` and no file when a
     dimension is not positive or pads overlap or touch.
+
+    Use the ``path`` returned: a file SilkRein did not write, or one edited since, is
+    kept, and the new footprint is ``<name>_silkrein``.
     """
     resolved_length = (
         body_length_mm if body_length_mm is not None
@@ -430,6 +444,9 @@ def fetch_footprint(
     DIGIKEY_CLIENT_ID/SECRET; UL bundles via DigiKey's distributor integration). ``ul_bundle`` is
     the path of an Ultra Librarian export (dir or .zip) for this part: it is asked first and needs
     no key or network.
+
+    A file already there that SilkRein did not write, or that was edited since, is kept; the
+    result is then ``<part>_silkrein`` beside it, with a warning.
 
     ``timestamp`` is recorded verbatim in provenance; omit for a reproducible
     (null-timestamp) sidecar. Returns a structured dict with ``warnings`` and

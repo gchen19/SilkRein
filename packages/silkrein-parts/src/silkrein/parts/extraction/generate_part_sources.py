@@ -9,7 +9,9 @@ Split out of :mod:`generate_part` (SR-1788); re-exported there.
 """
 from __future__ import annotations
 
+import dataclasses
 import re
+import tempfile
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -26,6 +28,7 @@ from silkrein.parts.extraction.generate_part_threed import (
 from silkrein.parts.extraction.turned_part import verify_in_any_turn
 from silkrein.parts.footprints.mpn_match import norm as _ul_norm_token
 from silkrein.parts.footprints.mpn_match import same_order_code
+from silkrein.parts.footprints.owned import editing, place_copy
 
 
 @dataclass(frozen=True)
@@ -137,13 +140,14 @@ def _take(
         settle_adopted,
         settle_adopted_symbol,
     )
-    res.warnings.extend(settle_adopted(art, attach_3d=trusted or req.attach_3d))
     sym = art.symbol_path
-    if sym is not None and not trusted and not is_bundle_original(
-            Path(sym), art.raw_metadata):
-        link = (f"{req.namespace}:{Path(art.kicad_mod_path).stem}"
-                if art.kicad_mod_path else None)
-        res.warnings.extend(settle_adopted_symbol(Path(sym), link))
+    with editing(art.kicad_mod_path, sym):
+        res.warnings.extend(settle_adopted(art, attach_3d=trusted or req.attach_3d))
+        if sym is not None and not trusted and not is_bundle_original(
+                Path(sym), art.raw_metadata):
+            link = (f"{req.namespace}:{Path(art.kicad_mod_path).stem}"
+                    if art.kicad_mod_path else None)
+            res.warnings.extend(settle_adopted_symbol(Path(sym), link))
     flaw = _validate_fetched_footprint(res, art)
     verify_in_any_turn(res, lambda r: generate_part_checks.verify_part(
         r, None, req.out_root, manufacturer=req.manufacturer,
@@ -191,9 +195,12 @@ def finish_part(req: PartRequest, part: Adopted) -> GeneratePartResult:
 
 def _fetch(
     req: PartRequest, res: GeneratePartResult, vendor: str,
-    make_backend: Callable[[], Any], extra: dict | None = None,
+    make_backend: Callable[[], Any], extra: dict | None = None, *, places: bool = False,
 ) -> tuple[Any, Any]:
-    """``(backend, artifact)``; the artifact is None when ``res`` holds the reason."""
+    """``(backend, artifact)``; the artifact is None when ``res`` holds the reason.
+
+    A backend that ``places`` its files itself keeps what is not ours. Any other works in
+    a directory of its own, and its files are then put in ``req.out_root`` (#59)."""
     from silkrein.parts.footprints import FootprintQuery
 
     try:
@@ -206,13 +213,51 @@ def _fetch(
     if not available:
         req.fail(res, f"{vendor} backend not usable: {why}")
         return backend, None
-    art = backend.fetch(FootprintQuery(
-        part_number=req.part_number, manufacturer=req.manufacturer,
-        extra=extra or {}), req.out_root)
+    query = FootprintQuery(
+        part_number=req.part_number, manufacturer=req.manufacturer, extra=extra or {})
+    if places:
+        art = backend.fetch(query, req.out_root)
+    else:
+        with tempfile.TemporaryDirectory(prefix="silkrein_part_") as tmp:
+            art = _bring_out(req, backend.fetch(query, Path(tmp)), Path(tmp))
     if not art.ok:
         req.fail(res, f"{vendor} fetch failed: {art.reason}")
         return backend, None
     return backend, art
+
+
+def _bring_out(req: PartRequest, art: Any, work: Path) -> Any:
+    """``art`` with every file the backend left in ``work`` copied to ``req.out_root``, or
+    beside a file there that is not ours. The models come first: a footprint names
+    its model by path, and that path has to be the new one."""
+    last = (".kicad_mod", ".kicad_sym")
+    files = sorted((p for p in work.rglob("*") if p.is_file()),
+                   key=lambda p: (p.suffix in last, str(p)))
+    notes: list[str] = []
+    went: dict[str, str] = {}
+    for src in files:
+        dst = req.out_root / src.relative_to(work)
+        if src.suffix in last:
+            data = src.read_bytes()
+            for old, new in {**went, str(work): str(req.out_root)}.items():
+                data = data.replace(old.encode(), new.encode())
+            src.write_bytes(data)
+        went[str(src)] = str(place_copy(
+            src, dst, part=req.part_number, manufacturer=req.manufacturer, notes=notes,
+            reuse=src.suffix not in last))
+
+    def now(path: Any) -> Path | None:
+        return Path(went.get(str(path), str(path))) if path is not None else None
+
+    reason = art.reason
+    for old, new in went.items():
+        reason = reason.replace(old, new) if reason else reason
+    meta = dict(art.raw_metadata or {})
+    if notes:
+        meta["warnings"] = [*(meta.get("warnings") or []), *notes]
+    return dataclasses.replace(
+        art, kicad_mod_path=now(art.kicad_mod_path), symbol_path=now(art.symbol_path),
+        step_path=now(art.step_path), raw_metadata=meta, reason=reason)
 
 
 def _try_lcsc(req: PartRequest) -> Adopted:
@@ -325,7 +370,7 @@ def _try_ultralibrarian(req: PartRequest, bundle: Path) -> Adopted:
 
     res = req.result("ultralibrarian")
     _, art = _fetch(req, res, "Ultra Librarian bundle", UltraLibrarianBackend,
-                    extra={"ul_bundle": str(bundle)})
+                    extra={"ul_bundle": str(bundle)}, places=True)
     if art is None:
         return Adopted(res)
     meta = art.raw_metadata or {}
@@ -351,7 +396,7 @@ def _try_kicad_builtin(req: PartRequest) -> Adopted:
     from silkrein.parts.footprints.kicad_builtin import KicadBuiltinBackend
 
     res = req.result("kicad_builtin")
-    backend, art = _fetch(req, res, "KiCad built-in", KicadBuiltinBackend)
+    backend, art = _fetch(req, res, "KiCad built-in", KicadBuiltinBackend, places=True)
     if art is None:
         return Adopted(res)
     meta = art.raw_metadata or {}

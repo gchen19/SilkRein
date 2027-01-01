@@ -305,11 +305,8 @@ class _Sheet:
         self.spec, self.driven, self.net_intent = spec, driven, net_intent
 
     def partition(self):
-        from types import SimpleNamespace
-
-        from .verification.netlist import _drop_pseudo, _partition, emitted_netlist_inprocess
-        shim = SimpleNamespace(geometry=self.geometry, catalog=self.catalog, parts=self.parts)
-        return _partition(_drop_pseudo(emitted_netlist_inprocess(shim, self.spec)))
+        from .verification.netlist import guard_partition
+        return guard_partition(self.geometry, self.parts, self.catalog, self.spec)
 
     def read(self, label: str = "") -> tuple:
         """``(production lex, eyeball lex, findings naming label)`` of the golden's

@@ -25,6 +25,7 @@ from silkrein.core.authoring.sch.support_pins import FIELD, roles_to_record, wri
 from silkrein.parts.extraction.generate import _footprint_name, _normalize_family
 from silkrein.parts.extraction.models import FootprintExtraction
 from silkrein.parts.extraction.symbol_pads import settle_pins_against_pads
+from silkrein.parts.footprints.owned import write_generated
 from silkrein.parts.symbols import (
     BANKED_LAYOUT_MIN_PINS,
     BANKED_MULTI_UNIT_MIN_PINS,
@@ -41,7 +42,7 @@ from silkrein.parts.symbols import (
     natural_pin_key,
     plan_banked_units,
     plan_units,
-    write_symbol_library,
+    render_library,
 )
 from silkrein.parts.symbols.banking import BankingReport
 from silkrein.parts.symbols.device_layout import lay_out_device
@@ -195,13 +196,16 @@ def build_symbol_from_extraction(
     banking: str = "auto",
     multi_unit: str = "auto",
     footprint_pad_numbers: Sequence[str] | None = None,
+    part: str | None = None,
 ) -> SymbolBuildResult:
     """Emit a ``.kicad_sym`` library containing one symbol for ``extraction``.
 
     ``out_path`` is the destination ``.kicad_sym`` file. If
     ``append_to_existing=True`` and the file already exists with at least
-    one symbol, the new symbol is appended (V1: not yet implemented — a
-    file with the same name is overwritten).
+    one symbol, the new symbol is appended (V1: not yet implemented). A file of
+    that name is overwritten when it is an unchanged earlier symbol of ``part``
+    (default: the extraction's part number); any other is kept, and the symbol goes
+    beside it (``result.path`` and a warning say so, #59).
 
     ``ref_prefix`` overrides the auto-inferred designator letter (``U`` /
     ``Q`` / ``R`` / ``C`` / ``L`` / ``D``).
@@ -362,7 +366,9 @@ def build_symbol_from_extraction(
         units=layouts if len(layouts) > 1 else None,
     )
 
-    written = write_symbol_library([sym], out_path)
+    written = write_generated(
+        out_path, render_library([sym]).encode("utf-8"),
+        part=part or extraction.part_number, notes=warnings)
     return SymbolBuildResult(
         ok=True, path=written,
         symbol_name=sym_name,

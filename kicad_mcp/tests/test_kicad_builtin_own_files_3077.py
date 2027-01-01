@@ -177,7 +177,9 @@ def test_a_whole_library_outside_every_root_is_kept_too(text, n, roots, tmp_path
     theirs = _put(tmp_path / "mylibs" / f"{PART}.kicad_sym", text)
     out = _part(theirs.parent)
     assert out["ok"] and theirs.read_text() == text
-    assert out["kicad_sym_path"] is None and n in _said(out, theirs)[0]
+    assert n in _said(out, theirs)[0]
+    assert out["kicad_sym_path"] == str(theirs.with_name(f"{PART}_silkrein.kicad_sym"))  # #59
+    assert symbol_names(Path(out["kicad_sym_path"])) == [PART]
 
 
 def test_our_own_earlier_output_is_overwritten(roots, tmp_path):
@@ -262,7 +264,7 @@ def test_fetch_footprint_into_the_symbol_root(roots, tmp_path):
     s, _, _ = roots
     before = _snapshot(tmp_path / "libs")
     out = _fetch(s)
-    assert out["ok"] and out["symbol_path"] is None, out
+    assert out["ok"] and out["symbol_path"] == str(s / f"{PART}_silkrein.kicad_sym"), out
     assert _unchanged(before, tmp_path / "libs")
     assert len(_said(out, s / f"{PART}.kicad_sym")) == 1
     assert Path(out["kicad_mod_path"]).read_text() == CURRENT
@@ -288,10 +290,11 @@ def test_fetch_footprint_keeps_a_file_no_fetch_wrote(roots, tmp_path):
     for _ in range(2):
         out = _fetch(pretty)
         assert out["ok"] and theirs.read_text() == OTHER_FP
-        assert out["kicad_mod_path"] is None  # not the fetched part's footprint
+        beside = pretty / f"{PART}_silkrein.kicad_mod"     # #59
+        assert out["kicad_mod_path"] == str(beside) and beside.read_text() == CURRENT
         assert len(_said(out, theirs)) == 1 and len(out["warnings"]) == 1
     prov = json.loads((pretty / f"{PART}.provenance.json").read_text())
-    assert prov["files"]["kicad_mod"] is None and prov["kept"] == [theirs.name]
+    assert prov["files"]["kicad_mod"] == beside.name and prov["kept"] == [theirs.name]
 
 
 def test_fetch_footprint_overwrites_its_own_earlier_output(roots, tmp_path):
@@ -316,7 +319,7 @@ def test_fetch_footprint_does_not_write_through_a_link(link, roots, tmp_path):
     link(theirs, mod)
     before = _snapshot(tmp_path / "libs")
     out = _fetch(pretty)
-    assert out["ok"] and out["kicad_mod_path"] is None
+    assert out["ok"] and out["kicad_mod_path"] == str(pretty / f"{PART}_silkrein.kicad_mod")
     assert _snapshot(tmp_path / "libs") == before
     assert len(_said(out, mod)) == 1
 

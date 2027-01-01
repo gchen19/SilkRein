@@ -994,7 +994,7 @@ class _CascadePass:
 
         # SR-2879: on a board with an inferred crystal, the legalize is also tried
         # with the crystal pre-seated at its OSC pins (crystal + IC pinned), and
-        # that arm kept only when it is no worse (crystal_seat docstring).
+        # that arm kept only when it is worth it (crystal_seat docstring, #42).
         self.crystals_preseated, (self.companions_inferred, self.crystals_seated) = (
             legalize_with_preseat(
                 parts, self.circuit.nets, self.constraints, by_ref, positions,

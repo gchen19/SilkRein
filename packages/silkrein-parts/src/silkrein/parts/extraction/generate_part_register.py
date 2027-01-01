@@ -12,6 +12,7 @@ from typing import Any
 
 from silkrein.parts.extraction.generate_part_format import (
     copy_footprint_to_library,
+    footprint_place,
     is_users_library,
     merge_symbol_into_library,
 )
@@ -33,7 +34,8 @@ def register_result(
 
     ``meta`` is the adopted artifact's metadata: files of the caller's own bundle
     are not written over. ``library_roots`` are the KiCad libraries whose files
-    are not either (SR-3077).
+    are not either (SR-3077). A footprint of that name that is not ours to replace is
+    kept too; ours goes beside it, and the symbol and the entry name that one (#59).
     """
     from silkrein.parts.extraction.generate_part_build import _extract_first_symbol_name
     from silkrein.parts.library_server import CatalogEntry, register_part
@@ -53,10 +55,14 @@ def register_result(
             return
     shared_pretty.mkdir(parents=True, exist_ok=True)
 
+    shared_mod = footprint_place(res, mod, shared_pretty, meta, manufacturer) if mod else None
     if sym is not None:
-        merge_symbol_into_library(res, sym, shared_sym, meta)
-    if mod is not None:
-        copy_footprint_to_library(res, mod, shared_pretty, meta)
+        renamed = shared_mod is not None and shared_mod.stem != mod.stem
+        merge_symbol_into_library(
+            res, sym, shared_sym, meta,
+            footprint_id=f"{namespace}:{shared_mod.stem}" if renamed else None)
+    if shared_mod is not None:
+        copy_footprint_to_library(res, mod, shared_mod, meta, manufacturer)
 
     entry = CatalogEntry(
         id=res.part_number,
@@ -64,7 +70,7 @@ def register_result(
         symbol_lib=namespace,
         symbol_name=(_extract_first_symbol_name(sym) if sym else "") or res.part_number,
         footprint_lib=namespace,
-        footprint_name=mod.stem if mod else res.part_number,
+        footprint_name=shared_mod.stem if shared_mod else res.part_number,
         mpn=res.part_number,
         manufacturer=manufacturer,
         description=description,

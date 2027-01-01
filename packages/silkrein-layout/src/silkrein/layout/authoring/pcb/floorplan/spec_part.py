@@ -13,7 +13,7 @@ from silkrein.parts.authoring.pcb.back_side import is_back, mirror_rects
 
 from .. import footprint_geom as geom
 from ..decap_infer import _pin_info
-from ..keepout_field import library_areas
+from ..keepout_field import part_areas
 from ..pad_clash import pad_shapes_world
 from ..placement_board import read_footprint
 from .brief import corners
@@ -76,7 +76,7 @@ def part_of(spec, net_of=None, hole: float = HOLE_MM) -> Part:
         "B" if is_back(spec) else "F",
         str(spec.value or ""),
         body=_box_round(corners(court), *map(corners, lands)),
-        bars=_box_round(*(a.outline for a in library_areas(spec.footprint) if "F" in a.sides)),
+        bars=_box_round(*(a.outline for a in part_areas(spec) if "F" in a.sides)),
         symbol=spec.symbol or "",
         connector=spec.role == "connector",
         **took,

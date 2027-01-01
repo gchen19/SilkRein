@@ -35,6 +35,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+from silkrein.parts.footprints.owned import choose, record
+
 from .attach import PATH_STYLE_KIPRJMOD, AttachResult, attach_model
 from .bodies import (
     BodyGeometry,
@@ -249,7 +251,8 @@ def generate_and_attach(
     ``kicad_mod_path``.
 
     ``out_wrl`` defaults to a ``.wrl`` next to the footprint with the same
-    stem (per-slug bundle convention). The attach reuses V1's
+    stem (per-slug bundle convention), beside a file of that name that is not
+    ours. The attach reuses V1's
     :func:`.attach.attach_model` so the ``(model …)`` block, idempotency, and
     path-style handling are identical to the bundled-asset path.
 
@@ -305,12 +308,16 @@ def generate_and_attach(
                 ),
             )
 
-    if out_wrl is None:
-        out_wrl = mod.with_suffix(".wrl")
+    # A default name beside the footprint may be somebody's own model (#59); a path the
+    # caller gave is the caller's choice.
+    part = spec.part_number or mod.stem
+    kept: list[str] = []
+    wrl = Path(out_wrl) if out_wrl else choose(mod.with_suffix(".wrl"), part=part, notes=kept)
 
-    gen = generate_body(spec, out_wrl)
+    gen = generate_body(spec, wrl)
     if not gen.ok or gen.wrl_path is None:
         return gen
+    record(gen.wrl_path, part=part)
 
     # --- optional parametric STEP solid, attached in preference to the WRL
     step_path: Optional[Path] = None
@@ -320,13 +327,14 @@ def generate_and_attach(
         from .solids import SolidsUnavailable, generate_step_solid
 
         try:
-            sres = generate_step_solid(
-                spec, out_step or mod.with_suffix(".step"))
+            sres = generate_step_solid(spec, Path(out_step) if out_step else choose(
+                mod.with_suffix(".step"), part=part, notes=kept))
         except SolidsUnavailable as exc:
             warnings += (f"emit_step requested but no kernel: {exc}",)
         else:
             if sres.ok and sres.step_path is not None:
                 step_path = sres.step_path
+                record(step_path, part=part)
                 step_detail = {
                     "backend": sres.backend,
                     "geometry_hash": sres.geometry_hash,
@@ -351,7 +359,7 @@ def generate_and_attach(
         geometry=gen.geometry,
         attach=att,
         self_valid=gen.self_valid,
-        warnings=gen.warnings + warnings + (att.warnings or ()),
+        warnings=(*gen.warnings, *kept, *warnings, *(att.warnings or ())),
         error=att.error,
         step_path=step_path,
         provenance=ModelProvenance(

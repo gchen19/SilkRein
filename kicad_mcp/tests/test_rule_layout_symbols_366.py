@@ -279,7 +279,7 @@ def test_a_footprint_that_is_no_single_row_gets_no_header_symbol(ref, value, foo
 @pytest.mark.parametrize(("ref", "value", "footprint", "symbol"), [
     ("J2", "", _HEADER.format("2x03"), None),
     ("J2", "", "Connector_JST:JST_PH_S4B-PH-SM4-TB_1x04-1MP_P2.00mm_Horizontal", None),
-    ("H1", "", "MountingHole:MountingHole_3.2mm_M3_Pad", None),
+    ("H1", "", "MountingHole:MountingHole_3.2mm_M3_Pad", "Mechanical:MountingHole_Pad"),  # #1302
     ("D2", "BAT54", "Package_TO_SOT_SMD:SOT-23", None),
     ("D2", "RGB LED", "LED_SMD:LED_RGB_PLCC-6", None),
     ("D2", "MB6S", "Package_TO_SOT_SMD:TO-269AA", None),

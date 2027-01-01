@@ -535,7 +535,7 @@ _SHIPPED_GAIN_LENSES = ("shipped_diag_lex", "shipped_ink_lex", "shipped_prod_lex
 
 
 def _rung_gains_nothing_shipped(spec, chosen_combo, cand_combo, flag, *,
-                                diag=None) -> bool:
+                                parts=(), diag=None) -> bool:
     """True if this rung's sheet, as SHIPPED, is no better than the incumbent's in
     any shipped lens (#546) — a tie keeps the incumbent, as everywhere in the ladder.
 
@@ -545,11 +545,15 @@ def _rung_gains_nothing_shipped(spec, chosen_combo, cand_combo, flag, *,
     started from the turned sheet and shipped a value caption against the SDA wire.
     The rung's five other carriers on the routine corpus each gain in a shipped lens.
 
-    Only the rungs in :data:`_SHIPPED_GAIN_RUNGS`. Under a naming context the two sheets
-    are still built without it: names do not decide whether turning a part pays, and
-    the ladder's answer stays the bare build's (SR-1875). An unmeasurable lens does
-    not decline."""
-    if flag not in _SHIPPED_GAIN_RUNGS:
+    Only the rungs in :data:`_SHIPPED_GAIN_RUNGS`, and every rung when ``parts`` (the drawn
+    refs) has a part drawn unit by unit (#1173). No rung was ever taken on such a sheet
+    while the netlist reading missed the units' pins. On ``ecc83`` the first one,
+    ``label_outward_justify``, won in the ladder's frame and lost in all three shipped
+    lenses (diagnose (0, 0, 7) -> (0, 1, 10)): a net name across the heater's pins. Under a
+    naming context the two sheets are still built without it: names do not decide whether
+    turning a part pays, and the ladder's answer stays the bare build's (SR-1875). An
+    unmeasurable lens does not decline."""
+    if flag not in _SHIPPED_GAIN_RUNGS and not any("#u" in ref for ref in parts):
         return False
     from . import ship_guard
     for name in _SHIPPED_GAIN_LENSES:
@@ -722,7 +726,8 @@ def rescue_levers(spec, combo, res, *, diag=None, pinned_refs=None,
                                      diag=log, naming_ctx=naming_ctx):
             continue
         if (_rung_draws_own_body_caption(chosen[1], hit[0][1], flag, diag=log)
-                or _rung_gains_nothing_shipped(spec, chosen[0], hit[0][0], flag, diag=log)):
+                or _rung_gains_nothing_shipped(spec, chosen[0], hit[0][0], flag,
+                                               parts=chosen[1].parts, diag=log)):
             continue
         if log is not None:
             log.record(component="legibility_rescue", subject="(sheet)",

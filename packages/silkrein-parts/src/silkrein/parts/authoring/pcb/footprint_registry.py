@@ -408,6 +408,15 @@ _PASSIVE_SYMBOL_BY_REF_PREFIX: dict[str, str] = {
 }
 
 
+def _mechanical_symbol(footprint: str) -> str | None:
+    """KiCad's symbol for a footprint of its libraries of holes and fiducials (#1302). Those with
+    a pad for a net have ``_Pad`` in their name, and it is pad ``1``."""
+    lib, _, name = footprint.partition(":")
+    if lib == "MountingHole":
+        return "Mechanical:MountingHole_Pad" if "_Pad" in name else "Mechanical:MountingHole"
+    return "Mechanical:Fiducial" if lib == "Fiducial" else None
+
+
 def default_symbol_for(ref: str, footprint: str) -> str:
     """Pick a stock KiCad symbol lib_id for a part from its ref + footprint.
 
@@ -417,7 +426,9 @@ def default_symbol_for(ref: str, footprint: str) -> str:
        family (SOIC-8, QFN-32, etc.) to a pin-count-matched generic
        connector symbol. The ref prefix is ignored; ``U3`` on an SOIC-8
        still gets ``Connector_Generic:Conn_01x08``.
-    2. Two-pin passives — key off the ref's leading letter:
+    2. A mounting hole or a fiducial of KiCad's libraries — the ``Mechanical``
+       symbol of its kind, whatever the ref.
+    3. Two-pin passives — key off the ref's leading letter:
        ``C → Device:C``, ``L → Device:L``, ``D → Device:D``.
        Anything else (R by convention) falls back to ``Device:R``.
 
@@ -425,7 +436,7 @@ def default_symbol_for(ref: str, footprint: str) -> str:
     can always override by passing ``symbol="Amplifier_Operational:LM358"``
     (or any other stock lib_id) on the part.
     """
-    explicit = DEFAULT_SYMBOL_FOR_FOOTPRINT.get(footprint)
+    explicit = DEFAULT_SYMBOL_FOR_FOOTPRINT.get(footprint) or _mechanical_symbol(footprint)
     if explicit:
         return explicit
     prefix = ref[0].upper() if ref else ""

@@ -16,7 +16,7 @@ from .emit_geom import _effective_pose
 from .pad_apertures import lead_apertures
 from .pad_hole_room import HoleRoomLedger
 from .sexpr_emit import _deterministic_uuid
-from .stitch_exclusions import board_feature_discs, hole_room_mm
+from .stitch_exclusions import board_feature_discs, hole_room_mm, part_hole_discs
 from .zones import (
     _emit_keepout_zone,
     _inset_rect,
@@ -331,6 +331,8 @@ def _generate_stitch_vias(
     # via centre may be in, in either style.
     drilled += board_feature_discs(mounting_holes, fiducials, board,
                                    via_r=via_size_mm / 2.0, clearance_mm=keepout_mm)
+    drilled += part_hole_discs(circuit.parts, board, via_r=via_size_mm / 2.0,
+                               clearance_mm=keepout_mm)
     # SR-496: a declared keep-out that bars vias must also bar STITCHING vias —
     # otherwise the generator drops a grid straight through the antenna it was
     # told to keep clear, and DRC reports items_not_allowed against the rule

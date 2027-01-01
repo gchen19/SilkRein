@@ -26,6 +26,7 @@ crystal, as its load caps are.
 """
 from __future__ import annotations
 
+import contextlib
 import math
 import re
 
@@ -33,6 +34,9 @@ from .decap_infer import _natural
 from .placer_anchor_geom import _is_ground_net
 
 _SEARCH_RADIUS_MM = 8.0
+# #42: what :func:`legalize_with_preseat` may add to HPWL to get a crystal closer
+# to its pins (the owner's bound).
+_MAX_HPWL_COST = 0.02
 # #376: a series part a crystal leg may be followed through to its IC pin.
 _SERIES_RE = re.compile(r"(R|FB|L)\d")
 
@@ -315,7 +319,7 @@ def legalize_with_preseat(parts, nets, constraints, by_ref, positions, rotations
                           channel_mm: float = 0.0):
     """SR-2879: legalize, and on a board with an inferred crystal also try the
     legalize with the crystal seated at its OSC pin pair FIRST; keep the trial
-    only when it is no worse.
+    only when it is no worse, or costs up to 2 % of HPWL and gets the crystal closer.
 
     The post-legalize seat (:func:`seat_oscillators`) can only use a gap the
     legalizer left, and the IC's decouplers usually ring the OSC balls by then.
@@ -329,18 +333,29 @@ def legalize_with_preseat(parts, nets, constraints, by_ref, positions, rotations
     pinned, returning ``(companions kept, crystals seated)``. The trial arm is
     kept only when it keeps every companion seat the plain arm kept (SR-2829: on
     bga100 the re-packed board left the NRST cap no legal seat, 26 mm from its
-    ball) and its HPWL and parts' bounding box (width, height) are no worse;
+    ball), its parts' bounding box (width, height) is no worse, and its HPWL is
+    no worse, or worth it with the parts on the placement grid (:func:`_worth_it`);
     otherwise the plain arm stands, exactly as it was. ``boxes`` is
     ``(box_half, offsets, regions, half)``. Returns ``(seats, run's result)``;
-    ``seats`` (``{Y_ref: report row}``) is empty when the plain arm stands."""
+    ``seats`` (``{Y_ref: report row}``, with ``hpwl_change_pct`` against the plain
+    arm) is empty when the plain arm stands."""
     box_half, offsets, _regions, half = boxes
     state = (positions, rotations, box_half, offsets, half)
     saved = [dict(d) for d in state]
     plain_out = run(frozenset(fixed))
-    if not cfg.infer_decouples or not infer_crystal_anchors(parts, nets, constraints):
+    crystals = infer_crystal_anchors(parts, nets, constraints) if cfg.infer_decouples else {}
+    if not crystals:
         return {}, plain_out
     plain = [dict(d) for d in state]
+
+    def on_grid():
+        """HPWL and legs where the cascade's snap will put the parts: it moves a leg by more
+        than a small gain is worth."""
+        at = _snapped(positions, cfg.grid_mm, fixed)
+        return (_hpwl(parts, nets, at, rotations), _longer_legs(crystals, by_ref, at, rotations))
+
     plain_key = _arm_key(parts, nets, positions, rotations, box_half, offsets)
+    plain_hpwl, plain_legs = on_grid()
     _restore(state, saved)
     seats = _preseat(parts, nets, constraints, by_ref, positions, rotations, cfg,
                      fixed=fixed, skip=skip, boxes=boxes, channel_mm=channel_mm)
@@ -351,10 +366,44 @@ def legalize_with_preseat(parts, nets, constraints, by_ref, positions, rotations
         out = run(frozenset(fixed) | held)
         key = _arm_key(parts, nets, positions, rotations, box_half, offsets)
         if (set(out[0]) >= set(plain_out[0])
-                and all(k <= b + 1e-6 for k, b in zip(key, plain_key, strict=True))):
-            return seats, out
+                and all(k <= b + 1e-6 for k, b in zip(key[1:], plain_key[1:], strict=True))):
+            hpwl, legs = on_grid()
+            if key[0] <= plain_key[0] + 1e-6 or _worth_it(hpwl, plain_hpwl, plain_legs, legs):
+                change = round(100.0 * (hpwl / plain_hpwl - 1.0), 2) if plain_hpwl else 0.0
+                return {y: {**row, "hpwl_change_pct": change} for y, row in seats.items()}, out
     _restore(state, plain)
     return {}, plain_out
+
+
+def _worth_it(hpwl, plain_hpwl, plain_legs, legs) -> bool:
+    """#42: HPWL up to :data:`_MAX_HPWL_COST` worse than the plain arm's, where a crystal gets
+    closer to its pins (by its longer leg) and none gets farther from them."""
+    closer = [plain_legs[y] - leg for y, leg in legs.items()]
+    return (hpwl <= plain_hpwl * (1.0 + _MAX_HPWL_COST) + 1e-6
+            and max(closer, default=0.0) > 1e-6 and min(closer) >= -1e-6)
+
+
+def _snapped(positions, grid, fixed) -> dict:
+    """``positions`` with every part that is not ``fixed`` on the placement grid."""
+    if grid <= 0:
+        return dict(positions)
+    return {r: (x, y) if r in fixed else (round(x / grid) * grid, round(y / grid) * grid)
+            for r, (x, y) in positions.items()}
+
+
+def _longer_legs(crystals, by_ref, positions, rotations) -> dict[str, float]:
+    """``{Y_ref: the longer of its two pad-to-pin legs}`` of :func:`infer_crystal_anchors`'s
+    crystals, as the parts stand."""
+    from . import footprint_geom as geom
+
+    def pads(ref):
+        return geom.pad_world_positions(by_ref[ref], at=positions[ref],
+                                        rot_deg=rotations.get(ref, by_ref[ref].rotation_deg))
+    out = {}
+    for y, (ic, pairs) in crystals.items():
+        with contextlib.suppress(KeyError, ValueError):     # a net names a pad there is not
+            out[y] = max(_legs(pads(y), pairs, pads(ic)))
+    return out
 
 
 def _preseat(parts, nets, constraints, by_ref, positions, rotations, cfg, *, fixed,
@@ -398,9 +447,13 @@ def _restore(state, saved) -> None:
         d.update(old)
 
 
+def _hpwl(parts, nets, positions, rotations) -> float:
+    from .board_score import board_hpwl
+    return board_hpwl(parts, positions, rotations, nets)
+
+
 def _arm_key(parts, nets, positions, rotations, box_half, offsets):
     """``(HPWL, bbox width, bbox height)`` of a legalized, companion-seated arm."""
-    from .board_score import board_hpwl
     env = _envelope(None, positions, box_half, offsets)
-    return (board_hpwl(parts, positions, rotations, nets),
+    return (_hpwl(parts, nets, positions, rotations),
             env[2] - env[0], env[3] - env[1])
