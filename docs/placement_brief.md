@@ -118,8 +118,9 @@ floorplan, as if the spec had `"placement": {}`. The older placer, the cascade, 
 
 - the spec gives no board size, has parts on the back, has more than 100 parts, or gives every part its position;
 - something was asked for that only the cascade has: `placement_prefs` with `density: "spaced"`, `silk_room`,
-  `group_by` or `reseat_decouplers`, `board.backside_decouplers`, a layout recipe, `refine`, or an entry
-  in `.constraints.json` that a brief cannot hold (above);
+  `group_by` or `reseat_decouplers`, `board.backside_decouplers`, `board.silk_references: "library"` (room
+  for the reference where the library draws it), a layout recipe, `refine`, or an entry in
+  `.constraints.json` that a brief cannot hold (above);
 - `build_budget_seconds` is set and is less than eight seconds for each part (80 for up to ten parts);
 - the floorplan refuses the board, or its result is not legal or breaks something the spec asks for.
   That one is a warning too.
