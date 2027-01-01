@@ -71,6 +71,12 @@ def _emits_as_point(a: tuple[float, float], b: tuple[float, float]) -> bool:
     return (f"{a[0]:.4f}", f"{a[1]:.4f}") == (f"{b[0]:.4f}", f"{b[1]:.4f}")
 
 
+def written_leg(net, a: tuple[float, float], b: tuple[float, float]) -> tuple:
+    """What makes two wires of a sheet the same one: the net and the two end points as
+    WRITTEN (``%.4f``, as in :func:`_emits_as_point`), in either direction."""
+    return (net, *sorted(f"{p[0]:.4f} {p[1]:.4f}" for p in (a, b)))
+
+
 def offgrid_connectivity_points(geometry: Geometry, parts: dict, catalog) -> list:
     """Audit: connectivity-bearing coords that are off the 1.27 mm grid AND not
     pinned to an (off-grid) pin tip. The serializer's grid invariant is that this
