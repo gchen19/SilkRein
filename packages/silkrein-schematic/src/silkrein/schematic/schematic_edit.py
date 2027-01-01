@@ -28,7 +28,10 @@ with it and keep their drawn orientation. Then every pin is reconnected:
   net) and the result says so under ``label_fallbacks``. It goes to the first free
   place round the pin, if need be at the end of a short wire (``stub``), once every
   wire of the edit is drawn (``schematic_edit_places``, #1258);
-* a pin whose own stub ends in a no-connect flag takes both along: it has no net.
+* a pin whose own stub ends in a no-connect flag takes both along: it has no net;
+* a pin that lands on a wire of its own net needs neither wire nor label: it gets a junction dot
+  there, or that wire is cut back to it when its end would be left loose (#1312);
+* a power symbol that rode along and collided goes to the first free place at its pin (#1312).
 
 **Captions (#1168).** A part's Reference and Value move with it. Only when the edit puts
 one of them on something are the two placed anew, by the caption pass of
@@ -63,6 +66,7 @@ import copy
 import itertools
 import re
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 from silkrein.core import sexpr
@@ -660,6 +664,78 @@ def _route_defect(r, pts, pin, manhattan: float, segs: list, net) -> str | None:
     return next((why for bad, why in checks if bad()), None)
 
 
+def _arms(model: NetModel, pt: _XY) -> int:
+    """How many lines meet at ``pt``: a wire end and a pin count one, a wire that passes two."""
+    return (len(model.wire_ends.get(q(pt), []))
+            + sum(a.kind == "pin" for a in model.anchors.get(q(pt), []))
+            + sum(2 for _w, a, b in model.wires if on_interior(pt, a, b)))
+
+
+def _land_on_own_wire(model: NetModel, pin, terminal: _XY, shared: bool) -> list | None:
+    """What joins a moved ``pin`` whose tip is on a wire of its own net (#1312): a junction dot, or
+    nothing where it stands on a wire end. ``None``: it is on no such wire, or something at
+    ``terminal`` would be left loose, a name alone there or the bare end of another wire.
+    ``shared``: another pin of the edit goes back to ``terminal`` too, so the wire there stays."""
+    mid = any(on_interior(pin.world, a, b) for _w, a, b in model.wires)
+    if not (mid or model.wire_ends.get(q(pin.world))):
+        return None
+    if model.net(pin.world) != model.net(terminal):
+        return None
+    ends, at_t = model.wire_ends.get(q(terminal), []), model.anchors.get(q(terminal), [])
+    if not ends and at_t and all(a.kind in ("label", "glyph") for a in at_t):
+        return None
+    if len(ends) == 1 and not at_t and _arms(model, terminal) == 1 and not shared:
+        return _cut_back(model, ends[0], pin, terminal)
+    dotted = any(a.kind == "junction" for a in model.anchors.get(q(pin.world), []))
+    return [_junction(pin.world)] if (mid or _arms(model, pin.world) >= 3) and not dotted else []
+
+
+def _cut_back(model: NetModel, wire: list, pin, terminal: _XY) -> list | None:
+    """Move the loose end of ``wire`` from ``terminal`` to ``pin`` when the pin stands on it with
+    nothing between; ``None`` when it does not."""
+    ends = children(child(wire, "pts"), "xy")
+    pts = wire_pts(wire)
+    if len(pts) != 2 or not on_interior(pin.world, *pts) \
+            or model.interior_items(terminal, pin.world):
+        return None
+    end = ends[0] if q(pts[0]) == q(terminal) else ends[1]
+    end[1], end[2] = fnum(pin.world[0]), fnum(pin.world[1])
+    return []
+
+
+def _drop_spare_dots(sheet: Sheet, points: list[_XY]) -> None:
+    """Take the junction dots at ``points`` away where fewer than three lines still meet."""
+    model = NetModel(sheet)
+    spare = {id(a.node) for pt in points for a in model.anchors.get(q(pt), [])
+             if a.kind == "junction" and _arms(model, pt) < 3}
+    sheet.tree[:] = [c for c in sheet.tree if id(c) not in spare]
+
+
+def _task_row(pin, terminal: _XY | None, n_dropped: int) -> dict:
+    row = {"pin": pin.number, "from": [fnum(pin.world[0]), fnum(pin.world[1])],
+           "dropped_wires": n_dropped}
+    return row if terminal is None else {**row, "to": [fnum(terminal[0]), fnum(terminal[1])]}
+
+
+def _land_pins(model: NetModel, tasks: list) -> tuple[list, list, list, list]:
+    """The pins that need no route (:func:`_land_on_own_wire`): ``(other tasks, new nodes, result
+    rows, old terminals)``."""
+    goals = Counter(q(t) for _p, t, _n in tasks if t is not None)
+    others, nodes, rows, left = [], [], [], []
+    for pin, terminal, n_dropped in tasks:
+        joint = None
+        if terminal is not None and q(terminal) != q(pin.world):
+            joint = _land_on_own_wire(model, pin, terminal, goals[q(terminal)] > 1)
+        if joint is None:
+            others.append((pin, terminal, n_dropped))
+            continue
+        nodes += joint
+        left.append(terminal)
+        rows.append({**_task_row(pin, terminal, n_dropped), "points": [],
+                     **({"junction_added": True} if joint else {})})
+    return others, nodes, rows, left
+
+
 def _route_pins(sheet: Sheet, tasks: list, ref: str, *,
                 glyph: bool = False) -> tuple[list, list]:
     """Reconnect each task ``(pin, terminal, n_dropped)`` on the post-edit sheet —
@@ -672,15 +748,14 @@ def _route_pins(sheet: Sheet, tasks: list, ref: str, *,
     drawn = _drawn_boxes(sheet.tree)
     router = MazeRouter(cross_cost=60.0)   # crossings are LETHAL to the ruler: avoid hard
     segs = [(a, b, model.net(a)) for _w, a, b in model.wires]
-    new_nodes, rerouted, unwired = [], [], []
+    tasks, new_nodes, rerouted, left = _land_pins(model, tasks)
+    unwired = []
     for pin, terminal, n_dropped in tasks:
-        entry = {"pin": pin.number, "from": [fnum(pin.world[0]), fnum(pin.world[1])],
-                 "dropped_wires": n_dropped}
+        entry = _task_row(pin, terminal, n_dropped)
         if terminal is None:
             entry["note"] = "pin was connected to nothing; its stub wires were removed"
             rerouted.append(entry)
             continue
-        entry["to"] = [fnum(terminal[0]), fnum(terminal[1])]
         if q(terminal) == q(pin.world):
             entry["points"] = []
             rerouted.append(entry)
@@ -721,6 +796,8 @@ def _route_pins(sheet: Sheet, tasks: list, ref: str, *,
         entry["points"] = [[fnum(x), fnum(y)] for x, y in pts]
         rerouted.append(entry)
     _insert_items(sheet.tree, new_nodes)
+    if left:
+        _drop_spare_dots(sheet, left)
     # Every wire is drawn before the first name is placed, so none runs over it (#1258).
     from .schematic_edit_places import place_fallback
     return rerouted, [{**entry, **place_fallback(sheet, ref, pin, terminal), "reason": why}
@@ -817,6 +894,15 @@ def _check_landing(model: NetModel, ref: str, f, old_pins, new_pins, moved_ids: 
     return blocked
 
 
+def _clear_symbols(sheet: Sheet, before: str, rode: list, turned: list) -> None:
+    """Move the names of the ``turned`` power symbols off what they lie on, then the carried
+    symbols that collided (#1312)."""
+    from .schematic_edit_places import free_carried
+    for node in turned:
+        name_to_a_free_place(sheet.tree, node)
+    free_carried(sheet, before, rode)
+
+
 def apply_symbol_edit(text: str, ref: str, op: str, arg, *, unit: int | None = None,
                       absolute: bool = False) -> dict:
     """Pure core: transform ``ref`` in the sheet ``text`` and reconnect it.
@@ -865,27 +951,31 @@ def apply_symbol_edit(text: str, ref: str, op: str, arg, *, unit: int | None = N
         else:
             tasks.append((s[0], s[1][0].pt, s[2]))
 
-    carried = []
+    carried, rode = [], []
+
+    def ride(n, items: list, dropped: list, note: dict) -> None:
+        rows = [{"pin": n.number, **note, **c} for c in _carry(model, items, f, lin, op, arg)]
+        carried.extend(rows)
+        rode.extend((n, a.node, dropped, row) for a, row in zip(items, rows, strict=True)
+                    if a.kind == "glyph" and a.name)           # a PWR_FLAG has no name
+
     for n, items, _dropped in bare:
         for a in items:
             set_at(a.node, n.world)
         carried.append({"pin": n.number, "kind": "no_connect"})
     for n, items in carry:
-        carried.extend({"pin": n.number, **c} for c in _carry(model, items, f, lin, op, arg))
+        ride(n, items, [], {})
     for n, items, dropped in stubs:
         for w in dropped:
             _transform_wire(w, f)
-        carried.extend({"pin": n.number, "with_stub_wires": len(dropped), **c}
-                       for c in _carry(model, items, f, lin, op, arg))
+        ride(n, items, dropped, {"with_stub_wires": len(dropped)})
     gone = {id(w) for t in (*tasks, *bare) for w in t[2]}
     tree[:] = [c for c in tree if id(c) not in gone]
     rerouted, fallbacks = _route_pins(sheet, [(n, t, len(d)) for n, t, d in tasks], ref,
                                       glyph=power is not None)
-    if lin.a == 0:                                    # a quarter turn: see to the names
-        turned = [a.node for _n, items, *_ in (*carry, *stubs) for a in items
-                  if a.kind == "glyph"]
-        for node in (*turned, *(insts if power is not None else ())):
-            name_to_a_free_place(tree, node)
+    turned = [a.node for _n, items, *_ in (*carry, *stubs) for a in items if a.kind == "glyph"]
+    _clear_symbols(sheet, text, rode,                 # a quarter turn: see to the names
+                   [*turned, *(insts if power is not None else ())] if lin.a == 0 else [])
     after = _state(sheet, insts)
     if power is not None:
         warnings.append("power symbols are not in build_project's lock: a rebuild "

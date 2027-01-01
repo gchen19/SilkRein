@@ -21,8 +21,9 @@ _LISTED = 6
 
 
 def _findings(sch: Path, text: str) -> list[dict] | None:
-    """The LETHAL, HARD and SOFT findings of ``sch`` holding ``text``: ``{tier, key, on}``, with
-    ``on`` the uuids of the symbols whose captions take part. ``None``: it cannot be scored."""
+    """The LETHAL, HARD and SOFT findings of ``sch`` holding ``text``: ``{tier, key, on, items}``,
+    with ``on`` the uuids of the symbols whose captions take part and ``items`` those of
+    everything that does. ``None``: it cannot be scored."""
     from .authoring.sch.plain_crossing import drawn_by_rule
     from .schematic_inspect import score_schematic_report
     with tempfile.TemporaryDirectory(prefix="kicad_mcp_symedit_") as td, _SCORE_LOCK:
@@ -35,7 +36,8 @@ def _findings(sch: Path, text: str) -> list[dict] | None:
     return [{"tier": tier,
              "key": (v["kind"], *sorted(str(i["name"] or "wire") for i in v["items_named"])),
              "on": {i["uuid"].split("/prop/")[0] for i in v["items_named"]
-                    if "/prop/" in i["uuid"]}}
+                    if "/prop/" in i["uuid"]},
+             "items": {i["uuid"].split("/")[0] for i in v["items_named"]}}
             for tier in (*_WORST, "soft") for v in rep["violations"][tier]]
 
 

@@ -28,6 +28,7 @@ from silkrein.authoring.authoring.board_verdict_first import (
 from silkrein.authoring.authoring.build_checks import BuildChecks, with_unread_sheets
 from silkrein.authoring.authoring.caption_stage import settle_captions, with_captions
 from silkrein.authoring.authoring.drawn_edits_report import reports_drawn_edits
+from silkrein.authoring.authoring.flat_sheet_replaced import replaced_flat_sheet_warnings
 from silkrein.authoring.authoring.flattened_sheets import flattened_sheet_warnings
 from silkrein.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
 from silkrein.authoring.authoring.ground_pour_default import with_default_pour_spec
@@ -73,6 +74,7 @@ from silkrein.layout.authoring.pcb.default_placer import within_budget
 from silkrein.layout.authoring.pcb_writer import CircuitSpec
 from silkrein.parts.authoring.distributor_pn import number_warnings
 from silkrein.parts.authoring.symbol_text import symbol_snapshot
+from silkrein.schematic.authoring.sch.sheet_files import refuse_sheet_named_as_project
 from silkrein.schematic.authoring.sch_gd.run_stats import unmeasured
 
 if TYPE_CHECKING:
@@ -249,13 +251,19 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
     opts, recipes = _compile_layout_recipes(opts, circuit)
     recipes = with_default_pour_spec(opts, recipes, pour_decision)
     rules = _project_rules(opts, out_dir, circuit, iso_ruleset, recipes.width_overrides)
-    # #251: before ANY file of the bundle is written (the schematic included).
-    kept = guard_edited_board(opts.on_board_edited, rules.pcb_path, rules.pro_path)
     split_mode = check_auto_split(opts.auto_split)
     # SR-2460: the author's own partition, read before the planner rewrites it.
     authored_parts = _unify_multi_unit_atoms(circuit)[0].parts
     authored = authored_sheet_of(authored_parts)
     circuit, hierarchical, auto_split_info = _plan_sheets(opts, circuit, rules.board_cfg)
+    if hierarchical and opts.schematic:                       # #1335: both before any file
+        for sheets in (authored or {}, {p.ref: p.sheet for p in circuit.parts}):
+            refuse_sheet_named_as_project(sheets, opts.project_name)
+        if opts.preserve_edits:
+            lever_budget_warnings = (lever_budget_warnings
+                                     + replaced_flat_sheet_warnings(rules.sch_path))
+    # #251: before ANY file of the bundle is written (the schematic included).
+    kept = guard_edited_board(opts.on_board_edited, rules.pcb_path, rules.pro_path)
 
     if not opts.schematic:
         return _board_only_build(opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,

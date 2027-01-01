@@ -1315,7 +1315,7 @@ limitations", still says multi-unit is "legacy engine only".
 #### Edit tools for existing sheets
 
 These are S-expression edits, never IPC. Each writes only after kicad-cli oracles agree.
-- `schematic_edit.py` (900 lines, SR-1537): `move/rotate/mirror_symbol`. Model:
+- `schematic_edit.py` (1069 lines, SR-1537): `move/rotate/mirror_symbol`. Model:
   `schematic_edit_model.py`, which handles pin world coordinates, the net model and a small
   re-router (`_route_pins`). Verify: `schematic_edit_verify.verify_edit` runs before and after
   on throwaway project copies. It produces:
@@ -1327,9 +1327,10 @@ These are S-expression edits, never IPC. Each writes only after kicad-cli oracle
   `schematic_edit_drawing.finish_drawing` runs before that: it places the captions of the edited
   part anew when one landed on something, and names the LETHAL / HARD findings the edit adds.
   Where no clean wire exists, `schematic_edit_places.place_fallback` puts the label or power
-  symbol at a free place round the pin; `schematic_edit_names` keeps the name of a turned
+  symbol at a free place round the pin, also for `connect_pins`, and `free_carried` does so for a
+  supply symbol that rode along and collided; `schematic_edit_names` keeps the name of a turned
   supply symbol off its arrow.
-- `schematic_circuit_edit.py` (691 lines, SR-2583): `add_part`, `remove_part`, `connect_pins`.
+- `schematic_circuit_edit.py` (695 lines, SR-2583): `add_part`, `remove_part`, `connect_pins`.
   - It uses text splicing (`schematic_splice.py`) so a brownfield file's untouched bytes survive.
   - `schematic_circuit_hier.py` resolves instance paths and `schematic_circuit_route.py` draws
     the new wire.
