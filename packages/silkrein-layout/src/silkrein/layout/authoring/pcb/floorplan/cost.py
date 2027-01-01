@@ -30,6 +30,7 @@ from .intents import (
     net_weights,
     noisy_and_quiet,
     switch_nodes,
+    unmeasured,
 )
 from .problem import COURTYARD_MM, GAP_MM
 from .shapes import covered, turned
@@ -392,6 +393,7 @@ class State:
                     self.keep[i, j] = max(self.keep[i, j], ISOLATION_MM)
         self.keeps = self.keep.any(1).tolist()
         self.sides = sides
+        self.unmeasured = unmeasured(self.nl)
         #: The parts of each side, and the pads by which a part that bridges the barrier meets it.
         self.side_of = np.array([sides.get(p.ref, -1) for p in self.parts])
         self.bridges = [
@@ -908,7 +910,11 @@ def _box_gaps(a, b):
 def isolation(s: State) -> dict | None:
     """Where the two sides of an isolation barrier come closest, for what is asked for there: from
     courtyard to courtyard, or to a pad (``K1.3``) of a part that bridges the barrier. It is a
-    wish of the search and no rule, so a full or a fixed board can have less than it asks for."""
+    wish of the search and no rule, so a full or a fixed board can have less than it asks for.
+    ``not_measured`` is there where two domains or more only meet connectors (:func:`unmeasured`):
+    the connectors of each. With no other parts there is nothing else to say: the rest is
+    ``None``."""
+    rest = {"not_measured": s.unmeasured} if s.unmeasured else {}
     pairs = [
         (_between(s.rects[s.index[a]], s.rects[s.index[b]]), ISOLATION_MM, a, b)
         for a, one in s.sides.items()
@@ -916,7 +922,7 @@ def isolation(s: State) -> dict | None:
         if one < other
     ]
     if not pairs:
-        return None
+        return {**dict.fromkeys(("between", "mm", "wanted_mm", "met")), **rest} if rest else None
     if s.bridges:
         pairs += s.across_pads.pairs(s)
     mm, wanted, a, b = min(pairs, key=lambda p: (min(0.0, p[0] - p[1] + 0.1), *p))
@@ -926,6 +932,7 @@ def isolation(s: State) -> dict | None:
         "mm": round(float(mm), 2),
         "wanted_mm": round(wanted, 2),
         "met": bool(mm >= wanted - 0.1),
+        **rest,
     }
 
 

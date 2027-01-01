@@ -28,7 +28,7 @@ import re
 from dataclasses import dataclass
 from itertools import pairwise
 
-from silkrein.core.component_values import parse_value
+from silkrein.core.component_values import parse_field
 
 from .problem import Problem, _natural, dist, is_ground, rail_name
 
@@ -60,6 +60,9 @@ _COUPLER = re.compile(
     r"|H11[A-Z]|[AH]CPL|FOD\d|CNY17|SFH6\d)"
 )
 _ISOLATES = ("U", "IC", "PS", "OK", "T", "ISO")
+_TRANSFORMERS = ("T", "TR")
+#: What else is called T1: a transistor, a common-mode choke, a balun of a radio.
+_NO_TRANSFORMER = re.compile(r"(?i)transistor|choke|common.?mode|l_coupled|balun|mini-circuits")
 ACTIVE = ("U", "IC", "Q")
 CONNECTORS = ("J", "P", "CN", "CON", "BT")
 #: Parts this small follow the part they serve; bigger ones have a place of their own.
@@ -216,14 +219,7 @@ def farads(part) -> float | None:
 
 
 def _value(part) -> float | None:
-    """What the value field says first: ``10u/25V``, ``100 nF 50V`` and ``100uF 35V X7R`` are
-    capacitances. A bare number with more behind it is ohms on a resistor (``0.01 1%``) and says
-    nothing on another part: ``100 50V`` is not 100 F."""
-    words = re.split(r"[\s/,;]+", (part.value or "").strip())
-    tries = [part.value, " ".join(words[:2])]
-    if part.prefix == "R" or any(c.isalpha() for c in words[0]):
-        tries.append(words[0])
-    return next((v for v in map(parse_value, filter(None, tries)) if v is not None), None)
+    return parse_field(part.value, resistor=part.prefix == "R")
 
 
 def _regulators(nl: Netlist) -> set[str]:
@@ -968,7 +964,22 @@ def _heavy(nl: Netlist) -> set[str]:
 def isolated_sides(nl: Netlist) -> dict[str, int]:
     """``{part: the side of an isolation barrier it is on}``, the parts that bridge one left out;
     empty when the circuit has none. Relay contacts that only meet connectors are side 0 however
-    many relays there are: they keep off the rest, not off each other."""
+    many relays there are: they keep off the rest, not off each other (:func:`unmeasured`)."""
+    plugs, others = _domains(nl)
+    sides = {r: 0 for who in plugs for r in who}
+    return sides | {r: 1 + n for n, who in enumerate(others) for r in who}
+
+
+def unmeasured(nl: Netlist) -> list[list[str]]:
+    """The domains that only meet connectors, as the refs of each, where there are two or more:
+    they are all side 0 of :func:`isolated_sides`, so nothing looks at the room between them."""
+    plugs = sorted((sorted(who, key=_natural) for who in _domains(nl)[0]), key=lambda w: w[0])
+    return plugs if len(plugs) > 1 else []
+
+
+def _domains(nl: Netlist) -> tuple[list[set[str]], list[set[str]]]:
+    """The parts that the bridges of a barrier keep apart, one set for each domain: those with
+    nothing but connectors in them, and the others. Both empty when there is no barrier."""
     parts = nl.problem.parts
     bridges = {p.ref for p in parts if _may_bridge(nl, p)}
     bridges |= _across_the_same(nl, bridges)
@@ -996,35 +1007,43 @@ def isolated_sides(nl: Netlist) -> dict[str, int]:
             for n in nets:
                 members.setdefault(n, set()).add(p.ref)
     if not bridges or len(members) < 2:
-        return {}
-    plugs_only = [
-        n
-        for n, who in members.items()
-        if all(nl.problem.by_ref[r].prefix in CONNECTORS for r in who)
-    ]
-    order = [n for n in sorted(members) if n not in plugs_only]
-    return {
-        r: 0 if n in plugs_only else 1 + order.index(n) for n, who in members.items() for r in who
-    }
+        return [], []
+    plugs, others = [], []
+    for _, who in sorted(members.items()):
+        alone = all(nl.problem.by_ref[r].prefix in CONNECTORS for r in who)
+        (plugs if alone else others).append(who)
+    return plugs, others
 
 
 def _across_the_same(nl: Netlist, bridges) -> set[str]:
     """The parts between two grounds that one of ``bridges`` keeps apart and that do not join them:
-    a Y-capacitor, the bleeder beside it, a converter for the far side."""
+    a Y-capacitor, the bleeder beside it, a converter for the far side. A transformer does not have
+    to be on both grounds itself: the primary of a flyback is on its supply and its switch."""
     grounds = {p.ref: {q.net for q in p.pads if q.net in nl.ground} for p in nl.problem.parts}
     apart = [nets for r, nets in grounds.items() if r in bridges and len(nets) >= 2]
+    wound = any(_is_transformer(nl.problem.by_ref[r]) for r in bridges)
+
+    def passes_none(p):
+        return p.prefix == "C" or (p.prefix == "R" and (_value(p) or 0) >= BLEEDER_OHMS)
+
     return {
         p.ref
         for p in nl.problem.parts
-        if (p.prefix in ("C", *_ISOLATES) or (p.prefix == "R" and (_value(p) or 0) >= BLEEDER_OHMS))
-        and any(len(grounds[p.ref] & nets) >= 2 for nets in apart)
+        if (wound and passes_none(p) and len(grounds[p.ref]) >= 2)
+        or (
+            (passes_none(p) or p.prefix in _ISOLATES)
+            and any(len(grounds[p.ref] & nets) >= 2 for nets in apart)
+        )
     }
 
 
 def _beside_a_ground(nl: Netlist, bridges):
     """``(net, ground)`` for the pins of a chip with two grounds: a pin is on the side of the ground
-    nearest to it, so a terminator that only meets the bus belongs with the rest of the bus."""
+    nearest to it, so a terminator that only meets the bus belongs with the rest of the bus. Not
+    those of a transformer: a winding on no ground is on the side of none."""
     for r in sorted(bridges):
+        if _is_transformer(nl.problem.by_ref[r]):
+            continue
         pads = [q for q in nl.problem.by_ref[r].pads if q.net]
         grounds = [q for q in pads if q.net in nl.ground]
         if len({q.net for q in grounds}) < 2:
@@ -1051,12 +1070,23 @@ def bridge_pads(nl: Netlist, sides: dict[str, int]) -> dict[str, dict[int, list[
     return out
 
 
+def _is_transformer(part) -> bool:
+    """``T1`` or ``TR1`` with the ends of two windings or more, and no gate or base."""
+    told = f"{part.symbol} {part.footprint} {part.value}"
+    return (
+        part.prefix in _TRANSFORMERS
+        and len({p.net for p in part.pads if p.net}) >= 4
+        and not any(_GATE.match(p.name) for p in part.pads)
+        and not _NO_TRANSFORMER.search(told)
+    )
+
+
 def _may_bridge(nl: Netlist, part) -> bool:
-    """A relay, an isolator by its symbol or its number, a chip with two grounds, or one with no
-    ground at all and few pins (an optocoupler). The analog and digital grounds of a converter
-    are one; those of an isolator, which its symbol or the name of a ground pin tells, never
-    are."""
-    if part.prefix in ("K", "RL", "RLY"):
+    """A relay, a transformer, an isolator by its symbol or its number, a chip with two grounds,
+    or one with no ground at all and few pins (an optocoupler). The analog and digital grounds of
+    a converter are one; those of an isolator, which its symbol or the name of a ground pin tells,
+    never are."""
+    if part.prefix in ("K", "RL", "RLY") or _is_transformer(part):
         return True
     nets = {p.net for p in part.pads if p.net}
     if part.prefix not in _ISOLATES or len(nets) < 3:

@@ -287,7 +287,7 @@ def brief_warnings(report: dict) -> list[str]:
         rows = "; ".join(f"{r['constraint']} (by {r['broken_by_mm']:g} mm)" for r in broken)
         out.append(f"placement constraints not met: {rows}")
     gap = report.get("isolation")
-    if gap and not gap["met"]:
+    if gap and gap["met"] is False:
         out.append(
             f"isolation: {' and '.join(gap['between'])}, on two sides of the barrier, are "
             f"{gap['mm']:g} mm apart, and the placer aims at {gap['wanted_mm']:g} mm. Whether that "
