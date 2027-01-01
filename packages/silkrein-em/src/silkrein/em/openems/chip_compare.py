@@ -221,6 +221,16 @@ def _match(rig: dict, ask: dict) -> dict:
             "match_note": c.get("match_note")}
 
 
+def _as_emitted(feed: str) -> str:
+    """How openems_emit_chip_antenna_board's drawing stands to the vendor's: it lays the chip
+    along the edge, fed from its inner end."""
+    how = {"along": "stands the chip out from the ground", "outer": "feeds it at the corner"}
+    if feed not in how:
+        return "the vendor's arrangement as a board"
+    return (f"the clearance as a board; the vendor {how[feed]} and this lays it along the edge, "
+            "fed from its inner end: take its place and the feed from the datasheet")
+
+
 def _draw_match(match: str | None) -> str:
     """What to do about the match on the emitted board."""
     if match is None:
@@ -471,7 +481,7 @@ def _answer(ask: dict, rows: list[dict], out: dict) -> dict:
     todo = [] if near is None else [
         (f"openems_emit_chip_antenna_board(mpn={near['mpn']!r}, out_pcb=..., board_mm="
          f"{[ask['ground'] + ask['depth'], ask['width']]}, matching=False, position="
-         f"{'corner' if place == 'corner' else 'end'!r}): the vendor's arrangement as a board; "
+         f"{'corner' if place == 'corner' else 'end'!r}): {_as_emitted(near['rig']['feed'])}; "
          f"{_draw_match(near['vendor_match'])}"),
         "tune_antenna_match(antenna='measured.s1p', bands_hz=...): the values, from a VNA"]
     return {"ok": True, "is_verdict": False, "ranked": ranked, **out,

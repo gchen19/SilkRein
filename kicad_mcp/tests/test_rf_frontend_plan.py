@@ -250,6 +250,12 @@ def test_a_part_the_vendor_does_not_put_in_a_corner_is_refused():
     assert "corner" in out["error"]
 
 
+def test_a_part_the_vendor_feeds_at_the_corner_is_refused():
+    """The plan feeds a chip from its inner end: 45 mm of line through the bare strip here."""
+    out = _plan(antenna_mpn="0830AT54A2200001E")
+    assert not out["ok"] and "feeds it at the board's corner" in out["error"]
+
+
 @pytest.mark.parametrize(("kw", "words"), [
     ({"f0_hz": 2450}, ["Hz", "2450AT18A0100001E"]),              # typed in MHz
     ({"f0_hz": 5.8e9}, ["does not lie"]),

@@ -619,3 +619,14 @@ def test_a_board_without_a_matching_part_is_not_told_to_draw_one():
     """1575AT43 CE1, the vendor's small board."""
     assert "has no matching part" in cc._draw_match("none")
     assert "vendor's matching network in" in cc._draw_match("1.5 nH shunt")
+
+
+@pytest.mark.parametrize(("mpn", "band", "depth", "words"), [
+    ("2450AT18A0100001E", BLE, 8, "the vendor's arrangement as a board"),
+    ("0868AT43A0020001E", [858e6, 878e6], 10, "stands the chip out from the ground"),
+    ("0830AT54A2200001E", [824e6, 960e6], 10, "feeds it at the corner"),
+])
+def test_the_emitted_board_is_the_vendors_only_where_it_is(mpn, band, depth, words):
+    out = cc.compare_ceramic_antennas([60, 100], band, depth, parts=[mpn], max_solves=0)
+    assert words in out["next"][0]
+    assert ("the vendor's arrangement" in out["next"][0]) == (depth == 8)
