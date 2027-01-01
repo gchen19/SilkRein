@@ -44,3 +44,21 @@ vendor's band best. That is one number a part, so whether the network then meets
 model. Where a vendor publishes networks for two boards, the number from one board foretells the
 other's; 0830AT54 is the only part with that, and the order of its eight parts is not in the
 catalog, so this waits for the datasheet.
+
+**Added the same day, before any datasheet was opened.** LCSC, a distributor of these parts, serves
+the vendors' datasheets, with return loss plots in them, so:
+
+- *Widths.* Where a plot shows both crossings of the vendor's bar, the published width is the one
+  read from the plot, and the ratio is judged both ways: a miss is outside 0.8 to 1.25. Where it does
+  not, the floor stands. The range is taken with the band's middle at its middle, the stricter
+  reading of "round the band's middle", on both sides. Four of the widths had been looked at by then
+  (2450AT18 pass; 2000AT18, 0868AT43, 0915AT43 short).
+- *Start values, held out.* 0830AT54A2200001E has four published networks: two boards, two bands. For
+  each, the inside inductance is set from that board alone. Then for a pair of boards A, B in one band,
+  both ways (four cases): a network is designed for B from A's inductance, and is judged on B with
+  B's own. What it must beat is what a user has today, A's published network soldered on B
+  unchanged. **Passed** if in at least three of the four it gives at least 1 dB more power to the
+  antenna at the band's worst point, and never less. Then the tool gives start values. If not, it
+  gives the vendor's own network and says that is all there is.
+- Seven other parts have one published network each. The inductance that fits is listed with the
+  worst |S11| it leaves; those fits hold nothing out and decide nothing.
