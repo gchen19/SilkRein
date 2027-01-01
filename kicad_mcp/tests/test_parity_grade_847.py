@@ -107,6 +107,31 @@ def test_two_names_exchanged_are_a_finding_without_their_sheet_path(monkeypatch,
     assert _graded(monkeypatch, RENAMED, sheet) == ([], 6)
 
 
+@pytest.mark.parametrize(("sheet", "straight"), [
+    (("/CH1/IN", "/CH2/IN"), ("CH1/IN", "CH2/IN")),                 # the first slash left out
+    (("/TOP/CH1/IN", "/TOP/CH2/IN"), ("CH1/IN", "CH2/IN")),         # and a part of the path
+    (("/CH1/IN", "/CH2/IN"), ("/TOP/CH1/IN", "/TOP/CH2/IN")),       # a part more than there
+    (("/CH1/IO/IN", "/CH2/IO/IN"), ("CH1/IO/IN", "CH2/IO/IN")),     # the sheet above repeated
+    (("/IO/P0{slash}0", "/IO/P0{slash}1"), ("IO/P0/0", "IO/P0/1")),     # a slash in the label
+    (("/IN", "/CH1/IN"), ("IN", "CH1/IN"))])                        # one on the root sheet
+def test_two_names_with_a_part_of_their_path_exchanged_are_a_finding(monkeypatch, sheet,
+                                                                     straight):
+    """#1342: the last part of both names may be the same, so the path has to be read."""
+    pins = [("U1.1", 0), ("J1.1", 0), ("R1.1", 0), ("U1.2", 1), ("J1.2", 1), ("R2.1", 1)]
+    drawn = {pin: sheet[k] for pin, k in pins}
+    assert _graded(monkeypatch, [(p, straight[1 - k]) for p, k in pins], drawn) == (
+        [p for p, _k in pins], 0)
+    assert _graded(monkeypatch, [(p, straight[k]) for p, k in pins], drawn) == ([], 6)
+
+
+def test_a_name_that_fits_both_copies_of_a_sheet_is_counted(monkeypatch):
+    """``IN`` says neither channel, and no channel of the schematic is called ``/A`` or ``/B``."""
+    drawn = {"U1.1": "/CH1/IN", "J1.1": "/CH1/IN", "U1.2": "/CH2/IN", "J1.2": "/CH2/IN"}
+    for one, two in (("IN", "IN_2"), ("/B/IN", "/A/IN")):
+        board = [("U1.1", one), ("J1.1", one), ("U1.2", two), ("J1.2", two)]
+        assert _graded(monkeypatch, board, drawn) == ([], 4)
+
+
 def test_a_rename_onto_a_name_the_schematic_gives_to_another_net_is_a_finding(monkeypatch):
     sheet = {**SHEET, "U1.3": "SDA", "J1.3": "SDA"}         # SDA is a net of its own there
     board = [*RENAMED, ("U1.3", "X"), ("J1.3", "X")]

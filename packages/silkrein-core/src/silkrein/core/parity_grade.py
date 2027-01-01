@@ -19,7 +19,8 @@ like one and are findings:
 * the name the board uses is another net's in the schematic (``SWDIO`` and ``SWCLK`` exchanged
   over the whole board). The same pads are joined, but every rule, class and limit given
   to one net by name is then applied to the other, and a probe on ``SWDIO`` reads ``SWCLK``.
-  The sheet path KiCad puts before a local label is no part of that name (``/SWDIO``);
+  A board may have a part of the sheet path KiCad puts before a local label, or none: the
+  name is then the net's it fits best (``SWDIO`` is ``/SWDIO``, ``CH2/IN`` is ``/CH2/IN``);
 * a net that is renamed and has one pad more or less than in the schematic: the pad is a
   finding, the rest of the net is not.
 
@@ -135,9 +136,11 @@ def _plain(name: str) -> str:
     return name.replace("{slash}", "/")
 
 
-def _last(name: str) -> str:
-    """A net name without the sheet path before it (``/IO/SDA``)."""
-    return _plain(name.rpartition("/")[2])
+def _tails(name: str) -> list[str]:
+    """What a board may leave of a net name, the longest first: the label with all, a part or
+    none of the sheet path before it (``/IO/SDA``, ``IO/SDA``, ``SDA``)."""
+    parts = name.split("/")
+    return [_plain("/".join(parts[i:])) for i in range(len(parts))]
 
 
 class _Nets:
@@ -165,8 +168,10 @@ class _Nets:
                     self.differs.add(i)
         self.with_pin = {i for found in self.in_sheet.values() for i in found}
         self.pins_on = Counter(pins.values())
-        self.sheet_names = {_plain(name) for name in self.pins_on}
-        self.labels = {_last(name) for name in self.pins_on}
+        self.by_tail: dict[str, set[str]] = defaultdict(set)     # what is left of a name -> nets
+        for name in self.pins_on:
+            for tail in _tails(name):
+                self.by_tail[tail].add(name)
 
     @classmethod
     def read(cls, pcb: Path | str | None, sch: Path | str | None) -> _Nets:
@@ -218,8 +223,7 @@ class _Nets:
         pin = self.pins.get((ref, number))
         if pin is None:             # no such pin: a finding when the pad is joined to another
             return len(self.on_board[net]) == 1 if net else True
-        if net and ((_plain(net) != _plain(pin) and _plain(net) in self.sheet_names)
-                    or (_last(net) != _last(pin) and _last(net) in self.labels)):
+        if net and self._is_name_of_another(net, pin):
             return False            # the schematic has given that name to other pins
         here = self.on_board[net] & self.with_pin if net else {pad}
         there = self.in_sheet[pin]
@@ -228,6 +232,19 @@ class _Nets:
         # about it, and this item is the only word of the fault.
         return (2 * len(here & there) > max(len(here), len(there))
                 and (here ^ there) <= self.differs)
+
+    def _is_name_of_another(self, net: str, pin: str) -> bool:
+        """Whether the board's name ``net`` fits another net of the schematic better than
+        ``pin``, the net it is on there. The more of the path agrees the better (#1342:
+        ``CH2/IN`` is ``/CH2/IN`` and not ``/CH1/IN``), then a name that is whole but for the
+        first slash, then the name itself. Two that fit alike say nothing (``IN``)."""
+        fits = next(filter(None, map(self.by_tail.get, _tails(net))), None)
+        if not fits:
+            return False
+        name = _plain(net)
+        whole = {n for n in fits if _plain(n).removeprefix("/") == name.removeprefix("/")}
+        return any(found and pin not in found
+                   for found in (fits, whole, {n for n in whole if _plain(n) == name}))
 
     def _idle_pin(self, ref: str | None, item: dict) -> bool:
         """``item`` says that a pin of ``ref`` has no pad: no matter when nothing else is on
