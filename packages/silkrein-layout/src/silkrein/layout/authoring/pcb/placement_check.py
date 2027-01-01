@@ -103,6 +103,8 @@ _INTERNAL_NOTE = (
     "Inside one footprint: every item is that footprint's own, so no placement changes it. "
     "Fix the footprint or waive the rule; it does not count in errors or make legal false. "
     "One warning per footprint.")
+#: Sides of the polygon that stands for a round hole.
+_ROUND_SIDES = 64
 _MEASURE = re.compile(r"(\d+\.\d+) mm; actual (-?\d+\.\d+) mm")
 
 
@@ -153,6 +155,29 @@ def _rect_poly(r):
     return [(r[0], r[1]), (r[2], r[1]), (r[2], r[3]), (r[0], r[3])]
 
 
+def _round_poly(a, b, radius: float) -> list[tuple[float, float]]:
+    """A circle round ``a``, or a slot from ``a`` to ``b``, as a convex polygon that holds all of it
+    and 0.2 % more at most."""
+    mid, half = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), ((b[0] - a[0]) / 2, (b[1] - a[1]) / 2)
+    out, grown = [], radius / math.cos(math.pi / _ROUND_SIDES)
+    for k in range(_ROUND_SIDES):
+        dx, dy = math.cos(2 * math.pi * k / _ROUND_SIDES), math.sin(2 * math.pi * k / _ROUND_SIDES)
+        end = 1 if dx * half[0] + dy * half[1] > 0 else -1
+        out.append((mid[0] + end * half[0] + grown * dx, mid[1] + end * half[1] + grown * dy))
+    return out
+
+
+def _held(part: BoardPart) -> list[list[tuple[float, float]]]:
+    """What a part holds against others: its courtyard, or, when it is one round hole and has none,
+    the circle the box of its pad stands for (#1319)."""
+    if part.courtyard_source == "pads" and len(part.pads) == 1:
+        pad, (x0, y0, x1, y1) = part.pads[0], part.courtyard_local
+        round_one = pad.hole is not None and pad.hole.a == pad.hole.b and pad.core[:2] == pad.core[2:]
+        if round_one and pad.radius > 0 and abs((x1 - x0) - (y1 - y0)) < _TOL_MM:
+            return [_round_poly(pad.at, pad.at, (x1 - x0) / 2)]
+    return part.framed_courtyard_pieces
+
+
 # --- the checks -----------------------------------------------------------
 
 def _pieces_depth(pa: list, pb: list) -> tuple[float, list[float] | None]:
@@ -183,7 +208,7 @@ def _courtyard_overlaps(board: PlacedBoard) -> list[dict]:
     no outline. ``method`` on each row says which: ``"polygon"`` when both
     parts were tested on their outline, ``"bbox"`` when either was not."""
     parts = sorted(board.parts.values(), key=lambda p: p.courtyard_rect[0])
-    pieces = {p.ref: p.framed_courtyard_pieces for p in parts}
+    pieces = {p.ref: _held(p) for p in parts}
     rects = {p.ref: p.courtyard_rect for p in parts}
     out: list[dict] = []
     for i, a in enumerate(parts):
@@ -234,9 +259,8 @@ def _pth_in_courtyard(board: PlacedBoard) -> list[dict]:
             for pad in other.pads:
                 if not pad.through:
                     continue
-                h = pad.drill_mm / 2
-                hole = (pad.at[0] - h, pad.at[1] - h, pad.at[0] + h, pad.at[1] + h)
-                if _rect_gap(hole, rect) < 0 and _pieces_depth([_rect_poly(hole)], pieces)[0] > 0:
+                hole = _round_poly(pad.hole.a, pad.hole.b, pad.hole.r)
+                if _rect_gap(_bbox_of(hole), rect) < 0 and _pieces_depth([hole], pieces)[0] > 0:
                     out.append({"pad": pad.name, "in_courtyard_of": part.ref,
                                 "at": [_r(pad.at[0]), _r(pad.at[1])],
                                 "method": part.courtyard_method})
