@@ -33,8 +33,7 @@ from silkrein.core.drc import stage_design_rules
 
 from . import krt_impedance
 from ._verify import drc_before_after, ship_routed
-from .pin_delay import (board_net_names, restore_pin_delay, stage_pin_delay,
-                        validate_pin_delay)
+from .pin_delay import board_net_names, restore_pin_delay, stage_pin_delay, validate_pin_delay
 from .routability import KiCadRoutingToolsBackend
 
 # KRT trombone geometry (length_matching.py): chamfer 0.1 mm, riser =

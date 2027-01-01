@@ -5,8 +5,7 @@ import shutil
 from pathlib import Path
 
 from silkrein.route.autorouter import length_match as lm
-from silkrein.route.autorouter.pin_delay import (
-    board_net_names, stage_pin_delay, validate_pin_delay)
+from silkrein.route.autorouter.pin_delay import board_net_names, stage_pin_delay, validate_pin_delay
 
 
 def _board(path: Path) -> Path:
@@ -149,7 +148,9 @@ def test_route_length_matched_copies_design_rules_and_warns_when_ignored(
     class _Res:
         ok = True
         reason = ""
-        stats = {}
+
+        def __init__(self):
+            self.stats: dict = {}
 
         def to_dict(self):
             return {"ok": True}
@@ -174,6 +175,7 @@ def test_route_length_matched_copies_design_rules_and_warns_when_ignored(
         pcb, length_match_groups=[["D_P", "D_N"]], time_matching=True,
         pin_delay_ps={"D_P": 25.0}, backend=_Backend(),
         verify=False, amplitude_fallback=False)
+    assert got["ok"] is True
     assert seen["sidecars"] == (True, True)
     no_match = lm.route_length_matched(
         pcb, length_match_groups=[["D_P", "D_N"]], time_matching=False,
