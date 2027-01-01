@@ -633,6 +633,10 @@ class CircuitSpec:
     placement: dict | None = None
     # #162: placed by that brief, which is done with: its parts are judged in their drawn shape.
     by_shape: bool = False
+    # #1305: ``{capacitor: "U3.5"}``, the pin each bypass capacitor is drawn at, worked out once
+    # from the spec (``authoring/decoupling.py``) and read by the sheet and the board alike. A
+    # part's own ``decouples`` comes first. Empty ⇒ nobody asked; the placer uses its own rule.
+    decoupling: dict[str, str] = field(default_factory=dict)
     # SR-748: the domain-pair insulation table (working voltage, MOOP/MOPP
     # level, pollution degree, material group, altitude per pair). The safety
     # analog of ``impedance_targets``: Layer 2 (SR-749) checks barrier ratings

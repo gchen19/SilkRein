@@ -35,6 +35,7 @@ def plan_project_placement(spec, out_dir: Path | str, *, rules: bool = True,
         _tail_clearance,
         board_pcb_kwargs,
     )
+    from silkrein.authoring.authoring.decoupling import paired
     from silkrein.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
     from silkrein.authoring.authoring.ground_pour_default import with_default_pour_spec
     from silkrein.authoring.authoring.multi_unit_gate import expand_single_entry_multi_unit
@@ -63,6 +64,7 @@ def plan_project_placement(spec, out_dir: Path | str, *, rules: bool = True,
         # build_project's front half, stage for stage (project_builder.build_project)
         opts = _BuildOptions(**build_project_kwargs)
         spec, _warn = expand_single_entry_multi_unit(spec, opts.extra_lib_symbols)
+        spec, _unread = paired(spec, opts.extra_lib_symbols)
         opts, _strict, _budget, _gd = _resolve_engine(opts, spec)
         opts, circuit, iso_topology, iso_ruleset = _parse_and_gate(opts, spec)
         opts, pour_decision = resolve_ground_pour(opts, circuit, iso_topology)

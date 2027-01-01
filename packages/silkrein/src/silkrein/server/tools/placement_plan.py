@@ -94,7 +94,9 @@ def plan_placement(
                     **build_project_options})
         except (EmitBlockRefusal, SchematicBuildError) as exc:    # an answer, not a crash
             return refusal_result(exc)
+    from silkrein.authoring.authoring.decoupling import paired
     from silkrein.layout.authoring.pcb.placement_plan import plan_placement as _plan
+    spec, _unread = paired(spec) if place_board is not False else (spec, [])    # #1305
     # as ``place_board`` (the tool) does: a named strategy carries ``refine`` in
     # its config; the default cascade (``None``) takes the ``refine`` shorthand
     return _plan(spec, out_path, write=write, place_board=place_board,

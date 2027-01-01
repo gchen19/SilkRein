@@ -218,10 +218,10 @@ def _pour_nets(circuit: CircuitSpec) -> tuple[list[str], list[str]]:
     (the same name-derived net-class ladder the layout-rules use). Power nets are
     ordered by node count (the most-connected rail = the dominant supply, which
     gets the inner power plane). Lazy-imports the analysis stack (numpy)."""
-    from silkrein.analysis.analysis.annotate import legacy_emit_annotate
+    from silkrein.analysis.analysis.annotate import annotate
     from silkrein.analysis.authoring.circuit_to_netgraph import circuit_to_netgraph
     graph = circuit_to_netgraph(circuit)
-    legacy_emit_annotate(graph)
+    annotate(graph)
     ground, power = [], []
     for name, tags in graph.net_tags.items():
         if not name:

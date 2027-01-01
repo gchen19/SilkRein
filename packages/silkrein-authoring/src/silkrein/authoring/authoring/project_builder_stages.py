@@ -21,6 +21,7 @@ from silkrein.authoring.authoring.build_warnings import (
     _controlled_impedance_warnings,
     _pin_pad_agreement_warnings,
 )
+from silkrein.authoring.authoring.decoupling import pairs_used
 from silkrein.authoring.authoring.emit_scans import (
     EmitBlockRefusal,
     _scan_lethal_other,
@@ -33,6 +34,7 @@ from silkrein.authoring.authoring.emit_scans import (
     _scan_wires_across_flags,
     stacked_symbol_warnings,
 )
+from silkrein.authoring.authoring.flattened_sheets import seat_root_parts
 from silkrein.authoring.authoring.ground_pour_default import note_ground_pour
 from silkrein.authoring.authoring.keepout_open_stage import note_open_keepouts
 from silkrein.authoring.authoring.recipe_stamps import (
@@ -381,9 +383,9 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     # so the partitioner and the planner below move the ref whole; a ref whose
     # units DECLARE different sheets is the one shape refused (see the gate).
     _declared_clusters = circuit.clusters                      # #365
-    _placement, _prefs = circuit.placement, circuit.placement_prefs
+    _placement, _prefs, _pairs = circuit.placement, circuit.placement_prefs, circuit.decoupling
     circuit, _mu_conflicts = _unify_multi_unit_atoms(circuit)
-
+    circuit = seat_root_parts(circuit, opts.project_name)      # #767: a mixed spec
     # Phase 4c-3a: if every part is missing ``sheet`` but ``subsystem`` is
     # populated, run the partitioner first — it groups by subsystem and
     # picks per-sheet assignments per pack-threshold rules. Specs that
@@ -465,11 +467,11 @@ def _plan_sheets(opts: _BuildOptions, circuit, board_cfg) -> tuple[CircuitSpec, 
     # SR-2433: judged on the AUTHOR's sheets, not the planned ones — the planner's
     # ref-keyed rewrite would quietly park a split ref's units on one sheet and
     # the design could even come out flat; the author still wrote a multi-sheet
-    # spec that puts one part on two sheets. (A spec with root-level parts takes
-    # the flat path as before.)
+    # spec that puts one part on two sheets. (A mixed one stays flat: ``flattened_sheets``.)
     if _mu_conflicts and None not in _author_sheets:
         _multi_sheet_multi_unit_gate(opts, _mu_conflicts, _auto_split_warnings)
     circuit = _dc.keep_declared_clusters(circuit, _declared_clusters)  # #365: planners drop it
+    circuit = replace(circuit, decoupling=_pairs)                      # #1305: and the pairs
     if _placement is not None:             # #162: and the placement block, with what it reads
         circuit = replace(circuit, placement=_placement, placement_prefs=_prefs)
     return circuit, hierarchical, _auto_split_info
@@ -880,6 +882,7 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     # BUG C — drop GND stitch-grid vias the in-build emitter laid down when the
     # board has no GND zone (no-op when a GND plane DID pour). See the multi-sheet
     # path above for rationale.
+    pcb_result["decoupling"] = pairs_used(circuit, pcb_result.get("placement"))        # #1305
     _stripped = _strip_orphan_gnd_vias(pcb_path)
     if _stripped and isinstance(recipe_report, dict):
         recipe_report["orphan_gnd_vias_stripped"] = _stripped

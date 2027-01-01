@@ -326,3 +326,65 @@ def test_the_column_is_measured_with_its_terminals_as_they_will_lie():
     edges = placed.report["connector_arrangement"]["edges"]
     for ref in ("J1", "J2", "J3"):
         assert _turned((0, 1), placed.rotations[ref]) == _OUT[edges[ref]], ref
+
+
+# ── #1300: every other connector with a known mating side, in the same column ──
+
+@pytest.mark.parametrize("outline", [True, False])
+@pytest.mark.parametrize("authored", [0, 90, 180, 270])
+@pytest.mark.parametrize("fp", sorted(_MOUTH))
+def test_a_connector_in_the_default_column_opens_to_the_left(fp, authored, outline, tmp_path):
+    mouth, pads = _MOUTH[fp]
+    spec = _spec(fp, pads, role="connector", rotation_deg=authored)
+    if not outline:
+        del spec["board"]["size_mm"]
+    rot, said, res = _placed(spec, tmp_path, placer=CASCADE)
+    assert res["placement"]["connectors"] == ["J1"]
+    assert "connector_arrangement" not in res["placement"]         # the column was kept
+    assert _turned(mouth, rot) == _OUT["left"]
+    assert res["placement"]["legal"] and not said
+
+
+@pytest.mark.parametrize("fp", sorted(_MOUTH))
+def test_an_inferred_connector_and_the_global_column_open_to_the_left_too(fp, tmp_path):
+    mouth, pads = _MOUTH[fp]
+    rot, _said, res = _placed(_spec(fp, pads), tmp_path, placer=CASCADE, infer_connectors=True)
+    assert res["placement"]["connectors"] == ["J1"] and _turned(mouth, rot) == _OUT["left"]
+    placed = place_board(parse_spec(_spec(fp, pads, role="connector")),
+                         config=BoardPlacerConfig(global_place=True))
+    assert _turned(mouth, placed.rotations["J1"]) == _OUT["left"]
+
+
+@pytest.mark.parametrize("fp", sorted(_MOUTH))
+def test_the_floorplan_opens_it_off_the_edge_it_chose(fp, tmp_path):
+    """The other placer has no column: it sends a connector to an edge and turns it for that."""
+    mouth, pads = _MOUTH[fp]
+    rot, _said, res = _placed(_spec(fp, pads, role="connector"), tmp_path)
+    assert res["placement"]["placer"]["used"] == "floorplan"
+    edge = res["placement"]["connector_arrangement"]["edges"]["J1"]
+    assert _turned(mouth, rot) == _OUT[edge]
+
+
+@pytest.mark.parametrize("told", [
+    {"spec": {"role": "connector", "pcb_rotation_deg": 90}},
+    {"spec": {"role": "connector"}, "sidecar": {"rotation_deg": 90}},
+    {"spec": {"role": "connector", "pcb_at_mm": [20, 20], "pcb_rotation_deg": 90}},
+])
+def test_a_connector_the_user_turned_stays_as_it_is(told, tmp_path):
+    rot, _said, _res = _placed(_spec(_USB, ("A5", "A1"), **told["spec"]), tmp_path,
+                               sidecar=told.get("sidecar"), placer=CASCADE)
+    assert rot == 90.0
+
+
+def test_a_connector_the_column_does_not_hold_keeps_its_turn(tmp_path):
+    """Without the role and without the guess from its name it is packed with the others."""
+    rot, _said, res = _placed(_spec(_USB, ("A5", "A1"), rotation_deg=90), tmp_path,
+                              placer=CASCADE, infer_connectors=False)
+    assert res["placement"]["connectors"] == [] and rot == 90.0
+
+
+@pytest.mark.parametrize("fp", [_HEADER, "RF_Antenna:Texas_SWRA117D_2.4GHz_Right"])
+def test_a_part_nothing_mates_with_from_the_side_keeps_its_turn_in_the_column(fp, tmp_path):
+    spec = _spec(fp, ("1", "2"), role="connector", rotation_deg=90)
+    rot, _said, res = _placed(spec, tmp_path, placer=CASCADE)
+    assert res["placement"]["connectors"] == ["J1"] and rot == 90.0

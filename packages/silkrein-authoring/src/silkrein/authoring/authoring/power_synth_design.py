@@ -7,7 +7,7 @@ from __future__ import annotations
 import math
 from typing import Optional
 
-from silkrein.analysis.analysis.annotate import legacy_emit_annotate
+from silkrein.analysis.analysis.annotate import annotate
 from silkrein.analysis.analysis.graph import NetGraph
 from silkrein.analysis.analysis.pin_voltage import (
     build_pin_voltage_overlay,
@@ -282,7 +282,7 @@ def verify_power_design(design: dict) -> dict:
     """
     describe, overrides, expected = _design_to_describe(design)
     graph = NetGraph.from_describe(describe)
-    legacy_emit_annotate(graph)
+    annotate(graph)
 
     mismatches: list[str] = []
     enriched: list[str] = []

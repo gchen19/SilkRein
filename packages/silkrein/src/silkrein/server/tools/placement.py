@@ -403,10 +403,12 @@ def place_board(
     With ``board.size_mm`` / ``outline_polygon``: ``outline_fit`` / ``outline_ok``. Pads off the
     board, or parts that overlap for want of room (``placement_overlap_refs``): ``ok`` False.
     """
+    from silkrein.authoring.authoring.decoupling import paired
     from silkrein.core.constraints import constraints_path_for, load_constraints
     from silkrein.layout.authoring.pcb import clearance_rules as _clr
     from silkrein.layout.authoring.pcb.default_placer import place_default
     from silkrein.layout.authoring.pcb_writer import parse_spec as _parse
+    spec, unread = paired(spec)                              # #1305
     circuit = _parse(spec)
     cfg = _placer_config(placement, refine=refine)
     # Phase 16 A1: honour the ``{project}.constraints.json`` sidecar's
@@ -469,7 +471,7 @@ def place_board(
     from silkrein.layout.authoring.pcb.floorplan.from_circuit import brief_warnings
     from silkrein.layout.authoring.pcb.placer_edge_guard import edge_warnings
     from silkrein.layout.authoring.pcb.terminal_facing import edge_facing_warnings
-    _said = [*_told, *_unkept, *brief_warnings(result.report),      # #162, SR-3528
+    _said = [*unread, *_told, *_unkept, *brief_warnings(result.report),      # #162, SR-3528
              *(_in_area or ()), *edge_warnings(result.report),
              *edge_facing_warnings(circuit, constraints, result.report)]
     if _said:

@@ -57,7 +57,13 @@ import time
 import warnings
 
 from silkrein.authoring.authoring import spec_check as _sc
+from silkrein.authoring.authoring.flattened_sheets import (
+    generated_root_sheet,
+    mixed_sheet_warnings,
+    seat_root_parts,
+)
 from silkrein.authoring.authoring.spec_check_motifs import forecast_motifs
+from silkrein.schematic.authoring.sch.multi_unit_sheets import unify_multi_unit_sheets
 
 ROOT = _sc.ROOT
 
@@ -91,16 +97,31 @@ def _plan_sheets_fill(out: dict, circuit, planned, hierarchical: bool, info: dic
                                            if isinstance(e, dict)], "authored block"))
         return sec
     if not hierarchical:
-        why = ("some parts name a sheet and some do not, so the build draws the design "
-               "flat" if None in authored and len(authored) > 1
-               else "the build draws this design on one sheet")
+        why = ("; ".join(mixed_sheet_warnings(circuit.parts))             # #767
+               or "the build draws this design on one sheet")
         sec["skipped"].append(_row("sheets", None, why))
         return sec
     if authored == {None}:
         _write_planned_pages(out, planned, info, sec)
     else:
-        _write_authored_block(out, circuit, info, sec)
+        _write_authored_block(out, _name_root_parts(out, circuit, sec), info, sec)
     return sec
+
+
+def _name_root_parts(out: dict, circuit, sec: dict):
+    """#767: write the generated sheet's name on the parts that name none, as the block
+    needs (it refuses a part with no sheet); the circuit with that name on them."""
+    name = generated_root_sheet(circuit.parts)
+    if name is None:
+        return circuit
+    homed = {p.ref for p in circuit.parts if p.sheet is not None}
+    for raw in _raw_parts(out):
+        if raw.get("sheet") is None and str(raw.get("ref")) not in homed:
+            raw["sheet"] = name
+            sec["filled"].append(_row(f"parts[{raw.get('ref')}].sheet", name,
+                                      "it names no sheet while others do; the build draws "
+                                      "those parts on this generated sub-sheet"))
+    return seat_root_parts(unify_multi_unit_sheets(circuit))
 
 
 def _write_planned_pages(out: dict, planned, info: dict, sec: dict) -> None:

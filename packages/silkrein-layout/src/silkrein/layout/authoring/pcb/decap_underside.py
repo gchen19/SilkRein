@@ -75,7 +75,7 @@ from dataclasses import dataclass, replace
 from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
 
 from . import footprint_geom as geom
-from .decap_supply import guessed_pairs
+from .decap_supply import guess_report
 
 BLIND_SPOTS = [
     ("no via copper is stamped: each cap pad's via site is named (vias), and no cap pad takes "
@@ -361,7 +361,8 @@ def _with_inferred(circuit, cfg, constraints):
     if not getattr(cfg, "infer_decouples", True):
         return circuit, {}
     from .placer_anchor_geom import _infer_decouples
-    inferred = _infer_decouples(list(circuit.parts), circuit.nets, constraints)
+    inferred = _infer_decouples(list(circuit.parts), circuit.nets, constraints,
+                                circuit.decoupling)
     if not inferred:
         return circuit, {}
     parts = [replace(p, decouples=inferred[p.ref]) if p.ref in inferred else p
@@ -444,8 +445,7 @@ def place_with_underside(circuit, cfg, constraints, place):
         placement.report["decouples_inferred"] = dict(sorted(
             {**(placement.report.get("decouples_inferred") or {}), **inferred}.items()))
         # the cascade saw these as declared, so it called none of them a guess (#1011)
-        placement.report["decouples_guessed"] = guessed_pairs(
-            placement.report["decouples_inferred"], circuit.parts, circuit.nets)
+        placement.report.update(guess_report(placement.report["decouples_inferred"], circuit))
     placement.backside_refs = frozenset(placement.backside_refs) | frozenset(under)
     placement.report["decouplers_under"] = {
         "requested": len(wanted), "placed": len(under), "placed_refs": under,

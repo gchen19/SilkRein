@@ -103,6 +103,8 @@ def build_pcb(
         hatch_gap_mm=pour_hatch_gap_mm,
         hatch_orientation_deg=pour_hatch_orientation_deg,
     )
+    from silkrein.authoring.authoring.decoupling import paired
+    spec, unread = paired(spec) if place_board is not False else (spec, [])     # #1305
     result = _build_pcb(
         spec, out_path, place_board=place_board, placer=placer,
         generate_pours=generate_pours,
@@ -119,6 +121,8 @@ def build_pcb(
         fiducials=fiducials,
         strict_footprints=strict_footprints,
     )
+    if unread:
+        result["warnings"] = [*(result.get("warnings") or ()), *unread]
     # SR-3518: as ``build_project`` does, ask KiCad to load the board that was written.
     return with_board_load(result, result.get("path"))
 

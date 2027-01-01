@@ -8,13 +8,13 @@ import math
 from collections import Counter
 from typing import Optional
 
+from silkrein.analysis.analysis.rail_names import classify_net, infer_rail_voltage
 from silkrein.authoring.authoring.power_synth_spec import (
     RailNeed,
     _format_rail_voltage,
     _parse_source,
     parse_supply_spec,
 )
-from silkrein.core.legacy_emit import legacy_emit_classify_net, legacy_emit_rail_voltage
 
 # ---------------------------------------------------------------------------
 # Rail derivation (session 1): minimum rail set with recorded rationale
@@ -80,7 +80,7 @@ def _rail_name(target: float, fam: str, used: set[str]) -> str:
     """Extractor-legible unique rail name for a derived rail.
 
     Positive rails encode their voltage (``+3V3``, ``+3V3_A``, ``+2V5_REF``)
-    and are asserted to round-trip through ``legacy_emit_rail_voltage``. Negative
+    and are asserted to round-trip through ``infer_rail_voltage``. Negative
     rails use ``VEE``-style names (power-classified; voltage is enriched by
     the verifier since name inference cannot express negative voltages).
     """
@@ -93,10 +93,10 @@ def _rail_name(target: float, fam: str, used: set[str]) -> str:
     while name in used:
         name = f"{base}_{chr(suffix)}"
         suffix += 1
-    if legacy_emit_classify_net(name) != "power":  # contract with the extractor
+    if classify_net(name) != "power":  # contract with the extractor
         raise AssertionError(f"generated rail name {name!r} not power-classified")
     if target > 0:
-        implied = legacy_emit_rail_voltage(name)
+        implied = infer_rail_voltage(name)
         if implied is None or abs(implied - target) > 5e-3:
             raise AssertionError(
                 f"generated rail name {name!r} implies {implied} V, "
