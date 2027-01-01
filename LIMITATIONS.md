@@ -6602,6 +6602,12 @@ flow depends on them, neither is a gate.
   net carries the vendor's exact signal name; since SR-2675 a net that names
   only the kind — `PWM`, `CAN`, `SENSE` — is checked against the pin's
   functions of that kind (see the Zephyr skeleton section).
+- **The far parts are read by the other check (#1315).** The pin check looks at the MCU's own
+  pins and at net names, so SDA on SCL at a sensor passes it. The tool therefore returns
+  `bus_lines` of `enhanced_erc_report` too, for the whole sheet also with `ref`, and its verdict
+  counts: an exchange is `violations`, a line no pin settles makes a clean result `incomplete`.
+  UART lines exchanged under net names that say nothing are `not_assessed` there, not a finding.
+  The `pinmux` row of `design_review` has the pin check only; `bus_lines` is in its `bring_up` row.
 - **A number in the name has to be the pin's (#465).** `ADC1_CH1` on a pad with
   `ADC1_CH4`, or `CAN2_TX` on a chip with one CAN controller, is a violation
   that names both; they were `ok` before. A bare `ADC3` on a pad of another

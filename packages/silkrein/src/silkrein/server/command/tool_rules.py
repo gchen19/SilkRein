@@ -224,6 +224,7 @@ RULES: dict[str, Rule] = {
     "list_fab_profiles": Rule(open=("refused_files>0",)),
     # checks of a design
     "check_placement": Rule(void=("errors=0 & unchecked>0",)),
+    "check_pinmux": Rule(wrong=("bus_lines.violations>0",), open=("bus_lines.not_assessed>0",)),
     "check_placement_plan": Rule(open=("applied.not_in_spec>0",)),
     "check_spec": Rule(ignore=("findings", "counts", "ok"), good=("ok=true",),
                        wrong=("counts.by_severity.error>0",)),
