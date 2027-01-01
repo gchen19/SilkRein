@@ -20,7 +20,7 @@ from .rails import groups
 from .serves import share
 from .shapes import amp_pairs, bridges
 from .underside import NEAR, chip_over
-from .values import SERIES_KINDS
+from .values import AMPLIFIERS, SERIES_KINDS, value_num
 
 _PREFER = {"L": 0, "R": 1, "LED": 1, "FB": 2, "D": 3, "C": 4}
 
@@ -276,8 +276,11 @@ def _bypasses(m, strings):
         ends = {a, b}
         signal = "S" in {m.c(a), m.c(b)} or len(set(map(m.c, nets))) > 2
         if not signal and a in m.lane and cap(refs) and m.c(b) == "G":
-            if not _away_from_rail(m, refs[0], a):
+            if not _away_from_rail(m, refs[0], a, strings):
                 keep.append((refs, nets))
+            continue
+        if not signal and b in m.lane and cap(refs) and m.c(a) == "G" \
+                and _at_its_pin(m, refs[0], b, "D", strings):  # fmt: skip
             continue
         if signal or ends & m.lane or not cap(refs):
             keep.append((refs, nets))
@@ -317,18 +320,37 @@ def _over(m, rail, chosen, own):
     return min(top, key=lambda r: len(m.topbank.get((r, rail), ())))
 
 
-def _away_from_rail(m, ref, rail):
+def _away_from_rail(m, ref, rail, strings):
     """Put the capacitor of a chip that takes a drawn rail by its symbol at that chip: over its
     supply pin, or beside it. True when it left the rail for good."""
     who = m.serves.get(ref)
     if who is None or who in m.conn or who in m.lane_dev[rail]:
         return False
-    if any((r, way) == (who, "U") for r, way, _t in m.ud[rail]) and not m.is_amp(who):
+    if _at_its_pin(m, ref, rail, "U", strings):
+        return True
+    if not m.is_amp(who) and any((r, way) == (who, "U") for r, way, _t in m.ud[rail]):
         m.topbank[who, rail].append(ref)
         return True
     m.beside[ref] = who
     m.byname.add(ref)
     return False
+
+
+def _at_its_pin(m, ref, rail, way, strings):
+    """Lay the capacitor of an amplifier that takes a drawn rail by its symbol at its supply pin, as
+    on a sheet without drawn rails (#1217): the smallest one it has there, of equal ones the first.
+    True when this is the one."""
+    who = m.serves.get(ref)
+    if who is None or m.kind[who] not in AMPLIFIERS or who in m.lane_dev[rail] \
+            or not any((r, w) == (who, way) for r, w, _t in m.ud[rail]):  # fmt: skip
+        return False
+    own = [refs[0] for refs, nets in strings
+           if len(refs) == 1 and m.kind[refs[0]] == "C" and m.serves.get(refs[0]) == who
+           and rail in nets and {m.c(n) for n in nets if n != rail} == {"G"}]  # fmt: skip
+    if ref != min(own, key=lambda c: value_num(m.p2[c].value)):
+        return False
+    m.pincap[who, rail] = ref
+    return True
 
 
 # --- repeated blocks

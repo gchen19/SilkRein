@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections import defaultdict
 
 from .builder import Builder
 from .cost import track_spread
-from .grid import on_segment
+from .grid import on_segment, text_width
+from .rails import groups
 from .solver import Solution
 from .split_nets import real
 
@@ -191,34 +193,85 @@ def drop_loose(d):
 
 
 def draw_bank(d, m, b, x, y):
-    """Bypass parts no drawn lane or pin claims: positive over ground over negative, one column
-    per part pair."""
-    mm = Builder.mm
-    pos = defaultdict(list)
-    neg = defaultdict(list)
+    """Bypass parts no drawn lane or pin claims, close together as one group (#1217): positive over
+    ground over negative, one column per part pair. The parts on one supply stand side by side
+    under one symbol; :func:`.rails.rails` draws the ground under them. Those of another block of
+    the spec stand further off, with symbols of their own."""
+    mm, block = Builder.mm, groups(m.source)
+    left, last, bars = x + 2, None, defaultdict(list)  # (block, supply) -> upper ends of its parts
+    columns = sorted(_columns(m), key=lambda c: block.get((c[0] or c[1])[0], ""))
+    barred = _barred(m, columns, block)
+    for up, down in columns:
+        own = block.get((up or down)[0], "")
+        left, last = left + (4 if last not in (None, own) else 0), own
+        lone, room, els = up is None and m.c(down[1]) != "G", [2.0 if down else 0.0], []
+        if up:
+            c, a, z = up
+            first = c not in barred or not bars[own, a]  # the name of the supply stands over it
+            room += [_half_name(m, n) for n in ((a,) if first else ()) + (() if down else (z,))]
+            el, half = b._vpart(c, a, c not in barred, not down)
+            els.append((el, y - half))
+        if down:
+            c, a, z = down
+            room += [_half_name(m, n) for n in ((a, z) if lone else (z,))]
+            el, half = b._vpart(c, a, lone, True)
+            els.append((el, y + half))
+        X = left + math.ceil(max(*room, *(el.xl for el, _at in els)))
+        for el, at in els:
+            el.draw(d, X, at)
+        if up and up[0] in barred:
+            bars[own, up[1]].append((X, *_upper_end(b, *up[:2], y)))
+        if down and not lone:
+            d.wire(down[1], mm(X - 3, y), mm(X, y))
+            d.power(down[1], mm(X - 3, y))
+        left = math.ceil(X + max(2.0, *room, *(el.xr for el, _at in els)) + 1)
+    for (_own, net), ends in bars.items():
+        bar = min(top - away for _x, top, away in ends)
+        for X, top, _away in ends:
+            if top != bar:
+                d.wire(net, mm(X, top), mm(X, bar))
+        for (x0, *_), (x1, *_) in itertools.pairwise(ends):
+            d.wire(net, mm(x0, bar), mm(x1, bar))
+        d.power(net, mm(ends[0][0], bar))
+
+
+def _columns(m):
+    """``[(part over the middle line, part under it)]`` of the bank: the two share the net between
+    them, and either may be missing."""
+    pos, neg = defaultdict(list), defaultdict(list)
     for c, a, z in m.bank:
         (neg if z in m.neg else pos)[z if z in m.neg else a].append((c, a, z))
-    below = [q for v in neg.values() for q in v]
-    columns = []  # (part over the middle line, part under it): they share the net between them
+    below, out = [q for v in neg.values() for q in v], []
+    block = groups(m.source)
     for up in (q for v in pos.values() for q in v):
-        down = next((q for q in below if q[1] == up[2]), None)
+        down = next((q for q in below if q[1] == up[2] and block.get(q[0]) == block.get(up[0])),
+                    None)  # fmt: skip
         if down:
             below.remove(down)
-        columns.append((up, down))
-    for up, down in [*columns, *((None, q) for q in below)]:
-        w, X = 2.0, x + 4
-        if up:
-            c, a, _z = up
-            el, half = b._vpart(c, a, True, not down)
-            el.draw(d, X, y - half)
-            w = max(w, el.xr)
-        if down:
-            c, a, _z = down
-            alone = not up and m.c(a) != "G"
-            el, half = b._vpart(c, a, alone, True)
-            el.draw(d, X, y + half)
-            w = max(w, el.xr)
-            if not alone:
-                d.wire(a, mm(X - 3, y), mm(X, y))
-                d.power(a, mm(X - 3, y))
-        x = math.ceil(X + w + 1)
+        out.append((up, down))
+    # one between two supplies has a pin in the row of the grounds: it goes last, past their wire
+    return out + [(None, q) for q in sorted(below, key=lambda q: m.c(q[1]) != "G")]
+
+
+def _half_name(m, net):
+    """How far the name at a supply symbol reaches to either side; the one of a ground is small."""
+    return text_width(net) / 2 if m.c(net) == "P" else m.half_ground(net)
+
+
+def _upper_end(b, ref, net, y):
+    """``(row of the upper pin, steps that a bar stands over it)`` of a part whose lower pin is on
+    row ``y``: one step where the symbol is drawn up to its pins."""
+    p = b.m.p2[ref]
+    half, box = p.pose(p.pins[p.nets.index(net)], True)[2:]
+    return y - 2 * half, 1 if -box[1] > half - 0.8 else 0
+
+
+def _barred(m, columns, block):
+    """The upper capacitors that share the wire to one symbol: two and more on one supply in one
+    block, whose chip is the same or not known. A ground on top has its symbol beside the part."""
+    by = defaultdict(list)
+    for up, _down in columns:
+        if up and m.c(up[1]) == "P":
+            by[block.get(up[0]), up[1]].append(up[0])
+    return {c for caps in by.values() for c in caps
+            if len(caps) > 1 and len({m.serves.get(k) for k in caps}) == 1}  # fmt: skip

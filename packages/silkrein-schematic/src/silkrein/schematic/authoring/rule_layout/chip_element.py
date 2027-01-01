@@ -461,7 +461,7 @@ class _Chip:
             self.dec.append(("w", n, (ps[0][0], yb), (ps[-1][0], yb)))
             self.dec += [("w", n, (q[0], q[1]), (q[0], yb)) for q in ps]
             at = [(self._middle_of(sg, n, ps), yb)]
-        if first and (self.ref, n) in m.pincap:
+        if first and (self.ref, n) in m.pincap and sg == self._fed_from(n):
             lie = lying_cap(self.b0, m.pincap[self.ref, n], n, sg)
             q = (at[0][0], at[0][1] + 2 * sg)
             self.dec += [("w", n, at[0], q), ("lie", n, q, lie)]
@@ -477,6 +477,13 @@ class _Chip:
             else:
                 self.dn = max(self.dn, ext)
             self.xl, self.xr = max(self.xl, half - q[0]), max(self.xr, half + q[0])
+
+    def _fed_from(self, n):
+        """The side of the pin that takes this supply, -1 for the top. The net may be at another pin
+        too, such as the one that switches the chip on."""
+        pins = [(p, o[1]) for p, k, _t, _at, o in self.pins if k == n and not o[0]]
+        fed = [y for p, y in pins if self.m.reading.role(self.ref, p) == "supply"]
+        return min(fed or [y for _p, y in pins])
 
     def _middle_of(self, sg, n, ps):
         """Where the symbol stands on the bar over these pins: in the middle, and on the outer pin
