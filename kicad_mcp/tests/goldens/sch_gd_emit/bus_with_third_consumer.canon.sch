@@ -1686,6 +1686,12 @@
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
+	(junction
+		(at 80.0100 110.4900)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
 		(at 80.0100 107.9500 0)
@@ -1788,6 +1794,12 @@
 	(wire
 		(pts (xy 90.1700 107.9500) (xy 92.7100 107.9500))
 		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(junction
+		(at 92.7100 107.9500)
+		(diameter 0)
+		(color 0 0 0 0)
 		(uuid "<UUID>")
 	)
 	(symbol

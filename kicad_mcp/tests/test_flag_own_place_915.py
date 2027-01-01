@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from dataclasses import replace
 
 import pytest
 from silkrein.core.cli import KiCadCli
+from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.rule_layout import draw, sheet_text
 from silkrein.schematic.authoring.rule_layout import flags as rule_flags
@@ -24,6 +26,7 @@ from silkrein.schematic.authoring.sch_gd.flag_own_place import (
     shares_a_label,
 )
 from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, PowerSym, WireSeg
+from silkrein.schematic.authoring.sch_gd.serialize import serialize
 from silkrein.schematic.authoring.sch_gd.ship_guard import shipped_diag_lex
 from silkrein.schematic.authoring.sch_gd.verification import golden
 
@@ -233,8 +236,8 @@ def test_the_emitter_shows_each_flag_the_stubs_drawn_before_it(monkeypatch):
     assert [r[1] for r in runs[1:]] == [r[2] for r in runs[:-1]]
 
 
-#: Recorded before this change and not re-recorded with it: their project symbols are not here.
-_NOT_RERECORDED = {"bq25622", "ltm4644", "tps25810"}
+#: Its record did not move with this change, and its project symbol is not here.
+_NOT_RERECORDED = {"bq25622"}
 
 
 def test_no_recorded_sheet_has_a_flag_on_another_mark():
@@ -274,6 +277,96 @@ def test_no_recorded_sheet_has_a_flag_wire_on_another_wire():
     sheets = {p.name: p.read_text() for p in golden.GOLDEN_DIR.glob("*.canon.sch")}
     assert sum(FLAG in text and bool(WIRE.search(text)) for text in sheets.values()) > 60
     assert {n: got for n, text in sheets.items() if (got := _flag_wires_touched(text))} == {}
+
+
+DOT = re.compile(r"\(junction\s+\(at ([-\d.]+) ([-\d.]+)\)")
+
+
+def _dots(text):
+    """``(joints of two or more wire ends and a supply symbol or flag that have no dot, dots
+    drawn twice)`` of a sheet."""
+    wires = {frozenset([(float(a), float(b)), (float(c), float(d))])
+             for a, b, c, d in WIRE.findall(text)}        # a wire written twice is one wire
+    ends = Counter(p for wire in wires for p in wire)
+    marks = {(float(x), float(y)) for _lib, x, y in SYMBOL.findall(text)}
+    dots = Counter((float(x), float(y)) for x, y in DOT.findall(text))
+    return (sorted(p for p, n in ends.items() if n >= 2 and p in marks and p not in dots),
+            sorted(p for p, n in dots.items() if n > 1))
+
+
+def _idle_dots(text):
+    """The dots of a sheet where fewer than three lines meet: a wire end is one, a wire that
+    passes is two, and the supply symbols on the point are one."""
+    wires = {frozenset([(float(a), float(b)), (float(c), float(d))])
+             for a, b, c, d in WIRE.findall(text)}
+    marks = {(float(x), float(y)) for _lib, x, y in SYMBOL.findall(text)}
+
+    def lines(p):
+        passing = (w for w in wires if p not in w and len(w) == 2)
+        return (sum(p in w for w in wires) + (p in marks)
+                + 2 * sum(serialize_emit._on_segment(p, *w, eps=1e-3) for w in passing))
+    return sorted(p for x, y in DOT.findall(text) if lines(p := (float(x), float(y))) < 3)
+
+
+def test_no_recorded_sheet_has_a_dot_where_nothing_branches():
+    bare = """(wire (pts (xy 0 0) (xy 5.08 0))) (junction (at 5.08 0))
+        (symbol (lib_id "power:GND") (at 5.08 0 90))"""
+    assert _idle_dots(bare) == [(5.08, 0.0)]
+    assert _idle_dots(bare + "(wire (pts (xy 5.08 0) (xy 5.08 5.08)))") == []
+    assert _idle_dots(bare + "(wire (pts (xy 5.08 -5.08) (xy 5.08 5.08)))") == []
+    sheets = {p.name: p.read_text() for p in golden.GOLDEN_DIR.rglob("*.canon.sch")}
+    assert {n: got for n, text in sheets.items() if (got := _idle_dots(text))} == {}
+
+
+def test_no_recorded_sheet_joins_a_flag_without_a_dot():
+    """#1239: the dot was left out where the wire of a flag starts at a supply symbol, and
+    where a flag stands on a corner of its net."""
+    corner = """(wire (pts (xy 0 0) (xy 5.08 0))) (wire (pts (xy 5.08 0) (xy 5.08 5.08)))
+        (symbol (lib_id "power:PWR_FLAG") (at 5.08 0 90))"""
+    dot = "(junction (at 5.08 0))"
+    assert _dots(corner) == ([(5.08, 0.0)], [])
+    assert _dots(corner + dot) == ([], [])
+    assert _dots(corner + dot + dot) == ([], [(5.08, 0.0)])
+    sheets = {p.name: p.read_text() for p in golden.GOLDEN_DIR.rglob("*.canon.sch")}
+    assert sum(bool(DOT.search(text)) for text in sheets.values()) > 60
+    assert {n: got for n, text in sheets.items() if (got := _dots(text)) != ([], [])} == {}
+
+
+@pytest.mark.parametrize("at", [A, (A[0] + 5.08, A[1])], ids=["at the symbol", "on a corner"])
+def test_a_flag_that_joins_two_wires_brings_one_dot(monkeypatch, at):
+    """The two places of #1239, as the emitter writes them."""
+    ps, end = _rail(), (A[0] + 5.08, A[1])
+    up = (at[0], at[1] - 2.54)
+    got = (up, 0, [at, up]) if at == A else (end, 0, [])
+    monkeypatch.setattr(serialize_emit, "place_flag", lambda *a, **kw: got)
+    wires = [WireSeg(a=A, b=end, net="+3V3"), WireSeg(a=end, b=(end[0], end[1] + 5.08), net="+3V3")]
+    text = serialize(_geometry(wires, [ps]), {}, SymbolCatalog(), turn_stacked_flags=True)
+    assert [(float(x), float(y)) for x, y in DOT.findall(text)] == [at]
+
+
+@pytest.mark.parametrize("twice", [False, True], ids=["two wires", "one wire written twice"])
+def test_two_wires_at_a_supply_symbol_have_a_dot_without_a_flag_there(monkeypatch, twice):
+    """#1239, on ``tps61088``: a routed wire and the symbol's own stub meet at the symbol."""
+    end = (A[0] + 5.08, A[1])
+    away = (A[0] + 50.8, A[1])
+    monkeypatch.setattr(serialize_emit, "place_flag", lambda *a, **kw: (away, 0, []))
+    ps = replace(_rail(), at=end, stub=[end, A])
+    other = end if twice else (A[0], A[1] - 5.08)
+    text = serialize(_geometry([WireSeg(a=A, b=other, net="+3V3")], [ps]), {}, SymbolCatalog(),
+                     turn_stacked_flags=True)
+    assert len(WIRE.findall(text)) == 2
+    assert [(float(x), float(y)) for x, y in DOT.findall(text)] == ([] if twice else [A])
+
+
+def test_a_planned_flag_wire_that_is_not_drawn_makes_no_joint():
+    """Another sheet carries the net's flag: one wire ends at the symbol, and there is no dot."""
+    pin, flag_at = (A[0] + 5.08, A[1]), (A[0], A[1] - 5.08)
+    ps = replace(_rail(), at=pin, stub=[pin, A], flag_at=flag_at, flag_stub=[A, flag_at])
+    for skip, wires, dots in (({"+3V3"}, 1, []), (set(), 2, [A])):
+        text = serialize(_geometry([], [ps]), {}, SymbolCatalog(), turn_stacked_flags=True,
+                         skip_pwr_flag_for=skip)
+        assert len(WIRE.findall(text)) == wires
+        assert [(float(x), float(y)) for x, y in DOT.findall(text)] == dots
 
 
 # --- the rule layout --------------------------------------------------------------

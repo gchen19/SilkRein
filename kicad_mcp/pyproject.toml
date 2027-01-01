@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kicad-mcp"
-version = "0.0.3"
+version = "0.1.0"
 description = "CLI + MCP automation surface for KiCad: verify, describe, mutate."
 readme = "README.md"
 authors = [{ name = "George Chen", email = "4622700+gchen19@users.noreply.github.com" }]
