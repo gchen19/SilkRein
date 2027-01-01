@@ -28,8 +28,8 @@ import re
 from dataclasses import dataclass
 from itertools import pairwise
 
-from silkrein.core.legacy_emit import legacy_emit_rail_voltage
 from silkrein.core.component_values import parse_value
+from silkrein.core.legacy_emit import legacy_emit_rail_voltage
 
 from .problem import Problem, _natural, dist, is_ground, rail_name
 
