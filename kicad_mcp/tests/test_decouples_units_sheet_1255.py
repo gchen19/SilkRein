@@ -52,7 +52,8 @@ def test_the_target_is_the_unit_that_has_the_pin():
 
 
 def test_a_pin_off_the_rail_of_the_capacitor_still_means_the_chip():
-    """Pin 3 is an input and pin 4 is ground: the supply unit is meant, as on the board."""
+    """Pin 3 is an input and pin 4 is ground: the sheet goes to the supply unit. The board goes
+    to the pin named."""
     assert _aims(_spec((1, 2, 3), pin=".3")) == {"C1": "U2#u3.3", "C2": "U1#u3.3"}
     assert _aims(_spec((1, 2, 3), pin=".4")) == {"C1": "U2#u3.4", "C2": "U1#u3.4"}
 

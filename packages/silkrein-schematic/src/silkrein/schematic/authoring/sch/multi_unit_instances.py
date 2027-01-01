@@ -66,8 +66,9 @@ def _units_decoupled(circuit: CircuitSpec, chips, catalog, owner) -> dict[str, s
     """``{capacitor: "U1#u3.8"}``: each ``decouples`` at a part of ``chips`` (placed per unit),
     pointed at the unit that is meant (#1255). ``owner(ref, pad)`` is the alias that has the pad.
 
-    That is the unit of the pin named, and where no pin is named, or one the capacitor shares
-    no rail with, the unit of the supply pin the board takes (:mod:`silkrein.core.supply_pins`).
+    That is the unit of the pin named. Where no pin is named it is the unit of the supply pin
+    the board takes (:mod:`silkrein.core.supply_pins`), and so it is for a pin the capacitor
+    shares no rail with, though the board goes to the pin named even then.
     The text after the ref stays, so a pin is still looked for on the sheet as the author wrote
     it, and the sheet chooses among the unit's pins where none is named, as it does for a
     single-unit part. A capacitor that shares only ground with its chip is left out."""

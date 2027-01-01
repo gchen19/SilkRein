@@ -43,7 +43,7 @@ def _spec(units=(), pin: str = ".8") -> dict:
     header = {"ref": "J1", "value": "IO", "symbol": "Connector:Conn_01x04_Pin",
               "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"}
     return {"parts": [*amps, *caps, header],
-            "nets": [{"name": n, "nodes": p} for n, p in NETS.items()]}
+            "nets": [{"name": n, "nodes": [list(x) for x in p]} for n, p in NETS.items()]}
 
 
 def _nearest_amp(pcb: Path) -> dict[str, str]:
