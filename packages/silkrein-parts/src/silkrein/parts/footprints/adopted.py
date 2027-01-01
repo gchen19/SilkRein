@@ -15,6 +15,7 @@ from typing import Any
 from silkrein.core import sexpr
 from silkrein.parts.footprints.backends import FootprintArtifact
 from silkrein.parts.footprints.library import attr_from_pads, upgrade_saved_footprint
+from silkrein.parts.footprints.owned import symbol_names  # noqa: F401  (imported from here)
 
 # --- the caller's bundle -----------------------------------------------------
 
@@ -59,21 +60,14 @@ def library_inodes(roots: Iterable[Path]) -> set[tuple[int, int]]:
         for p in Path(root).glob(pattern) if p.is_file()}
 
 
-def symbol_names(path: Path) -> list[str] | None:
-    """The top-level symbols of a ``.kicad_sym``; ``None`` when it does not parse.
-    Parsed, not scanned by line: a library indented with spaces is not empty."""
-    try:
-        root = sexpr.loads(path.read_text(encoding="utf-8"))
-    except Exception:  # unreadable: no opinion
-        return None
-    if sexpr.tag_of(root) != "kicad_symbol_lib":
-        return None
-    return [str(s[1]) for s in root if sexpr.tag_of(s) == "symbol" and len(s) > 1]
-
-
 # --- the symbol ---------------------------------------------------------------
 
 _FOOTPRINT_PROPERTY = re.compile(r'(\(property\s+"Footprint"\s+)"(?:[^"\\]|\\.)*"')
+
+
+def with_footprint_id(text: str, footprint_id: str) -> str:
+    """``text``, a symbol library, with every ``Footprint`` property naming that one."""
+    return _FOOTPRINT_PROPERTY.sub(lambda m: f'{m[1]}"{footprint_id}"', text)
 
 
 def settle_adopted_symbol(sym_path: Path, footprint_id: str | None) -> list[str]:
@@ -94,7 +88,7 @@ def settle_adopted_symbol(sym_path: Path, footprint_id: str | None) -> list[str]
                 f"on them — take their types from the datasheet")
         if footprint_id:
             text = sym_path.read_text(encoding="utf-8")
-            new = _FOOTPRINT_PROPERTY.sub(lambda m: f'{m[1]}"{footprint_id}"', text)
+            new = with_footprint_id(text, footprint_id)
             if new != text:
                 sym_path.write_text(new, encoding="utf-8")
             elif f'"{footprint_id}"' not in text:
