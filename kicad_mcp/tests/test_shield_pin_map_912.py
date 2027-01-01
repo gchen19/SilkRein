@@ -10,12 +10,12 @@ import re
 import shutil
 
 import pytest
+from silkrein.authoring.authoring.spec_check import check_spec
 from silkrein.core.sch_build_error import SchematicBuildError
 from silkrein.parts.authoring.pcb.pin_pad_map import shield_pin_map
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 
 from kicad_mcp.authoring.project_builder import build_project
-from silkrein.authoring.authoring.spec_check import check_spec
 
 _STOCK = "Connector:USB_C_Receptacle_USB2.0_16P"
 _OLD = "Old:USB_C_Receptacle_USB2.0_16P"
