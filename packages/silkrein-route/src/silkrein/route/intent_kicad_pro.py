@@ -157,8 +157,10 @@ def compile_intent_kicad_pro(intent: RoutingIntent, pro: dict, *,
 
 def _members(nets: Iterable[str], board_nets: list[str] | None,
              patterns: Iterable[str] = ()) -> dict[str, str]:
-    """``{net: the pattern that holds it alone}``, and each of ``patterns`` as it is."""
-    named = {n: pattern_for(n, board_nets or ()) for n in nets}
+    """``{net: the pattern that holds it alone}``, and each of ``patterns`` as it is. A name
+    the board does not have (``USB_*``) is reported by the caller and written as it is."""
+    named = {n: pattern_for(n, board_nets or ()) if board_nets is None or n in board_nets else n
+             for n in nets}
     return named | {p: p for p in patterns if p not in named}
 
 
