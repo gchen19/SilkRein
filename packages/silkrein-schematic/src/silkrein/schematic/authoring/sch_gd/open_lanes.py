@@ -592,10 +592,11 @@ _SEARCH_STOPS: dict = {}
 
 
 def _keeping_stops(run):
-    """:func:`search`, with what it left untried kept beside its memoised answer."""
+    """:func:`search`, with what it left untried kept beside its memoised answer and
+    marked with the combo it searched."""
     @functools.wraps(run)
     def kept(spec, circuit, combo, stop=lambda: False):
-        with search_stops.collecting() as got:
+        with search_stops.collecting() as got, search_stops.about(combo):
             out = run(spec, circuit, combo, stop)
         memo = _memo_key(spec, combo)
         if got and memo is not None and not build_deadline.cut_short():     # nor kept

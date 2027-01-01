@@ -58,7 +58,8 @@ def finished_lexes(spec, combo: dict, *, metered: bool = False, why: list | None
     why = [] if why is None else why
     name = "+".join(sorted(combo)) or "{}"
     try:
-        out = combo if metered else open_lanes.finished_combo(spec, combo)
+        with search_stops.only_compared():
+            out = combo if metered else open_lanes.finished_combo(spec, combo)
         if build_deadline.cut_short():
             why.append(f"{name}: the lane search was cut short")
             return None

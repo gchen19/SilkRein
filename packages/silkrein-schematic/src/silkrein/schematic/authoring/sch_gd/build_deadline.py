@@ -292,7 +292,7 @@ class Deadline:
         if stage not in self.stopped:
             self.stopped.append(stage)
         if self.why == REQUESTED:
-            search_stops.note(stage, REQUESTED)
+            search_stops.note(stage, REQUESTED, whole_build=True)
         return True
 
 
