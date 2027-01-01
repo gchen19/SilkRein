@@ -2579,9 +2579,9 @@ We adopted the direct-emit path. Much cleaner surface.
   one by one, also on a sheet of a hierarchy; units of one part on different
   sheets are refused. A `decouples` on such a part has to name the supply pin
   (`"U1.8"`, #1176): the bare `"U1"` is refused, by `check_spec` too, except by
-  a board-only build of a part listed once. The board and the rule layout put
-  the capacitor at the chip it names; the search engine (sch_gd) does not read
-  the target on a part placed per unit and may draw it at another chip. Human
+  a board-only build of a part listed once. The board and both sheet
+  engines put the capacitor at the chip it names, at the unit that has the pin
+  (#1255). Human
   edits to a multi-unit instance's position are lock-stable but cannot be
   re-detected from the sheet (all instances carry the same Reference, so
   `extract_part_positions` is ambiguous). Reference/Value text anchors use

@@ -148,6 +148,8 @@ PACKAGE_RULES: dict[str, str] = {
     # KiCad's own netlist of a schematic, and the control-net names rule: the
     # schematic engine and the board placer both read them (SR-3090)
     "authoring.netlist_partition": "core", "control_nets": "core",
+    # the supply pin a ``decouples`` means: the placer and the sheet's units (#1255)
+    "supply_pins": "core",
     # the keep-out corridor rule (layout emits it, analysis grades it), the
     # enclosure spec model (fab checks fit, the placer reads keep-outs) and the
     # net-name role vocabulary (schematic and the board's test points) (SR-3091)

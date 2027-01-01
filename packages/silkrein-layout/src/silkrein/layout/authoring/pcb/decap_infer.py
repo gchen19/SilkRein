@@ -30,8 +30,10 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from silkrein.core.component_values import parse_value
 from silkrein.core.control_nets import is_control_name, is_crystal_or_control_net
+from silkrein.core.supply_pins import farads as _cap_farads
+from silkrein.core.supply_pins import natural as _natural
+from silkrein.core.supply_pins import typed as _typed
 from silkrein.parts.authoring.symbol_text import symbol_generation, symbol_snapshot
 
 from .placer_anchor_geom import _SWITCH_NET_RE, _is_ground_net
@@ -60,20 +62,6 @@ def _pin_info_at(generation: int, lib_id: str, pad: str) -> tuple[str, str]:
         return cat.pin_type(lib_id, pad), cat.pin_name(lib_id, pad)
     except Exception:
         return "", ""
-
-
-def _cap_farads(part) -> float:
-    try:
-        v = parse_value(getattr(part, "value", None))
-    except Exception:
-        v = None
-    return v if v is not None and v > 0 else float("inf")
-
-
-def _natural(ref: str):
-    head = ref.rstrip("0123456789")
-    tail = ref[len(head):]
-    return (head, int(tail) if tail else -1, ref)
 
 
 def _is_bypass_shape(p, cap_nets, fixed) -> str | None:
@@ -113,15 +101,6 @@ def _load_pins(net, by_ref) -> list[tuple[str, str]] | None:
             return None                   # several ICs, no load pin typed
         pins = loads or _typed(pins, info, "power_out") or pins
     return _round_robin(pins) if pins else None
-
-
-def _typed(pins, info, etype: str) -> list[tuple[str, str]]:
-    """The pins typed ``etype``, plus the pins of the same IC that carry the
-    same NAME (KiCad's stacked pins: one ``VDD`` is ``power_in``, the hidden
-    copies stacked on it are ``passive``)."""
-    names = {(rp[0], info[rp][1]) for rp in pins if info[rp][0] == etype}
-    return [rp for rp in pins
-            if info[rp][0] == etype or (info[rp][1] and (rp[0], info[rp][1]) in names)]
 
 
 def _round_robin(pins: list[tuple[str, str]]) -> list[tuple[str, str]]:
