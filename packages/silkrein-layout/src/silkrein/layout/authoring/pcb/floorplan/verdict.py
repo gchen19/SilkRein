@@ -14,7 +14,7 @@ from itertools import combinations
 from .. import clearance_rules
 from ..board_walls import hole_name
 from ..footprint_geom import aabb_overlap_area
-from ..keepout_field import HOLE
+from ..keepout_field import AREA, HOLE
 from ..outline_fit import _BUILD_FATAL
 from .drawn import (
     CLEARANCE,
@@ -93,6 +93,8 @@ class Placed:
             return self._on_hole(ref, min(self.holes, key=off))
         both = len(obstacle.sides) > 1
         mine = self.whole(ref) if both else self.part[ref].drawn.here(self.at[ref])
+        if obstacle.kind == AREA:
+            mine = [*mine, *self._filled(ref, both)]
         deep = max(
             -gap(s, Shape(piece.poly or _corners(piece.box), obstacle.margin))
             for s in mine
@@ -100,11 +102,19 @@ class Placed:
         )
         return deep if deep > TOUCH_MM else 0.0
 
+    def _filled(self, ref: str, both: bool) -> list[Shape]:
+        """The courtyard with its opening, on its own side or on ``both``, where it is a frame."""
+        own = self.part[ref].drawn
+        filled = [*own.filled, *(own.filled_back if both else ())]
+        return [s.at(*self.at[ref]) for s in filled]
+
     def _on_hole(self, ref: str, hole) -> float:
         """A mounting hole goes through the board, and copper keeps away from it."""
         there = [tuple(hole.at_mm)]
         whole = Shape(there, hole.blocked_diameter_mm / 2)
-        deep = max(-gap(s, whole) for s in self.whole(ref))
+        # its keep-out is a rule area, the hole is none
+        mine = self._filled(ref, both=True) if hole.has_keepout else ()
+        deep = max(-gap(s, whole) for s in (*self.whole(ref), *mine))
         deep = deep if deep > DRILL_MM else 0.0
         drill, ring = (Shape(there, d / 2) for d in (hole.diameter_mm, hole.copper_diameter_mm))
         for land in self.part[ref].drawn.lands:

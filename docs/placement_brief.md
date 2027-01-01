@@ -46,6 +46,12 @@ spec names no edge is on the left one while that has room, else on `any`. Connec
 about go to an edge; name one in `regions` or `fixed` to have it elsewhere. They leave the edge where one of
 your rules cannot be kept there or no edge has room.
 
+A mounting hole that is a part (`MountingHole:…`) and that you say nothing about goes to a corner of the board that has no hole
+yet, two of them to opposite ones, or beside what is there, up to a quarter of the board's shorter side away;
+`result["placement"]["corner_holes"]` names those that are there. Where a rule of yours or an isolation distance cannot be kept or a
+connector would lose its edge because of them, the search is made again, which takes as long again, with the holes placed like the
+other parts, and the better result is kept.
+
 **What cannot hold is refused before anything is placed**, with every reason in one message: a key
 no entry has (`why` and keys that start with `_` are free), an unknown part or pad, two fixed parts that KiCad would report (courtyards or copper of two nets in each other, a courtyard on a hole), a region, a board or an edge too small for its parts, two
 fixed parts further apart than their `near` limit, a fixed part in a keepout.
@@ -112,8 +118,9 @@ floorplan, as if the spec had `"placement": {}`. The older placer, the cascade, 
 
 - the spec gives no board size, has parts on the back, has more than 100 parts, or gives every part its position;
 - something was asked for that only the cascade has: `placement_prefs` with `density: "spaced"`, `silk_room`,
-  `group_by` or `reseat_decouplers`, `board.backside_decouplers`, a layout recipe, `refine`, or an entry
-  in `.constraints.json` that a brief cannot hold (above);
+  `group_by` or `reseat_decouplers`, `board.backside_decouplers`, `board.silk_references: "library"` (room
+  for the reference where the library draws it), a layout recipe, `refine`, or an entry in
+  `.constraints.json` that a brief cannot hold (above);
 - `build_budget_seconds` is set and is less than eight seconds for each part (80 for up to ten parts);
 - the floorplan refuses the board, or its result is not legal or breaks something the spec asks for.
   That one is a warning too.

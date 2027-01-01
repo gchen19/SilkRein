@@ -725,21 +725,28 @@ class State:
         xs, ys = xs.ravel().round(2), ys.ravel().round(2)
         found = []
         for rot in (0.0, 90.0, 180.0, 270.0):
-            free = np.ones(len(xs), bool)
-            for j in np.flatnonzero(self.meet[i]).tolist():
-                if j not in but:
-                    free &= self.apart(i, rot, xs, ys, j)
-            x, y = xs[free], ys[free]
-            _solids, _tails, *_bars, bounds, behind, copper = self._turn(i, rot)[3:]
-            off = sum(self.forbidden[i].areas(x, y, r) for r in bounds.tolist())
-            if self.lands_on[i] is not None and self.parts[i].tails:
-                off = off + sum(self.lands_on[i].areas(x, y, r) for r in behind.tolist())
-            good = off <= 0.03
-            good[good] = self.edge.clear(x[good], y[good], copper)
-            far = np.hypot(x[good] - self.at[i, 0], y[good] - self.at[i, 1]).round(3)
+            good = self.fits_at(i, rot, xs, ys, but)
+            far = np.hypot(xs[good] - self.at[i, 0], ys[good] - self.at[i, 1]).round(3)
             rots = [rot] * len(far)
-            found += zip(far.tolist(), x[good].tolist(), y[good].tolist(), rots, strict=True)
+            found += zip(far.tolist(), xs[good].tolist(), ys[good].tolist(), rots, strict=True)
         return [p[1:] for p in sorted(found)[:count]]
+
+    def fits_at(self, i: int, rot: float, xs, ys, but=()):
+        """At which of the points part ``i``, turned ``rot``, is on the board and clear of every
+        part, those in ``but`` aside."""
+        fits = np.ones(len(xs), bool)
+        for j in np.flatnonzero(self.meet[i]).tolist():
+            if j not in but:
+                fits &= self.apart(i, rot, xs, ys, j)
+        x, y = xs[fits], ys[fits]
+        _solids, _tails, *_bars, bounds, behind, copper = self._turn(i, rot)[3:]
+        off = sum(self.forbidden[i].areas(x, y, r) for r in bounds.tolist())
+        if self.lands_on[i] is not None and self.parts[i].tails:
+            off = off + sum(self.lands_on[i].areas(x, y, r) for r in behind.tolist())
+        good = off <= 0.03
+        good[good] = self.edge.clear(x[good], y[good], copper)
+        fits[fits] = good
+        return fits
 
     def broken_rules(self) -> list[dict]:
         return [

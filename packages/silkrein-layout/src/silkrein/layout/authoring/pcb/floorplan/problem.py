@@ -215,6 +215,8 @@ class Problem:
     art: dict[str, list[list[tuple[float, float]]]] = field(default_factory=dict)
     #: Parts nobody can name, so nobody can move them.
     stuck: frozenset[str] = frozenset()
+    #: ``(x, y, radius)`` of the board's own mounting holes, which are among the keepouts.
+    screws: list[tuple[float, float, float]] = field(default_factory=list)
 
     def __post_init__(self):
         self.by_ref = {p.ref: p for p in self.parts}

@@ -11,7 +11,7 @@ each other are a short here; KiCad has nothing to say of them.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from itertools import pairwise
 from typing import NamedTuple
@@ -83,12 +83,16 @@ class Land(NamedTuple):
 
 @dataclass
 class Drawn:
-    """In the frame of the footprint. ``backs``: the courtyard of the other side."""
+    """In the frame of the footprint. ``backs``: the courtyard of the other side. ``filled`` and
+    ``filled_back``: the same two with their opening, where they are a frame. KiCad holds that
+    against a rule area, and other parts against the frame alone."""
 
     courts: list[Shape]
     backs: list[Shape]
     lands: list[Land]
     drills: list[Shape]
+    filled: list[Shape] = field(default_factory=list)
+    filled_back: list[Shape] = field(default_factory=list)
 
     @cached_property
     def box(self) -> Rect:
@@ -104,23 +108,26 @@ class Drawn:
     def other(self) -> Drawn:
         """The same seen from the other side, as a part there meets it."""
         lands = [n._replace(here=n.behind, behind=n.here) for n in self.lands]
-        return Drawn(self.backs, self.courts, lands, self.drills)
+        return Drawn(
+            self.backs, self.courts, lands, self.drills, self.filled_back, self.filled
+        )
 
     @cached_property
     def plain(self) -> Drawn:
         """The same without the clearances its pads ask for."""
         lands = [n._replace(own=0.0) for n in self.lands]
-        return Drawn(self.courts, self.backs, lands, self.drills)
+        return replace(self, lands=lands)
 
     def mirrored(self) -> Drawn:
         """As the board file has it on the back (:mod:`silkrein.parts.authoring.pcb.back_side`)."""
         lands = [
             n._replace(shape=_mirror(n.shape), hole=n.hole and _mirror(n.hole)) for n in self.lands
         ]
-        courts, backs, drills = (
-            list(map(_mirror, x)) for x in (self.courts, self.backs, self.drills)
+        courts, backs, *rest = (
+            list(map(_mirror, x))
+            for x in (self.courts, self.backs, self.drills, self.filled, self.filled_back)
         )
-        return Drawn(courts, backs, lands, drills)
+        return Drawn(courts, backs, lands, *rest)
 
     def here(self, at) -> list[Shape]:
         """What it has on its own side, on the board; all it has when that is nothing."""
@@ -283,13 +290,21 @@ def as_drawn(bp) -> Drawn:
         for layer, p, half in bp.copper_art_local
         for piece in (polygon_pieces(p) if len(p) > 2 else [p])
     ]
-    drawn = {**bp.courtyard_by_side, **bp.courtyard_frames}
-    courts, backs = (drawn.get(s) or [] for s in (here, there))
+    whole, frames = bp.courtyard_by_side, bp.courtyard_frames
+    courts, backs, filled, filled_back = (
+        [Shape(list(map(tuple, p))) for p in pieces or ()]
+        for pieces in (
+            *(frames.get(s) or whole.get(s) for s in (here, there)),
+            *(s in frames and whole[s] for s in (here, there)),
+        )
+    )
     return Drawn(
-        [Shape(list(map(tuple, p))) for p in courts],
-        [Shape(list(map(tuple, p))) for p in backs],
+        courts,
+        backs,
         [n for n in lands if n.here or n.behind],
         [_drill(q) for q in bp.pads if q.drill_mm > 0],
+        filled,
+        filled_back,
     )
 
 

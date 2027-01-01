@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import collections
 import itertools
+import math
 
 from ..rule_layout.grid import G, point
 from ..rule_layout.scene import Scene
 from .boxes import overlap
+from .capacitors import farads
 from .glyphs import put_symbol
 from .moving import roomy, stand_up, stretched
 from .verdict import faults_of, worse
@@ -24,10 +26,34 @@ from .wiring import (
     trim,
 )
 
+_NO_CHIP = ("connector", "test_point", "switch", "button")
+
+
+def _chips(d, on) -> list:
+    """Those of the pins that belong to a chip or a gate."""
+    return [q for q in on if len(d.pins(q.ref)) > 2 and d.kinds.get(q.ref) not in _NO_CHIP]
+
+
+def _is_for(d, kind, q) -> bool:
+    """Is this pin of a chip one that a part of the kind hangs at?"""
+    if kind == "resistor":
+        return q.type == "input" and len(d.pins(q.ref)) == 3
+    return q.type.startswith("power") or (
+        q.type == "output" and "regulator" in (d.kinds.get(q.ref) or "")
+    )
+
+
+def _lacks_one(d, q) -> bool:
+    """Does the row of a chip's pin hold fewer capacitors than pins for them?"""
+    on = piece_at(d, q.net, q.at)[1]
+    pins = {(o.ref, o.num) for o in _chips(d, on) if _is_for(d, "capacitor", o)}
+    return len({o.ref for o in on if "capacitor" in (d.kinds.get(o.ref) or "")}) < len(pins)
+
 
 def at_their_pin(d, done):
     """A two-pin part between a supply and ground, alone with its symbols, whose supply has a pin
-    with a symbol of its own at the side of a chip or at a gate."""
+    with a symbol of its own at the side of a chip or at a gate. A capacitor at a connector goes
+    to a chip that has fewer of them than supply pins, the smallest first; the others stay."""
     kinds = ("capacitor", "polarized_capacitor", "resistor")
     served = collections.Counter()
     low = {}  # the lowest row first: its wire passes below the others
@@ -35,36 +61,36 @@ def at_their_pin(d, done):
         if q.net and q.out[0] and len(d.pins(q.ref)) > 2:
             low[q.net] = max(low.get(q.net, -1e9), q.at[1])
     for ref in sorted(
-        d.parts, key=lambda r: (-max((low.get(q.net, -1e9) for q in d.pins(r)), default=0), r)
+        d.parts,
+        key=lambda r: (
+            -max((low.get(q.net, -1e9) for q in d.pins(r)), default=0),
+            farads(d.parts[r].value) or math.inf,  # a size that cannot be read counts as large
+            r,
+        ),
     ):
-        pins = d.pins(ref)
-        if (
-            d.kinds.get(ref) not in kinds
-            or len(pins) != 2
-            or not all(is_rail(d, q.net) for q in pins)
-        ):
+        pins, kind = d.pins(ref), d.kinds.get(ref)
+        if kind not in kinds or len(pins) != 2 or not all(is_rail(d, q.net) for q in pins):
             continue
         ground = [q for q in pins if d.is_ground(q.net)]
         rail = [q for q in pins if not d.is_ground(q.net)]
         if len(ground) != 1 or len(rail) != 1:
             continue
         net = rail[0].net
-        if any(q.ref != ref and len(d.pins(q.ref)) > 2 for q in piece_at(d, net, rail[0].at)[1]):
+        on = piece_at(d, net, rail[0].at)[1]
+        at_more = any(len(d.pins(q.ref)) > 2 for q in on)
+        if _chips(d, on) or (at_more and kind == "resistor"):
             continue  # it stands at a pin already
+        outside = kind != "resistor" and (
+            at_more or any(d.kinds.get(q.ref) == "connector" for q in on)
+        )
         want = [
             q
-            for q in all_pins(d)
+            for q in _chips(d, all_pins(d))
             if q.net == net
             and q.out[0]
-            and len(d.pins(q.ref)) > 2
-            and d.kinds.get(q.ref) not in ("connector", "test_point", "switch", "button")
-            and (
-                q.type == "input" and len(d.pins(q.ref)) == 3
-                if d.kinds.get(ref) == "resistor"
-                else q.type.startswith("power")
-                or (q.type == "output" and "regulator" in (d.kinds.get(q.ref) or ""))
-            )
+            and _is_for(d, kind, q)
             and served[q.at] < 2
+            and (not outside or _lacks_one(d, q))
         ]
         old = faults_of(d)
         for q in sorted(
@@ -154,30 +180,37 @@ def _bare_row(new, pin) -> set:
 
 
 def _over_the_row(d, old, ref, pin, top):
-    """``(price, drawing)`` with ``ref`` on a wire above the row of a pin that stands alone, for a
-    chip whose next row leaves no room below."""
+    """``(price, drawing)`` with ``ref`` on a wire above the row of a pin, for a chip whose next row
+    leaves no room below."""
     rail = next(o for o in d.pins(ref) if o.num == top)
     ground = next(o for o in d.pins(ref) if o.num != top)
     bare = _taken_down(d, ref, rail, ground, pin)
-    if bare is None or len(_bare_row(bare, pin)) > 1:
+    if bare is None:
         return None
-    for up, s, k in sorted(
-        itertools.product((8, 9, 10, 12), (1, 2, 3), (4, 6, 8, 12, 16, 20, 24, 28)), key=sum
+    side, row = pin.out[0], {p for p in _bare_row(bare, pin) if p[1] == pin.at[1]}
+    # up from the wires of the row, the outermost point first; a pin that stands alone gets one
+    feet = sorted(row - {pin.at}, key=lambda p: -side * p[0]) or [
+        point((pin.at[0] + side * s * G, pin.at[1])) for s in (1, 2, 3)
+    ]
+    for up, (s, foot), k in sorted(
+        itertools.product((8, 9, 10, 12), enumerate(feet, 1), (4, 6, 8, 12, 16, 20, 24, 28)),
+        key=lambda c: c[0] + c[1][0] + c[2],
     ):
-        x, y = pin.at[0] + pin.out[0] * s * G, pin.at[1]
-        foot, corner, at = (x, y), (x, y - up * G), (x + pin.out[0] * k * G, y - up * G)
-        foot, corner, at = point(foot), point(corner), point(at)
+        corner = point((foot[0], foot[1] - up * G))
+        at = point((corner[0] + side * k * G, corner[1]))
+        way = (
+            [(foot, corner), (corner, at)]
+            if foot in row
+            else [(pin.at, foot), (foot, corner), (corner, at)]
+        )
         new = copied(bare)
         if (
             not stand_up(new, ref, top, at)
             or not roomy(new, ref, 0.2)
-            or not all(
-                _clear_row(new, pin.net, a, b, ref)
-                for a, b in ((pin.at, foot), (foot, corner), (corner, at))
-            )
+            or not all(_clear_row(new, pin.net, a, b, ref) for a, b in way)
         ):
             continue
-        new.wires += [(pin.net, pin.at, foot), (pin.net, foot, corner), (pin.net, corner, at)]
+        new.wires += [(pin.net, a, b) for a, b in way]
         new.powers += [
             (ground.net, next(q for q in new.pins(ref) if q.num == ground.num).at, 0),
             (pin.net, corner, 0),
@@ -229,7 +262,9 @@ def _past_texts(d, ref, pin, at):
 
 
 def _leave(d, q) -> bool:
-    """Take the pin off its piece of a rail; what stays keeps a symbol, or gets one."""
+    """Take the pin off its piece of a rail; what stays keeps a symbol, or gets one. Where there is
+    no room for one the wire stays too, with the symbol that stood on the pin."""
+    before = d.wires, d.powers
     here = [
         o
         for o in all_pins(d)
@@ -245,7 +280,8 @@ def _leave(d, q) -> bool:
             and not named_in(d, q.net, piece)
             and not put_symbol(d, q.net, sorted(piece))
         ):
-            return False
+            d.wires, d.powers = before
+            return any(g[0] == q.net and g[1] == q.at for g in d.powers)
         lone -= piece
     return True
 
