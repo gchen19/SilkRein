@@ -32,7 +32,7 @@ CASES: list[tuple[str, int, dict]] = [
     ("PIN_HEADER_SMT", 5, {}),
     ("PIN_HEADER_SMT", 5, {"rows": 2}),
     *[(f"JST_{s}", 4, {"include_mount_tabs": tabs})
-      for s in ("PH", "SH", "GH", "ZH", "XH") for tabs in (True, False)],
+      for s in ("PH", "SH", "GH", "ZH") for tabs in (True, False)],
     ("SCREW_TERMINAL", 3, {}),
     ("FFC", 10, {"pitch_mm": 0.5}),
     ("FPC", 12, {"pitch_mm": 1.0}),

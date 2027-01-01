@@ -97,6 +97,9 @@ class BoardPlacerConfig:
     # they are on the board and clear of the parts that stay (``recipe_group``). The build
     # sets it for a second try when the first placement with a recipe is not legal.
     fit_recipe_groups: bool = False
+    # #1261: with it, for a third try: the parts seated beside that body are kept clear of
+    # the parts that stay as well, not only those nothing later moves.
+    fit_seated_parts: bool = False
     # Cluster a buck/boost's VOUT output caps at the inductor's OUTPUT pad (a tight
     # SW→L→VOUT→Cout chain) instead of letting the orphan seeder column them on the
     # IC's far side — so the VOUT power node is local and doesn't cross the board

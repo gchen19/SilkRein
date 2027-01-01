@@ -10,7 +10,7 @@ SilkRein exposes KiCad 10's CLI and IPC surfaces — plus a purpose-built
 spec-to-bundle authoring layer, a graph-drawing schematic generator (`sch_gd`),
 a top-down design synthesizer, a part-sourcing and generation stack, a
 multi-engine autorouter, an openEMS FDTD bridge, and bare-board fab quoting — as
-**265 Model Context Protocol tools** (release 0.0.3; count from the live server,
+**275 Model Context Protocol tools** (release 0.1.0; count from the live server,
 see [below](#what-an-agent-can-do)). An agent can go from a requirement or a
 JSON circuit description (or even a component datasheet) all the way to
 ERC/DRC-clean schematics, placed and autorouted boards, sourced BOMs with live
@@ -649,14 +649,14 @@ now it still holds the tests and the `dev` extra.
 
 Each package declares what it imports in its own `pyproject.toml`; the `silkrein`
 bundle adds `mcp` (capped `<2`: the server is built on FastMCP, which mcp 2.x
-removed) and `anyio`.
+removed), `anyio`, `pydantic`, and `Pillow` for cropped renders.
 
 Optional extras:
 
 | Extra | Pulls in | Enables |
 |---|---|---|
 | `ipc` | `kicad-python` (kipy) | live-board mutation + query tools |
-| `plot` (packages only) | `matplotlib`, `Pillow` | plots, gerber PNGs, cropped renders |
+| `plot` (packages only) | `matplotlib` | plots, gerber PNGs |
 | `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy`, and the packages of `gerber`, `extract`, `lcsc` and `ipc` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
 | `gerber` | `gerbonara` | gerber/Excellon inspection (`inspect_gerbers`) |
 | `extract` | `anthropic`, `pypdf` | datasheet → footprint/symbol/circuit |

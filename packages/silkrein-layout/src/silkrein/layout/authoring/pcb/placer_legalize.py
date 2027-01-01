@@ -874,3 +874,14 @@ def _compute_outline(board, parts, positions, rotations):
         return (ox, oy, ox + bw, oy + bh)
     return _courtyard_bbox(parts, positions, rotations)
 
+
+def outline_as_drawn(p) -> tuple[float, float, float, float]:
+    """The outline the cascade's pass ``p`` is judged against. One nobody asked for is drawn
+    round the parts where they end, so a part moved past it after it was fitted (the
+    capacitors of a converter seated again, #1261) is not off the board."""
+    if p.expl is not None:
+        return p.outline
+    fit, was = _courtyard_bbox(p.parts, p.positions, p.rotations), p.outline
+    past = fit[0] < was[0] or fit[1] < was[1] or fit[2] > was[2] or fit[3] > was[3]
+    return fit if past else was
+

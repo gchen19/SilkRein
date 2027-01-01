@@ -24,8 +24,10 @@ from .placer_types import CASCADE, BoardPlacement
 
 #: The largest circuit it was compared on has about this many parts.
 MAX_PARTS = 100
-#: For a build with a time budget: what a floorplan takes at most (measured: 0.9 to 2.0), and the
-#: share of the budget it may have.
+#: For a build with a time budget: what one search of the floorplan takes at most (measured: 0.9 to
+#: 2.0), and the share of the budget all its searches may have. Some boards are searched again
+#: (#1271): one whose mounting holes do not work out in the corners, or that breaks a wide
+#: clearance of a hole. That goes as far as the share does; then the cascade places the board.
 SECONDS_PER_PART = 2.0
 #: The solver makes no fewer moves for fewer parts than this.
 FEWEST_PARTS = 10
@@ -41,6 +43,14 @@ def within_budget(seconds: float | None):
         yield
     finally:
         _BUDGET.reset(token)
+
+
+def _floorplans(parts: int) -> int | None:
+    """How many searches of a floorplan the build's budget covers; ``None`` without a budget."""
+    budget = _BUDGET.get()
+    if budget is None:
+        return None
+    return int(BUDGET_SHARE * budget / (max(parts, FEWEST_PARTS) * SECONDS_PER_PART))
 
 
 def why_cascade(circuit, config, constraints, others) -> str | None:
@@ -77,8 +87,7 @@ def why_cascade(circuit, config, constraints, others) -> str | None:
         (refs <= placed, "every part has its position already"),
         (count > MAX_PARTS, f"{count} parts; the floorplan is the default up to {MAX_PARTS}"),
         (
-            budget is not None
-            and max(count, FEWEST_PARTS) * SECONDS_PER_PART > BUDGET_SHARE * budget,
+            _floorplans(count) == 0,
             f"build_budget_seconds={budget or 0:g} is short for a floorplan of {count} parts",
         ),
     ):
@@ -119,16 +128,22 @@ def _floorplan(
     """The floorplan, or why there is none and what the build should be told."""
     from silkrein.core.unrun_check import mark
 
-    from .floorplan.from_circuit import place_by_brief, unheld
+    from .floorplan.from_circuit import NoTimeError, place_by_brief, unheld
 
     told: list[str] = []
+    count = len({p.ref for p in circuit.parts})
     try:
         if left := unheld(circuit, constraints):
             return None, f"the floorplan cannot hold: {'; '.join(left)}", told
-        got = place_by_brief(circuit, constraints)
+        got = place_by_brief(circuit, constraints, floorplans=_floorplans(count))
         why = _fault(got, circuit, clearance, no_connect_nets)
         if why is None:
             return got, "", told
+    except NoTimeError:
+        why = (
+            f"the board has to be searched again, and build_budget_seconds={_BUDGET.get():g} "
+            f"leaves no time for another floorplan of {count} parts"
+        )
     except Exception as exc:  # a board the cascade can place must not end here
         why = f"{'it refused the board' if isinstance(exc, ValueError) else 'it failed'}: {exc}"
         told = mark({}, exc, expected=(ValueError,), what="floorplan placer")

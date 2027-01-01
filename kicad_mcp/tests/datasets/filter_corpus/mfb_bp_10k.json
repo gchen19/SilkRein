@@ -313,6 +313,7 @@
     "bandwidth_hz": 2000.0,
     "center_hz": 10000.0,
     "family": "butterworth",
+    "gain": 0.5,
     "kind": "bandpass",
     "order": 2,
     "topology": "mfb"

@@ -54,6 +54,37 @@ def test_ids_that_are_not_found_are_named_with_their_parts():
     assert "'NoLib:B' for parts[1] (R2). Tried:" in msg
 
 
+@pytest.mark.parametrize(("kind", "footprints"), [
+    (UnregisteredFootprintError, ("", "", "NoLib:A", "NoLib:B", "NO_SUCH_KEY")),
+    (FootprintResolutionError, ("NoLib:A", "NoLib:B"))])
+def test_the_refusal_says_how_to_get_the_schematic_without_them(kind, footprints):
+    """#909: the schematic does not need the footprint. Said before the long list of names a
+    footprint can have, so a shortened message still has it."""
+    err, msg = _refused(kind, _spec(*footprints))
+    assert [ref for ref, _f in err.parts] == [f"R{i}" for i in range(1, len(footprints) + 1)]
+    assert all(f"(R{i})" in msg for i in range(1, len(footprints) + 1))
+    way_out = next(ln for ln in msg.splitlines() if "strict_footprints=False" in ln)
+    assert "schematic" in way_out and "board" in way_out and "skipped_parts" in way_out
+    assert "Catalog keys" not in msg.partition(way_out)[0]
+
+
+def test_the_build_refuses_with_it_and_taking_it_draws_the_sheet(tmp_path):
+    """Both kinds in one spec, at the door a caller uses."""
+    from kicad_mcp.authoring.project_builder import build_project
+    spec = _spec("", "NoLib:A", "0603", "", symbol="Device:R")
+    spec["nets"] = [{"name": "A", "nodes": [["R1", "1"], ["R2", "1"], ["R3", "1"]]},
+                    {"name": "B", "nodes": [["R1", "2"], ["R2", "2"], ["R3", "2"]]},
+                    {"name": "C", "nodes": [["R4", "1"], ["R4", "2"]]}]
+    with pytest.raises(UnregisteredFootprintError, match="strict_footprints=False") as exc:
+        build_project(spec, tmp_path / "no", project_name="p")
+    assert [ref for ref, _f in exc.value.parts] == ["R1", "R2", "R4"]
+    assert not (tmp_path / "no" / "p.kicad_sch").exists()
+    res = build_project(spec, tmp_path / "yes", project_name="p", strict_footprints=False)
+    assert [d["ref"] for d in res["skipped_parts"]] == ["R1", "R2", "R4"]
+    sheet = (tmp_path / "yes" / "p.kicad_sch").read_text()
+    assert all(f'"R{i}"' in sheet for i in (1, 2, 3, 4))
+
+
 def test_a_file_without_pads_keeps_its_own_reason(tmp_path, monkeypatch):
     lib = tmp_path / "Lib1039.pretty"
     lib.mkdir()

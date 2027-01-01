@@ -2085,6 +2085,12 @@
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
+	(junction
+		(at 118.1100 132.0800)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "<UUID>")
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
 		(at 128.2700 97.7900 90)
@@ -2284,7 +2290,7 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 118.1100 132.0800) (xy 128.2700 132.0800))
+		(pts (xy 121.9200 92.7100) (xy 121.9200 95.2500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2315,11 +2321,6 @@
 				)
 			)
 		)
-	)
-	(wire
-		(pts (xy 121.9200 92.7100) (xy 121.9200 95.2500))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -2527,6 +2528,12 @@
 	(wire
 		(pts (xy 137.1600 107.9500) (xy 147.3200 107.9500))
 		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(junction
+		(at 130.8100 97.7900)
+		(diameter 0)
+		(color 0 0 0 0)
 		(uuid "<UUID>")
 	)
 	(symbol
@@ -2755,6 +2762,12 @@
 	(label "SW"
 		(at 185.4200 111.7600 0)
 		(effects (font (size 1.27 1.27)) (justify left))
+		(uuid "<UUID>")
+	)
+	(junction
+		(at 139.7000 83.8200)
+		(diameter 0)
+		(color 0 0 0 0)
 		(uuid "<UUID>")
 	)
 	(sheet_instances

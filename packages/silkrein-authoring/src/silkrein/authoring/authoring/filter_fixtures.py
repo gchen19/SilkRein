@@ -119,7 +119,9 @@ FILTER_CORPUS: dict[str, dict] = {
                    "topology": "mfb", "order": 2, "cutoff_hz": 10e3},
     "mfb_bp_10k": {"kind": "bandpass", "family": "butterworth",
                    "topology": "mfb", "order": 2, "center_hz": 10e3,
-                   "bandwidth_hz": 2e3},
+                   # each stage at unity, which was the default before a band-pass
+                   # with no gain came to mean unity at the centre
+                   "bandwidth_hz": 2e3, "gain": 0.5},
 }
 
 #: topology class (the recognizer target of SR-94 session 1) per fixture.

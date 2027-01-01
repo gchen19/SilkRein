@@ -12,6 +12,9 @@ inputs:
   openems:
     description: build (or restore) openEMS and install its Python bindings (Linux only)
     default: "false"
+  ngspice:
+    description: install ngspice, for the SPICE tests (Linux only, #1291)
+    default: "false"
 
 runs:
   using: composite
@@ -30,6 +33,14 @@ runs:
         v=$(kicad-cli version)
         echo "kicad-cli $v"
         case "$v" in 10.*) ;; *) echo "::error::need KiCad 10, got $v"; exit 1 ;; esac
+
+    - name: Install ngspice (Linux)
+      if: runner.os == 'Linux' && inputs.ngspice == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get install -y -q --no-install-recommends ngspice
+        ngspice --version
 
     - name: Install KiCad (macOS, Homebrew cask)
       if: runner.os == 'macOS'

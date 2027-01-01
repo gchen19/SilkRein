@@ -828,6 +828,8 @@
    "i2c_addresses": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "i2c_bus_capacitance_pf": {"anyOf": [{"type": "number"}, {"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "i2c_bus_speed_hz": {"anyOf": [{"type": "number"}, {"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
+   "led_max_ma": {"default": 30.0, "type": "number"},
+   "led_min_ma": {"default": 0.05, "type": "number"},
    "project_path": {"required": true, "type": "string"},
    "rail_voltages": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null}
   },

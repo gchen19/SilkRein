@@ -14,7 +14,6 @@ not about holes. A build's own DRC still reports those.
 """
 from __future__ import annotations
 
-import json
 import math
 from pathlib import Path
 
@@ -25,6 +24,7 @@ from silkrein.core.authoring.pad_holes import (
     read_hole_floors,
     via_misfit,
 )
+from silkrein.core.kicad_files import read_project
 from silkrein.core.pad_copper import iter_file_pad_copper
 from silkrein.route.autorouter.derived_rules import class_clearance_of
 
@@ -44,7 +44,7 @@ _TOL = 1e-6
 def _pair_clearance(pcb: Path):
     """``(net, net) -> mm``: the board's minimum or the wider of the two net classes."""
     try:
-        pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+        pro = read_project(pcb.with_suffix(".kicad_pro"))
     except (OSError, ValueError):
         pro = None
     least, of = _board_min_clearance_mm(pcb), class_clearance_of(pro)

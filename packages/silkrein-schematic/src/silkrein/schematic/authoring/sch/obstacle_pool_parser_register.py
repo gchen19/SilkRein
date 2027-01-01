@@ -532,9 +532,10 @@ def _name_across_glyph(node, lib_id: str) -> bool:
 
 def _boxes_with_name_across(node, net_name: str, anchor, lib_id: str) -> dict | None:
     """The table of a power symbol whose name does not turn with the glyph: at each angle the
-    symbol can take, the glyph and the name as KiCad would draw it there. All four, for
-    ``refine_region`` picks an angle by this table and writes only the angle of the symbol.
-    ``None`` when the table of the net's name is right."""
+    symbol can take, the glyph and the name as KiCad would draw it there if only the angle of
+    the symbol changed. ``refine_region`` also moves the name (#1167), so it asks for the table
+    anew at each angle and reads that one entry. ``None`` when the table of the net's name is
+    right."""
     if not _name_across_glyph(node, lib_id):
         return None
     glyphs = _bboxes_for_power_symbol_rotations(

@@ -324,12 +324,14 @@ def enhanced_erc_report(
     rail_voltages: dict | None = None,
     crystals: dict | None = None,
     i2c_addresses: dict | None = None,
+    led_min_ma: float = 0.05,
+    led_max_ma: float = 30.0,
 ) -> dict:
     """Run every power, enable, strap and voltage-domain check and return one bundled report.
 
     Includes power tree, enable tree, cycle check, mermaid diagrams, and
-    ``i2c_pullups``: is each SDA / SCL line's pull-up small enough for the
-    bus's rise time and large enough for a device to pull the line low?
+    ``i2c_pullups``: is each SDA / SCL pull-up small enough for the rise time
+    and large enough for a device to pull the line low?
 
     ``i2c_bus_speed_hz`` and ``i2c_bus_capacitance_pf`` (traces, pins and
     cables) are one number for every bus or ``{net: number}``. Neither is on a
@@ -350,16 +352,16 @@ def enhanced_erc_report(
     (``{"U3": 0x76}``, 7-bit) is for a part the built-in table does not know.
 
     ``bus_lines``: SDA on SCL, D+ on D-, CANH on CANL, TX on TX, read from the
-    pins and not from the net names. ``part_wiring``: LED with no resistor, too
-    much or too little current, or reversed; reversed flyback diode.
+    pins, not the net names. ``part_wiring``: LED with no resistor, reversed, or outside
+    ``led_min_ma`` / ``led_max_ma`` (its ``Forward Current`` field wins);
+    reversed flyback diode.
 
     ``opamp_inputs``: does an op-amp's feedback go to IN-, or are its inputs
     exchanged? ``decoupling_presence``: is there a capacitor to ground on each supply net of
     a chip? Per net, not per pin and not how close.
 
-    ``enable_tree.control_pins``, ``cycles.dependencies``, ``bus_lines.bus_pins``,
-    ``.compared`` and ``part_wiring.checked`` count what those looked at: 0 is no
-    pass.
+    ``enable_tree.control_pins``, ``cycles.dependencies``, ``bus_lines.compared``
+    and ``part_wiring.checked`` count what was looked at: 0 is no pass.
 
     Each regulator against its load is in ``analyze_power_tree``.
     """
@@ -393,7 +395,7 @@ def enhanced_erc_report(
         "support_pins": check_support_pins(g),
         "open_supply_pins": check_open_supply_pins(g),
         "bus_lines": check_bus_lines(g, schematic_pin_functions(described.get("source"), g)),
-        "part_wiring": part_wiring(g),
+        "part_wiring": part_wiring(g, led_min_a=led_min_ma / 1e3, led_max_a=led_max_ma / 1e3),
         **rail_voltage_report(g.nets, rail_voltages),
         "i2c_pullups": check_i2c_pullups(
             g, i2c_bus_speed_hz=i2c_bus_speed_hz,

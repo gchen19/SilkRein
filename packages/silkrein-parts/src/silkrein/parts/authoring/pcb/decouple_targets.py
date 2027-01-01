@@ -1,7 +1,8 @@
 """#1254 — a ``decouples`` target names a pin that its part has.
 
-The placer looks the pin up among the pads of the part and, where there is none, puts the
-capacitor by the middle of the part, without a word. So ``parse_spec`` refuses the name.
+The placer has no pad to seat the capacitor at and puts it by the middle of the part. So
+``parse_spec`` refuses the name. The board reads a pin's name as the pad it is bound to, and
+says so when a pin only the symbol has reaches none (#1269, ``pcb.decap_supply.on_pads``).
 
 A pin goes by the number of its pad, by the number the part's symbol gives it, and by what
 the part's ``pin_map`` calls it. The symbol is read only where the pads do not have the pin.

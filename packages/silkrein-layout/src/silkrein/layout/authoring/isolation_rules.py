@@ -68,6 +68,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 
 from silkrein.core.authoring.isolation import INSULATION_ENUM
+from silkrein.core.kicad_files import read_project
 from silkrein.core.sexpr import dru_literal
 
 # --- the data model ---------------------------------------------------------
@@ -872,7 +873,6 @@ def verify_isolation_emitted(ruleset: IsolationRuleSet, *,
     auto-named nets the board took the schematic's name for: such a net's class
     assignment is looked for under the name it has on the board.
     """
-    import json
     from pathlib import Path
 
     if not ruleset.rules and not ruleset.netclasses:
@@ -906,7 +906,7 @@ def verify_isolation_emitted(ruleset: IsolationRuleSet, *,
         problems.append(f"no .kicad_pro at {pro_path!r} to carry the "
                         f"isolation net classes")
     else:
-        doc = json.loads(Path(pro_path).read_text())
+        doc = read_project(Path(pro_path))
         ns = doc.get("net_settings") or {}
         pro_classes = [c.get("name") for c in (ns.get("classes") or [])]
         pro_patterns = {p.get("pattern"): p.get("netclass")

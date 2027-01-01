@@ -8,7 +8,6 @@ tools here, and the ones a figure completes are completed and run.
 from __future__ import annotations
 
 import inspect
-import json
 import shutil
 from pathlib import Path
 
@@ -28,6 +27,8 @@ from silkrein.server.tools import (
 )
 
 from kicad_mcp import tool_profiles as tp
+
+from .util.review_size import table_size
 
 REPO = Path(__file__).resolve().parents[2]
 SOLAR = REPO / "solar_charger"
@@ -217,14 +218,27 @@ def test_statuses_and_verdict_are_design_reviews_own():
 
 
 def test_from_the_folder_alone_most_checks_run(solar):
-    _home, got = solar
+    home, got = solar
     ran = {n for n, r in got["checks"].items()
            if r["status"] in ("pass", "findings", "partly_assessed")}
     assert ran >= {"erc", "drc", "bring_up", "legibility", "test_access", "orientation_marks",
                    "reference_plane_crossings", "placement", "decoupling", "pinmux"}
-    # a table, not a report; #701, #876: two more bring_up checks are named, 12,028 on CI's
-    # longer paths
-    assert len(json.dumps(got)) < 12_300
+    # a table, not a report: 11,738 without the report paths
+    assert table_size(got, home) < 12_300
+
+
+def test_the_table_size_does_not_depend_on_where_the_reports_are():
+    def table(folder: str) -> dict:
+        return {"checks": {"erc": {"findings": 1, "full_report": f"{folder}/p.erc.json"},
+                           "drc": {"findings": 0}}}
+    short, long = table("/tmp/a"), table("/private/var/folders/a/much/longer/one")
+    assert table_size(short, Path("/p")) == table_size(long, Path("/p"))
+    long["checks"]["drc"]["reason"] = "see /private/var/folders/a/much/longer/one/p.drc.json"
+    with pytest.raises(AssertionError, match="is in the table"):
+        table_size(long, Path("/p"))
+    short["checks"]["drc"]["reason"] = "/project/p.kicad_pcb"
+    with pytest.raises(AssertionError, match="is in the table"):
+        table_size(short, Path("/project"))
 
 
 def test_unlocks_bind_to_the_real_tools(solar):

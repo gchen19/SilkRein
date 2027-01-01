@@ -20,7 +20,11 @@ selection does not know of it: :func:`without_lanes` takes the look again for su
 **Cost.** Nothing unless the refused pick is about to ship. Then the lane search of the
 sheet that is taken is the one ``after_rescue`` would run anyway: its answer is remembered and
 served there. What is added is the lane search of each sheet compared and not taken: the
-refused pick's when it loses, else those of the replacements that lost to it.
+refused pick's when it loses, else those of the replacements that lost to it. Under a
+build deadline a sheet is finished only while there is room for it beside the last repair and
+the written builds (``build_deadline.no_room_to_ship``, as for every comparison of sheets
+as they ship). Without room the search ends there, the sheet is on record as not measured
+and the refused pick stays.
 """
 from __future__ import annotations
 
@@ -41,13 +45,16 @@ LOOKS: dict = {}
 _CLEAN = (0, 0)
 
 
-def finished_lexes(spec, combo: dict, *, metered: bool = False, why: list | None = None):
+def finished_lexes(spec, combo: dict, *, metered: bool = False, why: list | None = None,
+                   built: dict | None = None):
     """``(ink lex, production lex)`` of the sheet ``combo`` (after the ladder) ships once
     its lanes are opened and every ship pass has run. ``metered``: the build that ships opens
     no lanes under a budget, so none are opened here.
 
-    ``None`` when it cannot be measured, or when a build deadline cut the lane search short;
-    ``why`` then gets one line that says so, and nothing is remembered. A TypeError or
+    ``None`` when it cannot be measured, or when a build deadline cut the lane search short or
+    has no room left for the sheet; ``why`` then gets one line that says so, and nothing is
+    remembered. ``built``: the combo the selection built this candidate as, before the ladder,
+    whose build time says what its sheet will take. A TypeError or
     NameError is raised (``RESCUE_BUG_EXCEPTIONS``): that is a bug here, not a hard sheet."""
     from . import open_lanes
     from .registry_rescue import RESCUE_BUG_EXCEPTIONS
@@ -56,11 +63,19 @@ def finished_lexes(spec, combo: dict, *, metered: bool = False, why: list | None
     if key[0] is not None and key in FINISHED_LEX_CACHE:
         return FINISHED_LEX_CACHE[key]
     why = [] if why is None else why
-    name = "+".join(sorted(combo)) or "{}"
+    name = _name(combo)
+    sheet = (_key(spec, combo if built is None else built),)
     try:
-        out = combo if metered else open_lanes.finished_combo(spec, combo)
+        if build_deadline.no_room_to_ship(sheet):
+            why.append(f"{name}: no time left to finish and read it")
+            return None
+        with search_stops.only_compared():
+            out = combo if metered else open_lanes.finished_combo(spec, combo)
         if build_deadline.cut_short():
             why.append(f"{name}: the lane search was cut short")
+            return None
+        if build_deadline.no_room_to_ship(sheet):        # the lane search took its time
+            why.append(f"{name}: no time left to read it")
             return None
         val = _read(spec, out)
     except RESCUE_BUG_EXCEPTIONS:
@@ -139,16 +154,23 @@ def _compare(spec, pick: dict, vetoed, fires, lanes: bool, why: list) -> dict:
     ladder, metered = refused
     metered = metered or not lanes
     # the refused pick first: one that finishes clean cannot be beaten, and nothing else is read
-    bar = finished_lexes(spec, ladder, metered=metered, why=why)
+    bar = finished_lexes(spec, ladder, metered=metered, why=why, built=pick)
     if bar is None or all(tuple(lex[:2]) == _CLEAN for lex in bar):
         return pick
     for combo, shipped in vetoed:
+        if build_deadline.cut_short():      # ``fires`` would walk a ladder that is cut too
+            why.append(f"{_name(combo)}: the search was cut short")
+            continue
         if fires(combo):
             continue
-        mine = finished_lexes(spec, shipped, metered=metered, why=why)
+        mine = finished_lexes(spec, shipped, metered=metered, why=why, built=combo)
         if mine is not None and finishes_cleaner(mine, bar):
             return combo
     return pick
+
+
+def _name(combo: dict) -> str:
+    return "+".join(sorted(combo)) or "{}"
 
 
 def _key(spec, combo: dict):

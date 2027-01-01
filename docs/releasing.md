@@ -37,7 +37,8 @@ registry does not replace a version either.
 
    It refuses a package that changed since the last release without a new version: PyPI has
    that version already, so the release would leave the change out. The tag's own run checks
-   the same. A package whose only difference is a licence file at the repo root is named in a warning and not refused (#949, pending a decision).
+   the same. `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md` at the repo root ship in every
+   package, so a change to one of them needs a new version of each (#1288).
 
 3. Merge, wait for CI on `main`, then tag that commit:
 
