@@ -2581,7 +2581,12 @@ We adopted the direct-emit path. Much cleaner surface.
   (`"U1.8"`, #1176): the bare `"U1"` is refused, by `check_spec` too, except by
   a board-only build of a part listed once. The board and the rule layout put
   the capacitor at the chip it names; the search engine (sch_gd) does not read
-  the target on a part placed per unit and may draw it at another chip. Human
+  the target on a part placed per unit and may draw it at another chip. The
+  last passes over a search-engine sheet find a pin on the unit that draws it,
+  and its supply pins on every unit (#1173; before, one of them could cut such a
+  pin off its net). A pass that cannot place every pin leaves the sheet as it
+  is. Two of them skip units: wires between two chips are not drawn as a bus,
+  and a label turned the wrong way on a unit is not turned back. Human
   edits to a multi-unit instance's position are lock-stable but cannot be
   re-detected from the sheet (all instances carry the same Reference, so
   `extract_part_positions` is ambiguous). Reference/Value text anchors use

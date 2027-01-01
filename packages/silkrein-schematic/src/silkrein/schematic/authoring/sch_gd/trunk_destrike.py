@@ -22,6 +22,11 @@ count strictly drops, neither lens gains a LETHAL or a HARD, neither lex is
 worse, and the emitted netlist partition is unchanged. Connect-by-name is the
 convention the sheet already uses for every port and per-pin label.
 
+Nets are read by the names the drawing uses (#1173): a part listed once per unit is
+drawn as ``U2#u1``, ``U2#u2`` …, and a pin all units share is drawn on each of them, so
+each place gets its label. A net with a pin that is not found keeps its wire, and when
+the netlist comparison misses any pin of the spec the whole pass is refused.
+
 Ship-only, like the flip, re-pose and uncross passes before it
 (``struck_label_flip._ship_label_flip``): no selection frame sees it, so it
 cannot steer which combo is picked. ``DESTRIKE_TRUNKS = False`` reproduces the
@@ -87,31 +92,30 @@ def strikes_by_net(geometry) -> dict[str, int]:
     return out
 
 
-def _pin_tips(net, parts, catalog) -> list[tuple]:
-    """``[(tip, outward)]`` for every pin of ``net`` with a placed part."""
+def _pin_tips(net, parts, catalog) -> list[tuple] | None:
+    """``[(tip, outward)]`` for every pin of ``net``; ``None`` when one is not found:
+    a conversion would take its wire and give it no label (#1173)."""
     from ..sch.geometry import pin_outward_unit, pin_world_position
     out = []
     for ref, pad in sorted(net.nodes):
-        part = parts.get(ref)
-        if part is None:
-            continue
         try:
-            tip = pin_world_position(part, pad, catalog)
-            ox, oy = pin_outward_unit(part, pad, catalog)
+            tip = pin_world_position(parts[ref], pad, catalog)
+            ox, oy = pin_outward_unit(parts[ref], pad, catalog)
         except Exception:
-            continue
+            return None
         ow = ((1.0 if ox >= 0 else -1.0, 0.0) if abs(ox) >= abs(oy)
               else (0.0, 1.0 if oy >= 0 else -1.0))
         out.append(((round(tip[0], 4), round(tip[1], 4)), ow))
     return out
 
 
-def _convertible(geometry, circuit, driven_power_nets) -> dict:
+def _convertible(geometry, circuit, driven_power_nets, catalog) -> dict:
     """``{net name: Net}`` a conversion may touch: a wire net of two or more pins
-    that no power glyph names."""
+    that no power glyph names, each pin on the unit that draws it."""
+    from ..sch.unit_pins import with_unit_nodes
     powered = {ps.net for ps in geometry.power_symbols} | set(driven_power_nets or ())
     wired = {w.net for w in geometry.wires}
-    return {n.name: n for n in circuit.nets
+    return {n.name: n for n in with_unit_nodes(circuit, catalog).nets
             if n.name in wired and n.name not in powered and len(n.nodes) >= 2}
 
 
@@ -142,11 +146,8 @@ class _Sheet:
         self.net_intent = net_intent
 
     def partition(self):
-        from types import SimpleNamespace
-
-        from .verification.netlist import _drop_pseudo, _partition, emitted_netlist_inprocess
-        shim = SimpleNamespace(geometry=self.geometry, catalog=self.catalog, parts=self.parts)
-        return _partition(_drop_pseudo(emitted_netlist_inprocess(shim, self.spec)))
+        from .verification.netlist import guard_partition
+        return guard_partition(self.geometry, self.parts, self.catalog, self.spec)
 
     def read(self) -> tuple:
         """``(production lex, eyeball lex, strikes)`` of the sheet AS IT SHIPS, from a
@@ -197,13 +198,20 @@ def destrike_trunks(geometry, parts, catalog, circuit, spec,
     rules. Mutates ``geometry.wires`` / ``geometry.labels``; returns the nets kept."""
     if not DESTRIKE_TRUNKS or not geometry.labels or not geometry.wires:
         return []
-    nets = _convertible(geometry, circuit, driven_power_nets)
+    from .verification.netlist import UnplacedPinsError
+    nets = _convertible(geometry, circuit, driven_power_nets, catalog)
     counts = {n: c for n, c in strikes_by_net(geometry).items() if n in nets}
     if not counts or work_bound.cut("trunk_destrike"):      # #768: no time to read it
         return []
     sheet = _Sheet(geometry, parts, catalog, circuit, spec, driven_power_nets, net_intent)
     try:
-        best, base_part = sheet.read(), sheet.partition()
+        base_part, best = sheet.partition(), sheet.read()
+    except UnplacedPinsError as e:
+        if diag is not None:
+            diag.record(component="trunk_destrike", subject="(sheet)", decision="refused",
+                        rule="netlist_unreadable",
+                        rationale=f"not on the drawing: {e}; no wire is turned into labels")
+        return []
     except Exception:
         return []
     kept: list[str] = []
@@ -213,7 +221,7 @@ def destrike_trunks(geometry, parts, catalog, circuit, spec,
         if not struck:
             continue
         tips = _pin_tips(nets[name], parts, catalog)
-        if len(tips) < 2:
+        if tips is None or len(tips) < 2:
             continue
         snap_w, snap_l = list(geometry.wires), list(geometry.labels)
         _convert(geometry, nets[name], tips)
