@@ -735,3 +735,59 @@ def test_a_reference_text_in_an_area_of_the_board_is_no_part_in_it(tmp_path, bot
     assert bool([w for w in got["warnings"] if "UNRESOLVED" in w]) is not ok
     got = place_board(spec, str(tmp_path / "placed.kicad_pcb"))
     assert got["legality"]["legal"] is ok
+
+
+def supplies(layers, poured=()):
+    """12 V from the plug to the converter, 5 V from there to the regulator and its plug, and
+    3.3 V to ten parts."""
+    parts = (
+        chip("J1", "12V", "GND"),
+        chip("U1", "12V:power_in", "GND:power_in", "SW:output:SW", "5V:input:FB"),
+        two("L1", "SW", "5V", "4.7uH"),
+        chip("U2", "5V:power_in", "GND:power_in", "3V3:power_out", "5V:input:EN"),
+        chip("J2", "5V", "GND"),
+        two("C1", "5V", "GND", "10uF"),
+        two("C2", "12V", "GND", "10uF"),
+        *(chip(f"U{n}", "3V3:power_in", "GND:power_in", f"A{n}", f"B{n}") for n in range(3, 7)),
+        *(two(f"C{n}", "3V3", "GND", "100nF") for n in range(3, 8)),
+    )
+    return replace(board(*parts, layers=layers), poured=frozenset(poured))
+
+
+@pytest.mark.parametrize("layers", [2, 4, 6])
+def test_a_supply_costs_the_same_on_any_number_of_layers(layers):
+    """The only plane a build makes is ground: the 12 V plug of daq_power was 105 mm from its
+    converter, because on four layers the way there cost nothing (#1350)."""
+    w = net_weights(Netlist(supplies(layers)))
+    assert w["12V"] == 1.0 and w["5V"] == 0.35 and "GND" not in w
+
+
+def test_a_supply_with_many_parts_is_a_rail_also_with_one_chip():
+    p = supplies(4)
+    caps = [two(f"C{n}", "12V", "GND", "100nF") for n in range(21, 24)]
+    assert net_weights(Netlist(replace(p, parts=[*p.parts, *caps[:2]])))["12V"] == 1.0
+    assert net_weights(Netlist(replace(p, parts=[*p.parts, *caps])))["12V"] == 0.35
+
+
+def test_only_the_rail_of_many_parts_has_the_spare_layer():
+    assert net_weights(Netlist(supplies(2)))["3V3"] == 0.35
+    assert "3V3" not in net_weights(Netlist(supplies(4)))
+    # one part fewer, and it is routed like the others
+    p = supplies(4)
+    fewer = replace(p, parts=[q for q in p.parts if q.ref != "C7"])
+    assert net_weights(Netlist(fewer))["3V3"] == 0.35
+
+
+def test_a_rail_that_is_poured_takes_the_spare_layer():
+    w = net_weights(Netlist(supplies(4, poured=("GND", "5V"))))
+    assert "5V" not in w and w["3V3"] == 0.35 and w["12V"] == 1.0
+    assert "3V3" not in net_weights(Netlist(supplies(4, poured=("GND",))))
+
+
+def test_the_plug_goes_to_its_converter_on_four_layers():
+    """The placer itself, on a long board whose plug may sit at any edge."""
+    parts = supplies(4).parts
+    p = Problem(parts, [(0, 0), (110, 0), (110, 40), (0, 40)], [], [], frozenset({"GND"}), 4)
+    got = solve(p, Brief(fixed={"U3": {"at_mm": [100, 20]}}))
+    (ax, ay), (bx, by) = got.positions["J1"], got.positions["U1"]
+    assert abs(ax - bx) + abs(ay - by) < 25

@@ -79,6 +79,9 @@ barrier aim at 6 mm apart; an isolated converter, coupler or relay stands across
 each side's pins on that side. `result["placement"]["links"]` has each distance and its limit.
 A part also keeps off the pins such a bridge has for the other side, as far as the bridge's own two sides are
 from each other (3.2 mm at a small relay, whose common contact lies between the pins of its coil) and no more than 6 mm.
+The way of a supply from its connector to the converter and on is kept short on any number of layers. Only on a board
+with inner layers, and only for the rail with the most pins, is the length not counted: when it has ten parts or more it
+is taken to get a plane (`pour_power_planes`; without that option only ground is poured, and the rail is routed).
 These are aims, not conditions, and no creepage check: `result["placement"]["isolation"]` has where the two
 sides come closest for what is asked there (`between`, a part or a pin such as `K1.1`; `mm`; `wanted_mm`), and less
 is a warning. The placer knows a barrier by a relay, a chip with two

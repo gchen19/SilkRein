@@ -71,6 +71,8 @@ ACTIVE = ("U", "IC", "Q")
 CONNECTORS = ("J", "P", "CN", "CON", "BT")
 #: Parts this small follow the part they serve; bigger ones have a place of their own.
 SMALL_PINS = 3
+#: A supply with this many parts is worth a plane where there is a layer for one.
+PLANE_PARTS = 10
 
 
 @dataclass(frozen=True)
@@ -1026,25 +1028,36 @@ def _on_a_plug_pin(nl: Netlist, part) -> list[Link]:
     return [Link((part.ref, hot), others[0], 1.0, "setting", 8.0)]
 
 
+def _is_path(nl: Netlist, net: str) -> bool:
+    """A supply from the plug to the fuse to the diode is a path, not a rail."""
+    refs = {at[0] for at in nl.nets[net]}
+    chips = {at[0] for at in nl.nets[net] if is_chip(nl.part(at))}
+    return len(chips) <= 1 and len(refs) - len(chips) <= 4
+
+
+def _on_a_plane(nl: Netlist) -> str | None:
+    """The one supply that a board with inner layers has a layer to spare for: the rail with the
+    most pins, as for the plane of ``pour_power_planes``, where it has parts enough to be worth
+    one. None where a supply is poured already. Every other supply is routed, as on two layers."""
+    if nl.problem.layers <= 2 or nl.supply & nl.problem.poured:
+        return None
+    top = max(sorted(nl.supply), key=lambda n: len(nl.nets[n]), default=None)
+    return top if top and len({at[0] for at in nl.nets[top]}) >= PLANE_PARTS else None
+
+
 def net_weights(nl: Netlist) -> dict[str, float]:
     """How much a millimetre of each net's ratsnest costs. Ground and poured nets cost nothing, nor
-    does a supply on a board with inner layers, where a plane carries it."""
+    does a rail that :func:`_on_a_plane` names."""
     out, switching = {}, set(switch_nodes(nl))
     # the load current itself: between the transistors of a bridge, and through a shunt
     heavy = {net for _, net in half_bridges(nl)}
     heavy |= {q.net for r in _shunts(nl) for q in r.pads if q.net} - nl.supply
+    free = nl.ground | nl.problem.poured | {_on_a_plane(nl)}
     for net in nl.nets:
-        if (
-            net in nl.ground
-            or net in nl.problem.poured
-            or (net in nl.supply and nl.problem.layers > 2)
-        ):
+        if net in free:
             continue
         if net in nl.supply:
-            # a net from the plug to the fuse to the diode is a path, not a rail
-            chips = {at[0] for at in nl.nets[net] if is_chip(nl.part(at))}
-            path = len(chips) <= 1 and len({at[0] for at in nl.nets[net]}) - len(chips) <= 4
-            out[net] = 1.0 if path else 0.35
+            out[net] = 1.0 if _is_path(nl, net) else 0.35
         elif net in switching:
             out[net] = 2.5
         elif net in heavy:
