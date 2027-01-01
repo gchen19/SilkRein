@@ -93,6 +93,7 @@ def problem_from_circuit(circuit, placed: bool = False, wide=()) -> Problem:
         board.layers,
         track_pitch=max(0.25, pitch),
         art={"B": behind},
+        screws=[(*m.at_mm, m.blocked_diameter_mm / 2) for m in board.mounting_holes],
     )
 
 

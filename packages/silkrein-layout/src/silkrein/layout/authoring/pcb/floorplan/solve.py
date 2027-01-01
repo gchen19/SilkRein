@@ -18,6 +18,7 @@ from .brief import EDGES, MET_MM, Brief, corners_at
 from .cost import Forbidden, State, isolation
 from .edges import RASTER, Edge
 from .intents import SMALL_PINS, is_crystal
+from .mounting import is_mounting_hole, to_corners
 from .problem import edge_turns, facing_unknown, turns_over
 from .tidy import line_up
 
@@ -57,7 +58,9 @@ class Annealer:
         variant=0,
         edge_parts="connectors",
         hold=(),
+        corners=False,
     ):
+        """``corners``: the mounting holes nobody said anything about go there first."""
         self.s = State(problem, brief, declared, weights, hold)
         self.rng = random.Random(1000 + variant)
         self.problem, self.brief = problem, brief
@@ -71,12 +74,15 @@ class Annealer:
         self.edge: dict[int, tuple[str, ...]] = {
             s.index[r]: EDGES if e == "any" else (e,) for r, e in brief.edges.items()
         }
+        #: The mounting holes that stand in a corner, :mod:`.mounting`: no move is for them
+        self.corners: set[int] = self._corners() if corners else set()
         #: parts on an edge only because connectors usually are: a rule may take them off it
         self.wish: set[int] = set()
+        self.taken_off = 0
         if edge_parts == "connectors":
             told = {r for row in brief.regions for r in row["refs"]}
             for i, p in enumerate(problem.parts):
-                loose = i not in held and p.ref not in told
+                loose = i not in held and i not in self.corners and p.ref not in told
                 asked = i in self.edge
                 plug = p.connector or (p.prefix in CONNECTORS and not is_crystal(p))
                 if loose and plug and not asked:
@@ -97,7 +103,11 @@ class Annealer:
                 elif i in self.wish:
                     del self.edge[i]
                     self.wish.discard(i)
-        self.inner = [i for i in range(s.n) if i not in held and i not in self.edge]
+        self.inner = [
+            i
+            for i in range(s.n)
+            if i not in held and i not in self.edge and i not in self.corners
+        ]
         self.free = sorted([*self.inner, *self.edge])
         self.groups = self._groups()
         grouped = {i for g in self.groups for i in g.members}
@@ -113,6 +123,12 @@ class Annealer:
         self.choices = roles + len(self.single) + len(self.loose_edge)
         self.share = roles / max(self.choices, 1)
 
+    def _corners(self) -> set[int]:
+        s = self.s
+        told = {i for ids, _, _ in s.rules for i in ids} | s.held | self.edge.keys()
+        holes = {i for i, p in enumerate(s.parts) if i not in told and is_mounting_hole(p)}
+        return to_corners(s, holes)
+
     def _groups(self) -> list[channels.Group]:
         """The equal channels whose parts are all free to move. One with a part the brief has a
         word on is left to that; so is one with several edge parts, or with different edges."""
@@ -121,7 +137,8 @@ class Annealer:
         for found in channels.find_channels(s.nl, s.links):
             rows = [[s.index[r] for r in ch] for ch in found]
             here = {i for ch in rows for i in ch}
-            if here & s.held or here & named or any(s.parts[i].side != "F" for i in here):
+            stuck = here & s.held or here & self.corners
+            if stuck or here & named or any(s.parts[i].side != "F" for i in here):
                 continue
             on_edge = [[i for i in ch if i in self.edge] for ch in rows]
             asked = {tuple(self.edge[i]) for ch in on_edge for i in ch}
@@ -583,6 +600,7 @@ class Annealer:
         """Take off the edge the connectors that are there by habit and for which it does not
         work out: they are parts like any other from here."""
         gone = sorted(i for i in self.wish if why(i))
+        self.taken_off += len(gone)
         for i in gone:
             del self.edge[i]
             self.wish.discard(i)
@@ -800,6 +818,22 @@ def _lerp(a, b, t):
     return a + (b - a) * t
 
 
+def _moves(run) -> int:
+    return 1200 * max(run.choices, 10)
+
+
+def _wrong(run, hold) -> tuple[int, int, int, float]:
+    """What holes in the corners must not make worse: faults, too little room across an isolation
+    barrier, connectors taken off their edge, and how many mm are missing in all."""
+    broken = [row for row in run.rows(hold) if not row["met"]]
+    faults = len(run.s.overlaps()) + len(run.s.off_board()) + len(broken)
+    gap = isolation(run.s)
+    by = sum(row.get("broken_by_mm") or 0.0 for row in broken)
+    if close := gap is not None and not gap["met"]:
+        by += gap["wanted_mm"] - gap["mm"]
+    return faults, int(close), run.taken_off, round(by, 1)
+
+
 def solve(
     problem,
     brief: Brief | dict | None = None,
@@ -820,26 +854,38 @@ def solve(
     times the search begins afresh, the best of them being kept."""
     brief = brief if isinstance(brief, Brief) else Brief.from_dict(brief)
     brief.check(problem, hold)
-    best = None
-    for again in range(1 if warm else starts):
-        run = Annealer(
-            problem,
-            brief,
-            declared=declared,
-            weights=weights,
-            variant=variant + again * 1000,
-            edge_parts=edge_parts,
-            hold=hold,
-        )
-        moves = moves or 1200 * max(run.choices, 10)
-        run.run(moves, warm=warm)
-        faults = len(run.s.overlaps()) + len(run.s.off_board())
-        faults += sum(not row["met"] for row in run.rows(hold))
-        got = faults, round(run.s.total(), 2)
-        if best is None or got < best[0]:
-            best = got, run
-        if not run.free:
-            break
+
+    def best_start(corners):
+        """The best start, and before it what is wrong with it: :func:`_wrong`."""
+        best = None
+        for again in range(1 if warm else starts):
+            run = Annealer(
+                problem,
+                brief,
+                declared=declared,
+                weights=weights,
+                variant=variant + again * 1000,
+                edge_parts=edge_parts,
+                hold=hold,
+                corners=corners,
+            )
+            if corners and not run.corners:
+                return None
+            run.run(moves or _moves(run), warm=warm)
+            wrong = _wrong(run, hold)
+            # with holes in the corners all of it counts before the cost
+            key = wrong if corners else wrong[:1], round(run.s.total(), 2)
+            if best is None or key < best[0]:
+                best = key, wrong, run
+            if not run.free:
+                break
+        return best[1:]
+
+    best = best_start(True) if edge_parts == "connectors" and not warm else None
+    if best is None or any(best[0]):
+        # no hole to put there, or something does not work out with them there: as without them
+        plain = best_start(False)
+        best = plain if best is None or plain[0] < best[0] else best
     run = best[1]
     s = run.s
     lined_up = line_up(s, set(run.single))
@@ -856,10 +902,11 @@ def solve(
         for k, ln in enumerate(s.links)
     ]
     report = {
-        "moves": moves,
+        "moves": moves or _moves(run),
         "variant": variant,
         "lined_up": lined_up,
         "edge_parts": {s.parts[i].ref: run._where(i)[0] for i in sorted(run.edge)},
+        "corner_holes": sorted(s.parts[i].ref for i in run.corners),
         "channels": [
             {
                 "parts": [[s.parts[i].ref for i in ch] for ch in g.channels],
