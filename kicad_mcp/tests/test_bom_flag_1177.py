@@ -28,6 +28,9 @@ HOLE = ("Mechanical:MountingHole_Pad", "MountingHole:MountingHole_3.2mm_M3_Pad")
 HEADER_JUMPER = ("Jumper:Jumper_3_Open",
                  "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical")
 TEST_PAD = ("Connector:TestPoint", "TestPoint:TestPoint_Pad_D1.5mm")
+TEST_LOOP = ("Connector:TestPoint", "TestPoint:TestPoint_Loop_D2.50mm_Drill1.0mm")
+#: A jack to buy, whose footprint alone is marked in KiCad's library.
+AUDIO_JACK = ("Connector_Audio:AudioJack3", "Connector_Audio:Jack_3.5mm_CUI_SJ1-3523N_Horizontal")
 OWN_LAND = ("Jumper:SolderJumper_2_Open", "0603")
 
 needs_libraries = pytest.mark.skipif(
@@ -55,13 +58,13 @@ def _spec(**parts) -> dict:
 @needs_kicad
 def test_kicad_finds_board_and_schematic_alike_and_no_jumper_to_buy(tmp_path: Path):
     from silkrein.fab.manufacturing import export_fab_package
-    build_project(_spec(R1=R, JP1=JUMPER, NT1=NET_TIE, H1=HOLE), tmp_path / "p", project_name="b")
+    build_project(_spec(R1=R, JP1=JUMPER, NT1=NET_TIE, H1=HOLE, TP1=TEST_PAD), tmp_path / "p", project_name="b")
     sheet = sexpr.load(tmp_path / "p/b.kicad_sch")
     flags = {next(p[2] for p in sexpr.find_all(s, "property") if p[1] == "Reference"):
              str(sexpr.value_of(s, "in_bom")) for s in sheet[1:]
              if sexpr.tag_of(s) == "symbol"}
-    assert {r: flags[r] for r in ("R1", "JP1", "NT1", "H1")} == {
-        "R1": "yes", "JP1": "no", "NT1": "no", "H1": "no"}
+    assert {r: flags[r] for r in ("R1", "JP1", "NT1", "H1", "TP1")} == {
+        "R1": "yes", "JP1": "no", "NT1": "no", "H1": "no", "TP1": "no"}
     drc = KiCadCli().drc(tmp_path / "p/b.kicad_pcb", report_path=tmp_path / "drc.json",
                          schematic_parity=True)
     assert drc.report["schematic_parity"] == []
@@ -75,11 +78,15 @@ def test_kicad_finds_board_and_schematic_alike_and_no_jumper_to_buy(tmp_path: Pa
 
 @pytest.mark.parametrize(("part", "bought"), [
     (R, True), (JUMPER, False), (NET_TIE, False), (HOLE, False),
-    # one side only: the part stays in the BOM, as it always was
-    (HEADER_JUMPER, True), (TEST_PAD, True), (OWN_LAND, True)])
-def test_a_part_leaves_the_bom_when_both_libraries_say_so(part, bought):
+    # a bare test pad is marked on its footprint alone, and a loop to solder in is not marked
+    (TEST_PAD, False), (("Connector_Generic:Conn_01x01", TEST_PAD[1]), False), (TEST_LOOP, True),
+    # any other part that only one side marks stays in the BOM, as it always was
+    (HEADER_JUMPER, True), (OWN_LAND, True), (AUDIO_JACK, True)])
+@pytest.mark.parametrize("more", [{}, {"mpn": "ABC-1"}], ids=["plain", "mpn"])
+def test_a_part_leaves_the_bom_when_the_libraries_say_so(part, bought, more):
+    """An ``mpn`` in the spec does not bring one back: the libraries are followed."""
     circuit = parse_spec({"parts": [{"ref": "X1", "value": "x", "symbol": part[0],
-                                     "footprint": part[1]}], "nets": []}, strict=True)
+                                     "footprint": part[1], **more}], "nets": []}, strict=True)
     assert bom_flag.in_bom(circuit.parts[0], part[0], SymbolCatalog()) is bought
 
 

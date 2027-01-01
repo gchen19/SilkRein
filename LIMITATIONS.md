@@ -3452,7 +3452,7 @@ written. Known limits:
   ever ADDED, because pre-KiCad-9 schematics carry no `(in_pos_files …)` and
   boards exclude test points board-side (solar_charger TP1-TP8 stay out of the
   pos file and are in the BOM — a BOM line with no placement, the harmless
-  direction). KiCad 10.0.0's `--schematic-parity` does not compare that flag
+  direction; a build of ours leaves a bare test pad out of both, #1177). KiCad 10.0.0's `--schematic-parity` does not compare that flag
   at all (measured both ways). A footprint with no symbol is in the pos file
   and no BOM; it is named in `dnp_reconcile.pos_without_bom`, not removed.
 - **Placement file for JLCPCB: the rotation is only as good as its source (#707).**

@@ -6,9 +6,12 @@ tie, a fiducial, a mounting hole) on both sides: ``(in_bom no)`` on the symbol a
 mark, so the symbol instance has to keep the symbol's: with ``(in_bom yes)`` KiCad's
 parity check reports ``footprint_symbol_mismatch`` and the part gets a row in the BOM.
 
-Only a part that BOTH libraries mark is written ``(in_bom no)``. Where they differ the
-part stays in the BOM, as it always was: a jumper symbol on a pin header is a header to
-buy, and a bare test pad has KiCad's own default (its symbol is in the BOM).
+A part that BOTH libraries mark is written ``(in_bom no)``, also when the spec gives it an
+``mpn``. So is a test point whose footprint alone is marked: ``Connector:TestPoint`` is one
+symbol for a loop to solder in and for a bare pad, and only the footprint says which it is.
+Any other part that one side marks stays in the BOM: a jumper symbol on a pin header is a
+header to buy, and KiCad marks the footprints of some parts that are bought (audio jacks, a
+coin-cell holder) by themselves.
 """
 from __future__ import annotations
 
@@ -36,13 +39,20 @@ def _footprint_kept_off(source: str) -> bool:
     return attr is not None and "exclude_from_bom" in map(str, attr[1:])
 
 
+def _is_test_point(part: PartSpec, lib_id: str) -> bool:
+    """By the name of the symbol or of the footprint, or by the part's ``role``."""
+    names = (n.rpartition(":")[2].lower() for n in (lib_id, part.footprint))
+    return part.role == "test_pad" or any(
+        n.startswith("testpoint") for n in names)
+
+
 def in_bom(part: PartSpec, lib_id: str, catalog: SymbolCatalog) -> bool:
-    """False when the library symbol ``lib_id`` and the part's library footprint are
-    both marked "Exclude from bill of materials". A footprint that is no library file
-    (a catalog family, or one that is not installed) has no such mark."""
+    """False when the part's library footprint is marked "Exclude from bill of materials" and
+    so is the library symbol ``lib_id``, or the part is a test point. A footprint that is no
+    library file (a catalog family, or one that is not installed) has no such mark."""
     source = (FOOTPRINT_CATALOG.get(part.footprint) or {}).get("library_source_text")
     return not (source and _footprint_kept_off(source)
-                and _symbol_kept_off(catalog.block(lib_id)))
+                and (_is_test_point(part, lib_id) or _symbol_kept_off(catalog.block(lib_id))))
 
 
 def marked_footprints(spec: dict) -> list[str]:
