@@ -28,7 +28,7 @@ import re
 from dataclasses import dataclass
 from itertools import pairwise
 
-from silkrein.analysis.analysis.rail_names import infer_rail_voltage
+from silkrein.core.legacy_emit import legacy_emit_rail_voltage
 from silkrein.core.component_values import parse_value
 
 from .problem import Problem, _natural, dist, is_ground, rail_name
@@ -469,7 +469,7 @@ def _regulates(nl: Netlist, at, switchers: set[str]) -> bool:
     if part.ref in switchers or part.symbol.startswith("Regulator_"):
         return True
     fed = {p.net for p in part.pads if p.kind == "power_in" and p.net} - nl.ground - {rail}
-    volts = [None if _BATTERY_NET.search(n) else infer_rail_voltage(n) for n in (rail, *fed)]
+    volts = [None if _BATTERY_NET.search(n) else legacy_emit_rail_voltage(n) for n in (rail, *fed)]
     return bool(fed) and None not in volts and volts[0] not in volts[1:]
 
 

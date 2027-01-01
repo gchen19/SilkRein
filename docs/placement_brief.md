@@ -65,7 +65,8 @@ names it, else it is chosen), a regulator's input capacitor at the regulator, a 
 divider at the feedback pin. A bead or coil between a chip's supply and its filtered one (`AVCC`, `VDDA`) sits near
 the filtered pin, and that supply's small capacitors at the pin. The bulk capacitors of a rail go to
 the switching converters and half-bridges it feeds first, one each, then to where the rail is made (the coil's output end, or
-the regulator's output pin, and not a sense pin), then to the linear regulators it feeds. On a rail that comes in by a
+the regulator's output pin, and not a sense pin; one without a name is
+found out when the supply is called `VIN`, `VBUS`, `VBAT` or the like), then to the linear regulators it feeds. On a rail that comes in by a
 connector, the largest left over is at that connector. A load switch or an eFuse makes no rail:
 after the converters and half-bridges behind it, it gets one, and the rest is at the other loads. The two transistors
 of a half-bridge stand side by side. A current-sense resistor sits at the
