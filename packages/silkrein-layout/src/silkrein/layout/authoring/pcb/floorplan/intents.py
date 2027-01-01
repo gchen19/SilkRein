@@ -518,9 +518,20 @@ def _filters(nl: Netlist, at) -> bool:
         return False
     far = part.pads[sum(ends) - at[1]].net
     return far in nl.supply and any(
-        is_chip(nl.part(q)) and nl.pad(q).kind not in ("output", "power_out")
+        is_chip(nl.part(q))
+        and nl.pad(q).kind not in ("output", "power_out")
+        and not _only_guards(nl, nl.part(q))
         for q in _supply_pins(nl, far)[0]
     )
+
+
+def _only_guards(nl: Netlist, part) -> bool:
+    """A clamp, or an ESD array: every signal it has is a connector's, and it uses no supply."""
+    if part.prefix in ("D", "TVS", "Z"):
+        return True
+    mine = {p.net for p in part.pads if p.net} - nl.ground - nl.supply
+    plugs = [{q.net for q in p.pads} for p in nl.problem.parts if p.prefix in CONNECTORS]
+    return bool(mine) and len(part.numbers) <= 8 and any(mine <= nets for nets in plugs)
 
 
 def filter_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:

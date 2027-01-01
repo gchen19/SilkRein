@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import pytest
 from silkrein.layout.authoring.pcb.floorplan.intents import Netlist, all_links
-from test_floorplan_tune_1192 import BUCK, board, chip, served, two
+
+from tests.test_floorplan_tune_1192 import BUCK, board, chip, served, two
 
 MCU = chip("U1", "5V:power_in:VCC", "GND:power_in:GND", "AVCC:power_in:AVCC", "SDA")
 PLUG = chip("J1", "5V", "GND", footprint="PinHeader")
@@ -114,3 +115,22 @@ def test_a_chip_behind_a_bead_on_a_shared_rail_has_the_bead():
     pll = chip("U2", "5VA:power_in:VDD", "GND:power_in:GND", "SDA", "SCL")
     got = links(MCU, PLUG, pll, two("FB1", "5V", "5VA"), two("C2", "5VA", "GND", "100nF"))
     assert coil(got, "FB1") == ["U2.1"]
+
+
+@pytest.mark.parametrize("ref", ["U4", "D1"])
+def test_an_esd_array_on_the_plugs_supply_is_no_chip_that_uses_it(ref):
+    """A USBLC6 has a pin on VBUS, and only guards it."""
+    usb = chip("J1", "VBUS", "GND", "D+", "D-", footprint="USB_C")
+    esd = chip(ref, "D+", "GND", "D-", "D-", "VBUS:passive:VBUS", "D+", footprint="SOT-23-6")
+    ldo = chip("U3", "5V:power_in:VIN", "GND:power_in:GND", "3V3:power_out:VOUT", "EN")
+    got = links(usb, esd, ldo, two("FB1", "VBUS", "5V"), two("C1", "5V", "GND", "10uF"))
+    assert not coil(got, "FB1")
+
+
+def test_a_transceiver_at_the_plug_does_use_the_supply():
+    """It has signals of its own, to the chip behind the bead."""
+    bus = chip("J2", "5V", "GND", "CANH", "CANL", footprint="PinHeader")
+    can = chip("U4", "TX", "GND", "5V:power_in:VCC", "RX", "CANL", "CANH")
+    mcu = chip("U1", "5VA:power_in:VDD", "GND:power_in:GND", "TX", "RX")
+    got = links(bus, can, mcu, two("FB1", "5V", "5VA"), two("C2", "5VA", "GND", "100nF"))
+    assert coil(got, "FB1") == ["U1.1"]
