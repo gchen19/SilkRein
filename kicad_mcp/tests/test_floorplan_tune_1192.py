@@ -22,6 +22,7 @@ from silkrein.layout.authoring.pcb.floorplan.intents import (
     _shunts,
     all_links,
     bridge_pads,
+    counted_pins,
     farads,
     half_bridges,
     isolated_sides,
@@ -782,6 +783,51 @@ def test_a_rail_that_is_poured_takes_the_spare_layer():
     w = net_weights(Netlist(supplies(4, poured=("GND", "5V"))))
     assert "5V" not in w and w["3V3"] == 0.35 and w["12V"] == 1.0
     assert "3V3" not in net_weights(Netlist(supplies(4, poured=("GND",))))
+
+
+def counted(net, *more, layers=4):
+    p = supplies(layers)
+    return sorted({r for r, _ in counted_pins(Netlist(replace(p, parts=[*p.parts, *more])), net)})
+
+
+def test_only_the_parts_the_current_goes_through_count_on_four_layers():
+    """Charged as well, pull-ups and capacitors left the pins they serve (c_tps546c23, #1350)."""
+    hung = [
+        two("C9", "12V", "GND", "100nF"),
+        two("R1", "12V", "EN", "100k"),
+        two("R4", "12V", "EN"),  # no value given
+        two("D1", "GND", "12V", "SMBJ15A"),
+        two("TP1", "12V", "12V"),
+        two("LED1", "12V", "K1"),
+    ]
+    assert counted("12V", *hung) == ["J1", "U1"]
+    assert counted("5V") == ["J2", "L1", "U1", "U2"]  # U1 measures it
+    # a diode in the way, a shunt, a jumper and a fuse are part of it
+    inline = [two("D2", "12V", "VX"), two("R2", "12V", "VS", "0R05"), two("R3", "12V", "VJ", "0")]
+    assert counted("12V", *inline, two("F1", "12V", "VF")) == [
+        "D2", "F1", "J1", "R2", "R3", "U1",
+    ]  # fmt: skip
+    # on two layers, and of a signal, every pin does
+    assert counted("12V", layers=2) == ["C2", "J1", "U1"]
+    assert counted("A3", two("C9", "A3", "GND")) == ["C9", "U3"]
+
+
+def test_two_headers_with_the_same_supply_are_not_drawn_together():
+    """Nothing on daq_mcu uses the 5 V of its two headers, and the processor sat between them."""
+    headers = [chip("J3", "VEXT", "GND"), chip("J4", "VEXT", "GND")]
+    assert counted("VEXT", *headers) == []
+    assert counted("VEXT", *headers, chip("U9", "VEXT:power_in", "GND")) == ["J3", "J4", "U9"]
+    # nor is a chip that has its supply to itself pulled towards its own capacitor
+    assert counted("VDDCORE", chip("U9", "VDDCORE", "VDDCORE"), two("C9", "VDDCORE", "GND")) == []
+
+
+@pytest.mark.parametrize("name", ["PWR_GOOD", "POWER_OK", "/PWRGD"])
+def test_power_good_is_a_signal(name):
+    """Its pull-up was left in the middle of the board: as a supply it cost nothing."""
+    p = supplies(4)
+    nl = Netlist(replace(p, parts=[*p.parts, chip("U9", name), two("R9", "3V3", name, "10k")]))
+    assert name not in nl.supply and net_weights(nl)[name] == 1.0
+    assert "PWR_IN" in Netlist(board(two("R1", "PWR_IN", "GND"))).supply
 
 
 def test_the_plug_goes_to_its_converter_on_four_layers():

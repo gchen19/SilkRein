@@ -1045,6 +1045,31 @@ def _on_a_plane(nl: Netlist) -> str | None:
     return top if top and len({at[0] for at in nl.nets[top]}) >= PLANE_PARTS else None
 
 
+def _carries_current(nl: Netlist, at) -> bool:
+    """Whether a part hands the current of a supply on or uses it. A capacitor, a pull-up, a
+    divider or a clamp only hangs on it; a resistor below 1 ohm is a shunt or a jumper."""
+    part = nl.part(at)
+    if part.prefix == "R":
+        ohms = _value(part)
+        return ohms is not None and ohms < 1.0
+    if part.prefix in ("D", "TVS", "Z", "RV"):
+        return not any(part.pads[i].net in nl.ground for i in _two_ended(part) or ())
+    return part.prefix not in ("C", "RN", "LED", "TP", "H", "MH")
+
+
+def counted_pins(nl: Netlist, net: str) -> list[tuple[str, int]]:
+    """The pins of a net whose distance from one another counts. Of a supply on a board with inner
+    layers it is those the current goes through: what else hangs on it has a link to the pin it
+    serves, and pulling it to the rest of the rail as well only moved it from there. Connectors
+    that share a supply nothing on the board makes or uses are not drawn together."""
+    nodes = nl.nets[net]
+    if net not in nl.supply or nl.problem.layers <= 2:
+        return nodes
+    ends = [at for at in nodes if _carries_current(nl, at)]
+    used = any(nl.part(at).prefix not in CONNECTORS for at in ends)
+    return ends if used and len({at[0] for at in ends}) > 1 else []
+
+
 def net_weights(nl: Netlist) -> dict[str, float]:
     """How much a millimetre of each net's ratsnest costs. Ground and poured nets cost nothing, nor
     does a rail that :func:`_on_a_plane` names."""
