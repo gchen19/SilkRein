@@ -40,8 +40,6 @@ FINDINGS, NOT_ASSESSED, REFUSED, FALSE_ALARM, MISSED = (
 #: check_pinmux takes the line an MCU pin carries from the net's name and looks at no other
 #: part, so it misses an exchange at the far part, and any exchange when the names say nothing.
 PINMUX_READS_NAMES = "#1315"
-#: design_review does not pass on a custom rule that matches no net of the board.
-REVIEW_UNMATCHED_RULE = "#1316"
 
 
 @dataclass(frozen=True)
@@ -388,8 +386,8 @@ BOARD_ROWS = [
     Row("custom rule for a net that is not on the board", "mcu", "verify",
         "drc.design_rules.dru_unmatched", "SWDI0", *NO_SUCH_NET, {"project_path": "$pcb"},
         review="BF-03"),
-    Row("custom rule for a net that is not on the board", "mcu", "design_review", "checks.drc",
-        "SWDI0", *NO_SUCH_NET, DIR, expect=MISSED, issue=REVIEW_UNMATCHED_RULE, review="BF-03"),
+    Row("custom rule for a net that is not on the board", "mcu", "design_review",
+        "checks.drc.dru_warnings", "SWDI0", *NO_SUCH_NET, DIR, review="BF-03"),
     # what is made of the board
     Row("ground pour never filled, plotted as stored", "mcu", "export_fab_package", "errors",
         r"6 unconnected item\(s\) on 1 net\(s\) \[GND\]", b.on_item("zone GND", no_fill),
