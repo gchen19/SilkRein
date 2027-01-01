@@ -24,7 +24,8 @@ from silkrein.em.openems.chip_antenna_static import (
 from silkrein.parts.footprints.antenna_catalog import load_catalog
 
 AT18 = "2450AT18A0100001E"          # 3.2 x 1.6 mm body, 6.5 x 4 mm clearance, corner
-END_PART = "2450AT43B100E-AEC"      # 7 x 2 mm body, 10 x 4.87 mm clearance, end only
+LONG_PART = "2450AT43B100E-AEC"     # 7 x 2 mm body, 10 x 4.87 mm clearance
+END_ONLY = "ANT3216LL00R2400A"      # its board has it in the middle of the short end
 CHIPS = [e["mpn"] for e in load_catalog()["entries"]
          if e["antenna_type"] == "chip" and e.get("ground_clearance_mm")]
 BOARD = (0.0, 0.0, 46.0, 20.0)
@@ -154,7 +155,7 @@ def test_every_catalog_chip_can_pass_somewhere(tmp_path, mpn):
 
 
 @pytest.mark.parametrize(("mpn", "position", "status"), [
-    (END_PART, "end", "pass"), (END_PART, "edge", "fail"), (END_PART, "corner", "warn"),
+    (END_ONLY, "end", "pass"), (END_ONLY, "edge", "fail"), (END_ONLY, "corner", "warn"),
     (AT18, "corner", "pass"), (AT18, "end", "fail"),
     ("PA.710.A", "edge", "pass"), ("PA.710.A", "centre", "fail"),
 ])
@@ -255,9 +256,9 @@ def test_the_wrong_mpn_is_noticed_by_the_land(tmp_path):
     """A 7 mm body on a 4.2 mm land."""
     pcb = tmp_path / "a.kicad_pcb"
     emit_chip_antenna_board(AT18, pcb, board_mm=(46, 20))
-    assert any("land mismatch" in w for w in _keepout(pcb, mpn=END_PART)["warnings"])
+    assert any("land mismatch" in w for w in _keepout(pcb, mpn=LONG_PART)["warnings"])
     g = _grade_antennas({"parts": [{"ref": "AE1", "value": AT18}],
-                         "rf": {"antennas": [{"ref": "AE1", "mpn": END_PART}]}}, pcb)
+                         "rf": {"antennas": [{"ref": "AE1", "mpn": LONG_PART}]}}, pcb)
     assert any("land mismatch" in w for w in g.warnings)
     assert any("one of the two is wrong" in w for w in g.warnings)
 
@@ -272,7 +273,7 @@ def test_the_land_is_the_parts_own_or_says_it_is_not(tmp_path):
 
     own, w = land(AT18)
     assert (own["length_mm"], own["basis"], w) == (4.2, "vendor_drawing", [])
-    body, w = land(END_PART)            # 7 mm body: the 4.2 mm land ended inside it
+    body, w = land(LONG_PART)            # 7 mm body: the 4.2 mm land ended inside it
     assert body["length_mm"] == 8.0 and body["basis"] == "stand_in_from_body"
     assert "Do not fab" in w[0]
     same, w = land("ANT3216LL00R2400A")
