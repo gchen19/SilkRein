@@ -2,6 +2,8 @@
 
 * A note of a lane search says which candidate it belongs to, and the searches
   ``ship_finish`` makes of sheets that do not ship leave none on the build's record.
+* Under a clock the second look reads a finished sheet only with room for it, and the last
+  repair keeps the time held back for it.
 """
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ from silkrein.schematic.authoring.sch_gd import (
     open_lanes,
     search_stops,
     ship_finish,
+    stopped_rescue,
 )
 
 from kicad_mcp.authoring.sch_gd import ship_guard
@@ -113,3 +116,128 @@ def test_a_stop_the_caller_asked_for_in_a_compared_search_stays_on_the_record(mo
         assert _look() == PICK
     assert got["open_lanes", "stop_requested"] == {
         "stage": "open_lanes", "reason": "stop_requested"}
+
+
+# -- point 2: room for the second look --------------------------------------------------
+
+STEP = 5                                       # seconds between two checks of the search
+SHEET = 22                                     # seconds a finished sheet takes to build and read
+
+
+@pytest.fixture
+def timed(monkeypatch):
+    """A fake clock; every finished sheet costs ``SHEET`` seconds and its lane search
+    ``timed.lanes``. The pick finishes with 4 HARD, its replacement clean."""
+    state = SimpleNamespace(now=0.0, lanes=0, read=[], asked=[])
+    monkeypatch.setattr(build_deadline, "_clock", lambda: state.now)
+
+    def finished(_spec, c, stop=None):
+        state.now += state.lanes
+        return dict(c)
+
+    def read(_spec, c):
+        state.now += SHEET
+        state.read.append(dict(c))
+        return HARD if "decap_anchor" in c else CLEAN
+
+    monkeypatch.setattr(open_lanes, "finished_combo", finished)
+    monkeypatch.setattr(ship_finish, "_read", read)
+    return state
+
+
+def _search_until(state, seconds) -> None:
+    """Candidate builds ``STEP`` seconds apart, until ``seconds``."""
+    while state.now < seconds and not build_deadline.stop("lever_candidates"):
+        state.now += STEP
+
+
+HELD = (build_deadline.REPAIR_UNITS + build_deadline.FINAL_UNITS) * STEP
+
+
+@pytest.mark.parametrize("lanes_take", [0, 30])
+def test_the_second_look_never_takes_the_time_of_the_repair(timed, lanes_take):
+    timed.lanes = lanes_take
+    picks = []
+    for asked_at in range(20, 240, 5):
+        ship_finish.FINISHED_LEX_CACHE.clear()
+        timed.now, timed.read = 0.0, []
+        with build_deadline.deadline(240) as d, search_stops.collecting() as got:
+            _search_until(timed, asked_at)
+            if d.stopped:
+                break
+            picks.append(_look())
+            assert picks[-1] == (ALT if len(timed.read) == 2 else PICK)
+            note = got.get(("ship_guard", "finished_sheet_not_measured"))
+            assert (note is None) is (len(timed.read) == 2)
+            assert note is None or "no time" in note["detail"]
+            # a lane search asks the clock itself; the fixture's does not
+            assert timed.now + HELD <= 240 + lanes_take, asked_at
+    assert picks[0] == ALT and picks[-1] == PICK       # both sides of the line were met
+
+
+def test_the_last_repair_still_runs_after_a_second_look_that_was_declined(timed):
+    with build_deadline.deadline(140) as d, search_stops.collecting() as got:
+        _search_until(timed, 60)
+        assert not d.stopped
+        assert _look() == PICK
+        assert timed.read == []
+        assert "no time" in got["ship_guard", "finished_sheet_not_measured"]["detail"]
+        stats: dict = {}
+        assert stopped_rescue.rescue_kwargs(stats)["max_builds"] > 0
+
+        def rescue():                          # two rungs of 2.5 and 3 steps, as measured
+            stats["rescue_truncated"] = False
+            for rung in (2.5, 3):
+                assert not build_deadline.stop("legibility_rescue")
+                timed.now += rung * STEP
+            return "combo", "res"
+        assert stopped_rescue.finish(rescue, stats) == ("combo", "res")
+        assert build_deadline.repair_report(d)["complete"]
+
+
+def test_a_sheet_whose_candidate_was_slow_to_build_needs_more_room(timed):
+    """The orientation gate makes several builds for one candidate, and for its sheet."""
+    def reads(slow):
+        ship_finish.FINISHED_LEX_CACHE.clear()
+        timed.now, timed.read = 0.0, []
+        with build_deadline.deadline(200):
+            _search_until(timed, 40)
+            with build_deadline.building(ship_guard._key(SPEC, PICK)):
+                timed.now += slow
+            timed.now = 80
+            _look()
+        return len(timed.read)
+    assert reads(STEP) >= 1
+    assert reads(30) == 0
+
+
+def test_once_the_clock_ended_the_look_nothing_more_is_asked_of_the_guard(timed):
+    """``fires`` walks a ladder, and a cut one answers about a sheet nobody has built."""
+    asked = []
+    with build_deadline.deadline(240) as d, search_stops.collecting() as got:
+        _search_until(timed, 40)
+
+        def fires(combo):
+            asked.append(combo)
+            d.cut("legibility_rescue")
+            return True
+        ship_finish.second_look(SPEC, PICK, [(ALT, ALT), ({}, {"derake_body_ride": True})],
+                                fires)
+    assert asked == [ALT]
+    assert got["ship_guard", "finished_sheet_not_measured"]["count"] == 1
+
+
+def test_without_a_clock_the_second_look_is_always_taken(timed):
+    timed.now = 1e9
+    with build_deadline.deadline(None, lambda: False):
+        assert _look() == ALT
+    ship_finish.FINISHED_LEX_CACHE.clear()
+    assert _look() == ALT
+
+
+def test_a_finished_sheet_already_read_needs_no_room(timed):
+    assert _look() == ALT                      # no clock: both are remembered
+    with build_deadline.deadline(140) as d:
+        _search_until(timed, timed.now + 60)
+        assert _look() == ALT
+        assert not d.stopped and len(timed.read) == 2
