@@ -37,6 +37,7 @@ import time
 import warnings
 from collections import Counter
 
+from silkrein.authoring.authoring.flattened_sheets import mixed_sheet_warnings
 from silkrein.authoring.authoring.sheet_layout import spec_reason
 from silkrein.authoring.authoring.spec_check_buildable import buildable_rows
 from silkrein.authoring.authoring.spec_check_motifs import forecast_motifs
@@ -242,13 +243,8 @@ def _sheet_findings(circuit, planned, hierarchical: bool, info: dict) -> list[di
 
     out: list[dict] = []
     authored = _refs_by_sheet(circuit.parts)
-    if None in authored and len(authored) > 1:
-        rootless = sorted(authored[None])
-        out.append(_finding(
-            "sheets.mixed_sheet_assignment",
-            f"{len(rootless)} part(s) have no \"sheet\" while others do, so the whole design is "
-            f"drawn FLAT on one sheet: {', '.join(rootless)}. Give every part a sheet, or "
-            "remove \"sheet\" from all of them.", refs=rootless))
+    out.extend(_finding("sheets.mixed_sheet_assignment", said, refs=sorted(authored[None]))
+               for said in mixed_sheet_warnings(circuit.parts))           # #767
     if set(authored) == {None} and len({p.subsystem for p in circuit.parts} - {None}) >= 2 \
             and hierarchical:
         out.append(_finding(

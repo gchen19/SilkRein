@@ -282,16 +282,17 @@ def _spec_net_name(raw: str, taken: set[str]) -> str:
 
 def root_sheet_warnings(parts: list[dict]) -> list[str]:
     """#767 — a read that leaves root-sheet parts on ``sheet: None`` beside named
-    sheets rebuilds flat: ``build_project`` takes its hierarchy path only when every
-    part names a sheet. One warning for that shape, else ``[]``."""
+    sheets rebuilds with those parts on a generated sub-sheet, not on the root page,
+    which ``build_project`` leaves to the sheet boxes. One warning for that shape, else
+    ``[]``."""
     named = {p["sheet"] for p in parts if p.get("sheet") is not None}
     root = sum(1 for p in parts if p.get("sheet") is None)
     if not named or not root:
         return []
     return [(f"{root} part(s) are drawn on the root sheet and carry `sheet: null` beside "
-             f"{len(named)} named sheet(s): build_project draws such a spec as ONE flat "
-             "sheet and warns `sheets flattened`. Give those parts a sheet name to "
-             "rebuild the hierarchy")]
+             f"{len(named)} named sheet(s): build_project draws them on a generated "
+             "sub-sheet, not on the root page. Give those parts a sheet name to choose "
+             "what it is called")]
 
 
 def spec_from_netlist(root_sch: Path | str, nl: ET.Element, *,
