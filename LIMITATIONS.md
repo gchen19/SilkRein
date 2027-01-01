@@ -7901,16 +7901,29 @@ What this does not cover:
   always sweeps the negative way (y down, in the pad's own frame), short or
   long, and is the straight run where that sweep would be 240° or more (#124;
   measured on 10.0.0 and 10.0.4, each direction, radius and pad angle alike).
-- **A `gr_arc` / `fp_arc` whose three distinct points are on one line has no
-  known copper before KiCad 10.0.9 (#124).** 10.0.0 and 10.0.4 plot it as a
-  `G02` whose centre is cut off at 2³¹ nm, so its ends are not equally far
-  from the centre, and what a fab's CAM makes of it is unknown. The report
-  guesses no area: the arc is left out, counted in `not_counted` as
-  `copper_arc_on_one_line`, and a warning says where each one is. 10.0.9 plots
-  the straight run, which is then counted. A vertical one can plot straight on
-  the older versions too; no rule for which was found, so it is warned about
-  like the others. A track `arc` and a pad primitive with such points are
-  plotted straight by every KiCad measured.
+- **A `gr_arc` / `fp_arc` that is almost straight may have no known copper
+  before KiCad 10.0.9 (#124).** KiCad and the gerber hold an arc's centre in
+  32-bit nm, so none is more than 2³¹ nm (2.147 m) away. A flatter arc has its
+  centre cut off there, x and y each on its own. 10.0.0 and 10.0.4 then plot an
+  arc whose two ends do not fit one centre, so its end can be several mm off,
+  or one that goes the long way round. That is the normal case for a slanted
+  arc whose mid point is on its line, exactly or after rounding to 1 nm, and for
+  a horizontal one exactly on its line. What a fab's CAM makes of it is unknown.
+  The report guesses no area: the arc is left out, counted in `not_counted` as
+  `copper_arc_centre_out_of_range`, and a warning says where each one is. It is
+  counted as the straight run, with no warning, where the plot is that: a
+  horizontal or vertical arc 1 nm or more off its line (measured to 5 µm), and a
+  vertical one exactly on its line that runs down, but not one that runs up.
+  10.0.9 plots the straight run for all of these. In a narrow band, where the
+  centre is just in range and its offset from the start is not, 10.0.9 cuts the
+  offset off too, and the arc is warned about there as well.
+  `silkrein.core.flat_arc_plot` follows KiCad's steps to tell them apart; it
+  agreed with the plot for all but 3 of 15 400 arcs, and those 3 (radius 2.3 to
+  2.7 m) get no warning. A track `arc` this flat is plotted straight by every
+  KiCad measured, and so is a pad primitive whose mid point is at most 1 nm off
+  its line. **Not warned about:** a pad primitive further off its line whose
+  centre is still out of range; 10.0.0 and 10.0.4 plot some of those as almost a
+  whole circle 2 m or more in radius.
 - **What the plot draws depends on the KiCad that plots it (#132).** The
   entries above are KiCad 10.0.0's plot. Measured on the PPA's 10.0.8 and 10.0.9
   (the hosted CI runners have 10.0.9) with the same one-item boards: **by
@@ -7918,10 +7931,10 @@ What this does not cover:
   plotted as its pen's round dot, and a copper polygon is plotted as written —
   no simplification, so a spike is plotted, a polygon on one line is its pen's
   stroke, and `a → b → c → b` is the pen along its two runs; **10.0.9** also
-  plots an arc whose mid point is one of its ends, or whose points are on one
-  line, as the straight run start → end, among a pad's primitives too (10.0.8
+  plots an arc whose mid point is one of its ends, or whose centre is out of
+  range, as the straight run start → end, among a pad's primitives too (10.0.8
   still drew the half circle for a track and a graphic; its pad primitives were
-  not measured, nor its arcs on one line). A `gr_rect` / `fp_rect` whose start
+  not measured, nor its almost straight arcs). A `gr_rect` / `fp_rect` whose start
   is its end and a polygon whose points all coincide still plot nothing. Every
   changed row now plots what KiCad's DRC reads (`as_plotted=False`), to within
   the raster. The reader keeps a table of this, `copper_geometry.PLOT_RULES`
