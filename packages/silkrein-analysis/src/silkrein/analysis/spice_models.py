@@ -31,7 +31,8 @@ never replaces the file an earlier run's deck includes.
 ``from_datasheet`` or ``generic``, the words of ``spice_compare_candidates``. It is
 the caller's word. A local file without it is reported as ``user_supplied``: nothing
 here can tell who wrote it (#1005). A model fetched from a url or a supplier's link
-is ``vendor`` unless the entry says otherwise.
+is ``vendor`` only when the host is a known vendor's (:data:`VENDOR_HOSTS`), else
+``unverified`` (#1294); the entry's own word goes before both.
 
 **The compat probe.** Many vendor "SPICE" models are PSpice-flavored
 (``VSWITCH`` models, PSpice ``TABLE``/``VALUE`` behavioral forms) or outright
@@ -67,7 +68,7 @@ import re
 import shutil
 import zipfile
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 from urllib.parse import urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 
@@ -158,6 +159,20 @@ VENDOR_QUIRKS: tuple[dict, ...] = (
     },
 )
 
+#: The sites of part makers: a model fetched from one is the vendor's (#1294). The hosts of
+#: the quirk table, and makers whose models need no quirk row. No distributor and no model
+#: collection belongs here: they host what others wrote.
+VENDOR_HOSTS: frozenset[str] = frozenset({
+    *(host for row in VENDOR_QUIRKS for host in row["match_urls"]),
+    "allegromicro.com", "aosmd.com", "coilcraft.com", "diodes.com", "epc-co.com",
+    "littelfuse.com", "maximintegrated.com", "microchip.com", "monolithicpower.com",
+    "murata.com", "nexperia.com", "nxp.com", "power.com", "renesas.com", "richtek.com",
+    "rohm.com", "semtech.com", "silabs.com", "skyworksinc.com", "tdk.com", "vishay.com",
+    "we-online.com", "wolfspeed.com",
+})
+#: First labels of a vendor's forum hosts (``e2e.ti.com``), where anyone attaches files.
+_FORUM_LABELS = frozenset({"e2e", "ez", "community", "forum", "forums"})
+
 # Markers that identify an encrypted / protected model before we waste a
 # probe on it. (marker substring, human-readable reason).
 ENCRYPTION_MARKERS: tuple[tuple[str, str], ...] = (
@@ -176,13 +191,26 @@ def _url_host(url: str | None) -> str:
         return ""
 
 
+def _under(host: str, domains: Iterable[str]) -> bool:
+    """Is ``host`` one of ``domains`` or under one?"""
+    return any(host == d or host.endswith(f".{d}") for d in domains)
+
+
+def _from_a_vendor(url: str | None) -> bool:
+    """Is ``url`` on the site of a known vendor, and not in its forum (#1294)?"""
+    host = _url_host(url)
+    return (str(url).lower().startswith(("https://", "http://"))
+            and _under(host, VENDOR_HOSTS)
+            and host.split(".", 1)[0] not in _FORUM_LABELS)
+
+
 def identify_vendor(*, url: Optional[str] = None,
                     manufacturer: Optional[str] = None) -> Optional[dict]:
     """Match a quirk-table row by the URL's host or the manufacturer name."""
     host = _url_host(url)
     m = (manufacturer or "").lower()
     for row in VENDOR_QUIRKS:
-        if any(host == d or host.endswith(f".{d}") for d in row["match_urls"]):
+        if _under(host, row["match_urls"]):
             return row
         if m and any(frag in m for frag in row["match_manufacturers"]):
             return row
@@ -710,15 +738,20 @@ _ALLOWED_ENTRY_KEYS = {
 _DECLARED_FIDELITY = ("vendor", "from_datasheet", "generic")
 #: A local file of which the entry does not say who made it (#1005).
 USER_SUPPLIED = "user_supplied"
+#: A fetched file whose host is no known vendor's (#1294).
+UNVERIFIED = "unverified"
 
 
-def _entry_fidelity(entry: dict, source: str | None = None) -> str:
-    """What the model of ``entry`` is: the entry's own word, else ``user_supplied``
-    for a local file (``source``: where a kept copy came from), else ``vendor``."""
+def _entry_fidelity(entry: dict, source: str | None = None, origin: str | None = None) -> str:
+    """What the model of ``entry`` is: the entry's own word, else ``user_supplied`` for a
+    local file, else by the host of its address: ``vendor`` or ``unverified``. ``source``
+    and ``origin``: where a kept copy, or one from a supplier's link, came from."""
     if entry.get("fidelity") is not None:
         return entry["fidelity"]
     local = entry.get("lib_path") is not None or source == "file"
-    return USER_SUPPLIED if local else "vendor"
+    if local:
+        return USER_SUPPLIED
+    return "vendor" if _from_a_vendor(entry.get("url") or origin) else UNVERIFIED
 
 
 def _validate_entry(entry: dict) -> None:
@@ -793,7 +826,7 @@ def resolve_vendor_model(
     (cached per ``sha:subckt:ngspice-version``) → optional generic fallback.
 
     Returns a dict with ``ok``, ``fidelity`` (``"vendor"`` | ``"from_datasheet"`` |
-    ``"generic"`` | ``"user_supplied"`` | ``"generic_fallback"``),
+    ``"generic"`` | ``"user_supplied"`` | ``"unverified"`` | ``"generic_fallback"``),
     the *active* ``subckt``/``ports``/``nodes``
     (post-fallback if one fired), ``include_line``, ``compat_mode``,
     ``probe``, ``mpn``, ``ref``, and — on honest failure — ``error`` +
@@ -805,7 +838,7 @@ def resolve_vendor_model(
     _validate_entry(entry)
     mpn = entry["mpn"]
     fallback_spec = entry.get("fallback")
-    source: str | None = None           # known once the model is fetched
+    source = origin = None              # known once the model is fetched
 
     # Resolve (and validate) the fallback up front, so a typoed fallback is a
     # loud ValueError now — not a surprise after a probe failure.
@@ -830,7 +863,7 @@ def resolve_vendor_model(
             }
         return {
             "ok": False,
-            "fidelity": _entry_fidelity(entry, source),
+            "fidelity": _entry_fidelity(entry, source, origin),
             "mpn": mpn,
             "ref": entry.get("ref"),
             "error": reason,
@@ -846,6 +879,7 @@ def resolve_vendor_model(
         cache_dir=cache_dir,
         refresh=bool(entry.get("refresh")),
     )
+    origin = fetched.get("origin")
     if not fetched["ok"]:
         return _fail(fetched["error"])
     source = fetched["source"]
@@ -900,7 +934,7 @@ def resolve_vendor_model(
 
     return {
         "ok": True,
-        "fidelity": _entry_fidelity(entry, source),
+        "fidelity": _entry_fidelity(entry, source, origin),
         "mpn": mpn,
         "ref": entry.get("ref"),
         "subckt": subckt,
@@ -1040,8 +1074,8 @@ def build_fidelity_summary(generic_models: list[str],
     """The ``model_fidelity`` block every ``simulate()`` result carries.
 
     ``overall`` is the one fidelity that every model of the run has (``vendor``,
-    ``from_datasheet``, ``generic`` or ``user_supplied``), else ``"mixed"``; so it is
-    ``"vendor"`` only when every model is known to be one. A generic model and a
+    ``from_datasheet``, ``generic``, ``user_supplied`` or ``unverified``), else ``"mixed"``; so
+    it is ``"vendor"`` only when every model is known to be one. A generic model and a
     fallback count as ``"generic"``, and so does a run in which no model survived.
     Mirrors the generated-vs-vendor provenance pattern of the footprint registry.
     """

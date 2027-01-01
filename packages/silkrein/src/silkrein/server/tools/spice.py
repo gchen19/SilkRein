@@ -58,9 +58,9 @@ def spice_simulate(
     ``Dgen``, ``Qnpn``, ``Qpnp``, ``Mnmos``, ``Mpmos``) or a vendor model
     ``{mpn, lib_path | url, subckt, ref, nodes: {port: net}, fallback}``, which
     replaces the line of ``ref`` (``add: true`` appends it). Its ``fidelity`` says what
-    it is: vendor | from_datasheet | generic; a ``lib_path`` without it is reported as
-    ``user_supplied``. ``directives``: extra SPICE lines; shell and
-    writes outside the run are refused.
+    it is: vendor | from_datasheet | generic; without it a ``lib_path`` is ``user_supplied``
+    and a ``url`` off the known vendors' sites ``unverified``. ``directives``: extra SPICE
+    lines; shell and writes outside the run are refused.
 
     Returns ``{ok, metrics, data, model_fidelity, artifacts}`` with ``time_s`` |
     ``freq_hz`` | ``sweep_v``. ``metrics`` per probe: first, last, min, max with
@@ -117,12 +117,13 @@ def spice_compare_candidates(
     (-1.5 = VCC - 1.5 V), output_current_limit_a``. ``mode``: pulse_skipping |
     forced_pwm. A model file instead: ``model={lib_path | url, subckt, nodes: {port:
     net}, parts, fidelity}``, nets VIN SW OUT EN GND | INP INN VCC VEE OUT; ``fidelity``:
-    vendor | from_datasheet | generic, else a ``lib_path`` is ``user_supplied``.
+    vendor | from_datasheet | generic, else a ``lib_path`` is ``user_supplied``, a ``url``
+    off vendors' sites ``unverified``.
 
     A row has droop, overshoot, settling, ripple, switching frequency and efficiency,
     each with its ``fidelity`` and the assumed numbers it hangs on. ``ranking`` never
-    crosses fidelities; generic and user_supplied figures are not ranked. ``status`` other than ok
-    (no_regulation, too_short, outside_limits, not_known, …) has reasons and no figures. ``out_dir``
+    crosses fidelities; only vendor and from_datasheet are ranked. ``status`` other than
+    ok (no_regulation, too_short, outside_limits, …) has reasons and no figures. ``out_dir``
     gets decks, full waveforms and ``overlay.html``.
     """
     return compare_candidates(bench, candidates, out_dir=out_dir, timeout_s=timeout_s)

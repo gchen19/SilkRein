@@ -104,7 +104,8 @@ def _parts(raw, where: str) -> list[tuple[str, str, str, float]]:
 
 def read_model(raw: dict, nets: tuple[str, ...], where: str) -> dict:
     """The checked ``model`` of a candidate that brings a model file. Its ``fidelity`` is the
-    caller's word, else ``user_supplied`` for a ``lib_path``, as in ``spice_simulate``."""
+    caller's word, else ``user_supplied`` for a ``lib_path`` and, for a ``url``, ``vendor`` or
+    ``unverified`` by its host, as in ``spice_simulate``."""
     check_keys(raw, _KEYS, f"{where} model")
     if (raw.get("lib_path") is None) == (raw.get("url") is None):
         refuse(f"{where}: model takes lib_path or url, one of them")
