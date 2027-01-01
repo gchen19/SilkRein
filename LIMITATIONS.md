@@ -1153,8 +1153,9 @@ is brittle, and what to revisit.
   `(class si_X X)` is parsed but the net stays in the default clearance class and
   the matrix entry is never consulted (silently ignored). `augment_dsn_text` now
   does both (per-class `(rule (width)(clearance))` + `use_via`, and removes the
-  nets from pre-existing classes). ⚠ classifier is name/tag-based: a `V`-prefixed feedback net
-  (e.g. `VFB`) is read by `annotate` as a power rail, not a victim — use a non-`V`
+  nets from pre-existing classes). ⚠ classifier is name/tag-based: a build
+  still reads a `V`-prefixed feedback net (e.g. `VFB`) as a power rail, not a victim
+  (`legacy_emit`; the checks read it as a signal since #1337) — use a non-`V`
   feedback name. ⚠ ~~The calibration oracle (`openems/xtalk.py`) is registered in
   no MCP server~~ → **reachable since SR-590**: `openems_emit_coupled_pair`
   (parametric fixture, no solver) → `openems_measure_crosstalk` (4-port FDTD
@@ -3536,7 +3537,7 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 ### What works
 
 - Rule-based net classification is ~95% accurate on solar_charger by name pattern alone (matched all 7 rails + GND).
-- **A net is a rail by its pins first and its name second (#853, `net_kinds`, `rail_names`).** Supply pins of two parts, or one and a `power_out` pin, make a rail of a net called `N3`; ground-named supply pins of two parts make a ground of `N2`; a name that only starts with `V` is a signal when an output drives it. A signal word behind a rail's name (`3V3_EN`, `VBUS_DET`, `VCP_TX`) is never a rail, except that `VDD_TX` / `AVDD_CLK` name the supply of a block. `3V3_SW` and `3V3_INT` stay rails: the name is used both for a switched / internal rail and for a switching node / an interrupt. A graph built from a spec has no pin types and goes by the names. `VDD12` states no voltage (1.2 V or 12 V).
+- **A net is a rail by its pins first and its name second (#853, `net_kinds`, `rail_names`).** Supply pins of two parts, or one and a `power_out` pin, make a rail of a net called `N3`; ground-named supply pins of two parts make a ground of `N2`; a name that only starts with `V` is a signal when an output drives it. A signal word behind a rail's name (`3V3_EN`, `VBUS_DET`, `VCP_TX`, `VCC_SENSE-ERROR`) is never a rail, nor is a feedback net (`VFB`, `VFB1`, #1337), except that `VDD_TX` / `AVDD_CLK` name the supply of a block. `3V3_SW` and `3V3_INT` stay rails: the name is used both for a switched / internal rail and for a switching node / an interrupt. A graph built from a spec has no pin types and goes by the names. `VDD12` states no voltage (1.2 V or 12 V).
 - Pin-function classification uses pintype as authoritative (corrects KiCad symbol name/pintype mismatches).
 - Three-pass annotation: name → pintype → regulator-output override (catches widespread symbol-library quirks where regulators' output pins are mistagged as `pintype=power_in`).
 - SCC-based chicken-and-egg detection works end-to-end; synthetic injection test confirms.

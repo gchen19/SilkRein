@@ -119,7 +119,9 @@ def test_an_enable_named_after_its_rail_is_no_external_supply():
     *((n, "signal") for n in (
         "3V3_EN", "5V_EN", "VDD_EN", "VCP_TX", "VCP_RX", "V24_RX", "VSYNC", "VALVE_CTRL",
         "VBUS_DET", "+5V_PG", "VBAT_SENSE", "VBAT_ADC", "VOUT_FB", "VDD_PG_N", "GND_SENSE",
-        "/pwr/3V3_EN", "BUCK_EN", "Net-(U1-VDD)")),
+        "/pwr/3V3_EN", "BUCK_EN", "Net-(U1-VDD)",
+        # a feedback net by its own name, and an error output (#1337)
+        "VFB", "VFB1", "VFB2", "/reg/VFB3", "VFB_A", "/VCC_SENSE-ERROR*", "3V3_ERR")),
     *((n, "ground") for n in ("GND", "VSS", "VSSA", "0V", "GND1", "GNDPWR", "PGND2", "GND_ISO",
                               "/a/VSS", "0V0")),
     *((n, "power") for n in (
@@ -159,6 +161,8 @@ def test_the_pins_decide_where_the_name_does_not():
     # a real supply or signal name is not overruled
     assert _kind("VDD", "U1.9.PA3.output") == ("power", "rule")
     assert _kind("3V3_EN", "U1.16.VDD.power_in U3.8.VDD.power_in") == ("signal", "rule")
+    # a feedback pin is an input, so the pins do not correct a name that reads as a rail (#1337)
+    assert _kind("VFB1", "U5.4.VFB.input R3.1.~.passive") == ("signal", "rule")
 
 
 def test_a_voltage_given_by_the_caller_wins_over_pins_and_name():
