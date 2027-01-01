@@ -46,16 +46,15 @@ def repose_on_stub(geometry: Geometry, lab, pin: _XY, anchor: _XY,
     """Move the one label of a single-pin net to ``anchor`` and wire it to its ``pin``.
 
     When the label leaves a spot off the new stub, the wire it held there is taken
-    back (:func:`retract_tail`); if what is left already runs ``pin`` to ``anchor``,
-    no second wire is drawn over it."""
+    back (:func:`retract_tail`). If a wire of the net already runs ``pin`` to ``anchor``,
+    no second one is drawn over it (#1231), also when the label was at ``anchor`` before."""
     old, lab.at = tuple(lab.at), anchor
-    if (pin_tips and not _on_leg(old, pin, anchor)
-            and retract_tail(geometry, lab.net, old, pin_tips)
-            and any(w.net == lab.net and ((_same(w.a, pin) and _same(w.b, anchor))
-                                          or (_same(w.b, pin) and _same(w.a, anchor)))
-                    for w in geometry.wires)):
-        return
-    if anchor != tuple(pin):
+    if pin_tips and not _on_leg(old, pin, anchor):
+        retract_tail(geometry, lab.net, old, pin_tips)
+    drawn = any(w.net == lab.net and ((_same(w.a, pin) and _same(w.b, anchor))
+                                      or (_same(w.b, pin) and _same(w.a, anchor)))
+                for w in geometry.wires)
+    if anchor != tuple(pin) and not drawn:
         geometry.wires.append(WireSeg(a=pin, b=anchor, net=lab.net))
 
 

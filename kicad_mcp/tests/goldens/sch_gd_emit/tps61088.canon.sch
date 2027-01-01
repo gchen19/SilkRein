@@ -2284,7 +2284,7 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 118.1100 132.0800) (xy 128.2700 132.0800))
+		(pts (xy 121.9200 92.7100) (xy 121.9200 95.2500))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
@@ -2315,11 +2315,6 @@
 				)
 			)
 		)
-	)
-	(wire
-		(pts (xy 121.9200 92.7100) (xy 121.9200 95.2500))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
 	)
 	(symbol
 		(lib_id "power:GND")

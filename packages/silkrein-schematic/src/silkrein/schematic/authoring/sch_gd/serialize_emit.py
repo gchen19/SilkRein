@@ -69,6 +69,7 @@ from .serialize_grid import (
     _pin_tip_set,
     _snap,
     snap_wire_ends,
+    written_leg,
 )
 from .unplaced_notes import in_lines, off_page, places
 
@@ -279,6 +280,7 @@ class _SerializePass:
         self._relocated: list = []      # SR-2179: keep-outs of flags moved along a net
         self._flag_wires: list = []     # #1111: the stubs drawn for those flags
         self._pin_tips = None
+        self._legs = None               # #1231: :func:`written_leg` of every wire written
         self._field_boxes = None
         self._numbers_hidden = None
         self._callouts: list = []       # #915: every title and note, drawn or withheld
@@ -322,23 +324,43 @@ class _SerializePass:
                 tee = True
         return tee or ends >= 3
 
-    def _net_segments(self, net):
-        """Every wire of ``net`` as WRITTEN (routed wires, power stubs, flag
-        stubs) — where a SR-2179 relocated flag may attach."""
+    def _routed_ends(self):
+        """``[(a, b)]`` of the routed wires as ``emit_wires`` writes them."""
         geometry = self.geometry
         if self._pin_tips is None:
             self._pin_tips = (_pin_tip_set(self.parts, self.catalog)
                               if self.snap_wires else set())
-        tips = self._pin_tips
-        ends = (snap_wire_ends(geometry.wires, tips) if self.snap_wires   # SR-3287
+        return (snap_wire_ends(geometry.wires, self._pin_tips) if self.snap_wires   # SR-3287
                 else [(w.a, w.b) for w in geometry.wires])
-        segs = [e for e, w in zip(ends, geometry.wires, strict=True)
+
+    def _emit_lead(self, net, a, b, uuid):
+        """Write one leg of a glyph's or flag's lead, unless the sheet has that wire (#1231).
+
+        The pierce pass may park a glyph at the far end of a run its own net already has
+        there (tps61088: R2's GND on the run to R5). The lead is then that routed wire,
+        which ``emit_wires`` writes; the glyph hangs on its end either way."""
+        if self._legs is None:
+            self._legs = {written_leg(getattr(w, "net", None), *e) for e, w in
+                          zip(self._routed_ends(), self.geometry.wires, strict=True)}
+        leg = written_leg(net, a, b)
+        if leg not in self._legs:
+            self._legs.add(leg)
+            self.lines.append(emit_wire_segment(a, b, uuid))
+
+    def _net_segments(self, net):
+        """Every wire of ``net`` as WRITTEN (routed wires, power stubs, flag
+        stubs) — where a SR-2179 relocated flag may attach."""
+        geometry = self.geometry
+        segs = [e for e, w in zip(self._routed_ends(), geometry.wires, strict=True)
                 if getattr(w, "net", None) == net]
         for q in geometry.power_symbols:
             if q.net == net:
                 for run in (q.stub or (), q.flag_stub or ()):
                     segs.extend(_pairwise(_snap(p) for p in run))
-        return segs
+        once: dict = {}
+        for seg in segs:
+            once.setdefault(written_leg(net, *seg), seg)
+        return list(once.values())
 
     def _net_points(self, net):
         return [p for seg in self._net_segments(net) for p in seg]
@@ -668,9 +690,8 @@ class _SerializePass:
                     lines.append(_emit_net_label(
                         ps.net, sym, deterministic_uuid(f"pwrlbl/{i}/{ps.net}")))
                     for j in range(len(ps.stub) - 1):
-                        lines.append(emit_wire_segment(
-                            _snap(ps.stub[j]), _snap(ps.stub[j + 1]),
-                            deterministic_uuid(f"pwrstub/{i}/{j}")))
+                        self._emit_lead(ps.net, _snap(ps.stub[j]), _snap(ps.stub[j + 1]),
+                                        deterministic_uuid(f"pwrstub/{i}/{j}"))
                     continue
                 lib = "power:PWR_FLAG"
             # A PWR_FLAG IS the net's power-driver, so this net is already flagged — the
@@ -691,8 +712,8 @@ class _SerializePass:
                 sym, rot = self._flag_off_label(ps, sym, rot)
             self._emit_rail(rails, i, ps, lib, sym, rot, fallback_flag)
             for j in range(len(ps.stub) - 1):
-                lines.append(emit_wire_segment(_snap(ps.stub[j]), _snap(ps.stub[j + 1]),
-                                               deterministic_uuid(f"pwrstub/{i}/{j}")))
+                self._emit_lead(ps.net, _snap(ps.stub[j]), _snap(ps.stub[j + 1]),
+                                deterministic_uuid(f"pwrstub/{i}/{j}"))
             if ps.net not in flagged:
                 flagged.add(ps.net)
                 # De-stack the PWR_FLAG. A flag coincident with this net's power symbol
@@ -719,9 +740,8 @@ class _SerializePass:
                         stub[-2] if len(stub) >= 2 else sym, flag_pos) else 0
                     self._emit_flag(flags, ps, flag_pos, flag_rot)
                     for j in range(len(stub) - 1):
-                        lines.append(emit_wire_segment(
-                            stub[j], stub[j + 1],
-                            deterministic_uuid(f"flagstub/{ps.net}/{j}")))
+                        self._emit_lead(ps.net, stub[j], stub[j + 1],
+                                        deterministic_uuid(f"flagstub/{ps.net}/{j}"))
                     lines.append(emit_junction(
                         stub[0], deterministic_uuid(f"flagjunc/{ps.net}")))
                 else:
@@ -741,8 +761,7 @@ class _SerializePass:
         """The wire a moved flag brings along (``[start, flag point]`` or empty)."""
         if not stub:
             return
-        self.lines.append(emit_wire_segment(
-            stub[0], stub[1], deterministic_uuid(f"flagreloc/{net}")))
+        self._emit_lead(net, stub[0], stub[1], deterministic_uuid(f"flagreloc/{net}"))
         if self._needs_junction(net, stub[0]):
             self.lines.append(emit_junction(
                 stub[0], deterministic_uuid(f"flagrelocjunc/{net}")))
