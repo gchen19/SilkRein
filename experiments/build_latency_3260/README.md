@@ -201,7 +201,10 @@ except the in-process memo, keyed on the whole spec.
   specs built cold in a fresh interpreter, held to 1.5x their measured pipeline passes
   and candidate builds (load-free) and to a CPU ceiling: seconds for the two small
   ones, and since #1108 a multiple of a fixed piece of work for the 555. The 4-part and
-  5-part specs run per PR (about 12 s together); the 555 is `slow`.
+  5-part specs run per PR (about 12 s together); the 555 is `slow`. Since #1277 they are placed by the
+  cascade, as when they were measured: on the 4-part board the floorplan, the default since
+  #162, takes longer than the sheet (14.0 to 14.5 CPU s in all against 6.5 to 6.9, four builds
+  of each on one 2.1 GHz Xeon). Its own budget is the number of moves it tries.
 
 No sch_gd code is touched, so no gate train ran.
 
