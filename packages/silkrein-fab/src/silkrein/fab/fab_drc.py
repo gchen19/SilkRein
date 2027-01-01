@@ -13,8 +13,8 @@ turns the report into one record for the manifest and the result.
 The verdict is KiCad's DRC, never a router's own summary.
 
 ``verdict`` is ``"pass"`` only when DRC ran and found zero error-severity
-violations, zero unconnected items and zero error-severity schematic-parity
-items, and no check was weakened. When it found none of those but the project set a
+violations, zero unconnected items and no difference from the schematic that is a finding,
+and no check was weakened. When it found none of those but the project set a
 check to ``ignore``, lowered one from error to warning, or has a custom rule that does
 either, the verdict is ``"incomplete"`` and ``project_ignored_checks``,
 ``project_lowered_checks`` or ``project_weakening_rules`` names it
@@ -22,9 +22,10 @@ either, the verdict is ``"incomplete"`` and ``project_ignored_checks``,
 A weakened check a named person accepted in ``design_review`` is in ``waived_checks``
 instead, and the verdict is ``"pass_with_waivers"`` when nothing else is open: a warning
 that says who and why, also under ``strict``.
-Parity *warnings* (``net_conflict``, ``footprint_symbol_mismatch``) are counted but do
-not fail the verdict: every routed fixture in the repo carries some, and they say
-nothing about whether the copper is complete.
+``core.parity_grade`` says which differences are findings (#847): a crossed net, a missing,
+extra or wrong part. A net that only has another name on the board is counted
+(``parity_renamed_count``) and fails nothing. A board that was not compared with a
+schematic at all is ``"incomplete"`` too: KiCad's empty list is then no answer.
 
 Default policy is to WARN (the bundle ships, ``ok`` unchanged); ``strict=True``
 turns the same findings into errors, so ``ok`` is ``False`` — the same
@@ -40,10 +41,13 @@ from typing import Any
 
 from silkrein.core.cli import KiCadCli
 from silkrein.core.ignored_checks import KEY, WAIVED, drc_failed, graded, ignored_fields
+from silkrein.core.parity_grade import Parity, grade, not_compared, said
 from silkrein.core.unrun_check import check_error_warnings, unrun
 
 DRC_COMMAND = "kicad-cli pcb drc --severity-all --schematic-parity --refill-zones"
 
+#: differences from the schematic named in the record and its message
+_SHOWN = 6
 _NET_RE = re.compile(r"\[([^\]]+)\]")
 
 
@@ -63,14 +67,18 @@ def _unconnected_nets(groups: list[dict]) -> list[str]:
     return sorted(nets)
 
 
-def summarize_drc_report(report: dict, pcb: Path | None = None) -> dict[str, Any]:
+def summarize_drc_report(report: dict, pcb: Path | None = None,
+                         parity: Parity | None = None) -> dict[str, Any]:
     """Counts + verdict from a ``kicad-cli pcb drc --format json`` report of ``pcb``, whose
-    project and custom rules say what was weakened; without it only the report does."""
+    project and custom rules say what was weakened; without it only the report does.
+    ``parity`` is :func:`~silkrein.core.parity_grade.grade` of the report; made here when not
+    given, for a run that was asked for no comparison or is known to have made one."""
     violations = report.get("violations") or []
     unconnected = report.get("unconnected_items") or []
-    parity = report.get("schematic_parity") or []
+    rows = report.get("schematic_parity") or []
+    parity = parity or grade(report, pcb)
     errors = [v for v in violations if v.get("severity") == "error"]
-    parity_errors = [v for v in parity if v.get("severity") == "error"]
+    parity_errors = [v for v in rows if v.get("severity") == "error"]
     rec = {
         "checked": True,
         "error_count": len(errors),
@@ -80,16 +88,22 @@ def summarize_drc_report(report: dict, pcb: Path | None = None) -> dict[str, Any
             str(v.get("type", "?")) for v in errors).items())),
         "unconnected_count": len(unconnected),
         "unconnected_nets": _unconnected_nets(unconnected),
-        "parity_count": len(parity),
+        "parity_count": len(rows),
         "parity_error_count": len(parity_errors),
         "parity_by_type": dict(sorted(Counter(
-            str(v.get("type", "?")) for v in parity).items())),
+            str(v.get("type", "?")) for v in rows).items())),
+        "parity_finding_count": len(parity.findings),
+        "parity_renamed_count": parity.renamed,
+        **({"parity_findings": [said(v) for v in parity.findings[:_SHOWN]]}
+           if parity.findings else {}),
+        **({"parity_unjudged": parity.open} if parity.unjudged else {}),
     }
     ignored = ignored_fields(report, pcb)
     # None: nothing looked for open nets, so a count of 0 does not say there are none
     rec["complete"] = (None if not unconnected
                        and "unconnected_items" in _switched_off(ignored) else not unconnected)
-    rec["verdict"] = graded(ignored, failed=drc_failed(report))
+    failed = drc_failed(report, parity)
+    rec["verdict"] = "incomplete" if parity.open and not failed else graded(ignored, failed=failed)
     return {**rec, **ignored}
 
 
@@ -124,9 +138,15 @@ def findings(rec: dict) -> list[str]:
     if rec["error_count"]:
         out.append(f"DRC: {rec['error_count']} error(s) "
                    f"{rec['errors_by_type']} — see drc.json")
-    if rec["parity_error_count"]:
-        out.append(f"DRC: {rec['parity_error_count']} schematic-parity "
-                   f"error(s) {rec['parity_by_type']} — see drc.json")
+    if n := rec["parity_finding_count"]:
+        more = f"; … (+{n - _SHOWN})" if n > _SHOWN else ""
+        out.append(f"DRC: the board does not match its schematic, {n} difference(s) "
+                   f"[{'; '.join(rec['parity_findings'])}{more}]: sync_board_to_schematic, or "
+                   "correct the schematic — see drc.json")
+    if why := rec.get("parity_unjudged"):
+        out.append(f"DRC: {why}")
+    if why := rec.get("parity_skipped"):
+        out.append(f"DRC: the board was not compared with a schematic ({why})")
     if rec.get("reason"):
         out.append(f"DRC: {rec['reason']} — the error count leaves out what they would find")
     return out
@@ -173,10 +193,11 @@ def board_drc_record(cli: KiCadCli, pcb: Path, sch: Path | None,
         return {**base, "checked": False, "verdict": "unchecked",
                 "reason": f"kicad-cli pcb drc rc={res.returncode}, no report"
                           + (f": {stderr}" if stderr else "")}
-    skipped = getattr(res, "parity_skipped", None)
-    if parity and skipped:   # #194 / SR-2296: parity was dropped
-        base = {**base, "command": command.replace(" --schematic-parity", ""),
-                "parity_checked": False, "parity_skipped": skipped}
+    gap = not_compared(res, Path(sch) if parity else None, pcb=Path(pcb))
+    if gap:   # #194, SR-2296, #847: nothing was compared
+        base = {**base, "parity_checked": False, "parity_skipped": gap}
+        if getattr(res, "parity_skipped", None):        # and nobody asked kicad-cli to
+            base["command"] = command.replace(" --schematic-parity", "")
     if said := (getattr(res, "design_rules", None) or {}).get("dru_warnings"):
         base = {**base, "rules_warnings": said}
-    return {**base, **summarize_drc_report(report, pcb)}
+    return {**base, **summarize_drc_report(report, pcb, grade(report, pcb, sch, gap=gap))}

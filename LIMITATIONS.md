@@ -3785,6 +3785,21 @@ linking requirement → check → evidence. What it cannot do:
   as `pth_inside_courtyard`, and is named for it. Still read as a pass: a pin
   conflict lowered in the ERC pin matrix (`erc.pin_map`), and a limit made looser, in the board
   rules or by a custom rule, instead of a severity.
+- **A board that differs from its schematic (#847, decided by the owner on 2027-01-01).**
+  KiCad gives every difference as a warning. `design_review`, `verify`, their commands and the
+  fab package's DRC record grade them by type (`core/parity_grade.py`): a pad on another net,
+  a missing, extra or doubled part, a wrong footprint or value is a finding (`parity_findings`),
+  and `strict_drc` refuses the package. A net that only has another name on the board is counted
+  (`parity_renamed`) and is none. That is decided from which pads are joined. Where a rename is
+  not harmless, it is a finding: the board's name is one the schematic gives to other pins, so a
+  net class or a rule would hold for the wrong net, as with two names exchanged over the whole
+  board. Also counted only: a part whose symbol names no footprint, and a symbol field the
+  board lacks. A finding although the copper is right: the same footprint under another library
+  name, a DNP or BOM flag that differs, and a footprint with no symbol that is not marked
+  "not in schematic" (a mounting hole of a build before #1163, a drawn antenna `AE1`). KiCad's
+  exclusions are not honoured here either. A board nobody could compare (no schematic, one
+  KiCad cannot read, no netlist to tell a rename from a cross) is `partly_assessed` /
+  `incomplete`, never a pass. `sync_board_to_schematic` and the routers keep rules of their own.
 - **A weakened check can be accepted, one at a time, by a named person (#967).**
   `design_review(waivers={"drc": [{"check": "clearance", "by": "A. Lee", "reason": "…"}]})`, and
   `"erc"` alike; a custom rule is named `"rule <its name>"`. The check moves from the three

@@ -672,7 +672,8 @@ def _drc(coupon: Path, cli) -> dict:
         for v in (res.report.get("violations") or [])[:20]]
     rec["report"] = str(coupon.with_suffix(".drc.json"))
     rec["design_rules"] = res.design_rules
-    for key in ("parity_count", "parity_error_count", "parity_by_type"):
+    for key in ("parity_count", "parity_error_count", "parity_by_type",
+                "parity_finding_count", "parity_renamed_count"):
         rec.pop(key, None)
     return rec
 

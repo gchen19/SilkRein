@@ -722,7 +722,7 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
                        out: Path, *, strict: bool, refill_zones: bool = True) -> None:
     """SR-2288 — KiCad DRC of the board being exported, into the bundle.
 
-    Unconnected items / DRC errors / parity errors WARN by default and are
+    Unconnected items, DRC errors and a board that is not its schematic WARN by default and are
     ERRORS under ``strict``. A DRC that could not run always warns: a missing
     verdict is not a failed one. But for a rules or a project file KiCad drops
     (#848, #1046): a fault in the design's files, not a missing tool, so ``strict``
@@ -870,8 +870,9 @@ def export_fab_package(
     (errors, unconnected items + their nets, parity) and a ``verdict``
     (``pass`` | ``pass_with_waivers`` | ``fail`` | ``incomplete`` | ``unchecked``) as
     ``FabPackage.drc`` and the manifest's ``drc`` key. A board with unconnected
-    items, DRC errors or a check its project turned off or down
-    (``incomplete``; see ``fab_drc``) gets a **warning** naming them;
+    items, DRC errors, a part or net that is not the schematic's, no schematic to compare
+    with, or a check its project turned off or down (``incomplete``; see ``fab_drc``) gets a
+    **warning** naming them;
     ``strict_drc=True`` makes the same findings **errors** (``ok`` False) —
     the bundle is still written, as with every other failed stage.
     ``refill_zones`` (SR-2309): by default the gerbers are plotted with
@@ -1211,7 +1212,8 @@ _CATEGORY_DESCRIPTIONS: dict[str, str] = {
         "KiCad's DRC report of the exported board, from "
         "`kicad-cli pcb drc --schematic-parity --refill-zones`. "
         "manifest.json's `drc` key carries the counts and the verdict: "
-        "`pass` means zero DRC errors and zero unconnected items, "
+        "`pass` means zero DRC errors, zero unconnected items and a board that matches its "
+        "schematic (a net that only has another name on the board is counted, not failed), "
         "`incomplete` the same with a check or rule set below KiCad's default severity, "
         "`pass_with_waivers` that with each one accepted by name in `waived_checks`."
     ),
@@ -1281,7 +1283,8 @@ def _render_readme(pkg: FabPackage, manifest: dict, project_name: str) -> str:
                 f"**{d['verdict'].upper()}** — {d['error_count']} DRC error(s), "
                 f"{d['unconnected_count']} unconnected item(s), "
                 f"{d['parity_count']} schematic-parity item(s) "
-                f"({d['parity_error_count']} error).")
+                f"({d['parity_finding_count']} to correct, "
+                f"{d['parity_renamed_count']} only another net name).")
             if d["unconnected_nets"]:
                 lines.append("")
                 lines.append("Open nets: " + ", ".join(

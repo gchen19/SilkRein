@@ -37,10 +37,12 @@ def _unc(net):
                       {"description": f"Pad 2 [{net}] of C1 on F.Cu"}]}
 
 
-def test_clean_report_passes_and_parity_warnings_do_not_fail_it():
+def test_clean_report_passes_and_a_missing_field_does_not_fail_it():
+    """#847: this said ``net_conflict``, which KiCad also writes for two crossed nets. What
+    a parity warning means is graded by its type now (``test_parity_grade_847``)."""
     rec = fab_drc.summarize_drc_report(_report(
         violations=[{"type": "silk_overlap", "severity": "warning"}],
-        parity=[{"type": "net_conflict", "severity": "warning"}]))
+        parity=[{"type": "footprint_symbol_field_mismatch", "severity": "warning"}]))
     assert rec["verdict"] == "pass" and rec["complete"]
     assert rec["error_count"] == 0 and rec["warning_count"] == 1
     assert rec["parity_count"] == 1 and rec["parity_error_count"] == 0

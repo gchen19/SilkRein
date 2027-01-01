@@ -34,11 +34,14 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from silkrein.core.authoring.dru_build_rules import users_rules
 from silkrein.core.authoring.project_writer import IGNORED_DRC_RULES, IGNORED_ERC_RULES
 from silkrein.core.check_waivers import RULE, WAIVED, accepted, rule_hash
+
+if TYPE_CHECKING:
+    from silkrein.core.parity_grade import Parity
 
 # Both tables are what KiCad 10.0.9 writes into an empty ``{}`` project: the DRC half from
 # pcbnew's ``SaveProject``, the ERC half from eeschema's Save. A check in neither is a
@@ -235,10 +238,12 @@ def graded(fields: dict, *, failed: bool) -> str:
     return PASS_WITH_WAIVERS if WAIVED in fields else "pass"
 
 
-def drc_failed(report: dict) -> bool:
-    """Whether a DRC report holds an error, an open net or a parity error."""
+def drc_failed(report: dict, parity: Parity | None = None) -> bool:
+    """Whether a DRC report holds an error, an open net or a difference from the schematic
+    that is a finding. ``parity`` is :func:`~silkrein.core.parity_grade.grade` of the report;
+    without it (a run that was asked for no comparison) only KiCad's severities count."""
     rows = [*(report.get("violations") or ()), *(report.get("schematic_parity") or ())]
-    return bool(report.get("unconnected_items")
+    return bool(report.get("unconnected_items") or (parity and parity.findings)
                 or any(v.get("severity") == "error" for v in rows))
 
 
@@ -250,9 +255,13 @@ def with_verdict(fields: dict, *, failed: bool) -> dict:
 
 
 def unclean_fields(report: Any, design: Path | str | None = None,
-                   given: list[dict] | None = None) -> dict:
+                   given: list[dict] | None = None, parity: Parity | None = None) -> dict:
     """:func:`ignored_fields` of a DRC run with ``clean: False``, for a result whose own
     ``ok`` is only the exit code of the run: a reader of ``ok`` finds the sibling that refuses
-    it. When every weakened check was accepted and nothing was found, :func:`with_verdict`."""
+    it. When every weakened check was accepted and nothing was found, :func:`with_verdict`.
+    Nobody can accept that the board was not compared with its schematic (``parity``)."""
     fields = ignored_fields(report, design, given)
-    return {**with_verdict(fields, failed=drc_failed(report)), "clean": False} if fields else {}
+    if not fields:
+        return {}
+    failed = drc_failed(report, parity) or bool(parity and parity.open)
+    return {**with_verdict(fields, failed=failed), "clean": False}

@@ -195,8 +195,13 @@ def _outcome(record: str, doc: dict, design: Path, *, parity: bool,
 
     class _Drc:
         report = doc
-    out = _drc_outcome(_Drc, design, waivers)
-    return out if parity else {**out, "parity": None}      # not run: no count, not zero
+    if not parity:                              # not run: no count, not zero
+        return _drc_outcome(_Drc, design, waivers)
+    from silkrein.core.parity_grade import grade, not_compared
+    from silkrein.core.schematic import origin_schematic
+    sch = origin_schematic(design)
+    return _drc_outcome(_Drc, design, waivers,
+                        grade(doc, design, sch, gap=not_compared(None, sch)))
 
 
 # --- a routing step's board ---------------------------------------------------------
