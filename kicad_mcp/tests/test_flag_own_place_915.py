@@ -285,8 +285,9 @@ DOT = re.compile(r"\(junction\s+\(at ([-\d.]+) ([-\d.]+)\)")
 def _dots(text):
     """``(joints of two or more wire ends and a supply symbol or flag that have no dot, dots
     drawn twice)`` of a sheet."""
-    ends = Counter((float(x), float(y)) for a, b, c, d in WIRE.findall(text)
-                   for x, y in ((a, b), (c, d)))
+    wires = {frozenset([(float(a), float(b)), (float(c), float(d))])
+             for a, b, c, d in WIRE.findall(text)}        # a wire written twice is one wire
+    ends = Counter(p for wire in wires for p in wire)
     marks = {(float(x), float(y)) for _lib, x, y in SYMBOL.findall(text)}
     dots = Counter((float(x), float(y)) for x, y in DOT.findall(text))
     return (sorted(p for p, n in ends.items() if n >= 2 and p in marks and p not in dots),
@@ -317,6 +318,20 @@ def test_a_flag_that_joins_two_wires_brings_one_dot(monkeypatch, at):
     wires = [WireSeg(a=A, b=end, net="+3V3"), WireSeg(a=end, b=(end[0], end[1] + 5.08), net="+3V3")]
     text = serialize(_geometry(wires, [ps]), {}, SymbolCatalog(), turn_stacked_flags=True)
     assert [(float(x), float(y)) for x, y in DOT.findall(text)] == [at]
+
+
+@pytest.mark.parametrize("twice", [False, True], ids=["two wires", "one wire written twice"])
+def test_two_wires_at_a_supply_symbol_have_a_dot_without_a_flag_there(monkeypatch, twice):
+    """#1239, on ``tps61088``: a routed wire and the symbol's own stub meet at the symbol."""
+    end = (A[0] + 5.08, A[1])
+    away = (A[0] + 50.8, A[1])
+    monkeypatch.setattr(serialize_emit, "place_flag", lambda *a, **kw: (away, 0, []))
+    ps = replace(_rail(), at=end, stub=[end, A])
+    other = end if twice else (A[0], A[1] - 5.08)
+    text = serialize(_geometry([WireSeg(a=A, b=other, net="+3V3")], [ps]), {}, SymbolCatalog(),
+                     turn_stacked_flags=True)
+    assert len(WIRE.findall(text)) == 2
+    assert [(float(x), float(y)) for x, y in DOT.findall(text)] == ([] if twice else [A])
 
 
 # --- the rule layout --------------------------------------------------------------

@@ -1274,7 +1274,7 @@
 		(uuid "<UUID>")
 	)
 	(junction
-		(at 149.8600 115.5700)
+		(at 121.9200 95.2500)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "<UUID>")
@@ -1483,7 +1483,7 @@
 		(uuid "<UUID>")
 	)
 	(junction
-		(at 157.4800 106.6800)
+		(at 149.8600 115.5700)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "<UUID>")
@@ -1786,6 +1786,12 @@
 	)
 	(no_connect
 		(at 121.9200 121.9200)
+		(uuid "<UUID>")
+	)
+	(junction
+		(at 157.4800 106.6800)
+		(diameter 0)
+		(color 0 0 0 0)
 		(uuid "<UUID>")
 	)
 	(sheet_instances

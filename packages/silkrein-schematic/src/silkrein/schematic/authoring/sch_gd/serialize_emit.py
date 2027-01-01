@@ -279,6 +279,7 @@ class _SerializePass:
         self._relocated: list = []      # SR-2179: keep-outs of flags moved along a net
         self._flag_wires: list = []     # #1111: the stubs drawn for those flags
         self._flag_dots: set = set()    # #1239: the dots drawn where those flags join
+        self._branch_dots: set = set()  # ... and where a flag placed earlier branches off
         self._pin_tips = None
         self._field_boxes = None
         self._numbers_hidden = None
@@ -320,12 +321,28 @@ class _SerializePass:
             q.net == net and getattr(q, "lib", None) != "power:PWR_FLAG"
             and close(_snap(q.sym_at if q.sym_at is not None else q.at))
             for q in self.geometry.power_symbols)
-        for a, b in self._net_segments(net):
+        seen = {frozenset((round(x, 3), round(y, 3)) for x, y in seg): seg
+                for seg in self._net_segments(net)}      # a wire written twice is one wire
+        for a, b in seen.values():
             if close(a) or close(b):
                 ends += 1
             elif _on_segment(p, a, b, eps=1e-3):
                 tee = True
         return tee or (ends >= 2 and ends + marks >= 3)
+
+    def _emit_glyph_dots(self, drawn):
+        """#1239: the dot where two wires meet at a rail glyph and no flag brought one. The
+        routed wires alone do not show it: the glyph, and its own stub, are not among them.
+        Ship frame only."""
+        if not self.flags_own_place:
+            return
+        for i, q in enumerate(self.geometry.power_symbols):
+            at = _snap(q.sym_at if q.sym_at is not None else q.at)
+            key = (round(at[0], 3), round(at[1], 3))
+            if (getattr(q, "lib", None) != "power:PWR_FLAG" and key not in drawn
+                    and self._needs_junction(q.net, at, stub=False)):
+                drawn.add(key)
+                self.lines.append(emit_junction(at, deterministic_uuid(f"glyphjunc/{i}")))
 
     def _net_segments(self, net):
         """Every wire of ``net`` as WRITTEN (routed wires, power stubs, flag
@@ -729,6 +746,7 @@ class _SerializePass:
                             deterministic_uuid(f"flagstub/{ps.net}/{j}")))
                     lines.append(emit_junction(
                         stub[0], deterministic_uuid(f"flagjunc/{ps.net}")))
+                    self._branch_dots.add((round(stub[0][0], 3), round(stub[0][1], 3)))
                 else:
                     # #915: on its own piece of the net where there is room, else on
                     # the glyph's anchor, turned or moved (SR-2167, SR-2179). Ship
@@ -892,9 +910,11 @@ class _SerializePass:
         # Computed from the (possibly snapped) emitted endpoints so the dot lands on
         # the same node the wires now meet at. ``_wire_nets`` is kept index-parallel
         # to ``wire_ends`` above (both drop the degenerate zero-length segments).
-        for i, jx in enumerate(_junction_points_from(wire_ends, _wire_nets)):
+        routed = _junction_points_from(wire_ends, _wire_nets)
+        for i, jx in enumerate(routed):
             if jx not in self._flag_dots:
                 lines.append(emit_junction(_snap(jx), deterministic_uuid(f"junc/{i}")))
+        self._emit_glyph_dots(self._flag_dots.union(self._branch_dots, routed))
 
         # SR-3146: drawn buses (ship-only; none on any other frame).
         from .bus_run import emit_buses
