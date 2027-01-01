@@ -1370,11 +1370,6 @@
 		(uuid "<UUID>")
 	)
 	(wire
-		(pts (xy 152.4000 87.6300) (xy 152.4000 90.1700))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
-	(wire
 		(pts (xy 160.0200 80.0100) (xy 160.0200 104.1400))
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")

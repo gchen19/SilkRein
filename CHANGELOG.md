@@ -20,7 +20,8 @@ board is right.
   power map ([#719](https://github.com/gchen19/SilkRein/issues/719)).
 - **Antennas from limits:** `plan_antenna` names the candidates for a board and its bands,
   `construct_antenna` draws and tunes one, and `compare_ceramic_antennas` solves catalogue parts
-  on your own ground: efficiency, bandwidth and the best place along the edge ([#1085](https://github.com/gchen19/SilkRein/issues/1085),
+  on your own ground: efficiency, bandwidth and the best place along the edge
+  ([#1085](https://github.com/gchen19/SilkRein/issues/1085),
   [#1086](https://github.com/gchen19/SilkRein/issues/1086)).
 - **Antenna matching with parts you can buy:** `compare_antenna_match` sets ideal parts, parts in
   stock at JLCPCB or DigiKey and your own side by side
@@ -87,6 +88,13 @@ board is right.
 - Pours with holes, pours without a net and `F&B.Cu` are read as KiCad reads them, which changes
   some voltage-drop and return-path figures
   ([#1069](https://github.com/gchen19/SilkRein/issues/1069)).
+- A round hole is checked as a circle. It was a square, so `autoroute` could refuse a board that
+  KiCad finds clean ([#1319](https://github.com/gchen19/SilkRein/issues/1319)).
+- A project file that starts with a byte-order mark is read, and a net class pattern holds the
+  nets that KiCad gives it ([#1292](https://github.com/gchen19/SilkRein/issues/1292),
+  [#1266](https://github.com/gchen19/SilkRein/issues/1266)).
+- `analyze_thermal_tool` no longer depends on how a part is turned, so some temperatures move by a
+  few degrees ([#383](https://github.com/gchen19/SilkRein/issues/383)).
 - Differential pairs are recognised by one rule everywhere
   ([#852](https://github.com/gchen19/SilkRein/issues/852)).
 - `silkrein check_placement` no longer ends with a `TypeError` when there are warnings
@@ -101,7 +109,8 @@ board is right.
   against 1 s. `placement="cascade"` asks for the old one
   ([#162](https://github.com/gchen19/SilkRein/issues/162)).
 - **References are printed where they can be read,** and left off, with a warning, where there is
-  no room. `"board": {"silk_references": "library"}` gives the old result
+  no room. `"board": {"silk_references": "library"}` gives the old result, and with it the old
+  placer, which keeps room for that text
   ([#1153](https://github.com/gchen19/SilkRein/issues/1153)).
 - **A supply or ground pin in no net refuses the build.** List a pin that is meant to be open in
   the part's `no_connect`. `strict_supply_pins=False` builds anyway
@@ -118,7 +127,17 @@ board is right.
   ([#844](https://github.com/gchen19/SilkRein/issues/844),
   [#845](https://github.com/gchen19/SilkRein/issues/845)).
 - **`synthesize_filter`:** `gain` is the gain of the whole filter, not of each stage
-  ([#863](https://github.com/gchen19/SilkRein/issues/863)).
+  ([#863](https://github.com/gchen19/SilkRein/issues/863)). A band-pass
+  with no `gain` has unity at its centre, and its gain there counts for `meets_spec`
+  ([#1287](https://github.com/gchen19/SilkRein/issues/1287)).
+- **`export_fab_package(strict_drc=True)`** reports a board with no project file as an error
+  ([#1293](https://github.com/gchen19/SilkRein/issues/1293)).
+- **LED current limits are arguments** of `enhanced_erc_report`, and a part's own `Forward
+  Current` goes before them ([#1286](https://github.com/gchen19/SilkRein/issues/1286)).
+- **A SPICE model from a site that is not a known maker's** is `unverified`, not `vendor`
+  ([#1294](https://github.com/gchen19/SilkRein/issues/1294)).
+- **The top-entry surface-mount JST XH connector is refused.** JST does not make that part
+  ([#57](https://github.com/gchen19/SilkRein/issues/57)).
 - **`verify` and `design_review` leave no report files in the project.** Read `full_report` from
   the result ([#872](https://github.com/gchen19/SilkRein/issues/872)). Pictures with no name given
   are `<name>.sch.png` and `<name>.pcb.png`
@@ -141,7 +160,7 @@ board is right.
 - `silkrein-parts` no longer has `footprints.vqfn_hr10_rpa` (use
   `land_patterns_ti.vqfn_hr10_rpa0010a`, which is turned by 90 degrees) or `symbols.diff_pair_key`
   (use `silkrein.core.diff_pair_names`).
-- `silkrein-em` needs `scipy`, and `silkrein` names `pydantic`.
+- `silkrein-em` needs `scipy`, and `silkrein` needs Pillow and names `pydantic`.
 
 ### Known limits
 
