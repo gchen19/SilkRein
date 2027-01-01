@@ -5,7 +5,8 @@ import shutil
 from pathlib import Path
 
 from silkrein.route.autorouter import length_match as lm
-from silkrein.route.autorouter.pin_delay import stage_pin_delay, validate_pin_delay
+from silkrein.route.autorouter.pin_delay import (
+    board_net_names, stage_pin_delay, validate_pin_delay)
 
 
 def _board(path: Path) -> Path:
@@ -57,6 +58,22 @@ def test_stage_pin_delay_kicad10_name_only_pads(tmp_path):
     changed, warnings = stage_pin_delay(pcb, {"VCC": 30.0}, out)
     assert changed is True and warnings == []
     assert out.read_text(encoding="utf-8").count("(die_delay 15)") == 2
+
+
+def test_stage_pin_delay_kicad10_hierarchical_name(tmp_path):
+    """KiCad 10 pads can carry a leading ``/`` absent from any net declaration."""
+    pcb = tmp_path / "k10_slash.kicad_pcb"
+    pcb.write_text(
+        '(kicad_pcb (version 20260206) (generator "pcbnew")\n'
+        '  (footprint "t:P" (layer "F.Cu") (at 10 10)\n'
+        '    (pad "1" smd rect (at 0 0) (size 0.9 1) (layers "F.Cu") (net "/D_P"))\n'
+        '    (pad "2" smd rect (at 2 0) (size 0.9 1) (layers "F.Cu") (net "/D_N")))\n'
+        ')\n', encoding="utf-8")
+    assert "/D_P" in board_net_names(pcb)
+    out = tmp_path / "staged.kicad_pcb"
+    changed, warnings = stage_pin_delay(pcb, {"D_P": 25.0}, out)
+    assert changed is True and warnings == []
+    assert '(die_delay 25)' in out.read_text(encoding="utf-8")
 
 
 def test_stage_pin_delay_replaces_existing_and_reports_unknown_or_bad(tmp_path):
@@ -112,7 +129,55 @@ def test_route_length_matched_stages_pin_delay_and_grades_with_it(
         verify=False, amplitude_fallback=False)
     assert got["ok"] is True
     assert '(die_delay 25)' in seen["in_text"]
-    assert seen["grade"]["pin_delay_ps"]["D_P"] == 25.0
-    assert got["pin_delay_ps"] == {"D_P": 25.0, "NOPE": 5.0}
+    assert seen["grade"]["pin_delay_ps"] == {"D_P": 25.0}
+    assert got["pin_delay_ps"] == {"D_P": 25.0}
     assert any("NOPE" in w for w in got["pin_delay_warnings"])
+    assert any("NOPE" in w for w in got["warnings"])
     assert '(die_delay' not in pcb.read_text(encoding="utf-8")
+    # staged die_delay is restored on the shipped board
+    assert '(die_delay' not in Path(got["pcb_out"]).read_text(encoding="utf-8")
+
+
+def test_route_length_matched_copies_design_rules_and_warns_when_ignored(
+        tmp_path, monkeypatch):
+    pcb = _board(tmp_path / "in.kicad_pcb")
+    (tmp_path / "in.kicad_pro").write_text('{"net_settings": {"classes": []}}\n',
+                                           encoding="utf-8")
+    (tmp_path / "in.kicad_dru").write_text('(version 1)\n', encoding="utf-8")
+    seen: dict = {}
+
+    class _Res:
+        ok = True
+        reason = ""
+        stats = {}
+
+        def to_dict(self):
+            return {"ok": True}
+
+    class _Backend:
+        name = "fake_krt"
+
+        def available(self):
+            return True, ""
+
+        def route_pcb(self, path, out, *, nets=None, options=None, timeout_s=600):
+            staged = Path(path)
+            seen["sidecars"] = (
+                staged.with_suffix(".kicad_pro").exists(),
+                staged.with_suffix(".kicad_dru").exists())
+            shutil.copy2(path, out)
+            return _Res()
+
+    monkeypatch.setattr(lm, "analyze_length_match",
+                        lambda _pcb, _groups, **kw: {"all_matched": True, "groups": []})
+    got = lm.route_length_matched(
+        pcb, length_match_groups=[["D_P", "D_N"]], time_matching=True,
+        pin_delay_ps={"D_P": 25.0}, backend=_Backend(),
+        verify=False, amplitude_fallback=False)
+    assert seen["sidecars"] == (True, True)
+    no_match = lm.route_length_matched(
+        pcb, length_match_groups=[["D_P", "D_N"]], time_matching=False,
+        pin_delay_ps={"D_P": 25.0}, backend=_Backend(),
+        verify=False, amplitude_fallback=False)
+    assert no_match["pin_delay_ps"] == {}
+    assert any("pin_delay_ps" in w for w in no_match["warnings"])

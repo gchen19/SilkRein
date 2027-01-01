@@ -95,6 +95,12 @@ CASES = [
     ("route_diff_pairs", {**ROUTE, "impedance_model": MODEL, "warnings": [OFF]}, 1),
     ("route_diff_pairs", {**ROUTE, "impedance_model": {**MODEL, "source": "none"}}, 3),
     ("route_diff_pairs", {**ROUTE, "diff_pairs": {"routed": ["USB"], "failed": []}}, 0),
+    ("route_length_matched", {**ROUTE, "match_report": {"all_matched": True},
+                              "warnings": [
+        "pin_delay_ps applies to time_matching=True; length-only matching ignores "
+        "package delay"]}, 1),
+    ("route_length_matched", {**ROUTE, "match_report": {"all_matched": True},
+                              "warnings": []}, 0),
     ("route_in_corridor", {**ROUTE, "corridor_check": {"status": "findings"}}, 1),
     ("route_in_corridor", {**ROUTE, "corridor_check": {"status": "not_checked"}}, 3),
     ("route_in_corridor", {**ROUTE, "corridor_check": {"status": "pass"}}, 0),
