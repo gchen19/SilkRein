@@ -344,9 +344,10 @@ def test_a_flag_that_joins_two_wires_brings_one_dot(monkeypatch, at):
     assert [(float(x), float(y)) for x, y in DOT.findall(text)] == [at]
 
 
-@pytest.mark.parametrize("twice", [False, True], ids=["two wires", "one wire written twice"])
+@pytest.mark.parametrize("twice", [False, True], ids=["two wires", "the stub is the wire"])
 def test_two_wires_at_a_supply_symbol_have_a_dot_without_a_flag_there(monkeypatch, twice):
-    """#1239, on ``tps61088``: a routed wire and the symbol's own stub meet at the symbol."""
+    """#1239, on ``tps61088``: a routed wire and the symbol's own stub meet at the symbol.
+    A stub that lies on the routed wire is that one wire, written once (#1231), and no joint."""
     end = (A[0] + 5.08, A[1])
     away = (A[0] + 50.8, A[1])
     monkeypatch.setattr(serialize_emit, "place_flag", lambda *a, **kw: (away, 0, []))
@@ -354,7 +355,7 @@ def test_two_wires_at_a_supply_symbol_have_a_dot_without_a_flag_there(monkeypatc
     other = end if twice else (A[0], A[1] - 5.08)
     text = serialize(_geometry([WireSeg(a=A, b=other, net="+3V3")], [ps]), {}, SymbolCatalog(),
                      turn_stacked_flags=True)
-    assert len(WIRE.findall(text)) == 2
+    assert len(WIRE.findall(text)) == (1 if twice else 2)
     assert [(float(x), float(y)) for x, y in DOT.findall(text)] == ([] if twice else [A])
 
 
