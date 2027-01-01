@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
@@ -49,6 +49,7 @@ needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs 
 class _Part:
     ref: str
     sheet: str | None
+    sheet_generated: bool = False
 
 
 def _p(ref: str, sheet: str | None) -> _Part:
@@ -148,7 +149,9 @@ def test_a_mixed_spec_plans_as_if_the_name_had_been_written():
     out, hierarchical, info = _plan(_mixed())
     assert hierarchical is True
     assert [p.sheet for p in out.parts] == ["root", "sheet_bb", "sheet_cc"]
-    assert (out, hierarchical, info) == _plan(_rooted(_mixed()))
+    assert [p.ref for p in out.parts if p.sheet_generated] == ["U1"]            # #1335
+    named = replace(out, parts=[replace(p, sheet_generated=False) for p in out.parts])
+    assert (named, hierarchical, info) == _plan(_rooted(_mixed()))
 
 
 def test_a_project_called_root_keeps_its_own_root_file():

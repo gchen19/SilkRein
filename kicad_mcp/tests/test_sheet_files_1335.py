@@ -3,7 +3,8 @@
 1. a sheet with the name of the project is refused before any file is written. It used to build
    with ``ok``: the root page was written over the sheet and two parts were gone;
 2. a project drawn flat before and on sheets now still loses what was moved by hand on the flat
-   sheet, and ``warnings`` names those parts, once.
+   sheet, and ``warnings`` names those parts, once;
+3. the sheet made for the parts that name none (#767) is no block for ``group_by: "function"``.
 """
 from __future__ import annotations
 
@@ -74,3 +75,17 @@ def test_a_flat_sheet_nobody_touched_is_replaced_without_a_word(tmp_path):
     lock.write_text(lock.read_text().replace('"sheet_layout"', '"was"'))
     (said,) = replaced_flat_sheet_warnings(sch)
     assert "does not say which parts were placed by hand" in said
+
+
+def test_the_generated_sheet_is_no_declared_group():
+    from silkrein.authoring.authoring.flattened_sheets import seat_root_parts
+    from silkrein.layout.authoring.pcb.placer_function_groups import assign_groups
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+
+    def declared(circuit) -> set[str]:
+        how = assign_groups(circuit.parts, circuit.nets)[1]
+        return {r for r, way in how.items() if way == "declared"}
+    mixed = seat_root_parts(parse_spec(_spec("amp", "amp", None, None)))
+    assert [p.sheet for p in mixed.parts] == ["amp", "amp", "root", "root"]
+    assert declared(mixed) == {"R1", "R2"}
+    assert declared(parse_spec(_spec("amp", "amp", "root", "root"))) == {"R1", "R2", "R3", "R4"}

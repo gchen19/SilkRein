@@ -863,13 +863,10 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     crosstalk_k_target = opts.crosstalk_k_target
     crosstalk_model = opts.crosstalk_model
     crosstalk_extrapolate = opts.crosstalk_extrapolate
-    length_match = opts.length_match
-    bus_groups = opts.bus_groups
+    length_match, bus_groups = opts.length_match, opts.bus_groups
     pcb_path, pro_path = rules.pcb_path, rules.pro_path
-    board_net_settings = exact_patterns(      # #1309: VBAT+ as a pattern holds VBAT too
-        rules.board_net_settings, (n.name for n in circuit.nets))
-    _hdi_design_rules = rules.design_rules
-    _board_cfg, _iso_ruleset = rules.board_cfg, iso_ruleset
+    board_net_settings = exact_patterns(rules.board_net_settings, (n.name for n in circuit.nets))
+    _board_cfg, _iso_ruleset, _hdi_design_rules = rules.board_cfg, iso_ruleset, rules.design_rules
     recipe_report = recipes.report
     pro_result = build_pro_with_flag_straps(      # SR-3262: the ERC pin matrix for a strap
         circuit, pro_path, stock_library_root=opts.stock_library_root,
