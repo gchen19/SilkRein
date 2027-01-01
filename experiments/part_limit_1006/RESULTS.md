@@ -298,3 +298,47 @@ chip. `test_rule_layout_own_ground_1190.py` has each of these.
 Chips one over the other are not solved for every sheet. Of six made-up ones, four have every capacitor wired to its own chip
 now, one of them with three crossings where it had none. On the other two some capacitors still stand nearer to another chip
 than to their own: the search weighs this and does not always avoid it. The owner has not seen the changed sheets.
+
+## The fifth look
+
+The owner looked at the 25 sheets of all sets that the fourth look's rules had changed, each beside the one before
+(2026-12-31). 21 accept, 4 small edits, no redraw. Accepted: lock005, 052, 066; big011, 017, 021, 026, 033, 037, 039, 040;
+dev010, 043, 057, 085, 101, 117, 127, 132, 142; `dev_17_power_tree`. With lock052 all twenty rated sheets are accepted.
+
+| sheet | parts | the owner's words |
+|---|---|---|
+| `dev_17_timer_amp` | 17 | "R5 should be horizontal like before, and C7 should be the decap for U3. C5 having a different ground is find and more preferred" |
+| big018 | 19 | "if V_BATT is and output, the net label should be placed outward of the voltage follower" |
+| big012 | 40 | "feedback of 5V is preferred, though this could be acceptable" |
+| dev148 | 12 | "both are extremely awkward placement (for both) - C59,C61,C71 could be a separate decap structure" |
+
+Again no measure 3: the rules are made from these sheets.
+
+### The rules made from the fifth look
+
+What each remark became is in `experiments/rule_layout/OWNER_RULES.md` (#1217). "Before" is main as of the fifth look.
+
+| circuits | drawn, before and now | same sheet | crossings before | now | wire in the changed sheets |
+|---|---|---|---|---|---|
+| the 20 rated ones | 20 | 15 | 25 | 25 | 6.1 m to 6.0 m |
+| 38 of 16 to 40 parts | 38 | 28 | 200 | 199 | 12.9 m to 12.7 m |
+| 150 of up to 15 parts | 150 | 102 | 296 | 294 | 25.1 m to 23.9 m |
+| 53 of this repository, 15 to 24 parts | 49 | 38 | 150 | 150 | 10.6 m to 10.1 m |
+
+Every net is right, no count of faults rose on any sheet, and none misses a rule that it kept before. On most of the 74
+changed sheets no part moved: the ground or supply wire of a small group is shorter. The parts moved on big001, big002,
+big012, big018, dev090, dev132, dev148 and `dev_17_timer_amp`.
+
+The counts do not show everything. Agents looked at the 82 sheets that an earlier version had changed, before and after:
+raised bars lay on the numbers of chip pins, three new symbols stood in a tight spot, and the power input of
+`dev_17_timer_amp` had gone behind its output. No check had a word for any of these. They are rules now.
+
+Two reviews with made-up circuits found that the first versions held only on sheets like the four. A chip with a negative
+supply that is no amplifier was declined; an amplifier with its shutdown pin on the supply had the capacitor at that pin; the
+price for the names of outputs led the search into dearer sheets; the group of loose capacitors ran a wire from one block of
+the spec to the next, and fell apart over a capacitor between two supplies; a fixed regulator lost the common ground of its
+two capacitors; an output lost its name when the search was stopped early. `test_rule_layout_at_home_1217.py` has these.
+
+Some made-up circuits are worse in one respect and stay so. With an LM358 behind a regulator, the regulator stands apart from
+its input connector or capacitor; one comparator sheet has two crossings and had none. These arrangements cost less by the
+prices the engine had already. The owner has not seen the changed sheets.

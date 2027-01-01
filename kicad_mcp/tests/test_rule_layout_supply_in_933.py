@@ -105,7 +105,8 @@ B: U1.1 J1.4
 
 def test_the_note_names_the_buck():
     d = draw(_buck()).drawing
-    assert "C20: bypass, U4 pin 1" in {t for t, _at in d.notes}
+    said = {" ".join(t.split()) for t, _at in d.notes}  # a note may stand on two lines
+    assert "C20: bypass, U4 pin 1" in said
 
 
 @pytest.mark.parametrize("value", ["22uF", "100nF"])

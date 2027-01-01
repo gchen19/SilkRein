@@ -441,7 +441,9 @@ def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]
     chopped = [at for at in one_each if at[0] in switchers and not _from_its_output(nl, at)]
     hungry = [at for at in one_each if at[0] in regulators - switchers]
     others = [at for at in one_each if at not in chopped and at not in hungry]
+    # a coil that only filters the rail makes nothing: its capacitor is for the chip behind it
     made = sources and nl.part(sources[0]).prefix in (*ACTIVE, "PS", "VR", "L")
+    made = made and not _filters(nl, sources[0])
     if made and not bulk and len(small) > len(hungry) + len(chopped):
         # a small regulator's output capacitor is the largest there is, whatever its size
         out[small.pop()] = sources[0]
@@ -504,6 +506,52 @@ def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
                 weight, limit = 1.5, 10.0
             out += [Link((part.ref, hot), at, weight, kind, limit)]
             out += _return_leg(nl, (part.ref, cold), at, weight, kind)
+    return out
+
+
+def _filters(nl: Netlist, at) -> bool:
+    """Whether this pad of a bead or coil is the quiet side of a supply that chips use unfiltered
+    as well. With none on the other side it is a plug's bead or a converter's coil instead."""
+    part = nl.part(at)
+    ends = _two_ended(part) if part.prefix in ("FB", "L") else None
+    if not ends or at[1] not in ends:
+        return False
+    far = part.pads[sum(ends) - at[1]].net
+    return far in nl.supply and any(
+        is_chip(nl.part(q))
+        and nl.pad(q).kind not in ("output", "power_out")
+        and not _only_guards(nl, nl.part(q))
+        for q in _supply_pins(nl, far)[0]
+    )
+
+
+def _only_guards(nl: Netlist, part) -> bool:
+    """A clamp, or an ESD array: every signal it has is a connector's, and it uses no supply."""
+    if part.prefix in ("D", "TVS", "Z"):
+        return True
+    mine = {p.net for p in part.pads if p.net} - nl.ground - nl.supply
+    plugs = [{q.net for q in p.pads} for p in nl.problem.parts if p.prefix in CONNECTORS]
+    return bool(mine) and len(part.numbers) <= 8 and any(mine <= nets for nets in plugs)
+
+
+def filter_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
+    """The bead or coil a chip's own supply comes through, to the pin it serves. It is the only way
+    into that rail and one chip is behind it: one that feeds several belongs to none of them."""
+    found: dict[str, list] = {}
+    for rail in sorted(nl.supply - nl.ground):
+        loads, sources, entries = _supply_pins(nl, rail)
+        if entries or len(sources) != 1 or len({at[0] for at in loads}) != 1:
+            continue
+        at = sources[0]
+        if at[0] not in declared and _filters(nl, at) and at[0] not in _makes_a_rail(nl, rail):
+            found.setdefault(at[0], []).append((len(nl.nets[rail]), at, loads[0]))
+    out = []
+    for ways in found.values():
+        # where nothing says which of a chip's two rails is the filtered one, the smaller is;
+        # between two chips there is no telling
+        size, at, pin = min(ways)
+        if [w[0] for w in ways].count(size) == 1 and len({w[2][0] for w in ways}) == 1:
+            out.append(Link(at, pin, 1.5, "filter", 6.0))
     return out
 
 
@@ -885,5 +933,5 @@ def _isolated_grounds(part, grounds) -> bool:
 
 
 def all_links(nl: Netlist, declared: dict[str, str] | None = None) -> list[Link]:
-    caps = capacitor_links(nl, declared or {})
+    caps = capacitor_links(nl, declared or {}) + filter_links(nl, declared or {})
     return caps + bridge_links(nl) + loop_links(nl) + signal_links(nl) + connector_links(nl)
