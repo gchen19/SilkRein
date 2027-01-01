@@ -32,7 +32,7 @@ from silkrein.core.authoring.dru_build_rules import carry_build_rules, rewrite_r
 from silkrein.core.authoring.net_constraints import CONSTRAINTS_VAR
 from silkrein.core.dru_load import _matches
 from silkrein.core.kicad_files import parse_project
-from silkrein.core.netclass_patterns import NetClasses, board_nets, exact_patterns, holds, named_net
+from silkrein.core.netclass_patterns import NetClasses, board_nets, holds, named_net, pattern_for
 from silkrein.core.sexpr import dru_literal, read_dru_literal
 
 from .schematic_parity_sync import read_board_pad_nets
@@ -131,7 +131,8 @@ def _carry_constraints(doc: dict, moves: dict[str, str], done: set[str]) -> None
 def _in_project(text: str, moves: dict[str, str],
                 nets: Iterable[str] = ()) -> tuple[str, set[str]]:
     """``nets``: the names on the board. A new name that as a pattern would hold another of
-    them too is written so that it does not (#1309)."""
+    them too is written so that it does not (#1309). A row no name of ``moves`` is in stays
+    as it is: who wrote ``VBAT+`` may have meant ``VBAT`` too."""
     nets = {*moves.values(), *(moves.get(n, n) for n in nets)}
     doc, done = _load(text), set()
     settings = _settings(doc)
@@ -142,11 +143,10 @@ def _in_project(text: str, moves: dict[str, str],
             old = row.get("pattern") if isinstance(row, dict) else None
             if isinstance(old, str) and (old := named_net(old)) in moves:
                 done.add(old)
-                row = {**row, "pattern": moves[old]}      # noqa: PLW2901
+                row = {**row, "pattern": pattern_for(moves[old], nets)}  # noqa: PLW2901
             if row not in now:
                 now.append(row)
-        settings["netclass_patterns"] = exact_patterns(
-            {"netclass_patterns": now}, nets)["netclass_patterns"]
+        settings["netclass_patterns"] = now
     for key, join in (("netclass_assignments", _both), ("net_colors", None)):
         if isinstance(settings.get(key), dict):
             settings[key] = _rekey(settings[key], moves, done, join)

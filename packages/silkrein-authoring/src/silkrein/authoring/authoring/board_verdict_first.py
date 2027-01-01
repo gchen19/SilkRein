@@ -96,11 +96,14 @@ def _tail_clearance(circuit, rules):
     same read — into a scratch directory, so nothing in ``out`` changes."""
     from silkrein.authoring.authoring.stackup_decision import project_text_variables
     from silkrein.core.authoring.project_writer import build_pro
+    from silkrein.core.netclass_patterns import exact_patterns
     from silkrein.layout.authoring.pcb import clearance_rules
     with tempfile.TemporaryDirectory(prefix="bvf3447_") as tmp:
         pro = Path(tmp) / "verdict.kicad_pro"
         build_pro(pro, sheet_uuid="00000000-0000-0000-0000-000000003447",
-                  project_name="verdict", net_settings=rules.board_net_settings,
+                  project_name="verdict",
+                  net_settings=exact_patterns(rules.board_net_settings,
+                                              (n.name for n in circuit.nets)),
                   design_rules=rules.design_rules,
                   text_variables=project_text_variables(circuit))
         return clearance_rules.from_project(pro)
