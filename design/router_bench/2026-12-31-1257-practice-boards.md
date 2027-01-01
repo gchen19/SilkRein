@@ -4,13 +4,13 @@
 
 | question | faults, with / without | p |
 | --- | --- | --- |
-| four practice boards instead of one, in the same hour | x 1.05 [0.76, 1.45] | 0.68 |
-| distances on each object instead of rules where KiCad keeps them | x 1.04 [0.76, 1.43] | 0.76 |
+| four practice boards instead of one, in the same hour | x 1.05 [0.79, 1.40] | 0.69 |
+| distances on each object instead of rules where KiCad keeps them | x 1.02 [0.75, 1.42] | 0.85 |
 
-These are the runs with a fault of the test files put right after the results were seen (a missing list of pairs). As planned
-beforehand: x 0.85 [0.60, 1.21] and x 1.22 [0.82, 1.84], also not shown. The corrected runs met a loaded machine, all
-groups about alike; the planned ones did not. Three more fields that the text explains (which layers are for signals, the nets of
-planes, the role of a net) were missing in both sets of runs, for all agents alike; the effect was not measured.
+These are the third set of runs of the same 24 routers. In the first, as planned, the files explained four fields that they did not
+have (the list of pairs, which layers are for signals, the nets of planes, the role of a net): x 0.85 [0.60, 1.21] and
+x 1.22 [0.82, 1.84]. In the second only the list of pairs was put back, on a loaded machine: x 1.05 and x 1.04. None of the three
+shows an effect.
 
 - A file has to hold **all** rules. Whether they stand on each object or once in a table made no visible difference to agents
   that write a new router.
@@ -19,4 +19,4 @@ planes, the role of a net) were missing in both sets of runs, for all agents ali
   the box round a copper text is too large.
 
 Plan, results, leads and departures: `experiments/router_practice_1257/TRIAL.md`. Beside this file, in the folder of the same
-name: rows and reports of both sets of runs, the key, and the checksums taken before the first agent started.
+name: rows and reports of the three sets of runs, the key, and the checksums taken before the first agent started.

@@ -64,51 +64,59 @@ their features. Two main boards have few connections (about 200), so `one` may b
 
 24 agents, all with a working router, 6.2 M tokens. 288 graded runs, none crashed. Rows, reports and the key are in
 `design/router_bench/2026-12-31-1257-practice-boards/`. Both rounds and the planned
-grading ran at 1.03 to 1.05 s of wall time for each CPU second. The second set of runs, below, did not.
+grading ran at 1.03 to 1.05 s of wall time for each CPU second. The second set of runs, below, did not; the third did.
 
 **Neither is shown to help.** Faults with the change / without it, geometric mean over the unseen boards. Brackets: what the
 sign-flip test does not refuse at 0.025.
 
-| question | as planned | with the `pairs` list put back |
-| --- | --- | --- |
-| four practice boards instead of one | x 0.85 [0.60, 1.21], p 0.26 | x 1.05 [0.76, 1.45], p 0.68 |
-| distances on each object instead of rules where KiCad keeps them | x 1.22 [0.82, 1.84], p 0.22 | x 1.04 [0.76, 1.43], p 0.76 |
+| question | as planned | `pairs` list put back | **all missing fields put back** |
+| --- | --- | --- | --- |
+| four practice boards instead of one | x 0.85 [0.60, 1.21], p 0.26 | x 1.05 [0.76, 1.45], p 0.68 | **x 1.05 [0.79, 1.40], p 0.69** |
+| distances on each object instead of rules where KiCad keeps them | x 1.22 [0.82, 1.84], p 0.22 | x 1.04 [0.76, 1.43], p 0.76 | **x 1.02 [0.75, 1.42], p 0.85** |
 
-Falls of more than about a quarter are outside the range of the corrected runs. Smaller ones, and some harm, are not ruled out.
+The last column is the answer to quote. That was written down and committed before its runs (`with_all.py`). The other two stay as a record.
+
+Falls of more than about a quarter are outside the range of the third set. Smaller ones, and some harm, are not ruled out.
 
 **A fault of the test files, found after the results.** `fields` explained a list `pairs` that the files did not have: the
 script of #1054's trial takes it out, and this trial used it again. `export_router_brief` writes the list. Three routers (`y01`, `y11`, `y21`) read
 nothing else and kept 7 to 10 % of the pairs. All three are `one-ready`, on main boards without a judged pair, so the grader could not warn
-their agents. `with_list.py` ran all 24 routers again on the ten boards that have pairs. The three then kept 83 to 88 %. The right-hand column is
-not what was planned, but it is the better answer; neither column says yes.
+their agents. `with_list.py` ran all 24 routers again on the ten boards that have pairs. The three then kept 83 to 88 %.
 
 **The second set ran on a loaded machine.** 1.44 s of wall time for each CPU second in the middle run, 3.14 at most; 113 of the
 195 new runs that used more than 10 CPU seconds were over 1.3. The limit is CPU time, no run was killed, and the four groups met about the same
 load (1.36 to 1.49), since the runs went board by board. On the loaded runs open connections and errors for each connection were
-as before (0.0226 against 0.0222). Still, a part of the difference between the two columns may come from load and not from the list.
+as before (0.0226 against 0.0222). Still, a part of the difference between the first two columns may come from load and not from the list.
 
-**Three more fields were explained and missing, in both sets of runs.** `layers[].signals_allowed`, `layers[].plane_nets` and
+**Three more fields were explained and missing, in the first two sets of runs.** `layers[].signals_allowed`, `layers[].plane_nets` and
 `nets[].role` are in the file that `export_router_brief` writes; `kit.py` of #1054's pilot takes them out, and `fields` still
 explains them. So the plan is wrong to say that `ready` is that file. They were missing from both forms, on all boards. `figures.json`
 names the plane layers and their nets (`sets.planes`). But 17 of the 24 routers look for the layer fields in the problem file, and only
-7 of those read `sets.planes` too. What the routers do with the fields there was not tried.
+7 of those read `sets.planes` too.
+
+**The third set has every field.** `with_all.py` makes each file again with `problem.py` and checks that nothing but the missing fields
+differs from what the agents had. All 24 routers ran on all twelve boards: 288 runs, none crashed, 1.03 s of wall time for each CPU
+second in the middle run and 1.12 at most. The three fields made no visible difference: against the second set the 17 routers that
+look for them have x 0.96 of the faults, and the 7 others x 0.95.
 
 ## Leads, not results
 
+Figures of the third set.
+
 - **Agents make their own practice boards.** 23 of 24, with one board or four, wrote altered or made-up boards (other layer
   counts, twice the size, existing copper, open outlines) to try their router on. That may be why three more boards added nothing.
-- **Boards joined completely:** 64 of 144 runs with four boards, 42 of 144 with one (p 0.04; 0.018 as planned). Not the named
-  figure, and one of many comparisons. The share of open connections does not fall (p 0.49).
-- **Pairs kept, the other way:** the share is 0.06 lower with four boards (p 0.04). As planned it was 0.13 higher (p 0.21). Also one
-  of many comparisons.
-- **Rules where KiCad keeps them were read correctly.** Errors for each connection, mean of the runs, 0.011 against 0.008 (p 0.35), and one router (`y12`) made 274 of the
+- **Boards joined completely:** 65 of 144 runs with four boards, 43 of 144 with one (p 0.04). Not the named
+  figure, and one of many comparisons. The share of open connections does not fall (p 0.30).
+- **Pairs kept, the other way:** the share is 0.05 lower with four boards (p 0.10; 0.06 and p 0.04 in the second set), and 0.08 lower
+  with distances on each object (p 0.03). Also two of many comparisons.
+- **Rules where KiCad keeps them were read correctly.** Errors for each connection, mean of the runs, 0.011 against 0.008 (p 0.22), and one router (`y12`) made 267 of the
   `spread` errors on two boards. The large gain of `causes/` was for routers written without these facts; here both forms had
   them all. What counts is that the rules are complete, not where they stand.
-- **The routers are better than those of the last trial** on the same boards: open connections 7.5 % to 3.4 %, runs with
-  everything joined 88 to 106 of 288, crashes 4 to 0, boards lost 10 to 0. Not a controlled comparison: the brief, the files and the main
+- **The routers are better than those of the last trial** on the same boards: open connections 7.5 % to 3.1 %, runs with
+  everything joined 88 to 108 of 288, crashes 4 to 0, boards lost 10 to 0. Not a controlled comparison: the brief, the files and the main
   boards all changed. The brief now says that only unseen boards count and that they have things the agent's own may not.
-- **Three boards hold 86 % of the open connections:** `far08`, `far09` and `far12`. One of their 72 runs joined
-  everything (`far08`).
+- **Three boards hold 86 % of the open connections:** `far08`, `far09` and `far12`. None of their 72 runs joined
+  everything.
 
 ## Checks of the boards given to agents
 
@@ -131,7 +139,7 @@ These are the agents' reports. They were not checked here.
 
 ## Departures from the plan
 
-- The missing list and the three missing fields, and the second set of runs, as above.
+- The missing list and the three missing fields, and the second and third set of runs, as above.
 - `spread` can write a key `rules.mask_margin_of_vias` that its text does not explain. No board of the trial has it.
 - A few agents had two processes of their own router running for a short time, or put files of their own in the system's temporary folder.
   No agent opened the grader, the repository or another agent's folder (from their logs, which are not stored here).
