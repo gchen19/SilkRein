@@ -40,6 +40,8 @@ _CRYSTAL_BODY = re.compile(r"(?i)crystal|xtal|resonator|oscillator")
 _CLOCK = re.compile(r"(?i)(?:clk|sck|sclk|mclk|bclk|clock)")
 _CONTROL = re.compile(r"(?i)(?:^|[/_~{])(?:n?rst|n?reset|en|run|shdn|boot\d?|enable|chip_?pu)")
 _GATE = re.compile(r"(?i)^(?:g|b|gate|base)_?\d?$")
+#: A net that is called an output, where the pins on it have no name to go by.
+_OUTPUT_NET = re.compile(r"(?i)^v?out(?:_?\w+)?$")
 _MEASURES = re.compile(r"(?i)^(?:vos|v?out|v?fb|v?sense|v?sns)\w*$")
 #: Grounds of one supply that are kept apart as nets and joined at one point or inside a chip.
 _SAME_GROUND = re.compile(r"(?i)^/?(?:[adps]_?gnd|gnd_?[adps]|gnd)$")
@@ -182,7 +184,7 @@ def switch_nodes(nl: Netlist) -> list[str]:
             and net not in nl.supply
             and "L" in kinds
             and kinds & {"U", "IC", "Q", "D"}
-            and len(nodes) <= 12
+            and len({at[0] for at in nodes}) <= 12  # parts: a converter has many pins on it
         ):
             out.append(net)
     return out
@@ -385,9 +387,25 @@ def _makes_a_rail(nl: Netlist, rail: str) -> set[str]:
     out = set()
     for n in switch_nodes(nl):
         chips = {at[0] for at in nl.nets[n] if nl.part(at).prefix in ACTIVE}
-        if not any(at[0] in chips and _is_supplied(nl, at) for at in nl.nets[rail]):
+        if not any(
+            at[0] in chips and _is_supplied(nl, at) and not _senses_its_output(nl, at)
+            for at in nl.nets[rail]
+        ):
             out |= {at[0] for at in nl.nets[n] if nl.part(at).prefix == "L"}
     return out
+
+
+def _senses_its_output(nl: Netlist, at) -> bool:
+    """Whether a converter's pin with no name is the one that measures what it makes: the net is
+    called an output, and the chip has another supply. By its wiring alone a buck converter is a
+    boost converter the other way round."""
+    pad = nl.pad(at)
+    if (pad.name and not pad.name.startswith("Pin_")) or pad.kind in ("power_in", "power_out"):
+        return False
+    return bool(_OUTPUT_NET.match(pad.net)) and any(
+        q.net in nl.supply and q.net not in nl.ground | {pad.net} and not _OUTPUT_NET.match(q.net)
+        for q in nl.part(at).pads
+    )
 
 
 def _supply_pins(nl: Netlist, rail: str) -> tuple[list, list, list]:
@@ -438,7 +456,13 @@ def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]
     out: dict[str, tuple] = {}
     switchers = {at[0] for n in switch_nodes(nl) for at in nl.nets[n]}
     switchers |= {at[0] for at, _ in half_bridges(nl)}
-    chopped = [at for at in one_each if at[0] in switchers and not _from_its_output(nl, at)]
+    chopped = [
+        at
+        for at in one_each
+        if at[0] in switchers
+        and not _from_its_output(nl, at)
+        and not (sources and _senses_its_output(nl, at))
+    ]
     hungry = [at for at in one_each if at[0] in regulators - switchers]
     others = [at for at in one_each if at not in chopped and at not in hungry]
     # a coil that only filters the rail makes nothing: its capacitor is for the chip behind it
@@ -453,21 +477,35 @@ def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]
         out[bulk.pop()] = entries[0]
     out.update(zip(bulk[: len(chopped)], chopped, strict=False))
     bulk = bulk[len(chopped) :]
+    # a chip that makes the rail needs its output capacitor more than any chip it feeds
+    chip_made = bool(sources) and nl.part(sources[0]).prefix in ACTIVE
+    if chip_made and bulk:
+        out[bulk.pop()] = sources[0]
     for at in hungry:
         if bulk:
             out[bulk.pop(0)] = at
-    for at in sources:
+    for at in sources[1 if chip_made else 0 :]:
         if bulk:
             out[bulk.pop()] = at
-    if others and (not sources or nl.part(sources[0]).prefix in ACTIVE):
-        # the largest, handed out in the order of their names: equal ones go to equal chips
-        most = sorted(bulk[-len(others) :], key=_natural)
-        bulk = bulk[: -len(others)]
+    if others and (not sources or chip_made):
+        # the largest, or behind a chip that makes the rail the smallest, handed out in the order
+        # of their names: equal ones go to equal chips
+        k = len(others)
+        most = sorted(bulk[:k] if chip_made else bulk[-k:], key=_natural)
+        bulk = bulk[k:] if chip_made else bulk[:-k]
         out.update(zip(most, others, strict=False))
     rest = sources or entries or pins
     for n, ref in enumerate(bulk):
         if rest:
             out[ref] = rest[n % len(rest)]
+    # a regulator left without bulk has the largest of the small ones at its input; a processor
+    # with a regulator in it has several supply pins, and no more need of it at one than another
+    waiting = [at for at in one_each if at not in out.values()]
+    for at in [at for at in hungry if sum(p[0] == at[0] for p in pins) == 1]:
+        if at in waiting and len(small) >= len(waiting) and size[small[-1]] > size[small[0]]:
+            out[small.pop()] = at
+            waiting.remove(at)
+            free.remove(at)
     # every chip gets one before any gets a second, and those without bulk come first
     free.sort(
         key=lambda at: (sum(p[0] == at[0] for p in pins[: pins.index(at)]), at in out.values())
