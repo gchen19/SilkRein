@@ -45,7 +45,8 @@ steps run every time, in order**:
    spec. But a `.kicad_pcb` / `.kicad_pro` / `.kicad_dru` edited since the last
    build (`<name>.kicad_mcp.board.json` holds their hashes) is copied to
    `<file>.<stamp>.bak` and named in `board_preserved` + `warnings` (#251;
-   `on_board_edited="refuse"` raises instead, `"overwrite"` only warns).
+   `on_board_edited="refuse"` raises instead, `"overwrite"` only warns; the rule files an edited
+   board was under are copied with it, #1299).
    Each sheet also gets `<sheet>.kicad_mcp.reuse.json` (SR-3275): a cache, safe
    to delete. A rebuild whose schematic inputs are unchanged keeps the sheet
    (`schematic_reuse.how: "kept"`) or rebuilds its recorded lever combo with
