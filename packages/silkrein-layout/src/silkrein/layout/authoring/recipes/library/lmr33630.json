@@ -5,6 +5,7 @@
   "_comment": "LMR33630 — 3.8-36V input, 3A fully-integrated SYNCHRONOUS BUCK, 8-pin HSOIC (DDA) with a centre PowerPAD exposed thermal pad. Fills corpus gap #2: the canonical PLAIN BUCK (we had boost/buck-boost/switch/charge-pump/LDO, but no jellybean buck), AND an SO-package CENTRE PowerPAD (vs the QFN exposed pads, and distinct from TPS56A37's HotRod exposed-POWER-PIN lands). For a BUCK the high-di/dt loop is the INPUT loop (Cin -> VIN -> internal HS FET -> SW -> internal LS FET -> PGND -> back to Cin), so hot_loop = VIN/PGND. The PowerPAD = AGND (pin 9 on the HSOIC) and 'must be soldered to a ground plane' (p5) — it is BOTH the analog-ground reference AND the heat-sink. Provenance: SNVSAN3F datasheet, Pin Functions Table 6-1 (p5) + Layout §10.1/§10.1.1 (p33-34) + Layout Example Fig 10-2 (p35, HSOIC).",
   "name": "LMR33630 synchronous buck (HSOIC PowerPAD)",
   "tight_decaps": true,
+  "split_cap_roles_by_value": true,
   "part_match": { "value_regex": "LMR3363[0-9]" },
   "_provenance": {
     "datasheet_pdf": "tests/datasets/hand_authored_references/lmr33630/datasheet.pdf (= tests/datasets/phase_11/tier_b_switchers/lmr33630_hsoic8/datasheet.pdf), TI SNVSAN3F (Rev F, Nov 2020)",

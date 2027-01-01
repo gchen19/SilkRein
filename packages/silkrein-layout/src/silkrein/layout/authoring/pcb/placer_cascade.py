@@ -87,6 +87,7 @@ from .placer_legalize import (
     _resolve_routing_channel,
     _silk_room_inflation,
     _snap_to_grid_keeping_courtyards,
+    outline_as_drawn,
 )
 from .placer_lock_frame import seat_column_then_frame
 from .placer_refine import _refine, refine_verdict_histogram
@@ -1234,7 +1235,7 @@ class _CascadePass:
         positions, clusters, order = self.positions, self.clusters, self.order
         decoupled, rel_moved, rel_targets = self.decoupled, self.rel_moved, self.rel_targets
         between_pins_notes, orphan_moved = self.between_pins_notes, self.orphan_moved
-        backside_refs, outline = self.backside_refs, self.outline
+        backside_refs, outline = self.backside_refs, outline_as_drawn(self)
         refine_report, pad_short_notes = self.refine_report, self.pad_short_notes
         cluster_clear_notes, enclosure_report = self.cluster_clear_notes, self.enclosure_report
         score = score_board(
