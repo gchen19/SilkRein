@@ -8,14 +8,16 @@ meets and join there with a junction dot. Measured on ``solar_charger``
 already hanging from R16.2, and ``remove_part`` could no longer tell which of
 the two was its own.
 
-Same router, same cleanliness rules (``_route_defect``: clear of bodies, on
-grid, leaves the pin outward, no loop, no touching or crossing another net).
+Same router, same obstacles (``_maze_boxes``: every part with a margin and every
+power symbol, the net's own included, #1259), same cleanliness rules (``_route_defect``:
+clear of bodies, on grid, leaves the pin outward, no loop, no touching or crossing
+another net).
 """
 from __future__ import annotations
 
 import itertools
 
-from .schematic_edit import _bodies, _junction, _route_defect, _wire
+from .schematic_edit import _drawn_boxes, _junction, _maze_boxes, _route_defect, _wire
 from .schematic_edit_model import NetModel, Pin, Sheet, fnum, on_interior, q
 
 _XY = tuple[float, float]
@@ -71,19 +73,13 @@ def route_wire(sheet: Sheet, pin: Pin, target: _XY) -> tuple[list[list], dict, s
     """``(new_nodes, info, why_not)`` for a wire from ``pin`` to the net at
     ``target``. ``why_not`` names the cleanliness rule a route broke; nothing is
     drawn then."""
-    from .authoring.sch_gd.layer1_geometry.maze_router import MazeRouter, maze_obstacles
+    from .authoring.sch_gd.layer1_geometry.maze_router import MazeRouter
 
     model = NetModel(sheet)
     net = model.net(target)
     own = {net, model.net(pin.world)}
     segs = [(a, b, net if model.net(a) in own else model.net(a)) for _w, a, b in model.wires]
-    tips = [(a.pt, a.pin.outward if a.pin else None)
-            for lst in model.anchors.values() for a in lst
-            if a.kind in ("pin", "glyph", "label") and model.net(a.pt) not in own
-            and q(a.pt) not in (q(target), q(pin.world))]
-    obstacles = maze_obstacles(
-        _bodies(sheet.tree), [t for t, _o in tips],
-        {(round(t[0], 3), round(t[1], 3)): o for t, o in tips if o is not None})
+    obstacles = _maze_boxes(model, _drawn_boxes(sheet.tree), (pin.world, target), own)
     r = MazeRouter(cross_cost=60.0).route(pin.world, target, obstacles, foreign_segs=segs,
                                           net=net, esc_a=pin.outward)
     pts = list(r.points)

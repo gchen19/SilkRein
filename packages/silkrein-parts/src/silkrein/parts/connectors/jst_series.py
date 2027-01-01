@@ -10,7 +10,8 @@ automated downloads, so the drawings were read from public copies:
 * SH  eSH.pdf, "SR/SZ" (2010): LCSC C160390, pages 1 and 3
 * GH  eGH.pdf (2017): LCSC C161692, pages 1 and 2
 * ZH  eZH.pdf (2018): LCSC C265083, pages 1 and 3
-* XH  eXH.pdf (2021): pcb.mit.edu/labs/lab_01_KiCAD/eXH.pdf
+* XH  eXH.pdf (2021): pcb.mit.edu/labs/lab_01_KiCAD/eXH.pdf. No top-entry SMT
+  part is in it, so there is no XH land here (:func:`xh_refusal`).
 
 JST publishes these dimensions as a guideline ("Contact JST for details").
 
@@ -62,31 +63,7 @@ class JSTLand:
         return f"JST {series} {self.mpn.format(n=n)}" if lo <= n <= hi else f"JST {series}"
 
 
-@dataclass(frozen=True)
-class UnverifiedLand:
-    """XH's land as it was before SR-3065. No source is recorded and JST makes no
-    such part; SR-3073 decides what the family should draw."""
-    pitch: float
-    pad_size: tuple[float, float]
-    pad_y: float
-    tab_size: tuple[float, float]
-    tab_y: float
-    courtyard: float
-    tab_number = ""
-
-    def tab_x(self, half_row: float, pad_width: float) -> float:
-        return half_row + pad_width / 2 + 1.6
-
-    def body(self, half_row: float, pad_width: float, pad_length: float) -> Box:
-        hx = half_row + pad_width / 2 + 0.5
-        hy = max(3.0, self.pad_y + pad_length / 2)
-        return (-hx, -hy, hx, hy)
-
-    def title(self, series: str, n: int) -> str:
-        return f"JST {series}"
-
-
-JST_SERIES: dict[str, JSTLand | UnverifiedLand] = {
+JST_SERIES: dict[str, JSTLand] = {
     # Drawing: lands 1.0 min wide, from <= 2.0 to >= 7.5 behind the wafer's end
     # face; tabs 1.6 x 3.0, 1.6 outside the end pin, 1.0 behind that face.
     # Header 5.0 deep, 2.975 beyond the end pin. Circuits 2-16.
@@ -121,17 +98,33 @@ JST_SERIES: dict[str, JSTLand | UnverifiedLand] = {
         pad_size=(0.7, 3.7), pad_y=0.7,
         tab_size=(1.5, 2.3), tab_dx=2.05, tab_y=-1.4,
         body_dx=2.25, body_y=(-3.15, 0.55)),
-    "XH": UnverifiedLand(
-        pitch=2.5, pad_size=(1.5, 3.4), pad_y=3.0,
-        tab_size=(2.0, 2.0), tab_y=-1.0, courtyard=0.25),
 }
 
-_XH_WARNING = (
-    "JST_XH: this land has no verified source — JST makes no top-entry SMT XH "
-    "header (its SMT XH is side entry, S3B/S4B/S6B-XH-SM4-TB; top entry is "
-    "through-hole, BnB-XH-A). Use KiCad's stock footprint of the part you buy "
-    "."
-)
+#: The pin counts of XH's through-hole headers.
+_XH_CIRCUITS = (*range(2, 17), 20)
+
+
+def xh_refusal(pincount: int) -> str:
+    """Why there is no land for an XH header (#57), with KiCad's own footprints of the XH
+    parts that JST does make, for ``pincount`` pins. JST's catalogue (eXH.pdf) has top entry in
+    through-hole only, and SMT in side entry only, with 3, 4 and 6 circuits."""
+    no_such = "JST makes no top-entry SMT XH header, so there is no land to generate"
+    if pincount not in _XH_CIRCUITS:
+        return (f"{no_such}. Its through-hole XH headers have 2 to 16 and 20 pins, not {pincount}; "
+                f"KiCad's footprints are named like {_xh_name('B{n}B-XH-A', 4, 'Vertical')}")
+    parts = [("top entry, through-hole", _xh_name("B{n}B-XH-A", pincount, "Vertical"))]
+    if pincount <= 16:
+        parts.append(("side entry, through-hole",
+                      _xh_name("S{n}B-XH-A", pincount, "Horizontal")))
+    if pincount in (3, 4, 6):
+        parts.append(("side entry, SMT",
+                      _xh_name("S{n}B-XH-SM4-TB", pincount, "Horizontal", tabs="-1MP")))
+    return f"{no_such}. Use KiCad's own footprint of the part you buy: " + "; ".join(
+        f"{name} ({what})" for what, name in parts)
+
+
+def _xh_name(mpn: str, n: int, entry: str, tabs: str = "") -> str:
+    return f"Connector_JST:JST_XH_{mpn.format(n=n)}_1x{n:02d}{tabs}_P2.50mm_{entry}"
 
 
 def jst_land_warnings(series: str, pincount: int, kwargs: dict[str, Any]) -> list[str]:
@@ -140,8 +133,6 @@ def jst_land_warnings(series: str, pincount: int, kwargs: dict[str, Any]) -> lis
     the pins, and the tabs with the end pins), so the result fits no JST part
     of this series."""
     land = JST_SERIES[series]
-    if isinstance(land, UnverifiedLand):
-        return [_XH_WARNING]
     out = []
     lo, hi = land.circuits
     if not lo <= pincount <= hi:
@@ -161,4 +152,4 @@ def jst_land_warnings(series: str, pincount: int, kwargs: dict[str, Any]) -> lis
     return out
 
 
-__all__ = ["JST_CRTYD_CLEARANCE", "JST_SERIES", "MOUNT_PAD", "jst_land_warnings"]
+__all__ = ["JST_CRTYD_CLEARANCE", "JST_SERIES", "MOUNT_PAD", "jst_land_warnings", "xh_refusal"]

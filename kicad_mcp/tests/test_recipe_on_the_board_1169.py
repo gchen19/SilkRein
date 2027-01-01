@@ -74,12 +74,24 @@ def test_the_buck_is_on_the_board_and_follows_its_recipe(size, tmp_path):
         assert _drc_errors(res["files"]["pcb"]) == []
 
 
+@pytest.mark.parametrize("size", [(45, 30), (60, 45), None])
+def test_the_small_input_capacitor_is_the_one_at_the_pin(size, tmp_path):
+    """#1261: the 100 uF one was at VIN and the 220 nF one 8 to 16 mm away. The datasheet
+    (SNVSAN3F, 10.1) wants the small one at the pin; ``100uF 35V`` is a value with a rating."""
+    res, board = _build(_buck(size), tmp_path)
+    vin = next(p.at for p in board.parts["U1"].pads if p.num == "2")
+    far = {r: min(math.dist(p.at, vin) for p in board.parts[r].pads if p.net == "VIN")
+           for r in ("C1", "C2", "C3")}
+    assert far["C3"] < 3.0 and far["C3"] < far["C2"] < far["C1"]
+    assert "recipe_dropped" not in res["placement"]
+
+
 def test_a_recipe_there_is_no_room_for_is_dropped_and_said(tmp_path):
     """42 mm is too narrow for the recipe's parts between the two terminal blocks."""
     res, board = _build(_buck((42, 30)), tmp_path)
     dropped = res["placement"]["recipe_dropped"]
     assert res["ok"] is True and res["placement"]["legal"] is True
-    assert "L1" in dropped["refs"] and "L1 is off the board" in dropped["why"]
+    assert "L1" in dropped["refs"] and dropped["why"] == "C1/J1 overlap"
     assert _off_board(board, (42, 30)) == []
     said = [w for w in res["warnings"] if w.startswith("LAYOUT RECIPE DROPPED")]
     assert len(said) == 1 and dropped["why"] in said[0]
@@ -154,6 +166,22 @@ def test_a_group_that_stays(why, size, locked, l1):
     assert set(went.values()) == {(0.0, 0.0)}, why
 
 
+def test_a_seated_part_is_kept_clear_when_that_is_asked():
+    """C1 is not frozen: the group leaves it on J9, and with ``fit_seated_parts`` it does not,
+    but for the gap an unfrozen part has to its chip."""
+    at = {"U1": (15.0, 5.0), "L1": (15.0, -1.0), "C1": (21.0, 5.0), "J9": (21.0, 10.0)}
+    for clear in (False, True):
+        p, pos, rot = _pass(locked=("J9",), **at)
+        p.cfg = BoardPlacerConfig(fit_recipe_groups=True, fit_seated_parts=clear)
+        _moves, went = _fit(p, pos, rot)
+        assert went["U1"] == pytest.approx(went["C1"]) and went["U1"] != (0.0, 0.0)
+        boxes = _boxes(p, pos)
+        gap = p.cfg.rel_anchor_gap_mm + 1e-6
+        x0, y0, x1, y1 = boxes["C1"]
+        inner = (x0 + gap, y0 + gap, x1 - gap, y1 - gap)
+        assert (geom.aabb_overlap_area(inner, boxes["J9"]) == 0.0) is clear
+
+
 def test_a_frozen_part_in_its_regulator_steps_straight_out():
     p, at, rot = _pass(U1=(15.0, 15.0), L1=(15.0, 11.5), C1=(15.0, 15.0), J9=(5.0, 25.0))
     recipe_group.clear_of_ic(_rel("L1", "C1"), {"U1", "L1"}, p.by_ref, at, rot)
@@ -174,7 +202,9 @@ def _tries(monkeypatch, *faults, lock=False):
     calls, left = [], list(faults)
 
     def place(_circuit, *, config, refine, constraints):
-        calls.append((bool(config and config.fit_recipe_groups), sorted(constraints.fixed)))
+        fit = config and config.fit_recipe_groups
+        calls.append(("seated" if fit and config.fit_seated_parts else bool(fit),
+                      sorted(constraints.fixed)))
         warnings.warn(f"try {len(calls)}", stacklevel=2)
         return SimpleNamespace(faults=left.pop(0), report={})
     monkeypatch.setattr(recipe_fallback, "_faults", lambda got, *_: got.faults)
@@ -186,6 +216,7 @@ def _tries(monkeypatch, *faults, lock=False):
 
 
 AS_IT_IS, AS_A_BODY, WITHOUT = (False, ["C1", "C2"]), (True, ["C1", "C2"]), (False, ["C2"])
+ALL_CLEAR = ("seated", ["C1", "C2"])      # the third try: every seated part is kept clear
 
 
 def test_a_legal_board_is_placed_once(monkeypatch):
@@ -197,19 +228,22 @@ def test_the_first_legal_board_is_kept(monkeypatch):
     calls, got, dropped, said = _tries(monkeypatch, ["a"], [])
     assert (calls, got, dropped, said) == ([AS_IT_IS, AS_A_BODY], [], None, ["try 2"])
     # the sidecar's own anchor on C2 is the user's: it is not dropped with the recipe's
-    calls, got, dropped, said = _tries(monkeypatch, ["a", "b"], ["c"], [])
-    assert (calls, got, said) == ([AS_IT_IS, AS_A_BODY, WITHOUT], [], ["try 3"])
+    calls, got, dropped, said = _tries(monkeypatch, ["a", "b"], ["c"], ["d"], [])
+    assert (calls, got, said) == ([AS_IT_IS, AS_A_BODY, ALL_CLEAR, WITHOUT], [], ["try 4"])
     assert dropped == {"refs": ["C1"], "why": "c"}
+    # with every seated part clear it is legal: the recipe stays (#1261)
+    calls, got, dropped, said = _tries(monkeypatch, ["a"], ["b"], [])
+    assert (calls, got, dropped, said) == ([AS_IT_IS, AS_A_BODY, ALL_CLEAR], [], None, ["try 3"])
 
 
 def test_a_board_that_is_never_legal_keeps_its_recipe(monkeypatch):
-    calls, got, dropped, said = _tries(monkeypatch, ["a"], ["b", "c"], ["d"])
-    assert len(calls) == 3 and (got, dropped, said) == (["a"], None, ["try 1"])
+    calls, got, dropped, said = _tries(monkeypatch, ["a"], ["b", "c"], ["e", "f"], ["d"])
+    assert len(calls) == 4 and (got, dropped, said) == (["a"], None, ["try 1"])
 
 
 def test_a_hard_anchor_is_never_dropped(monkeypatch):
-    calls, got, dropped, _said = _tries(monkeypatch, ["a", "b"], ["c"], lock=True)
-    assert (calls, got, dropped) == ([AS_IT_IS, AS_A_BODY], ["c"], None)
+    calls, got, dropped, _said = _tries(monkeypatch, ["a", "b"], ["c"], ["d", "e"], lock=True)
+    assert (calls, got, dropped) == ([AS_IT_IS, AS_A_BODY, ALL_CLEAR], ["c"], None)
 
 
 def test_a_build_whose_recipe_fits_gives_the_placers_own_board():
@@ -231,5 +265,9 @@ def test_a_part_past_an_outline_nobody_asked_for_is_no_fault(tmp_path):
     res = build_project(json.loads(corpus.read_text()), tmp_path / "p", project_name="b",
                         schematic=False, place_board=True, layout_recipes=[recipe],
                         refine_seed=0, cluster_output_caps=True)
-    assert res["placement"]["off_board_parts"] > 0
+    # #1261: nor is the board called illegal for it
+    placement = res["placement"]
+    assert placement["legal"] is True and placement["off_board_parts"] == 0
+    assert placement["board_score"]["violations"]["off_board_parts"] == []
+    assert not [w for w in res["warnings"] if "NOT LEGAL" in w]
     assert not {"recipe_dropped", "recipe_groups"} & res["placement"].keys()

@@ -11,7 +11,9 @@ an sdist and a wheel made from that sdist. The script fails when:
 * ``--tag`` is not ``v`` plus the version of the ``silkrein`` bundle;
 * a package whose version PyPI already has is not what the last release tag with that
   version has (#949). It would be left out, and the bundle would pin the old copy. A
-  rehearsal of a release (``--all``, bundle version not on PyPI yet) checks this too;
+  licence file at the repo root ships in every package, so a change to one counts for each
+  (#1288). A rehearsal of a release (``--all``, bundle version not on PyPI yet) checks this
+  too;
 * a built file has another name or version than its ``pyproject.toml``;
 * a built file lacks ``LICENSE``, ``NOTICE`` or ``THIRD_PARTY_NOTICES.md``, or has a
   text that differs from the one at the repo root;
@@ -125,12 +127,7 @@ def changed_without_bump(projects: dict[str, Project], have: dict[str, bool],
                        "nothing shows that it is this code. Fetch the tags, or raise its version")
             continue
         files = differing_files(Path(p.where).parent, tag)
-        if files and set(files) <= set(LICENCE_FILES):
-            # Only the root licence files moved: said, not refused, until the owner decides
-            # whether a notice edit alone raises every package's version (#949).
-            print(f"build_release: warning: {name} {p.version} is on PyPI with older "
-                  f"{', '.join(files)}; raise its version to ship them", file=sys.stderr)
-        elif files:
+        if files:
             more = f" and {len(files) - 3} more" if len(files) > 3 else ""
             out.append(f"{name}: changed since {tag} but is still {p.version}, which PyPI has, so "
                        f"the release would leave it out. Raise its version. Changed: "

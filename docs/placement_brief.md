@@ -124,7 +124,10 @@ floorplan, as if the spec had `"placement": {}`. The older placer, the cascade, 
   `group_by` or `reseat_decouplers`, `board.backside_decouplers`, `board.silk_references: "library"` (room
   for the reference where the library draws it), a layout recipe, `refine`, or an entry in
   `.constraints.json` that a brief cannot hold (above);
-- `build_budget_seconds` is set and is less than eight seconds for each part (80 for up to ten parts);
+- `build_budget_seconds` is set and is less than eight seconds for each part (80 for up to ten parts). Some boards
+  have to be searched again, and each further search takes another eight for each part: one whose mounting holes,
+  given as parts, do not work out in the corners, or one that breaks a `min_hole_clearance_mm` wider than KiCad's own. When the
+  budget does not cover that search the cascade places the board, and that is a warning;
 - the floorplan refuses the board, or its result is not legal or breaks something the spec asks for.
   That one is a warning too.
 

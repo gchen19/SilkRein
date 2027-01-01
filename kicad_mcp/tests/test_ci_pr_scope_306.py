@@ -50,6 +50,8 @@ def routing_pr():
     "packages/silkrein/src/silkrein/server/tools/deleted.py",
     "references/KiCadRoutingTools", ".github/actions/setup-krt/action.yml",
     "kicad_mcp/tests/test_routing_contract_1008.py", "kicad_mcp/tests/conftest.py",
+    "kicad_mcp/tests/test_krt_route_single_module_2896.py",           # the repin tests, #1297
+    "kicad_mcp/tests/test_krt_tool_registry_2912.py",
 ])
 def test_these_changes_start_the_live_routing_job(routing_pr, path):
     """#1008: the one pull request job that has KRT."""
@@ -79,6 +81,22 @@ def test_the_live_routing_job_is_wired_up(shards):
     assert "./.github/actions/setup-krt" in uses
     assert job["steps"][-1]["with"]["lane"] == "routing-pr"
     assert "routing-pr" in jobs["pytest"]["needs"]
+
+
+def test_the_default_jobs_have_ngspice():
+    """#1291: without it every SPICE test skips, and the run is green."""
+    yaml = pytest.importorskip("yaml")
+    jobs = yaml.safe_load((GITHUB / "workflows" / "ci.yml").read_text())["jobs"]
+    [env] = [s for s in jobs["test"]["steps"] if s.get("uses") == "./.github/actions/hosted-env"]
+    assert env["with"]["ngspice"] == "true"
+    action = yaml.safe_load((GITHUB / "actions" / "hosted-env" / "action.yml").read_text())
+    assert "ngspice" in action["inputs"]
+    steps = action["runs"]["steps"]
+    [install] = [s for s in steps if "inputs.ngspice == 'true'" in s.get("if", "")]
+    assert "apt-get install" in install["run"] and "ngspice" in install["run"]
+    # the package index is refreshed by the KiCad step
+    update = next(s for s in steps if "apt-get update" in s.get("run", ""))
+    assert steps.index(update) < steps.index(install)
 
 
 @pytest.mark.parametrize("path", [

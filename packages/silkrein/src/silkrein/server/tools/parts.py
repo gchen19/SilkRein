@@ -1068,7 +1068,8 @@ def generate_connector(
       - ``PIN_HEADER`` (THT) / ``PIN_HEADER_SMT`` — 2.54 mm, 1×N or 2×N
       - ``JST_PH`` / ``JST_SH`` / ``JST_GH`` / ``JST_ZH`` — top-entry SMT, the
         land of BnB-PH-SM4-TB / BMnnB-SRSS-TB / BMnnB-GHS-TBT / BnB-ZR-SM4-TF;
-        symbol pin MP = solder tabs. ``JST_XH`` — fits no part (warns)
+        symbol pin MP = solder tabs. ``JST_XH`` is refused: no such
+        part; the error names KiCad's own XH footprints
       - ``SCREW_TERMINAL`` — THT, 5.08 mm
       - ``FFC`` / ``FPC`` — SMT; ``pitch_mm`` is required: 0.5, 0.8, 1.0
         or 1.25

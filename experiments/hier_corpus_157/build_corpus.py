@@ -94,6 +94,21 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def kicad_version(netlist) -> str | None:
+    """The version of the KiCad that wrote ``netlist``, from the netlist itself (#1296)."""
+    said = re.search(r"\d+\.\d+\.\d+", netlist.findtext("design/tool") or "")
+    return said.group() if said else None
+
+
+def with_kept_rows(rows: list[dict], results: Path, only: list[str] | None) -> list[dict]:
+    """``rows``, and after an ``--only`` run the recorded rows of every other project."""
+    if not only or not results.is_file():
+        return rows
+    new = {r["project"]: r for r in rows}
+    kept = [new.pop(r["project"], r) for r in json.loads(results.read_text())["rows"]]
+    return [*kept, *new.values()]
+
+
 def find_projects(src_root: Path) -> list[Path]:
     """Every ``<dir>/<stem>.kicad_pro`` one level under ``src_root``."""
     return sorted(src_root.glob("*/*.kicad_pro"))
@@ -191,6 +206,7 @@ def one_project(pro: Path, out: Path, split: dict, a) -> dict:
             row["extract_ok"] = False
             row["reason"] = _scrub(f"no kicad-cli netlist: {e}")
             return row
+        row["kicad_cli_version"] = prov["kicad_cli_version"] = kicad_version(nl)
         tree = sheet_tree(nl, work)
         for s in tree:
             f = pro.parent / s["file"]
@@ -254,10 +270,10 @@ def _yn(v) -> str:
 
 
 def results_md(rows: list[dict]) -> str:
-    head = ("| project | split | sheets (files, depth) | parts | spec: netlist exact? | "
+    head = ("| project | split | kicad-cli | sheets (files, depth) | parts | spec: netlist exact? | "
             "symbols missing / conflicting | extractor ok? | extractor: netlist exact? | extractor parts | "
             "extractor nets identical | extractor shorts / opens / pins missing | "
-            "board build accepts? |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+            "board build accepts? |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
     body = []
     for r in rows:
         bb = r.get("board_build")
@@ -268,13 +284,13 @@ def results_md(rows: list[dict]) -> str:
         else:
             bcell = "NO: " + bb.get("reason", "").replace("|", "/")[:200]
         if "sheets" not in r:
-            cells = [r["project"], r.get("split") or "—", "—", "—", "—", "—",
+            cells = [r["project"], r.get("split") or "—", "—", "—", "—", "—", "—",
                      "NO: " + r.get("reason", ""), "—", "—", "—", "—", "—"]
         else:
             note = "" if r.get("redistributable") else " (no spec written: licence)"
             ex_ok = r.get("extract_ok")
             cells = [
-                r["project"] + note, r.get("split") or "—",
+                r["project"] + note, r.get("split") or "—", r.get("kicad_cli_version") or "—",
                 f"{r['sheets']} ({r['sheet_files']}, {r['max_depth']})", str(r["parts"]),
                 _yn(r.get("netlist_exact")),
                 f"{r.get('missing_symbols', '—')} / {r.get('symbol_conflicts', '—')}",
@@ -322,6 +338,7 @@ def main() -> None:
         row = one_project(pro, a.out, split, a)
         rows.append(row)
         print(json.dumps(row), flush=True)
+    rows = with_kept_rows(rows, a.results, a.only)
     a.results.write_text(json.dumps({"issue": 157, "rows": rows}, indent=1) + "\n")
     hier = [r for r in rows if r.get("hierarchical") or a.all]
     flat = [r for r in rows if r not in hier]

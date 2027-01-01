@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field, replace
+from types import SimpleNamespace
 from typing import Any, Optional
 
 from silkrein.analysis.analysis.annotate import legacy_emit_annotate
@@ -426,27 +427,31 @@ _VALUE_SPLIT_ROLES = frozenset({"decouple", "bulk", "output"})
 def _split_by_value(graph: NetGraph, recipe: LayoutRecipe, c: Companion,
                     refs: list[str], warnings: list[str]) -> list[str]:
     """SR-1226: partition one rail's caps between its ``decouple`` spec(s) and its
-    ``bulk``/``output`` spec(s) by capacitance. ``refs`` unchanged when the rail
-    has only one cap role, a value fails to parse, or two caps tie."""
-    from silkrein.analysis.analysis.ac_pdn import parse_capacitance
+    ``bulk``/``output`` spec(s) by capacitance. ``refs`` unchanged when the rail has no cap
+    of each kind, a value fails to parse, or the last small cap is as large as the first
+    bulk one. Two bulk caps of one value are no tie (#1261)."""
     siblings = [cc for cc in recipe.companions
                 if cc.net_role == c.net_role and cc.role in _VALUE_SPLIT_ROLES]
-    roles = {cc.role for cc in siblings}
-    if len(roles) < 2 or len(refs) < 2:
+    n_small = sum(1 for cc in siblings if cc.role == "decouple")
+    if n_small in (0, len(siblings)) or len(refs) < 2:
         return refs
-    vals = {r: parse_capacitance(str(graph.components.get(r, {}).get("value", "")))
-            for r in refs}
-    if any(v is None for v in vals.values()) or len(set(vals.values())) != len(vals):
+    vals = {r: _cap_value(graph.components.get(r, {}).get("value")) for r in refs}
+    n_bulk = max(1, len(refs) - n_small)                     # bulk keeps ≥ 1
+    ordered = sorted(refs, key=lambda r: -(vals[r] or 0.0))  # largest first
+    large, small = ordered[:n_bulk], ordered[n_bulk:]
+    if None in vals.values() or vals[large[-1]] == vals[small[0]]:
         warnings.append(
             f"{c.net_role}: split_cap_roles_by_value skipped — values "
             f"{ {r: graph.components.get(r, {}).get('value') for r in refs} } "
-            "do not all parse to distinct capacitances")
+            "do not say which capacitor is the small one")
         return refs
-    ordered = sorted(refs, key=lambda r: -vals[r])          # largest first
-    n_small = sum(1 for cc in siblings if cc.role == "decouple")
-    n_small = min(n_small, len(ordered) - 1)                 # bulk keeps ≥ 1
-    small, large = ordered[len(ordered) - n_small:], ordered[:len(ordered) - n_small]
     return small if c.role == "decouple" else large
+
+
+def _cap_value(value: Any) -> float | None:
+    """Farads, as the floorplan reads them: ``100uF 35V`` has a capacitance too (#1261)."""
+    from ..pcb.floorplan.intents import farads
+    return farads(SimpleNamespace(value=str(value or ""), prefix="C"))
 
 
 def _companions_on_net(

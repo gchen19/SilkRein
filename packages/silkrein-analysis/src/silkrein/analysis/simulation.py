@@ -801,9 +801,10 @@ def simulate(
     generic op-amp does not have (:mod:`spice_deck_audit`).
 
     Returns ``{ok, kind, data, ..., artifacts, log}``. Every result carries
-    ``model_fidelity`` (``overall: vendor|from_datasheet|user_supplied|generic|mixed``
-    + per-device records, including any probe-failure fallbacks) so the reviewer knows
-    how much to trust the numbers. The specific data shape depends on
+    ``model_fidelity`` (``overall: vendor|from_datasheet|user_supplied|
+    unverified|generic|mixed`` + per-device records, including any probe-failure
+    fallbacks) so the reviewer knows how much to trust the numbers. The specific
+    data shape depends on
     ``kind``:
 
     * ``op``: ``{"data": {node: voltage_v, ...}}``

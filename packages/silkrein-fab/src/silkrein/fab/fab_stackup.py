@@ -30,7 +30,6 @@ gap, target, computed Z), present when the project declares one.
 """
 from __future__ import annotations
 
-import json
 import re
 import textwrap
 from pathlib import Path
@@ -58,6 +57,7 @@ from silkrein.core.authoring.fab_stackup_catalog import (
     compare_with_catalog,
     load_catalog,
 )
+from silkrein.core.kicad_files import read_project
 from silkrein.core.unrun_check import TOOL_FAILURES, mark
 
 ORDER_NOTE_NAME = "STACKUP_ORDER_NOTE.txt"
@@ -389,7 +389,7 @@ def recorded_decision(pcb: Path | str) -> dict | None:
     it records no stackup decision (or there is no readable project)."""
     pro = Path(pcb).with_suffix(".kicad_pro")
     try:
-        tv = json.loads(pro.read_text(encoding="utf-8")).get("text_variables") or {}
+        tv = read_project(pro).get("text_variables") or {}
     except (OSError, ValueError, AttributeError):
         return None
     source = tv.get(SOURCE_VAR)

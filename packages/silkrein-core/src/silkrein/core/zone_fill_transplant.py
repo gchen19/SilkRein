@@ -44,6 +44,7 @@ from typing import Any
 
 import numpy as np
 
+from .kicad_files import read_project
 from .unrun_check import unrun
 from .zone_fill_diff import compare_zone_fills, read_zone_fills
 
@@ -328,7 +329,7 @@ def _rules(board: Path) -> tuple[Any, str]:
     settings: Any = None
     if pro.exists():
         try:
-            data = json.loads(pro.read_text())
+            data = read_project(pro)
             settings = [(data.get("board") or {}).get("design_settings"),
                         data.get("net_settings")]
         except (ValueError, OSError):

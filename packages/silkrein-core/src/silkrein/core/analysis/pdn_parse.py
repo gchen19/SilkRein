@@ -116,6 +116,7 @@ class _Pad:
     # #833: which footprint of the file the pad is on (its index). Two footprints may
     # share a reference; -1 = not read.
     part: int = -1
+    part_deg: float = 0.0          # its footprint's angle on the board (#383)
 
 
 def copper_layers_on(names, modelled) -> tuple[str, ...]:
@@ -880,7 +881,7 @@ def _iter_pads(doc: list, name_to_id: dict[str, int] | None):
                 net_id=net_id, size_mm=size, rot_deg=prot,
                 shape_offset_mm=offset,
                 rect_delta_mm=pad_rect_delta(pad),
-                kind=pad_type or "", copper=copper, part=part,
+                kind=pad_type or "", copper=copper, part=part, part_deg=frot,
                 stack=_pad_stack((fx, fy, frot), pad, world, prot),
                 **_pad_connection(fp, pad),
             )

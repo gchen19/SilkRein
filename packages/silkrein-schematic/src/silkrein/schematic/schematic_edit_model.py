@@ -216,6 +216,14 @@ class Pin:
     world: _XY
     outward: _XY
     owner: list            # the (symbol …) instance node
+    length: float = 0.0    # of the drawn lead, from the tip back to the body
+
+    @property
+    def lead(self) -> tuple[float, float, float, float]:
+        """The box of the drawn lead, half a millimetre on every side."""
+        (x, y), (ox, oy) = self.world, self.outward
+        bx, by = x - ox * self.length, y - oy * self.length
+        return (min(x, bx) - 0.5, min(y, by) - 0.5, max(x, bx) + 0.5, max(y, by) + 0.5)
 
 
 @dataclass
@@ -243,12 +251,13 @@ class Sheet:
     def instances_of(self, ref: str) -> list[list]:
         return [s for s in self.instances() if prop(s, "Reference") == ref]
 
-    def lib_pins(self, lib_id: str, unit: int, style: int) -> list[tuple[str, float, float, float]]:
-        """``[(number, lx, ly, lrot)]`` of the pins KiCad draws for this unit/style:
+    def lib_pins(self, lib_id: str, unit: int, style: int,
+                 ) -> list[tuple[str, float, float, float, float]]:
+        """``[(number, lx, ly, lrot, length)]`` of the pins KiCad draws for this unit/style:
         the sub-symbols ``<name>_<unit>_<style>`` with unit ∈ {0, unit} and
         style ∈ {0, style}."""
         top = self.lib.get(lib_id)
-        out: list[tuple[str, float, float, float]] = []
+        out: list[tuple[str, float, float, float, float]] = []
         if top is None:
             return out
         for sub in children(top, "symbol"):
@@ -264,8 +273,10 @@ class Sheet:
                 at, num = child(pin, "at"), child(pin, "number")
                 if at is None or num is None or len(num) < 2:
                     continue
+                length = child(pin, "length")
                 out.append((str(num[1]), float(at[1]), float(at[2]),
-                            float(at[3]) if len(at) >= 4 else 0.0))
+                            float(at[3]) if len(at) >= 4 else 0.0,
+                            float(length[1]) if length is not None else 0.0))
         return out
 
     def pins_of(self, inst: list) -> list[Pin]:
@@ -275,14 +286,14 @@ class Sheet:
         ox, oy = xy_of(inst)
         rot, mir = rot_of(inst), mirror_of(inst)
         pins = []
-        for num, lx, ly, lrot in self.lib_pins(lid, unit, style):
+        for num, lx, ly, lrot, length in self.lib_pins(lid, unit, style):
             dx, dy = place_offset(lx, ly, rot, mir)
             ix, iy = place_offset(math.cos(math.radians(lrot)), math.sin(math.radians(lrot)),
                                   rot, mir)
             ox_, oy_ = -ix, -iy                         # outward = minus the pin line's inward
             outward = ((1.0 if ox_ > 0 else -1.0), 0.0) if abs(ox_) >= abs(oy_) \
                 else (0.0, (1.0 if oy_ > 0 else -1.0))
-            pins.append(Pin(num, (ox + dx, oy + dy), outward, inst))
+            pins.append(Pin(num, (ox + dx, oy + dy), outward, inst, length))
         return pins
 
 
