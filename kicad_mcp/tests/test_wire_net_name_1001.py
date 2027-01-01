@@ -393,3 +393,71 @@ def test_accepted_label_grows_the_running_cluster_box():
     _grow_cluster(clusters, near, (12.0, 5.0), (11.0, 4.0, 15.0, 6.0))
     assert clusters["a"] == (0.0, 0.0, 15.0, 10.0)
     assert clusters["b"] == (20.0, 0.0, 30.0, 10.0)
+
+
+# --- #1166: no name lies along its own wire ----------------------------------
+
+
+def _named(wires, *, flag=False):
+    """The label ``name_wired_nets`` puts on the net SIG drawn as ``wires``."""
+    from kicad_mcp.authoring.sch_gd.ir import Geometry, WireSeg
+    g = Geometry(wires=[WireSeg(a, b, net) for a, b, net in wires])
+    if flag:
+        g.hex_label_nets = frozenset({"SIG"})
+    circuit = type("C", (), {"nets": [type("N", (), {"name": "SIG"})()]})()
+    name_wired_nets(g, circuit, ref_bboxes={})
+    return [(lab.at, lab.rotation, lab.raised, lab.justify) for lab in g.labels]
+
+
+_LEVEL = ((0.0, 50.8), (40.64, 50.8), "SIG")
+_UPRIGHT = ((20.32, 0.0), (20.32, 40.64), "SIG")
+
+
+def test_1166_a_name_on_a_level_wire_is_raised_above_it():
+    assert _named([_LEVEL]) == [((20.32, 50.8), 0.0, True, "left")]
+
+
+def test_1166_a_name_on_an_upright_wire_reads_level_from_it():
+    assert _named([_UPRIGHT]) == [((20.32, 20.32), 0.0, False, "left")]
+
+
+def test_1166_the_upright_wire_is_taken_before_a_longer_level_one():
+    level = ((20.32, 40.64), (76.2, 40.64), "SIG")
+    assert _named([level, _UPRIGHT]) == [((20.32, 20.32), 0.0, False, "left")]
+
+
+def test_1166_a_flag_on_a_level_wire_stands_upright():
+    """KiCad lifts a flag's text and leaves its outline on the wire, so it is not raised."""
+    assert _named([_LEVEL], flag=True) == [((20.32, 50.8), 90.0, False, "left")]
+
+
+def test_1166_a_place_with_no_wire_across_the_text_comes_first():
+    """Another net's wire runs where the name would read from the middle of the wire."""
+    beside = ((22.86, 0.0), (22.86, 40.64), "OTHER")
+    assert _named([_UPRIGHT, beside]) == [((20.32, 20.32), 0.0, False, "right")]
+
+
+_TWO_RESISTORS = {
+    "parts": [
+        {"ref": "J1", "value": "IN", "symbol": "Connector_Generic:Conn_01x02", "footprint": "0603"},
+        {"ref": "R1", "value": "10k", "symbol": "Device:R", "footprint": "0603"},
+        {"ref": "R2", "value": "10k", "symbol": "Device:R", "footprint": "0603"},
+        {"ref": "C1", "value": "100nF", "symbol": "Device:C", "footprint": "0603"},
+        {"ref": "J2", "value": "OUT", "symbol": "Connector_Generic:Conn_01x02",
+         "footprint": "0603"}],
+    "nets": [{"name": "SIG_IN", "nodes": [["J1", "1"], ["R1", "1"]]},
+             {"name": "SIG_MID", "nodes": [["R1", "2"], ["R2", "1"], ["C1", "1"]]},
+             {"name": "SIG_OUT", "nodes": [["R2", "2"], ["J2", "1"]]},
+             {"name": "GND", "nodes": [["J1", "2"], ["C1", "2"], ["J2", "2"]]}]}
+
+
+@pytest.mark.parametrize("flags", [True, False])
+def test_1166_no_name_of_a_build_is_struck_by_its_own_wire(tmp_path: Path, flags: bool):
+    from kicad_mcp.authoring.sch.boundary_score import score_schematic
+    more = {} if flags else _LEVER_ONLY
+    res = build_project(_TWO_RESISTORS, tmp_path, project_name="two", engine="sch_gd",
+                        place_board=False, sch_gd_levers={"wire_net_names": True}, **more)
+    sch = _sch(res, tmp_path)
+    assert {"SIG_IN", "SIG_MID", "SIG_OUT"} <= _labels(sch)
+    score = score_schematic(sch, detect_label_struck_by_own_wire=True)
+    assert not [v.description for v in score.hard if v.kind.value == "label_struck_by_own_wire"]
