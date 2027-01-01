@@ -502,6 +502,10 @@ def test_a_part_goes_where_it_fits_and_the_answer_says_so():
     out = cc.compare_ceramic_antennas([25, 60], [858e6, 928e6], 10, parts=["0900AT43A0070"],
                                       max_solves=0)
     assert out["not_solved"] and not out["not_fitting"]
+    assert any("taken 0.6 mm from the corner" in n for n in out["notes"])    # solved or not
+    tight = cc.compare_ceramic_antennas([30, 50], BLE, 8, parts=["2450AT18A0100001E"],
+                                        clear_width_mm=4, max_solves=0)
+    assert tight["not_fitting"]                  # not pushed onto the board's very edge
     ask = cc._request([25, 60], [858e6, 928e6], 10, "fr4", None, None, None, 0)
     rig_, moved = cc._placed(ask, cc._nearest("johanson-0900at43a0070", 50))
     assert rig_["edge_mm"] < 2.8 and "does not fit where the vendor" in moved
@@ -542,6 +546,15 @@ def test_what_is_clear_moves_along_and_the_answer_says_so(solver):
     out = cc.compare_ceramic_antennas([40, 50], BLE, 8, parts=["2450AT18A0100001E"],
                                       clear_width_mm=10, edge_positions_mm=[15])
     assert any("moved along" in n for n in out["notes"])
+    out = cc.compare_ceramic_antennas([40, 50], BLE, 8, parts=["2450AT18A0100001E"],
+                                      clear_width_mm=10, edge_positions_mm=[0.2])
+    assert out["edge_sweep"] and not any("moved along" in n for n in out["notes"])
+
+
+def test_a_place_that_cannot_be_says_so_whatever_is_left(solver):
+    out = cc.compare_ceramic_antennas([30, 48], BLE, 8, parts=["W3006"], max_solves=1,
+                                      edge_positions_mm=[12])
+    assert "middle of the edge" in out["edge_not_solved"][0]["why"]
 
 
 def test_the_widest_part_is_named_beside_the_most_efficient(solver):

@@ -132,7 +132,8 @@ at their middle. A dash: not published.
 
 - **Efficiency: the right drawings read worse.** The 13 ceramic figures are 1.53 dB rms off, 7 within
   1 dB; the 11 of the first round were 1.31 dB, 8 within 1 dB. The agreement on 0830AT54 was luck. A
-  straight line through the vendors' figures against frequency does 1.60 dB, so for a part **on its
+  straight line through the vendors' figures against frequency, each guessed from the rest, does 1.60 dB (1.38
+  when fitted to all 13), so for a part **on its
   vendor's own kind of board** the model is hardly better than that line. What it adds is the board:
   on the metal box, one part on five grounds, it is within 0.6 dB from 24 to 87 %.
 - **Width: 6 of 17 pass, and 15 of 17 are too narrow.** ANT3216 misses by a hair (0.796). On grounds of
@@ -197,7 +198,9 @@ network** (`vendor_match`), and the values for a board come from a VNA and `tune
 The datasheets showed a **second part with two networks**, which the text above did not know of: 0900AT43 on its
 70 and 35 mm grounds. There the inductance agrees, 38.3 and 39.4 nH, and the design gains 0.6 and 0.2 dB: never
 worse, and under the 1 dB asked. It was run after the rule had failed and does not change that. It says that the
-one inductance is not hopeless for a part with a plain network, and that even there it buys little.
+one inductance is not hopeless for a part with a plain network, and that even there it buys little. A third,
+0915AT43, has in its current sheet a second board (CE2, 22 %, 2.2 nH and 5.6 pF) that is not drawn, because its
+ground is not recorded in the catalog and the sheet at hand has one board.
 
 `chip_element_bench.py starts` repeats the fits and this table from the sweeps `run` saved.
 
@@ -227,7 +230,7 @@ ground_lengths_mm=[72], edge_positions_mm=[6, 12], max_solves=6)`: 173 s.
 
 | part | expected | range | width at -10 dB |
 |---|---|---|---|
-| 2450AT42B100 | 91 % | 54-95 % | 322 MHz |
+| 2450AT42B100 | 91 % | 52-95 % | 322 MHz |
 | W3006 | 87 % | 57-95 % | 479 MHz |
 | 2450AT18A0100001E | 86 % | 61-95 % | 254 MHz |
 

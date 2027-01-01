@@ -178,7 +178,8 @@ def _placed(ask: dict, rig: dict) -> tuple[dict, str | None]:
     ``ValueError``, the vendor's place refused, when nothing fits."""
     place, edge = ask["place"] or rig["place"], rig["edge_mm"]
     tries = [(place, edge)]
-    corner = [("corner", round(edge - 0.1 * k, 2)) for k in range(1, int(edge * 10 + 1e-6) + 1)]
+    corner = [("corner", off) for k in range(1, int(edge * 10 + 1e-6) + 1)
+              if (off := round(edge - 0.1 * k, 2)) >= _EDGE_MIN_MM]
     if place == "corner":
         tries += corner
     if ask["place"] is None:
@@ -193,12 +194,14 @@ def _placed(ask: dict, rig: dict) -> tuple[dict, str | None]:
             continue
         if (where, off) == (place, edge):
             return rig, None
-        return moved, (f"solved {off:g} mm from the corner" if where == "corner"
-                       else "solved in the middle of what is clear") + (
-            ": it does not fit where the vendor has it")
+        return moved, "does not fit where the vendor has it; taken " + (
+            f"{off:g} mm from the corner" if where == "corner"
+            else "in the middle of what is clear")
     raise first
 
 
+#: No part is moved nearer to the board's corner than this, the least any vendor board has.
+_EDGE_MIN_MM = 0.15
 _ARRANGEMENT = ("body_mm", "place", "feed", "edge_mm", "out_mm", "stub")
 
 
@@ -368,17 +371,22 @@ def _sweeps(ask: dict, best: dict | None, left: int, out: dict) -> int:
         for value in values:
             if here is not None and abs(value - here) < 0.01:
                 continue                                     # the board as it is: its row is below
-            if best is None or not left:
-                why = "no part solved" if best is None and ask["max_solves"] else used
-                skipped.append({key: value, "why": why})
+            if best is None:
+                skipped.append({key: value,
+                                "why": "no part solved" if ask["max_solves"] else used})
                 continue
+            where = {"ground" if kind == "ground" else "at": value}
             try:
                 rig = (_placed(ask, _nearest(best["id"], value))[0] if kind == "ground"
                        else best["rig"])
-                fig = _solve(ask, rig, **{"ground" if kind == "ground" else "at": value})
+                _model(ask, rig, **where)
             except ValueError as exc:                        # no place for the part there
                 skipped.append({key: value, "why": str(exc)})
                 continue
+            if not left:
+                skipped.append({key: value, "why": used})
+                continue
+            fig = _solve(ask, rig, **where)
             left -= 1
             if "solve_error" in fig:
                 out["solves_failed"] += 1
@@ -415,7 +423,8 @@ def _answer(ask: dict, rows: list[dict], out: dict) -> dict:
         own = {k: v for k, v in r.items() if k not in ("rig", "vendor", "moved", "match_note")}
         ranked.append({**own, "close_to_best": r["range_pct"][1] >= top,
                        "bandwidth_rank": widths.index(r["bandwidth_10db_mhz"]) + 1})
-        notes += [f"{r['mpn']}: {r[k]}" for k in ("moved", "match_note") if r[k]]
+        if r["match_note"]:
+            notes.append(f"{r['mpn']}: {r['match_note']}")
         if ask["depth"] < r["vendor_strip_mm"] - 0.01:
             notes.append(f"{r['mpn']}: the vendor clears {r['vendor_strip_mm']:g} mm under it, "
                          f"this board {ask['depth']:g}")
@@ -424,11 +433,15 @@ def _answer(ask: dict, rows: list[dict], out: dict) -> dict:
                          "openems_emit_chip_antenna_board does not draw it, so copy it from the "
                          "datasheet")
     for r in rows:
+        if r["moved"]:
+            notes.append(f"{r['mpn']}: {r['moved']}")
         if "expected_efficiency_pct" not in r:
             out["not_solved"].append({
                 **{k: r[k] for k in ("id", "mpn", "vendor_efficiency_pct", "vendor_ground_mm")},
                 "why": r.get("solve_error") or f"max_solves={ask['max_solves']} was used up"})
-    if out["edge_sweep"] and (ask["clear"] or ask["width"]) < ask["width"]:
+    if (ask["clear"] or ask["width"]) < ask["width"] and any(
+            r["edge_position_mm"] > _place_of(ask, near["rig"]) + 0.5
+            for near in [_surest(done)] if near for r in out["edge_sweep"]):
         notes.append("edge_sweep: what clear_width_mm clears was moved along with the part, and "
                      "ground fills the corner it left")
     if out["solves_failed"] and not done:
@@ -437,8 +450,8 @@ def _answer(ask: dict, rows: list[dict], out: dict) -> dict:
     if not rows:
         notes.append("no modelled part covers the band and fits: a deeper strip, or a trace "
                      "antenna (plan_antenna)")
-    if done and done[0]["s11_worst_db"] > -6:
-        notes.append(f"even the best holds only {done[0]['s11_worst_db']:g} dB over this band "
+    if done and (best := min(r["s11_worst_db"] for r in done)) > -6:
+        notes.append(f"even the best holds only {best:g} dB over this band "
                      "behind two matching parts: a longer ground, a narrower band, or a "
                      "switched match")
     near = _surest(done) or (rows[0] if rows else None)

@@ -5304,8 +5304,8 @@ inside is one tuning reactance with a Q of 100. Record, with every miss:
 - **Too narrow.** At the vendor's |S11| bar the model holds 0.34 to 1.55 of the vendor's width, under 1 on
   15 of 17 boards; `bandwidth_10db_mhz` compares parts, it does not promise. The list is ordered by expected
   efficiency; `bandwidth_rank` is the other order.
-- **The range is wide, and rests on one ceramic.** Only 0830AT54A2200001E is published with efficiency on two
-  grounds. Foretold from one another they miss by up to 2.3 dB, so on an easy board most parts come out
+- **The range is wide, and rests on one ceramic.** Only 0830AT54A2200001E has two grounds with a
+  published efficiency in the bench. Foretold from one another they miss by up to 2.3 dB, so on an easy board most parts come out
   `close_to_best`.
 - **No matching values are computed.** One inductance a part, set from one vendor board, was tested on
   another and failed its rule (0830AT54); on 0900AT43 it gained 0.6 dB at most. `vendor_match` is the vendor's network on the vendor's board: tune from a VNA.
