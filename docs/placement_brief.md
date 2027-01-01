@@ -66,7 +66,8 @@ divider at the feedback pin. A bead or coil between a chip's supply and its filt
 the filtered pin, and that supply's small capacitors at the pin. The bulk capacitors of a rail go to
 the switching converters and half-bridges it feeds first, one each, then to where the rail is made (the coil's output end, or
 the regulator's output pin, and not a sense pin), then to the linear regulators it feeds. On a rail that comes in by a
-connector, the largest left over is at that connector. A load switch or an eFuse makes no rail: the bulk behind it is at the load. The two transistors
+connector, the largest left over is at that connector. A load switch or an eFuse makes no rail:
+after the converters and half-bridges behind it, it gets one, and the rest is at the other loads. The two transistors
 of a half-bridge stand side by side. A current-sense resistor sits at the
 chip that measures across it. A fuse, a clamp or an ESD array sits at the connector it protects; a clamp on a fused
 supply sits at the fuse, and a dual diode on a signal behind its resistor sits by that
