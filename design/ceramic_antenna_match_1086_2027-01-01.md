@@ -62,3 +62,31 @@ the vendors' datasheets, with return loss plots in them, so:
   gives the vendor's own network and says that is all there is.
 - Seven other parts have one published network each. The inductance that fits is listed with the
   worst |S11| it leaves; those fits hold nothing out and decide nothing.
+
+**Second addition, before any redrawn board is solved.** The datasheets show that eight of the eleven
+vendor boards of the first round were drawn wrong; the catalog they were drawn from does not say.
+Two readers read every sheet without seeing each other's answer and agree on all of this:
+
+| part | drawn in the first round | the datasheet |
+|---|---|---|
+| 0868AT43, 0915AT43 | lying across the board's end, nothing beside it | standing out from the ground, a **hook of 0.5 mm trace** on its far pad (5 x 7 mm) |
+| 0830AT54 | in the middle of the end, fed toward the middle | in the corner, fed at the corner, a **7 x 1 mm trace** on its far pad |
+| ANT3216 | across, at the outer edge | standing out from the ground, 2.15 mm off it, a 2.5 mm strip on its far pad |
+| W3006 | corner of the 37 mm end | a pocket in the middle of the 80 mm side (2021 edition; the 2007 one does not say) |
+| 2450AT42B100 | 6 mm strip, fed across it | 3.86 mm strip, fed from the ground beside it |
+| 2450AT43B100 | whole end clear; this morning a pocket in the middle | a 10 mm clearance in the **corner**, fed from the ground beside it |
+| 1575AT43 (CE2) | fed across the strip | fed from the ground beside it |
+| ACAG0801 | on the 50 mm end, fed across the strip | the populated one of two places is on the 90 mm side, fed from the ground beside it |
+
+2450AT18 and 2000AT18 were right. What follows:
+
+- The boards are drawn again from the datasheets and solved once. **Nothing in the model changes**: not
+  the block's permittivity, the quality of 100, or the reading. Both tables are given, old and new.
+- A trace on a far pad is joined to the part's conductor there.
+- New to the bench: 0900AT43A0070 on its two grounds (a 22.5 mm trace; 48 % on the longer one),
+  1575AT43 CE1 (width only, and **no matching part at all**), and an efficiency for ACAG0801, 73 %.
+- Expected: 0868AT43 and 0915AT43, 2 to 3 dB low, come within 1.5 dB, because the hook makes the
+  element three times as wide. The rest stay within 1.5 dB. If a board that read well gets worse, it says
+  so here, and the better first figure was luck.
+- The cable test is overtaken as an explanation if the drawing accounts for the miss; its runs are
+  reported all the same.
