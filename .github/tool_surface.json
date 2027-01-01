@@ -192,6 +192,7 @@
    "dielectric_height_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "groups": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "pcb_path": {"required": true, "type": "string"},
+   "pin_delay_ps": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "tolerance_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "tolerance_ps": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null}
   },
@@ -2157,6 +2158,7 @@
    "nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "out_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "pcb_path": {"required": true, "type": "string"},
+   "pin_delay_ps": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "power_net_widths": {"anyOf": [{"items": {"type": "number"}, "type": "array"}, {"type": "null"}], "default": null},
    "power_nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "power_tap_neckdown": {"default": true, "type": "boolean"},
