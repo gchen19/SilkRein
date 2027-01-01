@@ -1202,6 +1202,10 @@ is brittle, and what to revisit.
   not_allowed))` is NOT enforced by `kicad-cli pcb drc` on its own — only the
   named area + the `insideArea` `.kicad_dru` rule bites (so the zone alone is
   Freerouting-advisory; KiCad DRC enforcement comes from the rule).
+- **A switcher keep-out bars the switch net's own tracks too; that is accepted (#40).** On the
+  bq25622 board SW is joined by copper pour alone, so `confirm_pour` cannot lay its trace: the net
+  stays `unconfirmed`, and its record names the area and the pads in `tracks_barred_by`. An area
+  that covers only part of a pad, or leaves a layer a via can reach, is not named.
 - **Length/skew matching is mm-based; delay-match only same-layer (Phase 16 C).**
   `build_project(length_match=True, bus_groups=…)` writes `.kicad_dru`
   `(constraint skew (max …mm))` rules for diff pairs (auto from `diff_partner`) +
