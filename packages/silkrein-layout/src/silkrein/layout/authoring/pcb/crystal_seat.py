@@ -334,10 +334,11 @@ def legalize_with_preseat(parts, nets, constraints, by_ref, positions, rotations
     kept only when it keeps every companion seat the plain arm kept (SR-2829: on
     bga100 the re-packed board left the NRST cap no legal seat, 26 mm from its
     ball), its parts' bounding box (width, height) is no worse, and its HPWL is
-    worth it (:func:`_worth_it`); otherwise the plain arm stands, exactly as it
-    was. ``boxes`` is ``(box_half, offsets, regions, half)``. Returns ``(seats,
-    run's result)``; ``seats`` (``{Y_ref: report row}``, with
-    ``hpwl_change_pct`` against the plain arm) is empty when the plain arm stands."""
+    no worse, or worth it with the parts on the placement grid (:func:`_worth_it`);
+    otherwise the plain arm stands, exactly as it was. ``boxes`` is
+    ``(box_half, offsets, regions, half)``. Returns ``(seats, run's result)``;
+    ``seats`` (``{Y_ref: report row}``, with ``hpwl_change_pct`` against the plain
+    arm) is empty when the plain arm stands."""
     box_half, offsets, _regions, half = boxes
     state = (positions, rotations, box_half, offsets, half)
     saved = [dict(d) for d in state]
@@ -346,8 +347,15 @@ def legalize_with_preseat(parts, nets, constraints, by_ref, positions, rotations
     if not crystals:
         return {}, plain_out
     plain = [dict(d) for d in state]
-    plain_legs = _longer_legs(crystals, by_ref, positions, rotations)
+
+    def on_grid():
+        """HPWL and legs where the cascade's snap will put the parts: it moves a leg by more
+        than a small gain is worth."""
+        at = _snapped(positions, cfg.grid_mm, fixed)
+        return (_hpwl(parts, nets, at, rotations), _longer_legs(crystals, by_ref, at, rotations))
+
     plain_key = _arm_key(parts, nets, positions, rotations, box_half, offsets)
+    plain_hpwl, plain_legs = on_grid()
     _restore(state, saved)
     seats = _preseat(parts, nets, constraints, by_ref, positions, rotations, cfg,
                      fixed=fixed, skip=skip, boxes=boxes, channel_mm=channel_mm)
@@ -358,23 +366,29 @@ def legalize_with_preseat(parts, nets, constraints, by_ref, positions, rotations
         out = run(frozenset(fixed) | held)
         key = _arm_key(parts, nets, positions, rotations, box_half, offsets)
         if (set(out[0]) >= set(plain_out[0])
-                and all(k <= b + 1e-6 for k, b in zip(key[1:], plain_key[1:], strict=True))
-                and _worth_it(key[0], plain_key[0], plain_legs,
-                              _longer_legs(crystals, by_ref, positions, rotations))):
-            change = round(100.0 * (key[0] / plain_key[0] - 1.0), 2) if plain_key[0] else 0.0
-            return {y: {**row, "hpwl_change_pct": change} for y, row in seats.items()}, out
+                and all(k <= b + 1e-6 for k, b in zip(key[1:], plain_key[1:], strict=True))):
+            hpwl, legs = on_grid()
+            if key[0] <= plain_key[0] + 1e-6 or _worth_it(hpwl, plain_hpwl, plain_legs, legs):
+                change = round(100.0 * (hpwl / plain_hpwl - 1.0), 2) if plain_hpwl else 0.0
+                return {y: {**row, "hpwl_change_pct": change} for y, row in seats.items()}, out
     _restore(state, plain)
     return {}, plain_out
 
 
 def _worth_it(hpwl, plain_hpwl, plain_legs, legs) -> bool:
-    """#42: HPWL no worse than the plain arm's; or up to :data:`_MAX_HPWL_COST` worse, where
-    a crystal gets closer to its pins (by its longer leg) and none gets farther from them."""
-    if hpwl <= plain_hpwl + 1e-6:
-        return True
+    """#42: HPWL up to :data:`_MAX_HPWL_COST` worse than the plain arm's, where a crystal gets
+    closer to its pins (by its longer leg) and none gets farther from them."""
     closer = [plain_legs[y] - leg for y, leg in legs.items()]
     return (hpwl <= plain_hpwl * (1.0 + _MAX_HPWL_COST) + 1e-6
             and max(closer, default=0.0) > 1e-6 and min(closer) >= -1e-6)
+
+
+def _snapped(positions, grid, fixed) -> dict:
+    """``positions`` with every part that is not ``fixed`` on the placement grid."""
+    if grid <= 0:
+        return dict(positions)
+    return {r: (x, y) if r in fixed else (round(x / grid) * grid, round(y / grid) * grid)
+            for r, (x, y) in positions.items()}
 
 
 def _longer_legs(crystals, by_ref, positions, rotations) -> dict[str, float]:
@@ -433,9 +447,13 @@ def _restore(state, saved) -> None:
         d.update(old)
 
 
+def _hpwl(parts, nets, positions, rotations) -> float:
+    from .board_score import board_hpwl
+    return board_hpwl(parts, positions, rotations, nets)
+
+
 def _arm_key(parts, nets, positions, rotations, box_half, offsets):
     """``(HPWL, bbox width, bbox height)`` of a legalized, companion-seated arm."""
-    from .board_score import board_hpwl
     env = _envelope(None, positions, box_half, offsets)
-    return (board_hpwl(parts, positions, rotations, nets),
+    return (_hpwl(parts, nets, positions, rotations),
             env[2] - env[0], env[3] - env[1])

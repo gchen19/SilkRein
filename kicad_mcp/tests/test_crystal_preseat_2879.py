@@ -117,14 +117,16 @@ def _trial(monkeypatch, *, pct=0.0, leg=-1.0, wider=0.0, others=()):
     monkeypatch.setattr(cs, "_preseat", lambda *_a, **_k: {"Y1": {"ic": "U1"}})
     monkeypatch.setattr(cs, "_preseat_companions", lambda *_a, **_k: frozenset({"Y1", "U1"}))
     monkeypatch.setattr(cs, "_arm_key", lambda *_a: next(keys))
+    hpwls = iter([600.0, 600.0 * (1 + pct / 100)])
+    monkeypatch.setattr(cs, "_hpwl", lambda *_a: next(hpwls), raising=False)
     monkeypatch.setattr(cs, "_longer_legs", lambda *_a: next(legs), raising=False)
     positions = {"Y1": (0.0, 0.0)}
 
     def run(held):
         positions["Y1"] = (1.0, 0.0) if "Y1" in held else (9.0, 0.0)
         return {}, {}
-    seats, _out = cs.legalize_with_preseat([], [], None, {}, positions, {},
-                                           SimpleNamespace(infer_decouples=True), run=run,
+    cfg = SimpleNamespace(infer_decouples=True, grid_mm=0.5)
+    seats, _out = cs.legalize_with_preseat([], [], None, {}, positions, {}, cfg, run=run,
                                            boxes=({}, {}, {}, {}))
     assert positions["Y1"] == ((1.0, 0.0) if seats else (9.0, 0.0))
     return set(seats)
@@ -145,6 +147,30 @@ def _trial(monkeypatch, *, pct=0.0, leg=-1.0, wider=0.0, others=()):
 ], ids=str)
 def test_the_edges_of_what_a_closer_crystal_may_cost(monkeypatch, arm, kept):
     assert _trial(monkeypatch, **arm) == ({"Y1"} if kept else set())
+
+
+OSC4 = Path(__file__).parents[2] / "experiments/authoring_ab_1792/judging/osc4_3000"
+
+
+@pytest.mark.parametrize(("name", "without"), [
+    ("cc2500", ("C4", "C10")),                             # 3.41 -> 3.44 mm for 0.2 % of wire
+    ("cy7c68013a", ("C3", "C6")),                          # 4.25 -> 3.93 mm, but 2.2 % of wire
+])
+def test_the_rule_holds_on_the_finished_board(monkeypatch, name, without):
+    """The snap to the 0.5 mm grid comes after the trial, and can undo a gain of a few
+    hundredths or add to the wire."""
+    [path] = OSC4.rglob(f"{name}.spec.json")
+    d = json.loads(path.read_text())
+    d["parts"] = [p for p in d["parts"] if p["ref"] not in without]
+    for net in d["nets"]:
+        net["nodes"] = [n for n in net["nodes"] if n[0] not in without]
+    c = parse_spec(d, strict=False)
+    on = _place(c)
+    monkeypatch.setattr(pc, "legalize_with_preseat", _plain_legalize)
+    off = _place(parse_spec(d, strict=False))
+    if on.score.hpwl > off.score.hpwl + 1e-6:
+        assert on.score.hpwl <= 1.02 * off.score.hpwl + 1e-6
+        assert _longer_leg(c, on) < _longer_leg(c, off)
 
 
 def test_the_trial_is_never_worse(arms):
