@@ -7,12 +7,14 @@ logic edits. ``kicad_mcp.authoring.sch_writer`` re-exports every name here.
 
 from __future__ import annotations
 
+import warnings
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
 
 from silkrein.core.authoring.netlist_partition import check_netlist_partition
 from silkrein.core.authoring.sch.pose import schematic_view
+from silkrein.parts.authoring.pcb.footprint_registry import default_symbol_for
 from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
 from ..lockfile import (
@@ -38,6 +40,7 @@ from .lock_wire_square import (
     unseat_from_foreign_wires,
     wire_ends,
 )
+from .multi_unit_instances import real_ref_of
 from .sheets_block import sheet_metadata, sheet_paper
 from .unit_pins import changed_units, unit_spec_poses
 
@@ -323,6 +326,58 @@ def _solve_flag_nets(circuit, global_nets, hierarchical_nets, one_global_nets, *
             | _sub_sheet_single_pin_flag_nets(circuit, one_global_nets, sub_sheet=sub_sheet))
 
 
+def _drawn_unit(res, ref: str, pad: str):
+    """The placed unit that draws ``pad`` of a part placed per unit, or ``None``. Such a part
+    is stored by its units' names (``U1#u2``), not by its ref (#1175); a pin every unit draws
+    is the lowest placed unit's, as in ``_expand_multi_unit_instances``."""
+    units = {int(p.unit or 1): p for p in res.parts.values()
+             if real_ref_of(p, res.catalog) == ref}
+    if not units:
+        return None
+    lowest = units[min(units)]
+    owner = res.catalog.pin_unit(lowest.symbol or default_symbol_for(ref, lowest.footprint), pad)
+    return units.get(owner) if owner else lowest
+
+
+def _pin_label(res, net: str, part, pad: str):
+    """A label with ``net``'s name at the tip of ``pad``, its text growing away from the body
+    (the port-label convention); ``None`` for a pin the symbol does not place."""
+    from ..sch_gd.ir import LabelGlyph
+    from .geometry import pin_outward_unit, pin_world_position
+    try:
+        at = pin_world_position(part, pad, res.catalog)
+        ox, _oy = pin_outward_unit(part, pad, res.catalog)
+    except Exception:
+        return None
+    return LabelGlyph(at=at, net=net, rotation=0.0,
+                      justify="right" if ox < 0 else "left", is_port=True)
+
+
+def _on_own_wire(res, label) -> bool:
+    """Does a wire leave the label's point the way its text runs, and so strike it out?"""
+    x, y = label.at[:2]
+    way = -1.0 if label.justify == "right" else 1.0
+    return any(abs(w.a[1] - y) < 0.01 and abs(w.b[1] - y) < 0.01
+               and min(way * (w.a[0] - x), way * (w.b[0] - x)) < 0.01
+               and max(way * (w.a[0] - x), way * (w.b[0] - x)) > 0.01
+               for w in res.geometry.wires)
+
+
+def _cross_sheet_label(res, net):
+    """The label that names ``net`` on this sheet: at its first pin by ``(ref, pad)``, a part
+    placed whole before one placed per unit. Of the latter's pins, the first one whose wire
+    does not run through the text."""
+    pins = sorted((str(r), str(p)) for r, p in net.nodes)
+    for ref, pad in pins:
+        part = res.parts.get(ref)
+        if part is not None and (label := _pin_label(res, net.name, part, pad)):
+            return label
+    at_units = [label for ref, pad in pins if (unit := _drawn_unit(res, ref, pad)) is not None
+                and (label := _pin_label(res, net.name, unit, pad))]
+    return next((lab for lab in at_units if not _on_own_wire(res, lab)),
+                at_units[0] if at_units else None)
+
+
 def _gd_backfill_cross_sheet_labels(res, circuit, hierarchical_nets, global_nets) -> list[str]:
     """Give every cross-sheet net on this sub-sheet at least one label (SR-706).
 
@@ -338,12 +393,10 @@ def _gd_backfill_cross_sheet_labels(res, circuit, hierarchical_nets, global_nets
     (2 pins) alongside a 1-pin ``MID`` instead of one 3-pin MID — ERC-clean and
     silently wrong, exactly the class the netlist-equivalence gate exists for.
 
-    Anchors on the net's first pin tip by sorted ``(ref, pad)`` so the choice is
-    placement-independent. Returns the nets it backfilled (diagnostic).
+    Where the label goes is :func:`_cross_sheet_label`'s choice. Returns the nets it
+    backfilled (diagnostic), and warns of a net that has pins here and got no label: it is
+    open on the project's netlist.
     """
-    from ..sch_gd.ir import LabelGlyph
-    from .geometry import pin_outward_unit, pin_world_position
-
     wanted = set(hierarchical_nets) | set(global_nets)
     if not wanted:
         return []
@@ -353,21 +406,15 @@ def _gd_backfill_cross_sheet_labels(res, circuit, hierarchical_nets, global_nets
     for net in circuit.nets:
         if net.name not in wanted or net.name in labelled:
             continue
-        for ref, pad in sorted((str(r), str(p)) for r, p in net.nodes):
-            part = res.parts.get(ref)
-            if part is None:
-                continue
-            try:
-                at = pin_world_position(part, pad, res.catalog)
-                ox, _oy = pin_outward_unit(part, pad, res.catalog)
-            except Exception:
-                continue
-            # Text grows away from the body, matching the port-label convention.
-            res.geometry.labels.append(LabelGlyph(
-                at=at, net=net.name, rotation=0.0,
-                justify="right" if ox < 0 else "left", is_port=True))
+        label = _cross_sheet_label(res, net)
+        if label is not None:
+            res.geometry.labels.append(label)
             added.append(net.name)
-            break
+        elif net.nodes:
+            warnings.warn(
+                f"net {net.name!r} goes on to another sheet, and no pin of it was found on "
+                "this one to put its name at: the two sheets are not joined",
+                UserWarning, stacklevel=2)
     return added
 
 

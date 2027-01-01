@@ -52,7 +52,7 @@ from silkrein.core.pad_rect import pad_shape_offset
 from silkrein.parts.authoring.pcb.pad_offsets import local_shape_offset
 
 from .board_shape import curve_points, drawn_paths, loose_edges, read_shape
-from .courtyard_outline import courtyard_pieces
+from .courtyard_outline import courtyard_pieces, framed_pieces
 from .footprint_geom import COURTYARD_CLEARANCE_MM, _rotate2, body_centre_local
 
 Rect = tuple[float, float, float, float]
@@ -168,6 +168,8 @@ class BoardPart:
     # #908: the same of each side the courtyard is drawn on, "F" | "B": KiCad holds a
     # footprint's F.CrtYd against front courtyards and its B.CrtYd against back ones.
     courtyard_by_side: dict[str, list] = field(default_factory=dict)
+    # #1207: of the sides where it is a frame, one outline in another, without the opening.
+    courtyard_frames: dict[str, list] = field(default_factory=dict)
     # #162: the box of what is drawn on the fabrication and silkscreen layers — the only word
     # on the body of a footprint with no courtyard. ``None`` when nothing is drawn.
     body_local: Rect | None = None
@@ -190,6 +192,16 @@ class BoardPart:
         if not self.courtyard_pieces_local:
             return [self.courtyard_poly]
         return [[self.to_world(x, y) for x, y in piece] for piece in self.courtyard_pieces_local]
+
+    @property
+    def framed_courtyard_pieces(self) -> list[list[tuple[float, float]]]:
+        """:attr:`courtyard_pieces` without the opening of a frame: what KiCad holds against other
+        parts and their holes. Against a rule area it holds the opening too (#1207)."""
+        if not self.courtyard_frames:
+            return self.courtyard_pieces
+        drawn = {**self.courtyard_by_side, **self.courtyard_frames}
+        return [[self.to_world(x, y) for x, y in piece]
+                for pieces in drawn.values() for piece in pieces]
 
     def to_world(self, x: float, y: float) -> tuple[float, float]:
         rx, ry = _rotate2(x, y, self.rot)
@@ -559,6 +571,9 @@ def _read_part(fp, net_names, name_to_id, ref: str | None = None) -> BoardPart |
         part.courtyard_local = _bbox(crt)
         part.courtyard_pieces_local = courtyard_pieces(crt_nodes)
         part.courtyard_by_side = _courtyard_by_side(crt_nodes, part.courtyard_pieces_local)
+        part.courtyard_frames = {
+            s: pieces for s in part.courtyard_by_side if (pieces := framed_pieces(
+                [n for n in crt_nodes if f"{s}.CrtYd" in _layer_names(n)]))}
         if _is_emitted_envelope(ref, crt_uuids):
             part.courtyard_source = "envelope"
     elif part.pads:

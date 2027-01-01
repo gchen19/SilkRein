@@ -107,7 +107,8 @@ steps run every time, in order**:
    Since #693 so does a spec node whose pin has no pad on its footprint
    (`node_without_pad`, before the search; `nodes_without_pad` in the report):
    give the part a `pin_map`. So does a supply pin in no net (`supply_pin_unwired`, #854):
-   wire it, or list it in the part's `no_connect: {pin: why}`. A part in no net at all is not
+   wire it, or list it in the part's `no_connect: {pin: why}`; `strict_supply_pins=False` builds
+   with a warning and leaves the net checks on (#1187). A part in no net at all is not
    refused: it builds with a "has no supply" warning. Pins stacked on a wired pin (a module's hidden GND
    pins) get its net on the board, as in KiCad's netlist.
    Since SR-1974 the same report also compares the schematic's net NAMES
@@ -483,6 +484,11 @@ Unlabelled priority is the normal case — don't label everything.
   board position: a part with only `sch_at_mm` is still at (100, 50) on the
   board. They are pins on the sheet (#405, `schematic_pins` in the result);
   legacy `at_mm` / `rotation_deg` only seed it.
+- **Two board placers; the default picks (#162).** A board with a size is placed by the
+  floorplan (up to a minute or two), any other by the cascade, which also takes over when the
+  floorplan refuses. `placement["placer"]` says which ran and why; `placement="cascade"`
+  asks for the cascade, a spec's `placement` block for the floorplan. The rule:
+  `pcb/default_placer.py`; for users: `docs/placement_brief.md`.
 - **DRC refuses a board with no `<stem>.kicad_pro` beside it (SR-2410).** Every
   surface (`run_drc`, refill, `verify`, `autoroute`, fab DRC) returns or raises
   `detached_board` instead of grading it under KiCad's built-in rules. A renamed

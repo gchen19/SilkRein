@@ -1,0 +1,250 @@
+{
+ "rp2040_min": {
+  "spec": "experiments/authoring_ab_1792/runs/rp2040_min/C/rp2040_min.spec.json",
+  "set": "fresh"
+ },
+ "afe4ch_77x40": {
+  "spec": "experiments/authoring_ab_1792/runs_r3/afe4ch/E/afe4ch.spec.json",
+  "set": "fresh"
+ },
+ "afe4ch_60x42": {
+  "spec": "experiments/authoring_ab_1792/runs_r4/afe4ch/E_fable/afe4ch.spec.json",
+  "set": "fresh"
+ },
+ "daq_node_100x80": {
+  "spec": "experiments/authoring_ab_1792/runs_r3/daq_node/E/daq_node.spec.json",
+  "set": "fresh"
+ },
+ "daq_node_80x55": {
+  "spec": "experiments/authoring_ab_1792/runs_r5/daq_node/E_fable/daq_node.spec.json",
+  "set": "fresh"
+ },
+ "daq_analog": {
+  "spec": "experiments/authoring_ab_1792/runs_r5/daq_node/E_sonnet/sub_analog.spec.json",
+  "set": "fresh"
+ },
+ "daq_mcu": {
+  "spec": "experiments/authoring_ab_1792/runs_r5/daq_node/E_sonnet/sub_mcu.spec.json",
+  "set": "fresh"
+ },
+ "daq_power": {
+  "spec": "experiments/authoring_ab_1792/runs_r5/daq_node/E_sonnet/sub_power.spec.json",
+  "set": "fresh"
+ },
+ "rs485_node": {
+  "spec": "experiments/authoring_ab_1792/runs_r5_example/rs485_node/BASE_same_kwargs/rs485_node.spec.json",
+  "set": "fresh"
+ },
+ "blinker": {
+  "spec": "experiments/rule_layout_speed_cost_366/blinker.spec.json",
+  "set": "fresh"
+ },
+ "g0_node": {
+  "spec": "kicad_mcp/tests/data/build_budget_498/g0_node.json",
+  "set": "fresh"
+ },
+ "sensor_node": {
+  "spec": "kicad_mcp/tests/data/hier_153/sensor_node.spec.json",
+  "set": "fresh"
+ },
+ "timer_amp": {
+  "spec": "kicad_mcp/tests/data/sheet_layout_1006/timer_amp.json",
+  "set": "fresh"
+ },
+ "flash_gpio": {
+  "spec": "kicad_mcp/tests/datasets/cross_sheet/rp2040_flash_gpio.spec.json",
+  "set": "fresh"
+ },
+ "ecc83": {
+  "spec": "kicad_mcp/tests/fixtures/demo_regen/ecc83/spec.json",
+  "set": "fresh"
+ },
+ "pic_programmer": {
+  "spec": "kicad_mcp/tests/fixtures/demo_regen/pic_programmer/spec.json",
+  "set": "fresh"
+ },
+ "b1_buck": {
+  "spec": "experiments/placement_tune_1192/specs/b1_buck.json",
+  "set": "tuned"
+ },
+ "b2_sensor": {
+  "spec": "experiments/placement_tune_1192/specs/b2_sensor.json",
+  "set": "tuned"
+ },
+ "b3_photodiode": {
+  "spec": "experiments/placement_tune_1192/specs/b3_photodiode.json",
+  "set": "tuned"
+ },
+ "b4_lipo": {
+  "spec": "experiments/placement_tune_1192/specs/b4_lipo.json",
+  "set": "tuned"
+ },
+ "b5_can": {
+  "spec": "experiments/placement_tune_1192/specs/b5_can.json",
+  "set": "tuned"
+ },
+ "b6_motor": {
+  "spec": "experiments/placement_tune_1192/specs/b6_motor.json",
+  "set": "tuned"
+ },
+ "b7_esp32": {
+  "spec": "experiments/placement_tune_1192/specs/b7_esp32.json",
+  "set": "tuned"
+ },
+ "b8_relay": {
+  "spec": "experiments/placement_tune_1192/specs/b8_relay.json",
+  "set": "tuned"
+ },
+ "h1_dualbuck": {
+  "spec": "experiments/placement_tune_1192/specs/h1_dualbuck.json",
+  "set": "tuned"
+ },
+ "h2_loadcell": {
+  "spec": "experiments/placement_tune_1192/specs/h2_loadcell.json",
+  "set": "tuned"
+ },
+ "h3_isorsnode": {
+  "spec": "experiments/placement_tune_1192/specs/h3_isorsnode.json",
+  "set": "tuned"
+ },
+ "h4_rp2040sd": {
+  "spec": "experiments/placement_tune_1192/specs/h4_rp2040sd.json",
+  "set": "tuned"
+ },
+ "h5_threephase": {
+  "spec": "experiments/placement_tune_1192/specs/h5_threephase.json",
+  "set": "tuned"
+ },
+ "h6_stereoamp": {
+  "spec": "experiments/placement_tune_1192/specs/h6_stereoamp.json",
+  "set": "tuned"
+ },
+ "t1_poeless_hub": {
+  "spec": "experiments/placement_tune_1192/specs/t1_poeless_hub.json",
+  "set": "tuned"
+ },
+ "t2_thermocouple": {
+  "spec": "experiments/placement_tune_1192/specs/t2_thermocouple.json",
+  "set": "tuned"
+ },
+ "t3_ledstring": {
+  "spec": "experiments/placement_tune_1192/specs/t3_ledstring.json",
+  "set": "tuned"
+ },
+ "t4_canmotor": {
+  "spec": "experiments/placement_tune_1192/specs/t4_canmotor.json",
+  "set": "tuned"
+ },
+ "t5_adcfront": {
+  "spec": "experiments/placement_tune_1192/specs/t5_adcfront.json",
+  "set": "tuned"
+ },
+ "t6_wifiplug": {
+  "spec": "experiments/placement_tune_1192/specs/t6_wifiplug.json",
+  "set": "tuned"
+ },
+ "c_adp5052": {
+  "spec": "kicad_mcp/tests/datasets/hand_authored_references/adp5052/spec.json",
+  "set": "fresh",
+  "size_mm": [
+   32,
+   48
+  ]
+ },
+ "c_tps546c23": {
+  "spec": "kicad_mcp/tests/datasets/hand_authored_references/tps546c23/spec.json",
+  "set": "fresh",
+  "size_mm": [
+   24,
+   41
+  ]
+ },
+ "c_tps65263": {
+  "spec": "kicad_mcp/tests/datasets/hand_authored_references/tps65263/spec.json",
+  "set": "fresh",
+  "size_mm": [
+   29,
+   51
+  ]
+ },
+ "c_instrumentation_amp": {
+  "spec": "kicad_mcp/tests/datasets/hand_authored_references/instrumentation_amp/spec.json",
+  "set": "fresh",
+  "size_mm": [
+   26,
+   39
+  ]
+ },
+ "c_tps59124": {
+  "spec": "kicad_mcp/tests/datasets/hand_authored_references/tps59124/spec.json",
+  "set": "fresh",
+  "size_mm": [
+   33,
+   44
+  ]
+ },
+ "c_tps7h4012": {
+  "spec": "kicad_mcp/tests/datasets/hand_authored_references/tps7h4012/spec.json",
+  "set": "fresh",
+  "size_mm": [
+   34,
+   40
+  ]
+ },
+ "c_mcu_decoupling_congestion": {
+  "spec": "kicad_mcp/tests/datasets/hand_authored_references/mcu_decoupling_congestion/spec.json",
+  "set": "fresh",
+  "size_mm": [
+   28,
+   40
+  ]
+ },
+ "n01_m328_board": {
+  "spec": "experiments/placement_default_162/new/n01_m328_board.json",
+  "set": "new"
+ },
+ "n02_bench_supply": {
+  "spec": "experiments/placement_default_162/new/n02_bench_supply.json",
+  "set": "new"
+ },
+ "n03_f103_board": {
+  "spec": "experiments/placement_default_162/new/n03_f103_board.json",
+  "set": "new"
+ },
+ "n04_headphone_amp": {
+  "spec": "experiments/placement_default_162/new/n04_headphone_amp.json",
+  "set": "new"
+ },
+ "n05_io_expander": {
+  "spec": "experiments/placement_default_162/new/n05_io_expander.json",
+  "set": "new"
+ },
+ "n06_rs232_bridge": {
+  "spec": "experiments/placement_default_162/new/n06_rs232_bridge.json",
+  "set": "new"
+ },
+ "n07_relay_driver": {
+  "spec": "experiments/placement_default_162/new/n07_relay_driver.json",
+  "set": "new"
+ },
+ "n08_rtd_transmitter": {
+  "spec": "experiments/placement_default_162/new/n08_rtd_transmitter.json",
+  "set": "new"
+ },
+ "n09_c3_sensor": {
+  "spec": "experiments/placement_default_162/new/n09_c3_sensor.json",
+  "set": "new"
+ },
+ "n10_stepper": {
+  "spec": "experiments/placement_default_162/new/n10_stepper.json",
+  "set": "new"
+ },
+ "n11_level_shifter": {
+  "spec": "experiments/placement_default_162/new/n11_level_shifter.json",
+  "set": "new"
+ },
+ "n12_battery_node": {
+  "spec": "experiments/placement_default_162/new/n12_battery_node.json",
+  "set": "new"
+ }
+}

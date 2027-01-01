@@ -26,7 +26,7 @@ import os
 import re
 import tempfile
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -42,6 +42,7 @@ from .caption_sheet import (
     read_parts,
     refuse,
     rewrite,
+    unquote,
 )
 
 #: Seconds one sheet may take when the caller sets no limit: a guard against a hang, far
@@ -160,10 +161,14 @@ def _unplaced(fields: list[Field], picks) -> list[dict]:
     return out
 
 
-def retext(text: str, cli: str, clock: _Clock) -> tuple[str, dict]:
-    """``(the sheet with its captions placed, report)``. Raises when it cannot be done."""
+def retext(text: str, cli: str, clock: _Clock,
+           only: Collection[str] | None = None) -> tuple[str, dict]:
+    """``(the sheet with its captions placed, report)``. Raises when it cannot be done.
+    ``only``: the uuids of the symbols whose captions may move; the others' count as ink."""
     tree = parse(text)
-    parts, left_alone = read_parts(tree)
+    every, left_alone = read_parts(tree)
+    parts = every if only is None else [
+        p for p in every if (u := p.node.one("uuid")) is not None and unquote(u[1]) in only]
     if not parts:
         refuse("no part captions on this sheet")
     if '(face "' in text:
@@ -173,7 +178,8 @@ def retext(text: str, cli: str, clock: _Clock) -> tuple[str, dict]:
     if not parts:
         refuse("no part captions on this sheet")
     index = SegIndex(bare.segs)
-    fields = [Field(bare, index, p, parts, frames) for p in parts]
+    near = parts if only is None else every
+    fields = [Field(bare, index, p, near, frames) for p in parts]
     cands = [candidates(p, f, clock.tick) for p, f in zip(parts, fields, strict=True)]
     picks, cost = choose(parts, cands, clock.tick)
     new = rewrite(text, parts, [c.puts for c in picks])
@@ -193,6 +199,13 @@ def retext(text: str, cli: str, clock: _Clock) -> tuple[str, dict]:
         msg = f"captions would touch {len(now)} things instead of {len(was)}"
         raise CaptionPassError(msg)
     return new, report
+
+
+def retext_symbols(text: str, uuids: Collection[str]) -> str:
+    """The sheet with the captions of these placed symbols at a free place, every other
+    character as it was (#1168). Raises when it cannot be done."""
+    from silkrein.core.cli import find_kicad_cli
+    return retext(text, find_kicad_cli(), _Clock(SHEET_LIMIT_S), only=uuids)[0]
 
 
 def _write_atomic(path: Path, data: bytes) -> None:

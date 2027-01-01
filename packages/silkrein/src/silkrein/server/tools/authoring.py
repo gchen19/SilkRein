@@ -35,7 +35,7 @@ def build_pcb(
     spec: dict,
     out_path: str,
     place_board: bool | None = None,
-    placement: str = "cascade",
+    placement: str = "auto",
     generate_pours: bool = False,
     pour_clearance_mm: float = 0.5,
     pour_copper_clearance_mm: float | None = None,
@@ -59,7 +59,7 @@ def build_pcb(
 ) -> dict:
     """Emit a ``.kicad_pcb`` from a circuit spec: footprints with pad nets, no tracks.
 
-    More on each argument: ``build_project``.
+    More: ``build_project``.
 
     **Where parts go.** ``at_mm`` / ``rotation_deg`` seed the place on a searched sheet; changing
     one can redraw the schematic, the slow part of a build. ``pcb_at_mm`` / ``pcb_rotation_deg``
@@ -72,9 +72,9 @@ def build_pcb(
     is in the warnings. ``place_board=False`` emits the positions as given. Unset, a part with its
     own position stays there. Parts stacked on one point go to the placer.
 
-    ``placement``: ``"cascade"`` or ``"global"`` (shorter; may leave a net open).
-    ``placement_plan``: a ``plan_placement`` file, placer off. See ``placement["auto_placed"]``,
-    ``["decouplers_far"]`` (caps > 3 mm from their pin).
+    ``placement``: ``"auto"``, ``"cascade"`` or ``"global"``, as in ``build_project``.
+    ``placement_plan``: a ``plan_placement`` file, placer off; judged unless ``place_board=False``.
+    See ``placement["auto_placed"]``, ``["decouplers_far"]`` (caps > 3 mm off).
 
     With ``board.size_mm`` / ``outline_polygon`` a pad off the board, or placed parts that overlap
     because they do not fit, make ``ok`` False though the file is written: read ``outline_fit``;
@@ -92,7 +92,7 @@ def build_pcb(
     placer = _placer_config(placement)
     if placement_plan:      # #370: emit the planned poses, placer off
         from silkrein.server.tools.placement_plan import planned_spec
-        spec, place_board = planned_spec(spec, placement_plan), False
+        spec, place_board = planned_spec(spec, placement_plan, place_board)
     from silkrein.layout.authoring.pcb_writer import PourStyle
     style = PourStyle(
         thermal_gap_mm=pour_thermal_gap_mm,
@@ -314,8 +314,9 @@ def refine_region(
     re-orients the net labels and power glyphs whose anchors fall inside it to lower
     the honest legibility cost, holding the rest of the sheet fixed. Each rotation is
     gated on a real re-score: lethal/HARD never rise, the SOFT count never rises, and
-    the area-weighted legibility cost strictly drops — so it strictly cleans the
-    region or no-ops, and never regresses the floor. Rotation keeps every anchor on
+    the area-weighted legibility cost strictly drops. A supply or ground symbol is turned
+    only when a finding goes away with it, and its name goes along, level. The gate is
+    the production lens: check the eyeball lens too. Rotation keeps every anchor on
     its wire/pin, so connectivity is preserved on any sheet (including hand-edited
     ones); glyph *position* moves are a future extension.
 
@@ -345,6 +346,8 @@ _SYMBOL_EDIT_CONTRACT = """
   nothing is written and ``ok`` is False.
 * ``carried`` (labels and stubs that moved along), ``rerouted`` (wires redrawn),
   ``label_fallbacks`` (no clean route: the pin got a label instead of a wire; read it).
+* ``warnings``: LETHAL / HARD findings the edit adds (always the eyeball lens), and whether the
+  part's Reference / Value were placed anew because one landed on something.
 
 Also refused, nothing written: an unknown or ambiguous ref; a pin landing on another net.
 ``apply=False`` previews; ``out_path`` writes elsewhere. ``build_project`` keeps a PART's new
@@ -456,9 +459,9 @@ def build_project(
     strict_wire_on_pin: bool | None = None,
     strict_visual_short: bool | None = None,
     strict_wire_on_body: bool | None = None,
-    strict_net_merge: bool | None = None,
+    strict_net_merge: bool | None = None, strict_supply_pins: bool = True,
     place_board: bool | None = None,
-    placement: str = "cascade",
+    placement: str = "auto",
     generate_pours: bool | None = None,
     pour_clearance_mm: float = 0.5,
     pour_copper_clearance_mm: float | None = None,
@@ -553,10 +556,10 @@ def build_project(
 
     **Board placement.**
     * ``place_board``: as above; a part with only ``pcb_rotation_deg`` keeps that rotation where the
-      placer puts it. Stacked parts it placed: ``placement["auto_placed"]``.
-    * ``placement``: ``"cascade"`` (default, always clean) or ``"global"`` (force-directed: shorter;
-      may leave 1 net open on a large board).
-    * ``placement_plan``: a ``plan_placement`` file; its poses are emitted, placer off.
+      placer puts it. Stacks: ``placement["auto_placed"]``.
+    * ``placement``: ``"auto"``: floorplan (1-2 min) if the board has a size, else
+      ``"cascade"``: ``placement.placer``. ``"global"`` may leave a net open.
+    * ``placement_plan``: ``plan_placement`` file, placer off, judged unless ``place_board=False``.
     * ``placement.legal`` is the verdict. For parts the placer may move it is stricter than KiCad:
       any overlap of their spacing envelope (pads + courtyard, grown 0.25 mm a side);
       ``placement.movable_overlaps`` ``{total, collisions, spacing_only, unjudged}`` says how many
@@ -623,7 +626,7 @@ def build_project(
             "mounting_holes": [{"at_mm": [5, 5], "diameter_mm": 3.2,
                                 "keepout_diameter_mm": 7}],
             "design_rules": {"default_track_width_mm": 0.25},  # else fab defaults
-            "controlled_impedance": True,      # solve the trace widths
+            "controlled_impedance": True,
             "impedance_targets": [{"net": "HS_CLK", "z0": 50}]
         }
 
@@ -660,8 +663,8 @@ def build_project(
       explicit ones win.
     * ``place_considerations`` (default off, preferred): optimise for the datasheet's written rules,
       as ``grade_layout_considerations`` scores them. ``place_intent`` (default on for recipes):
-      resemble its figure. ``layout_recipes.placement_mode`` says which ran; ``"cascade"`` =
-      neither, as when no recipe matched. ``place_by_rules`` tries several floorplans.
+      resemble its figure. ``layout_recipes.placement_mode``: which ran, or the placer.
+      ``place_by_rules`` tries several floorplans.
     * ``wide_net_vias``: joins a recipe's inner-layer net with vias. ``return_vias``: a GND via at
       each ``gnd_stitch`` cap; ``None`` = only where GND is poured on one layer.
     * ``thermal_via_field=True``: stamps the recipe's via field under the exposed pad; off, a
@@ -670,11 +673,12 @@ def build_project(
     * ``hdi_via_escape``: microvia-in-pad escapes; ``requires_hdi: true`` = the fab must offer HDI.
 
     **Gates.** ``strict_net_merge`` and ``strict_wire_on_pin`` refuse by default;
-    ``strict_visual_short`` and ``strict_wire_on_body`` only report unless ``True``. ``False``
-    always reports only. ``strict_defaults`` says what applied; a refusing gate also refuses a sheet
-    it could not read (``scans_unchecked``). ``strict_footprints`` (default on) refuses, before
-    anything is written, a footprint not in the catalog; ``False`` leaves those parts OFF the board
-    (``skipped_parts``).
+    ``strict_visual_short`` and ``strict_wire_on_body`` only if ``True``. ``False`` only reports.
+    ``strict_defaults``: what applied; a refusing gate also refuses a sheet it could not read
+    (``scans_unchecked``).
+    Refused before anything is written: a supply pin in no net (meant so: the part's ``no_connect:
+    {pin: reason}``; ``strict_supply_pins=False`` only warns); a footprint not in the catalog
+    (``strict_footprints=False`` leaves the part OFF the board, ``skipped_parts``).
 
     **Read in the result.**
     * ``warnings`` (also names parts shipped without an MPN because no parts source is set up:
@@ -684,7 +688,7 @@ def build_project(
       spec. ``merged`` = short, ``split`` = open, ``renamed`` = net name differs on the board (only
       warns).
     * ``lethal_wire_on_pin``, ``lethal_visual_short`` (``plain_crossings`` is no defect),
-      ``lethal_wire_on_body``, ``lethal_other``: drawing defects; non-zero = fix the sheet.
+      ``lethal_wire_on_body``, ``lethal_other``: drawing defects.
     * ``lever_selection`` ``{ran, reason, parts, max_parts, combo}``, per sheet under
       ``sub_sheets[i]``: ``"selected"``, ``"size_gate"`` (not searched), ``"budget_exhausted"``
       (best so far), ``"budget_too_small"``, ``"explicit_levers"``, ``"malformed_spec"``.
@@ -731,7 +735,7 @@ def build_project(
     from silkrein.schematic.authoring.sch_gd import run_stats as _run_stats
     if placement_plan:      # #370: emit the planned poses, placer off
         from silkrein.server.tools.placement_plan import planned_spec
-        spec, place_board = planned_spec(spec, placement_plan), False
+        spec, place_board = planned_spec(spec, placement_plan, place_board)
     _t0 = _time.perf_counter()
     from silkrein.authoring.authoring.emit_scans import EmitBlockRefusal
     from silkrein.authoring.authoring.sch_refusals import refusal_result
@@ -743,7 +747,7 @@ def build_project(
                 strict_wire_on_pin=strict_wire_on_pin,
                 strict_visual_short=strict_visual_short,
                 strict_wire_on_body=strict_wire_on_body,
-                strict_net_merge=strict_net_merge,
+                strict_net_merge=strict_net_merge, strict_supply_pins=strict_supply_pins,
                 place_board=place_board,
                 placer=_placer_config(placement),
                 generate_pours=generate_pours,

@@ -24,6 +24,7 @@ from silkrein.layout.authoring import pcb_writer
 from silkrein.layout.authoring.pcb_writer import (
     CircuitSpec,
 )
+from silkrein.parts.authoring.library_footprint import kicad_5_footprint_error
 
 if TYPE_CHECKING:
     # SR-601: both are named in build_project's string annotations below.
@@ -196,6 +197,10 @@ class _BuildOptions:
     legacy's defaults rather than sch_gd's. An explicit ``True``/``False`` always
     wins in both directions; the applied set is reported as ``strict_defaults``.
 
+    ``strict_supply_pins`` (#1187, default on) refuses a supply or ground pin in no net
+    before the search (#854, :mod:`.supply_pin_gate`). ``False`` builds with a warning and
+    touches no other gate. A pin meant to be open belongs in the part's ``no_connect``.
+
     Rebuild byte-stability: re-emitting the SAME spec on the SAME platform IS
     byte-stable, and is gated — ``tests/test_sch_gd_determinism.py`` compares two
     ``PYTHONHASHSEED=random`` SUBPROCESS emits for byte-identity plus wire-count
@@ -308,8 +313,10 @@ class _BuildOptions:
     ``place_board`` runs the board floorplanner before emitting the
     ``.kicad_pcb``; ``placer`` (Phase 15 slice 5) selects its strategy — pass a
     ``BoardPlacerConfig`` (e.g. ``board_placer.placer_config("global")``) for
-    force-directed global placement with adaptive clearance. ``placer=None``
-    keeps the deterministic cascade (byte-identical to pre-slice-5).
+    force-directed global placement with adaptive clearance. ``placer=None`` is the
+    floorplan (#162), or the cascade where that is not the default
+    (``pcb/default_placer.py``; ``placement["placer"]`` says which and why);
+    ``board_placer.placer_config("cascade")`` always asks for the cascade.
     The placer holds a part at its ``pcb_at_mm`` (turned to ``pcb_rotation_deg``)
     and keeps a lone ``pcb_rotation_deg`` (SR-3279, ``placement["held_explicit_pose"]``);
     a pose it did not keep is named (``placement["pcb_pose_overridden"]``).
@@ -373,6 +380,10 @@ class _BuildOptions:
     without the caller hand-listing them. Explicit ``layout_recipes`` win (an
     auto-picked recipe for a part the caller already passed is dropped, never
     doubled). Off ⇒ byte-identical.
+    A recipe whose parts do not fit where it seats them (#1169): the regulator and those
+    parts are moved as one body (``placement["recipe_groups"]``), and when that is not
+    legal either the board is placed without the recipe's seats, with a warning and
+    ``placement["recipe_dropped"]``. Never with ``layout_recipes_hard``.
 
     ``place_intent`` (Phase 19 R4) steers the placement refine by the datasheet-
     **intent objective**: it builds an ``IntentPlan`` per bound IC and makes
@@ -590,6 +601,7 @@ class _BuildOptions:
     strict_visual_short: bool | None = None
     strict_wire_on_body: bool | None = None
     strict_net_merge: bool | None = None
+    strict_supply_pins: bool = True
     strict_isolation: bool = True
     isolation_standard: str = "iec60601-1"
     place_board: bool | None = None  # None = not chosen (SR-1794 stacked guard)
@@ -884,6 +896,8 @@ def _parse_and_gate(opts: _BuildOptions, spec) -> tuple[_BuildOptions, CircuitSp
     else:
         circuit = spec
     refuse_unknown_motifs(circuit)        # #365: a declared motif must be registered
+    if (old := kicad_5_footprint_error(circuit.parts)) is not None:   # #1250: no board of it
+        raise old
 
     # SR-968 — multi-unit symbol refusal gate. Runs BEFORE any file is written:
     # a spec that wires units the chosen engine cannot emit without bonding

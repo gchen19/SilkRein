@@ -22,6 +22,7 @@ import pytest
 from kicad_mcp.authoring import build_project
 from kicad_mcp.authoring.pcb import footprint_geom as geom
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig, place_board
+from kicad_mcp.authoring.pcb.placer_types import CASCADE
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
 
 _RP2040 = Path(__file__).resolve().parent / "fixtures" / "placement_1899" / "rp2040_min.json"
@@ -344,7 +345,7 @@ def test_build_project_reports_the_arrangement_and_is_drc_clean(tmp_path):
     spec = json.loads(_RP2040.read_text())
     spec["board"]["size_mm"] = [64, 36]
     res = build_project(spec, tmp_path, project_name="rp", schematic=False,
-                        place_board=True, generate_pours=True)
+                        place_board=True, placer=CASCADE, generate_pours=True)
     assert res["ok"] is True and res["outline_ok"] is True
     assert res["placement"]["pin_order"]["hub"] == "U1"
     assert res["placement"]["pin_order"]["ratsnest"]["crossings"] <= _CROSSINGS_BAR

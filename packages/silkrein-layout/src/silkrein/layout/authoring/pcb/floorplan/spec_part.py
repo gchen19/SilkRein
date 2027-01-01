@@ -17,13 +17,13 @@ from ..keepout_field import library_areas
 from ..pad_clash import pad_shapes_world
 from ..placement_board import read_footprint
 from .brief import corners
-from .drawn import THROUGH, as_box
+from .drawn import HOLE_MM, THROUGH, as_box
 from .problem import COURTYARD_MM, Pad, Part, takes
 from .shapes import around
 
 
 @lru_cache(maxsize=512)
-def _shapes(source: str) -> dict:
+def _shapes(source: str, hole: float) -> dict:
     """What a library footprint takes of each side, with the room the default placer gives a pad."""
     bp = read_footprint(source)
     pads = [
@@ -36,15 +36,15 @@ def _shapes(source: str) -> dict:
         )
         for q in bp.pads
     ]
-    return takes(bp, pads, COURTYARD_MM)
+    return takes(bp, pads, COURTYARD_MM, hole)
 
 
 def _mirrored(what, shapes):
     return shapes.mirrored() if what == "drawn" else mirror_rects(shapes)
 
 
-def part_of(spec, net_of=None) -> Part:
-    """``net_of``: ``{(ref, pad): net}``."""
+def part_of(spec, net_of=None, hole: float = HOLE_MM) -> Part:
+    """``net_of``: ``{(ref, pad): net}``; ``hole``: what the board keeps from a hole."""
     entry = geom.catalog_entry(spec)
     through = geom._is_through_hole(entry)
     pads = []
@@ -56,7 +56,7 @@ def part_of(spec, net_of=None) -> Part:
     lands = [(p.x - p.w / 2, p.y - p.h / 2, p.x + p.w / 2, p.y + p.h / 2) for p in pads]
     court = geom._drawn_courtyard_bbox(spec.footprint) or geom.emitted_courtyard_local(spec)
     if source := entry.get("library_source_text"):
-        took = _shapes(source)
+        took = _shapes(source, hole)
         if is_back(spec):
             took = {k: v and _mirrored(k, v) for k, v in took.items()}
         # the room a hole asks for itself is of the other parts, not of the board
@@ -78,6 +78,7 @@ def part_of(spec, net_of=None) -> Part:
         body=_box_round(corners(court), *map(corners, lands)),
         bars=_box_round(*(a.outline for a in library_areas(spec.footprint) if "F" in a.sides)),
         symbol=spec.symbol or "",
+        connector=spec.role == "connector",
         **took,
     )
 

@@ -23,6 +23,7 @@ from kicad_mcp.authoring.pcb import footprint_geom as geom
 from kicad_mcp.authoring.pcb.board_emit import build_pcb
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig, place_board
 from kicad_mcp.authoring.pcb.placer_constraints import _orient_pads_outward
+from kicad_mcp.authoring.pcb.placer_types import CASCADE
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
 
 _OUT = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1)}
@@ -233,7 +234,7 @@ def _placed(spec, tmp_path, *, sidecar=None, extra=None, **kw):
     else:                                    # how a layout recipe reaches the placer
         res = build_pcb(spec, tmp_path / "b.kicad_pcb", place_board=True, extra_constraints=(
             Constraints(version=1, path=tmp_path, fixed={"J1": Constraint(ref="J1", **extra)})))
-    said = [w for w in res["warnings"] if "wires go in" in w]
+    said = [w for w in res.get("warnings", ()) if "wires go in" in w]
     return _emitted_rotation(tmp_path / "b.kicad_pcb"), said, res
 
 
@@ -244,7 +245,7 @@ def test_a_terminal_in_the_default_column_opens_to_the_left(fp, authored, outlin
     spec = _spec(fp, ("1", "2"), role="connector", rotation_deg=authored)
     if not outline:
         del spec["board"]["size_mm"]
-    rot, said, res = _placed(spec, tmp_path)
+    rot, said, res = _placed(spec, tmp_path, placer=CASCADE)       # it has the column (#162)
     assert res["placement"]["connectors"] == ["J1"]
     assert "connector_arrangement" not in res["placement"]         # the column was kept
     assert _turned((0, 1), rot) == _OUT["left"]
@@ -304,7 +305,7 @@ def test_a_terminal_that_is_not_sent_to_an_edge_keeps_its_turn(tmp_path):
     (tmp_path / "b").mkdir()
     for sub, side in (("a", None), ("b", {"region": [10, 10, 40, 30]})):
         rot, said, _res = _placed(_spec(_UNKNOWN, ("1", "2"), rotation_deg=90), tmp_path / sub,
-                                  sidecar=side)
+                                  sidecar=side, placer=CASCADE)    # the floorplan sends it to one
         assert rot == 90.0 and not said
 
 

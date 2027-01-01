@@ -131,7 +131,7 @@
  },
  "tps61088": {
   "counts": {
-   "divider_as_floaters": 1
+   "wire_detour": 1
   },
   "total": 1
  },

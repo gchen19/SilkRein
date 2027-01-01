@@ -17,7 +17,8 @@ that need no new geometry:
   tracks, vias and zones follow; anything else is re-netted pad by pad and the
   copper is left where it is — the DRC delta is what says which track now
   shorts or dangles. The net classes and custom rules of a renamed net follow it
-  in the ``.kicad_pro`` / ``.kicad_dru`` (#1161, :mod:`.net_rename_rules`).
+  in the ``.kicad_pro`` / ``.kicad_dru`` (#1161, :mod:`.net_rename_rules`); a net split
+  off another gets a warning when it had a class there (#1245).
 * **fields** — the SR-1797 pass (missing symbol fields onto the footprint), plus
   ``Value`` and any mirrored field whose value changed.
 * **attributes** (SR-2612) — the footprint's ``(attr …)`` assembly flags follow
@@ -346,16 +347,18 @@ def sync_text(pcb_text: str, netlist: dict) -> tuple[str, dict]:
     return (text if changed else pcb_text), report
 
 
-def sync_warnings(report: dict, net_names: dict, pcb_path: Path) -> list[str]:
+def sync_warnings(report: dict, net_names: dict, pcb_path: Path,
+                  sch_path: Path | None = None, *, graded: bool = False) -> list[str]:
     """What the caller must not miss: copper left on an old net, a net class or rule
-    that did not follow a renamed one, and what the pass reports and leaves alone."""
+    that did not follow a renamed or split one, and what the pass reports and leaves
+    alone. ``graded``: the DRC delta was measured."""
     out = []
     if report["pads_renetted"]:
         n = len(report["pads_renetted"])
         out.append(f"{n} pad(s) changed net pad by pad — tracks, vias and zones were NOT "
                    "re-netted with them; read drc_delta for the shorts and opens, then "
                    "re-route those nets")
-    out += nrr.carry_warnings(report, pcb_path)
+    out += nrr.carry_warnings(report, pcb_path, sch_path, graded=graded)
     if report["extra_footprints"]:
         refs = report["extra_footprints"]
         out.append(f"{len(refs)} footprint(s) are not in the schematic and were left alone: "
@@ -407,7 +410,8 @@ def _sheet_files(root: Path) -> list[Path]:
 def _stage(dest: Path, pcb_text: str, pcb_path: Path, sch_path: Path) -> Path:
     """A project directory kicad-cli can run ``--schematic-parity`` in: the
     board text as ``<schematic stem>.kicad_pcb`` beside the schematic hierarchy
-    and the board's own ``.kicad_pro`` / ``.kicad_dru``."""
+    and the ``.kicad_pro`` / ``.kicad_dru`` it is graded under
+    (:func:`.net_rename_rules.rule_files`)."""
     import shutil
     dest.mkdir(parents=True)
     for rel in _sheet_files(sch_path):
@@ -415,11 +419,8 @@ def _stage(dest: Path, pcb_text: str, pcb_path: Path, sch_path: Path) -> Path:
         shutil.copy(sch_path.parent / rel, dest / rel)
     staged = dest / f"{sch_path.stem}.kicad_pcb"
     staged.write_bytes(pcb_text.encode("utf-8"))
-    for ext in (".kicad_pro", ".kicad_dru"):
-        src = next((p for p in (pcb_path.with_suffix(ext), sch_path.with_suffix(ext))
-                    if p.exists()), None)
-        if src is not None:
-            shutil.copy(src, staged.with_suffix(ext))
+    for ext, src in nrr.rule_files(pcb_path, sch_path).items():
+        shutil.copy(src, staged.with_suffix(ext))
     return staged
 
 
@@ -557,7 +558,8 @@ def sync_board_file(pcb_path: Path | str, sch_path: Path | str | None = None, *,
     out = {"ok": True, **base, "changed": new is not old, "written": None,
            "sync": report, "net_names": net_names,
            "rules_carried": nrr.carry_report(pcb_path, moves),
-           "warnings": sync_warnings(report, net_names, pcb_path), **graded}
+           "warnings": sync_warnings(report, net_names, pcb_path, sch_path,
+                                     graded=verify), **graded}
     target = pcb_path if in_place else (Path(out_pcb) if out_pcb else None)
     if target is not None:
         if in_place:                # first: a stop here leaves names a new sync carries

@@ -72,7 +72,9 @@ def _recipe_placer(opts: _BuildOptions, compiled, circuit) -> tuple[object, dict
     """Stage 3a — the placer a bound recipe builds when the caller passed none: the
     considerations objective, the datasheet-intent objective, or a bare config carrying the
     back-side / cluster knobs. Returns ``(placer, intent_objective_report)``."""
-    placer = opts.placer
+    from silkrein.layout.authoring.pcb.placer_types import CASCADE
+    # #162: the cascade asked for by name gives way to a recipe's own placer, as the default does
+    placer = None if opts.placer is CASCADE else opts.placer
     place_considerations = opts.place_considerations
     place_intent = opts.place_intent
     relocate_backside = opts.relocate_backside
@@ -210,7 +212,7 @@ def _recipe_placer(opts: _BuildOptions, compiled, circuit) -> tuple[object, dict
             loop_orient_trial=loop_orient_trial,
             cluster_rotation=cluster_rotation,
             strip_unreliable_side_hints=strip_unreliable_side_hints)
-    return placer, _intent_objective_report
+    return (opts.placer if placer is None else placer), _intent_objective_report
 
 
 def _recipe_flags_and_bounds(opts: _BuildOptions, compiled) -> tuple[_BuildOptions, _RecipePlan]:
@@ -425,8 +427,8 @@ def _objective_report(opts: _BuildOptions, layout_recipes, caller_placer, intent
                         "optimise (no layout_considerations / intent rubric)")
             _objective_warnings.append(
                 f"place_{_objective_requested}=True requested but no plan was "
-                f"built for any IC ({_why}); the board was placed by the plain "
-                f"HPWL cascade")
+                f"built for any IC ({_why}); the board was placed without that "
+                f"objective")
     return _objective_warnings
 
 
@@ -457,7 +459,8 @@ def _compile_layout_recipes(opts: _BuildOptions, circuit) -> tuple[_BuildOptions
     recipe_constraints = None
     recipe_report: dict = {}
     _intent_objective_report = None
-    _caller_placer = opts.placer
+    from silkrein.layout.authoring.pcb.placer_types import CASCADE
+    _caller_placer = None if opts.placer is CASCADE else opts.placer
     plan = _RecipePlan()
     if layout_recipes:
         from silkrein.layout.authoring.recipes.compiler import compile_recipes

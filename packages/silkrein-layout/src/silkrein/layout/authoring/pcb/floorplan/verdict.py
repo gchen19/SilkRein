@@ -6,20 +6,22 @@ that box a placement of real shapes would be refused where KiCad accepts it.
 from __future__ import annotations
 
 import math
+from copy import copy
+from dataclasses import replace
 from functools import cached_property
 from itertools import combinations
 
-from ...net_settings import _board_net_settings
 from .. import clearance_rules
+from ..board_walls import hole_name
 from ..footprint_geom import aabb_overlap_area
-from ..keepout_field import HOLE
+from ..keepout_field import AREA, HOLE
+from ..outline_fit import _BUILD_FATAL
 from .drawn import (
     CLEARANCE,
     COPPER,
     COURTS,
     DRILL_MM,
     DUST_MM,
-    HOLE_MM,
     HOLES,
     LANDS,
     Shape,
@@ -63,10 +65,9 @@ class Placed:
             self.at[spec.ref] = (x, y, (rotations or {}).get(spec.ref, turn))
         self.stuck = {frozenset(pair[:2]) for pair in stuck}
         self.nets = {r: {q.num: q.net for q in p.pads} for r, p in self.part.items()}
-        self.rules = rules or clearance_rules.from_net_settings(
-            _board_net_settings(circuit), source="build"
-        )
+        self.rules = rules or clearance_rules.from_circuit(circuit)
         self.widest = max(self.rules.min_clearance, *self.rules.classes.values())
+        self.drilled = self.rules.hole, self.rules.edge
         self.holes = list(getattr(circuit.board, "mounting_holes", None) or ())
         self._whole: dict[str, list[Shape]] = {}
 
@@ -92,6 +93,8 @@ class Placed:
             return self._on_hole(ref, min(self.holes, key=off))
         both = len(obstacle.sides) > 1
         mine = self.whole(ref) if both else self.part[ref].drawn.here(self.at[ref])
+        if obstacle.kind == AREA:
+            mine = [*mine, *self._filled(ref, both)]
         deep = max(
             -gap(s, Shape(piece.poly or _corners(piece.box), obstacle.margin))
             for s in mine
@@ -99,22 +102,52 @@ class Placed:
         )
         return deep if deep > TOUCH_MM else 0.0
 
+    def _filled(self, ref: str, both: bool) -> list[Shape]:
+        """The courtyard with its opening, on its own side or on ``both``, where it is a frame."""
+        own = self.part[ref].drawn
+        filled = [*own.filled, *(own.filled_back if both else ())]
+        return [s.at(*self.at[ref]) for s in filled]
+
     def _on_hole(self, ref: str, hole) -> float:
         """A mounting hole goes through the board, and copper keeps away from it."""
         there = [tuple(hole.at_mm)]
         whole = Shape(there, hole.blocked_diameter_mm / 2)
-        deep = max(-gap(s, whole) for s in self.whole(ref))
+        # its keep-out is a rule area, the hole is none
+        mine = self._filled(ref, both=True) if hole.has_keepout else ()
+        deep = max(-gap(s, whole) for s in (*self.whole(ref), *mine))
         deep = deep if deep > DRILL_MM else 0.0
         drill, ring = (Shape(there, d / 2) for d in (hole.diameter_mm, hole.copper_diameter_mm))
         for land in self.part[ref].drawn.lands:
             shape = land.shape.at(*self.at[ref])
             if not land.bare:
-                deep = max(deep, HOLE_MM - gap(shape, drill))
+                deep = max(deep, self.rules.hole - gap(shape, drill))
             if ring.radius > drill.radius:
                 net = self.nets[ref].get(land.num) or None
-                asked = land.own or self.rules.between(net, None)
+                asked = land.ask(*self.drilled) if land.bare else land.own
+                asked = asked or self.rules.between(net, None)
                 deep = max(deep, asked - gap(shape, ring))
         return deep if deep > TOUCH_MM else 0.0
+
+    def _in_hole(self, ref: str, hole) -> float:
+        """How deep a courtyard is in the drill, or copper or a hole in the ring round it."""
+        own, there = self.part[ref].drawn, [tuple(hole.at_mm)]
+        drill, ring = (Shape(there, d / 2) for d in (hole.diameter_mm, hole.copper_diameter_mm))
+        solid = [*(n.shape for n in own.lands), *own.drills]
+        pairs = [(s, drill) for s in (*own.courts, *own.backs)] + [(s, ring) for s in solid]
+        deep = max((-gap(s.at(*self.at[ref]), h) for s, h in pairs), default=0.0)
+        return deep if deep > DRILL_MM else 0.0
+
+    def at_holes(self, touching: bool = False) -> list[dict]:
+        """The parts too near to a mounting hole of the board, or in its keep-out; ``touching``:
+        only those in the hole itself, or with copper or a hole on its ring."""
+        out = []
+        for ref in sorted(self.part):
+            for n, hole in enumerate(self.holes):
+                deep = (self._in_hole if touching else self._on_hole)(ref, hole)
+                if deep > 0:
+                    row = {"ref": ref, "hole": hole_name(n, hole), "depth_mm": round(deep, 3)}
+                    out.append(row)
+        return out
 
     def on_board(self, ref: str, inside, edges) -> bool:
         """Whether all of the part is on the board: ``inside(x, y)`` says it of a point, ``edges``
@@ -157,6 +190,19 @@ class Placed:
         do not stand on the same lands."""
         return self._clash(a, b)[0] <= DUST_MM
 
+    def touch(self, a: str, b: str) -> bool:
+        """Whether the two are in each other, or on the same lands, whatever the clearances."""
+        one, two = self.part[a], self.part[b]
+        same = one.side == two.side
+        his = two.drawn.plain if same else two.drawn.plain.other
+
+        def need(m, n):
+            net = self.nets[a].get(m)
+            return None if net and net == self.nets[b].get(n) else 0.0
+
+        plain = {"lands": same, "drilled": (0.0, 0.0)}
+        return clash(one.drawn.plain, self.at[a], his, self.at[b], need, **plain)[0] > DUST_MM
+
     def _clash(self, a: str, b: str) -> tuple[float, str]:
         ours, theirs = self.nets[a], self.nets[b]
 
@@ -172,23 +218,50 @@ class Placed:
         def live(m, n):
             return bool(ours.get(m) and theirs.get(n))
 
-        return clash(one.drawn, self.at[a], his, self.at[b], need, *rules, lands=same, live=live)
+        more = {"lands": same, "live": live, "drilled": self.drilled}
+        return clash(one.drawn, self.at[a], his, self.at[b], need, *rules, **more)
 
     @cached_property
     def met(self) -> list[tuple[str, str]]:
         """All pairs that are not :meth:`apart`."""
         return [pair for pair in combinations(sorted(self.part), 2) if not self.apart(*pair)]
 
+    @cached_property
+    def faults(self) -> int:
+        """How many pairs are not :meth:`apart`, and parts too near to a mounting hole."""
+        return len(self.met) + len(self.at_holes())
+
+    def short_of_room(self, hole: float, fixed=()) -> frozenset:
+        """The refs and the numbers of the mounting holes where only a clearance of a hole wider
+        than ``hole`` is broken, and not between ``fixed`` ones."""
+        other = copy(self)
+        other.rules = replace(self.rules, hole=hole)
+        other.drilled = hole, self.rules.edge
+        pairs = [p for p in self.met if not set(p) <= set(fixed) and other.apart(*p)]
+        free = [r for r in self.part if r not in fixed]
+        holes = {
+            n
+            for n, one in enumerate(self.holes)
+            if any(self._on_hole(r, one) > 0 and not other._on_hole(r, one) for r in free)
+        }
+        return frozenset(r for p in pairs for r in p) | holes
+
     def collisions(self, pairs, known=()) -> list[dict]:
         """Those of ``pairs`` that are not apart, as the rows ``known`` of
-        :func:`~..outline_fit.placement_collisions` where it saw them too."""
+        :func:`~..outline_fit.placement_collisions` where it saw them too: by their kind, unless
+        that lets a build pass which the shapes fail (#1207)."""
         rows = {frozenset(row["refs"]): row for row in known}
         out = []
         for a, b in pairs:
             deep, what = self._clash(a, b)
             if deep > DUST_MM:
                 mine = {"refs": [a, b], "kind": KINDS[what], "pads": [], "depth_mm": round(deep, 3)}
-                out.append(rows.get(frozenset((a, b)), mine))
+                seen = rows.get(frozenset((a, b)), mine)
+                if mine["kind"] in _BUILD_FATAL and seen["kind"] not in _BUILD_FATAL:
+                    seen = {**mine, **seen, "kind": mine["kind"]}
+                elif what in (CLEARANCE, LANDS) and seen["kind"] == KINDS[COURTS]:
+                    seen = mine  # a courtyard counts before these: it is not in the other
+                out.append(seen)
         return out
 
     def overlap(self, a: str, b: str, least: float = 0.0) -> float:

@@ -204,6 +204,8 @@ def summarize_verify(result: dict, max_rows: int) -> dict:
         block = out[side] = dict(block)
         block["report"] = summarize_report(block["report"], max_rows, truncated,
                                            f"{side}.report")
+        if isinstance(block.get("design_rules"), dict):         # a copy: _cut edits in place
+            block["design_rules"] = dict(block["design_rules"])
         if block.get("artifacts"):
             full[side] = block["artifacts"][0]
         drops = ["command"] + (["stdout"] if block.get("returncode") == 0 else [])
@@ -211,7 +213,9 @@ def summarize_verify(result: dict, max_rows: int) -> dict:
             if key in block:
                 del block[key]
                 omitted.append(f"{side}.{key}")
-    _cut(out, ("erc_completeness.net_merge_items",), max_rows, truncated)
+    _cut(out, ("erc_completeness.net_merge_items", "drc.design_rules.netclass_unmatched",
+               "drc.design_rules.netclass_not_checked",
+               "drc.design_rules.netclass_assignments_unmatched"), max_rows, truncated)
     return _stamp(out, truncated, omitted, full)
 
 

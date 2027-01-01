@@ -1,0 +1,560 @@
+{
+ "what": "written by pick.py; main1-main6 are the main boards, far01-far12 are never given to agents",
+ "mains": [
+  {
+   "name": "main1",
+   "board": "c10",
+   "open_share_before": 0.0829,
+   "practice": [
+    "c08",
+    "c17",
+    "c20"
+   ],
+   "features_alone": [
+    "mask opening wider than the clearance",
+    "pour on a signal layer",
+    "several net classes"
+   ],
+   "features_of_four": [
+    "500 connections or more",
+    "bare holes",
+    "differential pairs",
+    "drawn copper",
+    "hole distance larger at pads",
+    "hole distance larger at vias",
+    "keepout for tracks or vias",
+    "mask opening wider than the clearance",
+    "pads of custom shape",
+    "pads that no pour joins",
+    "pads with a clearance of their own",
+    "parts at odd angles",
+    "pour on a signal layer",
+    "several net classes",
+    "six or more copper layers"
+   ]
+  },
+  {
+   "name": "main2",
+   "board": "c25",
+   "open_share_before": 0.0521,
+   "practice": [
+    "c08",
+    "c17",
+    "c20"
+   ],
+   "features_alone": [
+    "bare holes",
+    "cutout",
+    "differential pairs",
+    "drawn copper",
+    "hole distance larger at vias",
+    "mask opening wider than the clearance"
+   ],
+   "features_of_four": [
+    "500 connections or more",
+    "bare holes",
+    "cutout",
+    "differential pairs",
+    "drawn copper",
+    "hole distance larger at pads",
+    "hole distance larger at vias",
+    "keepout for tracks or vias",
+    "mask opening wider than the clearance",
+    "pads of custom shape",
+    "pads that no pour joins",
+    "pads with a clearance of their own",
+    "parts at odd angles",
+    "pour on a signal layer",
+    "several net classes",
+    "six or more copper layers"
+   ]
+  },
+  {
+   "name": "main3",
+   "board": "c07",
+   "open_share_before": 0.0444,
+   "practice": [
+    "c17",
+    "c16",
+    "c20"
+   ],
+   "features_alone": [
+    "500 connections or more",
+    "differential pairs",
+    "hole distance larger at pads",
+    "hole distance larger at vias",
+    "mask opening wider than the clearance",
+    "pads with a clearance of their own",
+    "parts at odd angles",
+    "pour on a signal layer"
+   ],
+   "features_of_four": [
+    "500 connections or more",
+    "an inner layer for signals",
+    "bare holes",
+    "differential pairs",
+    "drawn copper",
+    "hole distance larger at pads",
+    "hole distance larger at vias",
+    "keepout for tracks or vias",
+    "mask opening wider than the clearance",
+    "pads of custom shape",
+    "pads that no pour joins",
+    "pads with a clearance of their own",
+    "parts at odd angles",
+    "pour on a signal layer",
+    "several net classes",
+    "six or more copper layers"
+   ]
+  },
+  {
+   "name": "main4",
+   "board": "c05",
+   "open_share_before": 0.0254,
+   "practice": [
+    "c08",
+    "c20",
+    "c19"
+   ],
+   "features_alone": [
+    "an inner layer for signals",
+    "differential pairs",
+    "keepout for tracks or vias",
+    "mask opening wider than the clearance",
+    "pads with a clearance of their own",
+    "pour on a signal layer",
+    "several net classes"
+   ],
+   "features_of_four": [
+    "500 connections or more",
+    "an inner layer for signals",
+    "bare holes",
+    "differential pairs",
+    "drawn copper",
+    "hole distance larger at pads",
+    "hole distance larger at vias",
+    "keepout for tracks or vias",
+    "mask opening wider than the clearance",
+    "pads of custom shape",
+    "pads that no pour joins",
+    "pads with a clearance of their own",
+    "parts at odd angles",
+    "pour on a signal layer",
+    "several net classes",
+    "six or more copper layers"
+   ]
+  },
+  {
+   "name": "main5",
+   "board": "c15",
+   "open_share_before": 0.022,
+   "practice": [
+    "c17",
+    "c08",
+    "c20"
+   ],
+   "features_alone": [
+    "bare holes",
+    "hole distance larger at vias",
+    "mask opening wider than the clearance",
+    "pour on a signal layer"
+   ],
+   "features_of_four": [
+    "500 connections or more",
+    "bare holes",
+    "differential pairs",
+    "drawn copper",
+    "hole distance larger at pads",
+    "hole distance larger at vias",
+    "keepout for tracks or vias",
+    "mask opening wider than the clearance",
+    "pads of custom shape",
+    "pads that no pour joins",
+    "pads with a clearance of their own",
+    "parts at odd angles",
+    "pour on a signal layer",
+    "several net classes",
+    "six or more copper layers"
+   ]
+  },
+  {
+   "name": "main6",
+   "board": "c17",
+   "open_share_before": 0.0152,
+   "practice": [
+    "c08",
+    "c20",
+    "c12"
+   ],
+   "features_alone": [
+    "bare holes",
+    "differential pairs",
+    "drawn copper",
+    "keepout for tracks or vias",
+    "pads of custom shape",
+    "pads with a clearance of their own",
+    "parts at odd angles",
+    "pour on a signal layer",
+    "several net classes"
+   ],
+   "features_of_four": [
+    "500 connections or more",
+    "bare holes",
+    "differential pairs",
+    "drawn copper",
+    "hole distance larger at pads",
+    "hole distance larger at vias",
+    "keepout for tracks or vias",
+    "mask opening wider than the clearance",
+    "pads of custom shape",
+    "pads that no pour joins",
+    "pads with a clearance of their own",
+    "parts at odd angles",
+    "pour on a signal layer",
+    "several net classes",
+    "six or more copper layers",
+    "two copper layers"
+   ]
+  }
+ ],
+ "far": [
+  {
+   "name": "far01",
+   "list": "outside",
+   "board": "kintex-pcie",
+   "connections": 706,
+   "has": [
+    "six or more copper layers",
+    "500 connections or more",
+    "hole distance larger at vias",
+    "bare holes",
+    "keepout for tracks or vias",
+    "drawn copper",
+    "pour on a signal layer",
+    "pads of custom shape",
+    "parts at odd angles",
+    "several net classes",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "far02",
+   "list": "outside",
+   "board": "scalenode-cm4-baseboard",
+   "connections": 446,
+   "has": [
+    "bare holes",
+    "drawn copper",
+    "pour on a signal layer",
+    "pads of custom shape",
+    "pads that no pour joins",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "far03",
+   "list": "outside",
+   "board": "glasgow",
+   "connections": 811,
+   "has": [
+    "500 connections or more",
+    "hole distance larger at pads",
+    "bare holes",
+    "keepout for tracks or vias",
+    "keepout with an open middle",
+    "pour on a signal layer",
+    "parts at odd angles",
+    "several net classes",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "far04",
+   "list": "outside",
+   "board": "antmicro-hdmi-mipi-bridge-hw",
+   "connections": 353,
+   "has": [
+    "pour on a signal layer",
+    "several net classes",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "far05",
+   "list": "outside",
+   "board": "cm4-lvds-adapter",
+   "connections": 377,
+   "has": [
+    "six or more copper layers",
+    "an inner layer for signals",
+    "drawn copper",
+    "pour on a signal layer",
+    "pads of custom shape",
+    "several net classes",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "far06",
+   "list": "outside",
+   "board": "stickhub",
+   "connections": 226,
+   "has": [
+    "two copper layers",
+    "bare holes",
+    "pour on a signal layer",
+    "pads of custom shape",
+    "parts at odd angles",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "far07",
+   "list": "outside",
+   "board": "rp2040-pico-pc-rev-d",
+   "connections": 169,
+   "has": [
+    "two copper layers",
+    "mask opening wider than the clearance",
+    "bare holes",
+    "pads with a clearance of their own",
+    "pour on a signal layer",
+    "pads that no pour joins",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "far08",
+   "list": "outside",
+   "board": "rp2040-base",
+   "connections": 744,
+   "has": [
+    "an inner layer for signals",
+    "500 connections or more",
+    "bare holes",
+    "keepout for tracks or vias",
+    "pour on a signal layer",
+    "pads of custom shape",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "far09",
+   "list": "outside",
+   "board": "gatematea1-evb-rev-c",
+   "connections": 920,
+   "has": [
+    "500 connections or more",
+    "bare holes",
+    "keepout for tracks or vias",
+    "pads with a clearance of their own",
+    "drawn copper",
+    "pour on a signal layer",
+    "pads that no pour joins",
+    "several net classes",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "far10",
+   "list": "outside",
+   "board": "jtagprogrammer",
+   "connections": 260,
+   "has": [
+    "bare holes",
+    "drawn copper",
+    "several net classes",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "far11",
+   "list": "kicad10-4l",
+   "board": "DSP-ADAU1452_DSP-ADAU1452",
+   "connections": 744,
+   "has": [
+    "500 connections or more",
+    "bare holes",
+    "drawn copper",
+    "pour on a signal layer",
+    "parts at odd angles"
+   ]
+  },
+  {
+   "name": "far12",
+   "list": "kicad10-4l",
+   "board": "zx-sizif-512-ext_sizif512ext",
+   "connections": 519,
+   "has": [
+    "two copper layers",
+    "500 connections or more",
+    "bare holes",
+    "pour on a signal layer",
+    "several net classes"
+   ]
+  }
+ ],
+ "boards": [
+  {
+   "name": "c05",
+   "list": "kicad10-4l",
+   "board": "typec-charger_TypeC-DC-Charger",
+   "connections": 232,
+   "has": [
+    "an inner layer for signals",
+    "mask opening wider than the clearance",
+    "keepout for tracks or vias",
+    "pads with a clearance of their own",
+    "pour on a signal layer",
+    "several net classes",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "c07",
+   "list": "kicad10-4l",
+   "board": "VB-IoT1_VB-IoT1_v1",
+   "connections": 584,
+   "has": [
+    "500 connections or more",
+    "mask opening wider than the clearance",
+    "hole distance larger at vias",
+    "hole distance larger at pads",
+    "pads with a clearance of their own",
+    "pour on a signal layer",
+    "parts at odd angles",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "c08",
+   "list": "kicad10-4l",
+   "board": "front-end-modules_LimeSDR_Sony",
+   "connections": 814,
+   "has": [
+    "six or more copper layers",
+    "500 connections or more",
+    "hole distance larger at vias",
+    "hole distance larger at pads",
+    "pads with a clearance of their own",
+    "pour on a signal layer",
+    "parts at odd angles",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "c10",
+   "list": "kicad10-4l",
+   "board": "kitspace_dropbot-front-panel",
+   "connections": 205,
+   "has": [
+    "mask opening wider than the clearance",
+    "pour on a signal layer",
+    "several net classes"
+   ]
+  },
+  {
+   "name": "c12",
+   "list": "kicad10-4l",
+   "board": "iotuz-esp32-hardware_IoTuz",
+   "connections": 360,
+   "has": [
+    "two copper layers",
+    "mask opening wider than the clearance",
+    "keepout for tracks or vias",
+    "pour on a signal layer",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "c15",
+   "list": "outside",
+   "board": "pocketbeagle",
+   "connections": 296,
+   "has": [
+    "mask opening wider than the clearance",
+    "hole distance larger at vias",
+    "bare holes",
+    "pour on a signal layer"
+   ]
+  },
+  {
+   "name": "c16",
+   "list": "outside",
+   "board": "xerxes",
+   "connections": 313,
+   "has": [
+    "six or more copper layers",
+    "an inner layer for signals",
+    "mask opening wider than the clearance",
+    "bare holes",
+    "keepout for tracks or vias",
+    "pads with a clearance of their own",
+    "pour on a signal layer",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "c17",
+   "list": "outside",
+   "board": "ecp5-mini",
+   "connections": 402,
+   "has": [
+    "bare holes",
+    "keepout for tracks or vias",
+    "pads with a clearance of their own",
+    "drawn copper",
+    "pour on a signal layer",
+    "pads of custom shape",
+    "parts at odd angles",
+    "several net classes",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "c19",
+   "list": "outside",
+   "board": "reform2-rk3588",
+   "connections": 647,
+   "has": [
+    "six or more copper layers",
+    "500 connections or more",
+    "mask opening wider than the clearance",
+    "hole distance larger at vias",
+    "pour on a signal layer",
+    "pads of custom shape",
+    "several net classes",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "c20",
+   "list": "outside",
+   "board": "rk3328-som-evb-rev-a",
+   "connections": 462,
+   "has": [
+    "mask opening wider than the clearance",
+    "bare holes",
+    "pads with a clearance of their own",
+    "drawn copper",
+    "pour on a signal layer",
+    "pads that no pour joins",
+    "differential pairs"
+   ]
+  },
+  {
+   "name": "c25",
+   "list": "outside",
+   "board": "watchy",
+   "connections": 192,
+   "has": [
+    "mask opening wider than the clearance",
+    "hole distance larger at vias",
+    "bare holes",
+    "cutout",
+    "drawn copper",
+    "differential pairs"
+   ]
+  }
+ ]
+}

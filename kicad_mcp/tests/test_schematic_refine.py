@@ -134,3 +134,122 @@ def test_refine_region_fast_path_matches_slow(monkeypatch):
     assert rep_fast["before"] == rep_slow["before"]
     assert rep_fast["after"] == rep_slow["after"]
     assert sch_fast.read_bytes() == sch_slow.read_bytes()
+
+
+# --- #1167: which supply and ground symbols are turned, and where the name goes ----
+
+_FONT = "(effects (font (size 1.27 1.27)))"
+_R_LIB = (
+    '(symbol "Device:R" (property "Reference" "R" (at 0 0 0) ' + _FONT + ') '
+    '(symbol "R_0_1" (rectangle (start -1.016 -2.54) (end 1.016 2.54) '
+    '(stroke (width 0) (type default)) (fill (type none)))) (symbol "R_1_1" '
+    + "".join(f'(pin passive line (at 0 {y} {a}) (length 1.27) (name "~" {_FONT}) '
+              f'(number "{n}" {_FONT}))' for n, y, a in ((1, 3.81, 270), (2, -3.81, 90)))
+    + "))")
+_X, _Y = 101.6, 76.2
+
+
+def _uuid(n: int) -> str:
+    return f"00000000-0000-4000-8000-{n:012d}"
+
+
+def _resistor(n: int, x: float, y: float, rot: int = 0) -> str:
+    hidden = _FONT[:-1] + " (hide yes))"
+    return (f'(symbol (lib_id "Device:R") (at {x} {y} {rot}) (unit 1) (uuid "{_uuid(n)}") '
+            f'(property "Reference" "R{n}" (at {x} {y} 0) {hidden}) '
+            f'(property "Value" "10k" (at {x} {y} 0) {hidden}))')
+
+
+def _power(n: int, lib: str, net: str, x: float, y: float, rot: int = 0, **kw) -> str:
+    from kicad_mcp.authoring.sch.power_symbols import emit_power_symbol
+    return emit_power_symbol(lib, net, (x, y), rot, _uuid(n), "s", str(n), **kw)
+
+
+def _small_sheet(path: Path, *items: str) -> Path:
+    path.parent.mkdir(exist_ok=True)
+    path.write_text(f'(kicad_sch (version 20250114) (generator "t") (uuid "{_uuid(999)}") '
+                    f'(paper "A4") (lib_symbols {_R_LIB}) ' + "\n".join(items) + ")")
+    return path
+
+
+def _whole_sheet(sch: Path) -> dict:
+    return SR.refine_region(str(sch), 0, 0, 297, 210)
+
+
+def _names_drawn(sch: Path) -> list[tuple]:
+    """``(symbol angle, drawn angle of the name, mm of the name along the glyph, mm across
+    it)`` of each power symbol, read from the file."""
+    from kicad_mcp import sexpr
+    from kicad_mcp.authoring.sch.label_geometry import power_glyph_extent_unit
+    from kicad_mcp.schematic_edit_model import Sheet, child, is_power, lib_id_of, rot_of, xy_of
+    out = []
+    for inst in Sheet.from_tree(sexpr.loads(sch.read_text())).instances():
+        if not is_power(inst):
+            continue
+        value = next(c for c in inst if isinstance(c, list) and c[1:2] == ["Value"])
+        rot, (ax, ay) = round(rot_of(inst)), xy_of(inst)
+        x, y, *deg = (float(v) for v in child(value, "at")[1:])
+        ux, uy = power_glyph_extent_unit(value[2], rot, lib_id=lib_id_of(inst))
+        out.append((rot, (sum(deg) + rot) % 180, (x - ax) * ux + (y - ay) * uy,
+                    abs((x - ax) * uy) + abs((y - ay) * ux)))
+    return out
+
+
+def test_a_free_ground_symbol_is_not_turned(tmp_path):
+    """1.27 mm of clear paper under its tip: the 4 mm box of the model grazes the next
+    part, which is cosmetic. The label that lies on a part is still turned."""
+    sch = _small_sheet(
+        tmp_path / "a.kicad_sch", _resistor(1, _X, _Y),
+        _power(2, "power:GND", "GND", _X, _Y + 3.81),
+        _resistor(3, _X, _Y + 3.81 + 2.54 + 1.27 + 1.016, 90), _resistor(4, _X + 27.94, _Y),
+        f'(label "STRAY" (at {_X + 25.4} {_Y} 0) (effects (font (size 1.27 1.27)) '
+        f'(justify left)) (uuid "{_uuid(5)}"))')
+    rep = _whole_sheet(sch)
+    assert rep["before"]["lex"][3], "nothing grazes the ground symbol: this shows nothing"
+    assert [(m["kind"], m["name"]) for m in rep["moves"]] == [("label", "STRAY")]
+
+
+@pytest.mark.parametrize("lying", [False, True])
+@pytest.mark.parametrize("net,lib", [("+5V", "power:+5V"), ("+3V0_Display", "power:VCC")])
+def test_a_turned_supply_symbol_takes_its_name_along(tmp_path, monkeypatch, net, lib, lying):
+    """A supply arrow drawn over a part is turned off it. Its name goes to the end of the
+    arrow and stays level, and the report is the score of the file that was written, on the
+    fast and on the slow path."""
+    from kicad_mcp.authoring.sch.text_layout import CHAR_WIDTH_RATIO
+    seen = {}
+    for way in ("fast", "slow"):
+        block = [(_X, _Y + 3.81)] if lying else [
+            (_X - 5.08, _Y - 1.27, 90), (_X + 5.08, _Y - 1.27, 90)]
+        sch = _small_sheet(tmp_path / way / "a.kicad_sch", _power(1, lib, net, _X, _Y),
+                           _resistor(2, _X, _Y - 2.54, 90),
+                           *(_resistor(3 + i, *at) for i, at in enumerate(block)))
+        if way == "slow":
+            monkeypatch.setattr(SR, "_try_attach_obstacles", lambda *_a: False)
+        rep = _whole_sheet(sch)
+        assert [m["kind"] for m in rep["moves"]] == ["power_symbol"]
+        assert rep["after"]["lex"][:3] < rep["before"]["lex"][:3]
+        assert score_schematic_report(str(sch))["lex"] == rep["after"]["lex"]
+        (rot, angle, along, across), = _names_drawn(sch)
+        assert (rot % 180 == 90) is lying
+        assert rot != 0
+        half = (len(net) * CHAR_WIDTH_RATIO if lying else 1.0) * 1.27 / 2
+        assert angle == 0, "the name is not level"
+        assert along - half > 2.54, "the name lies on the arrow"
+        assert across == pytest.approx(0, abs=1e-3)
+        seen[way] = rep["moves"], rep["before"], rep["after"], sch.read_bytes()
+    assert seen["fast"] == seen["slow"]
+
+
+def test_a_preview_of_a_turn_leaves_the_name_where_it_was(tmp_path):
+    sch = _small_sheet(tmp_path / "a.kicad_sch", _power(1, "power:+5V", "+5V", _X, _Y),
+                       _resistor(2, _X, _Y - 2.54, 90))
+    before = sch.read_bytes()
+    assert SR.refine_region(str(sch), 0, 0, 297, 210, apply=False)["n_moves"] == 1
+    assert sch.read_bytes() == before
+
+
+def test_a_mirrored_supply_symbol_is_left_alone(tmp_path):
+    """The box model does not know which way a mirrored symbol points."""
+    glyph = _power(1, "power:+5V", "+5V", _X, _Y).replace("(unit 1)", "(mirror x) (unit 1)", 1)
+    sch = _small_sheet(tmp_path / "a.kicad_sch", glyph, _resistor(2, _X, _Y - 2.54, 90))
+    assert _whole_sheet(sch)["moves"] == []

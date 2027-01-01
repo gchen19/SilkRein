@@ -18,6 +18,8 @@ _GIVES_NOTHING = {
     "resistor", "capacitor", "polarized_capacitor", "inductor", "ferrite", "ferrite_bead", "fuse",
     "led", "diode", "crystal", "connector", "test_point",
 }  # fmt: skip
+_TRANSISTORS = {"nmos", "pmos", "npn", "pnp", "transistor"}
+_PASS_PIN = re.compile(r"([SDCE])(\d*)")  # source, drain, collector, emitter
 _UNTOLD = {"passive", "unspecified", "output", "free", ""}  # types of a pin that may be a source
 
 
@@ -69,15 +71,36 @@ def _across(circuit, net):
     return [(r, n) for r, n in far if not _EARTH.search(n.upper())]
 
 
-def _behind(circuit, net, rails) -> list[tuple[str, str]]:
-    """``[(the part next to the net, a supply behind it)]`` over such parts in a row."""
-    first, at, been, out = "", net, {net}, []
+def _switched(circuit, net):
+    """``[(part, net on its other side)]`` of the transistors and switches that connect ``net`` to
+    another one (#1252): between drain and source or collector and emitter of one transistor, and
+    from any contact of a switch to the others. Not to a ground, as in :func:`_across`."""
+    out = []
+    for r in dict.fromkeys(r for r, _p in circuit.on[net]):
+        far = set()
+        if circuit.is_switch(r):
+            far = circuit.nets[r] if len(circuit.nets[r]) <= 3 else set()
+        elif str(circuit.kind.get(r)) in _TRANSISTORS:
+            ends = [(m[2], n) for n in circuit.nets[r] for q, p in circuit.on[n] if q == r
+                    and (m := _PASS_PIN.fullmatch(circuit.pin_name(r, p).upper()))]  # fmt: skip
+            here = {which for which, n in ends if n == net}
+            far = {n for which, n in ends if which in here}
+        out += [(r, n) for n in sorted(far - {net}) if not _EARTH.search(n.upper())]
+    return out
+
+
+def _behind(circuit, net, rails, switched=False) -> list[tuple[str, str]]:
+    """``[(the part next to the net, a supply behind it)]`` over such parts in a row, ``switched``:
+    over at least one transistor or switch."""
+    first, at, been, out, over = "", net, {net}, [], not switched
     for _ in range(3):
         step = [(r, n) for r, n in _across(circuit, at) if n not in been]
+        more = [(r, n) for r, n in _switched(circuit, at) if n not in been] if switched else []
+        step += more
         if len(step) != 1:
             break
-        first, at = first or step[0][0], step[0][1]
-        if at in rails:
+        first, at, over = first or step[0][0], step[0][1], over or bool(more)
+        if over and (at in rails or (switched and _brought_in(circuit, at, step[0][0]))):
             out.append((first, at))
         been.add(at)
     return out
@@ -87,9 +110,12 @@ def _plugs(circuit, net) -> list[str]:
     return sorted({r for r, _p in circuit.on[net] if circuit.kind.get(r) == "connector"})
 
 
-def _brought_in(circuit, net) -> bool:
-    """A net without a name of a supply that comes in at a connector and goes to the next part."""
-    others = {r for r, _p in circuit.on[net]} - set(_plugs(circuit, net))
+def _brought_in(circuit, net, over="") -> bool:
+    """A net without a name of a supply that comes in at a connector and goes to the next part,
+    ``over`` when that is a transistor or a switch: a resistor that holds its gate is no user."""
+    others = {r for r, _p in circuit.on[net]} - {*_plugs(circuit, net), over}
+    if over:
+        others = {r for r in others if not circuit.nets[r] <= circuit.nets[over]}
     kinds = {circuit.kind.get(r) for r in others if not _through(circuit, r)}
     return bool(_plugs(circuit, net)) and kinds <= {"diode", "capacitor", "polarized_capacitor"}
 
@@ -146,11 +172,12 @@ def _made(circuit, net, rails) -> tuple[str, str] | None:
     return _over_diodes(circuit, net, rails)
 
 
-def _may_be_made(circuit, net) -> bool:
+def _may_be_made(circuit, net, over="") -> bool:
     """Is there a part on the net that could give the supply, though its symbol does not say so: a
-    battery, a transistor, a chip whose pin is only called passive?"""
+    battery, a transistor, a chip whose pin is only called passive? Not ``over``, which only
+    passes it on."""
     types = circuit.supply_pins()
-    return any(circuit.kind.get(r) not in _GIVES_NOTHING and not circuit.is_guard(r)
+    return any(r != over and circuit.kind.get(r) not in _GIVES_NOTHING and not circuit.is_guard(r)
                and types.get((r, p)) in _UNTOLD for r, p in circuit.on[net])  # fmt: skip
 
 
@@ -159,19 +186,49 @@ def _towards(net) -> int:
     return bool(_INPUT.search(net.upper())) - bool(_OUTPUT.search(net.upper()))
 
 
-def _comes_from(circuit, net, far, rails) -> bool | None:
+def _comes_from(circuit, net, far, rails, over="") -> bool | None:
     """Does the supply come from ``far`` to ``net``, over a part that lets it pass both ways?
     ``None``: the circuit does not show it. With a connector on both nets one is the input and one
-    the load, and only a name can say which (``VIN``, ``+5V_OUT``)."""
-    if _made(circuit, far, rails):
-        return True
+    the load, and only a name can say which (``VIN``, ``+5V_OUT``). ``over``: the transistor or
+    switch between them; how many parts are on a net then says nothing."""
+    if made := _made(circuit, far, rails):  # not a transistor around the regulator of ``far``
+        return not (over and net in made[1].split(" or "))
     here, there = _plugs(circuit, net), _plugs(circuit, far)
-    if here and there:
-        up, own = _towards(far), _towards(net)
+    up, own = _towards(far), _towards(net)
+    if (here and there) or (over and (here or there) and up != own):
         return None if up == own else up > own
-    if (here and not _may_be_made(circuit, far)) or (there and not _may_be_made(circuit, net)):
+    if (here and not _may_be_made(circuit, far, over)) or (
+        there and not _may_be_made(circuit, net, over)
+    ):
         return bool(there)
+    if over:
+        cell, own = _has_battery(circuit, far), _has_battery(circuit, net)
+        return None if cell == own else cell
     return len(circuit.on[far]) > len(circuit.on[net])
+
+
+def _has_battery(circuit, net) -> bool:
+    return any(circuit.symbol.get(r, "").startswith("Device:Battery") for r, _p in circuit.on[net])
+
+
+def _over_switches(circuit, net, rails) -> tuple[str, str] | None:
+    """The transistors and switches that feed the net, as :func:`_source` says it, with empty names
+    where one is there and the circuit does not show which way it passes the supply (#1252)."""
+    got, gives, unclear = {}, set(), False
+    beside = [(r, n) for r, n in _switched(circuit, net)
+              if n not in circuit.signal or _brought_in(circuit, n, r)]  # fmt: skip
+    for r, far in (*beside, *_behind(circuit, net, rails, switched=True)):
+        if r in gives:  # it feeds the net behind the part, so nothing further on feeds it
+            continue
+        way = _comes_from(circuit, net, far, rails, r)
+        if way:
+            got.setdefault(r, far if far not in circuit.signal else "")
+        elif way is False:
+            gives.add(r)
+        unclear |= way is None
+    if len(got) == 1:
+        return next(iter(got.items()))
+    return (", ".join(got), "") if got or unclear else None
 
 
 def _source(circuit, net, rails) -> tuple[str, str]:
@@ -187,6 +244,8 @@ def _source(circuit, net, rails) -> tuple[str, str]:
         if way:
             return r, far if far in rails or far not in circuit.signal else ""
         unclear |= way is None
+    if (over := _over_switches(circuit, net, rails)) is not None:
+        return over
     plugs = _plugs(circuit, net)
     return (", ".join(plugs), "") if 0 < len(plugs) < 3 and not unclear else ("", "")
 

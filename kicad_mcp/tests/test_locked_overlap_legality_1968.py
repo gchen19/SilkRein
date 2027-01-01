@@ -33,6 +33,7 @@ from kicad_mcp.authoring.pcb.outline_fit import (
     placement_legality,
     unjudged_courtyard_pairs,
 )
+from kicad_mcp.authoring.pcb.placer_types import CASCADE
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
 from tests._pads_only_footprint import pads_only_library_0603
 from tests._tight_courtyard_footprint import TIGHT_0603_KEY, tight_courtyard_library_0603
@@ -82,7 +83,8 @@ def _sidecar(pcb, poses=None, rot=None) -> None:
 def _placed(tmp_path, **kw) -> dict:
     pcb = tmp_path / "b.kicad_pcb"
     _sidecar(pcb, kw.pop("poses", None), kw.pop("rot", None))
-    return build_pcb(_spec(**kw), pcb, place_board=True)
+    placer = kw.pop("placer", None)
+    return build_pcb(_spec(**kw), pcb, place_board=True, placer=placer)
 
 
 def _notes(board_score) -> dict:
@@ -138,9 +140,10 @@ def test_locked_parts_with_shorted_pads_are_not_legal(tmp_path):
 
 def test_a_courtyard_that_cannot_be_compared_is_not_called_legal(tmp_path):
     """A 45° part's courtyard is not axis-aligned: this module cannot compare
-    it, and "nothing found" must not read as "KiCad accepts it"."""
+    it, and "nothing found" must not read as "KiCad accepts it". (The
+    floorplan's boards are judged by the drawn shapes, which it can: #162.)"""
     poses = {"C1": (10.0, 10.0), "C2": (10.0, 12.0)}
-    res = _placed(tmp_path, poses=poses, rot={"C2": 45.0})
+    res = _placed(tmp_path, poses=poses, rot={"C2": 45.0}, placer=CASCADE)
     p = res["placement"]
     assert p["locked_collisions"] == []
     assert p["locked_overlaps"]["unjudged"] == 1 and p["locked_unjudged"] == [["C1", "C2"]]

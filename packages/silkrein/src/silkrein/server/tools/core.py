@@ -10,6 +10,7 @@ from typing import Optional
 
 from silkrein.core.ignored_checks import unclean_fields
 from silkrein.core.legacy_schematic import legacy_erc, legacy_sibling
+from silkrein.core.netclass_patterns import unmatched_patterns
 from silkrein.core.report_folder import no_local_settings, report_path
 from silkrein.fab import fab_drawings, fab_interchange
 from silkrein.server import design_record_hooks, verify_summary
@@ -114,7 +115,8 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
     ``allow_builtin_rules=True``.
     Nor is one whose ``.kicad_pro`` (``"unreadable_project"``) or ``.kicad_dru``
     (``"rules_file_not_loaded"``; ``reason`` has the line) KiCad would drop.
-    ``drc.design_rules.dru_warnings``: rules naming a net or class the board lacks.
+    ``drc.design_rules.dru_warnings``: rules naming a net or class the board lacks;
+    ``netclass_note``: net class patterns or assignments that match no net.
     ``design_records``: its index, if any.
     """
     # Distinguish "the path doesn't exist" from "the project has no schematic":
@@ -159,6 +161,8 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         else:
             drc_out = ({**drc.to_dict(), **unclean_fields(read_report(drc), pcb)} if drc
                        else {"skipped": "no PCB found"})
+            if drc:                                     # #1244: a note beside the rules
+                drc_out["design_rules"] = {**(drc.design_rules or {}), **unmatched_patterns(pcb)}
         completeness = (_erc_completeness(read_report(erc), sch) if erc
                         else {"skipped": "no schematic found"})
         if unread:

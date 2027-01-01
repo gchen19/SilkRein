@@ -59,12 +59,13 @@ from .sexpr_emit import (
     _emit_footprint,
     _escape,
 )
+from .silk_label_places import place_pin_labels
 from .silk_labels import (
     SILK_LABEL_PINS_ENUM,
-    _emit_pin_silk_labels,
     _resolve_ref_silk_offsets,
     _silk_pin_label_selected,
     pin_label_size_mm,
+    pin_labels,
 )
 from .silk_refs import raise_references, references_for
 from .stitching import (
@@ -214,16 +215,19 @@ def build_pcb(
     ``board_placer.placer_config("global")``) to use force-directed global
     placement with adaptive clearance instead of the deterministic cascade.
     When set it is authoritative — the standalone ``refine`` flag is ignored
-    (set ``refine`` on the config). ``placer=None`` (default) keeps the cascade
-    path byte-identical.
+    (set ``refine`` on the config). ``placer=None`` (default) is the floorplan on
+    a board with a size, else the cascade (:mod:`.default_placer`, #162);
+    :data:`~.placer_types.CASCADE` is always the cascade.
 
     ``silk_label_pins`` (SR-336 v1) opts into per-pad net-name silk labels:
     ``"connectors"`` labels every connector-class part (``J``-prefix ref or
     ``role == "connector"``), ``"all"`` labels every part. Falsy (default)
     emits none — but a per-part ``label_pins: true`` spec flag still labels
     that part. One small ``(gr_text …)`` per netted pad lands just outside the
-    pad on the side away from the footprint centroid; ``pin_labels`` overrides
-    the text per pad. The result carries ``silk_pin_labels`` (count emitted).
+    pad on the side away from the footprint centroid, or, where it could not be
+    read there, beside the part (#1155; one that fits nowhere is named in
+    ``warnings``); ``pin_labels`` overrides the text per pad. The result carries
+    ``silk_pin_labels`` (count emitted).
     """
     plan = _pcb_plan(
         spec, out_path, outline_margin_mm=outline_margin_mm, emit_outline=emit_outline,
@@ -274,7 +278,7 @@ def build_pcb(
         f"edge, not the tie pad: "
         f"{s['detail']}" for s in pour_skipped if s.get("reason") == "split-tie-not-isolated")
 
-    (silk_pin_label_count, board_keepout_areas, switcher_keepout_areas) = _pcb_footprint_lines(
+    (silk_pin_labels, board_keepout_areas, switcher_keepout_areas) = _pcb_footprint_lines(
         place_board=place_board, circuit=circuit, lines=lines, per_part_pad_nets=per_part_pad_nets,
         silk_label_pins=silk_label_pins, board=board, fiducial_sites=fiducial_sites,
         warnings_out=warnings_out, switcher_keepouts=switcher_keepouts,
@@ -284,6 +288,7 @@ def build_pcb(
     from silkrein.core.authoring.silk_stroke import hold_board_lines
     raise_references(lines, board)      # before the hold hides those too small for its stroke
     hold_board_lines(lines, board, warnings_out)      # #971
+    place_pin_labels(lines, silk_pin_labels, board, warnings_out)      # #1155
 
     lines.append(")")
 
@@ -296,7 +301,7 @@ def build_pcb(
     result = _pcb_result(
         out=out, circuit=circuit, emit_project=emit_project, pour_skipped=pour_skipped,
         stitch_report=stitch_report,
-        silk_pin_label_count=silk_pin_label_count, fiducial_sites=fiducial_sites,
+        silk_pin_label_count=len(silk_pin_labels), fiducial_sites=fiducial_sites,
         fiducials=fiducials, fiducial_report=fiducial_report, outline_bbox=outline_bbox,
         eff_margin=eff_margin, board=board, pour_power_planes=pour_power_planes,
         resolved_stackup=resolved_stackup, ci_report=ci_report,
@@ -379,6 +384,7 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
     # stack silently — run the placer for them and say so. No stack (or
     # ``place_board`` already on) ⇒ nothing changes, byte-identical.
     from .stacked_guard import place_stacked, resolve_stacked_default
+    as_given = place_board is False
     place_board, extra_constraints, auto_placed = resolve_stacked_default(
         circuit, place_board=place_board, extra_constraints=extra_constraints,
         out_path=out_path, warnings_out=warnings_out)
@@ -425,7 +431,9 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             outline_fit_warnings,
             with_no_connect_nets,
         )
+        from .stacked_guard import fail_plan
         shapes = by_shape(circuit)
+        nets = with_no_connect_nets(circuit.nets, no_connect_nets)
         outline_fit = check_outline_fit(circuit.parts, outline_bbox, outline_polygon,
                                         [c.polygon for c in board.cutouts], shapes)
         if placement_report is not None:
@@ -433,8 +441,9 @@ def _pcb_plan(spec, out_path, *, outline_margin_mm, emit_outline, place_board, r
             # so parts that do not fit come back stacked, not off the board.
             # SR-1914: on a board THIS build placed, that is not ``ok``.
             apply_placement_verdict(outline_fit, placement_report.get("board_score"),
-                                    circuit.parts,
-                                    with_no_connect_nets(circuit.nets, no_connect_nets), shapes)
+                                    circuit.parts, nets, shapes)
+        if not as_given:
+            fail_plan(outline_fit, circuit, nets, shapes, warnings_out, placement_report)
         warnings_out.extend(outline_fit_warnings(outline_fit))
     return _BoardPlan(circuit, warnings_out, skipped_parts, pin_pad_report, place_board,
                       placement_report, net_entries, per_part_pad_nets, board, outline_bbox,
@@ -692,14 +701,14 @@ def _pcb_footprint_lines(
     # ``silk_label_pins`` mode and/or a part's ``label_pins`` flag). Emitted as
     # board-level ``gr_text`` so the footprint blocks stay byte-identical; no
     # selected part ⇒ no blocks ⇒ byte-identical default output.
-    silk_pin_label_count = 0
+    silk_pin_labels: list = []      # each with the index of its block in ``lines``
     label_size = pin_label_size_mm(board)
     for part in circuit.parts:
         if not _silk_pin_label_selected(part, silk_label_pins):
             continue
-        blocks = _emit_pin_silk_labels(part, per_part_pad_nets[part.ref], label_size)
-        silk_pin_label_count += len(blocks)
-        lines.extend(blocks)
+        for label in pin_labels(part, per_part_pad_nets[part.ref], label_size):
+            silk_pin_labels.append((len(lines), label))
+            lines.append(label.block())
     if board is not None and board.mounting_holes:
         lines.extend(_emit_mounting_holes(board.mounting_holes))
         lines.extend(_emit_hole_keepout_zones(board.mounting_holes, board.layers))
@@ -740,7 +749,7 @@ def _pcb_footprint_lines(
             recipe_keepouts=recipe_keepouts, inner_escape_nets=inner_escape_nets)
         lines.extend(ko_zones)
     return (
-        silk_pin_label_count,
+        silk_pin_labels,
         board_keepout_areas,
         switcher_keepout_areas,
     )
@@ -1055,12 +1064,13 @@ def _pcb_net_tables(
 
 def placer_warnings(placement_report: dict) -> list[str]:
     """What the placer says of its own board: a far decoupler (SR-2564) and copper it
-    could not bring in from the board's edge (#120), and an edge too full for the
-    connectors pinned to it (#1170)."""
+    could not bring in from the board's edge (#120), an edge too full for the
+    connectors pinned to it (#1170) and a layout recipe it did without (#1169)."""
     from .placer_edge_guard import edge_warnings
+    from .recipe_fallback import dropped_warnings
     full = (placement_report.get("edge_seats") or {}).get("message")
-    return [*([full] if full else []), *far_warnings(placement_report),
-            *edge_warnings(placement_report)]
+    return [*dropped_warnings(placement_report), *([full] if full else []),
+            *far_warnings(placement_report), *edge_warnings(placement_report)]
 
 
 def _facing_warnings(circuit, constraints, placement_report: dict) -> list[str]:
@@ -1138,6 +1148,7 @@ def _pcb_place(
         # SR-337 M2: don't place silently. When placement runs but no density
         # preference was given, say which default was chosen and how to set it.
         _prefs = getattr(circuit, "placement_prefs", None)
+        _density_said = len(warnings_out)
         if circuit.placement is None and (_prefs is None or _prefs.density is None):
             warnings_out.append(
                 "placement density not specified; using compact — set "
@@ -1149,14 +1160,15 @@ def _pcb_place(
         # unconstrained placer.
         from silkrein.core.constraints import Constraints, constraints_path_for, load_constraints
 
-        from .board_placer import place_board as _place_board
+        from . import clearance_rules as _clr
+        from .default_placer import place_default
+        from .stacked_guard import with_sidecar
         constraints = load_constraints(constraints_path_for(out_path))
         # Phase 17 D3: merge recipe-compiled placement anchors (relative-to-pin)
         # under the on-disk sidecar — a user-authored ``.constraints.json`` entry
         # wins over a recipe-derived one for the same ref. Absent ⇒ unchanged.
         if extra_constraints is not None and extra_constraints.fixed:
-            merged = dict(extra_constraints.fixed)
-            merged.update(constraints.fixed)  # sidecar overrides recipe
+            merged = with_sidecar(circuit, extra_constraints.fixed, constraints.fixed)
             constraints = Constraints(version=constraints.version,
                                       path=constraints.path, fixed=merged)
         _has_locks = any(c.x_mm is not None and c.y_mm is not None
@@ -1165,7 +1177,8 @@ def _pcb_place(
         # a full BoardPlacerConfig that governs global vs cascade, the adaptive
         # clearance, and the refine objective. When present it is authoritative
         # (the standalone ``refine`` shorthand is ignored — set it on the config).
-        # ``placer=None`` keeps the historical cascade path byte-identical.
+        # ``placer=None`` is the default (#162); ``refine`` counts beside it and beside
+        # the plain cascade asked for by name, which has no knob of its own set.
         # SR-1230: ``infer_decouples`` pins the netlist-derived decoupler pre-pass
         # on/off without the caller owning a full config (a "plain cascade"
         # baseline build passes False). ``None`` ⇒ the config's own default.
@@ -1184,9 +1197,9 @@ def _pcb_place(
         if _overrides:
             from dataclasses import replace as _replace
 
-            from .board_placer import BoardPlacerConfig as _BPC
-            _cfg = placer if placer is not None else _BPC()
-            if placer is None and refine is not None:
+            from .placer_types import CASCADE
+            _cfg = placer if placer is not None else CASCADE
+            if (placer is None or placer is CASCADE) and refine is not None:
                 _cfg = _replace(_cfg, refine=refine)
             placer = _replace(_cfg, **_overrides)
         # SR-1326: keep the BoardPlacement, don't chain straight into apply_to.
@@ -1195,15 +1208,19 @@ def _pcb_place(
         # netlist-derived decouple pre-pass (SR-1230) inferred — and chaining
         # dropped it on the floor, so a caller of ``build_project`` could not
         # tell whether inference had fired at all.
-        if placer is not None:
-            _placement = _place_board(
-                circuit, config=placer, constraints=constraints)
-        else:
-            _placement = _place_board(
-                circuit, refine=refine, constraints=constraints)
+        # SR-2031: pads of two nets closer than the board's clearance rule are a
+        # KiCad ``clearance`` error; judge them at the rules DRC will use.
+        _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
+                  else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
+        # #162: the floorplan by default, the cascade where that one is not for this board
+        circuit, _placement, _told = place_default(
+            circuit, config=placer, constraints=constraints, clearance=_rules,
+            no_connect_nets=no_connect_nets, refine=refine, recipe=extra_constraints)
         placement_report = dict(_placement.report)
+        if placement_report["placer"]["used"] == "floorplan":
+            del warnings_out[_density_said:]      # it has no density to choose
         # SR-2564: a decoupler that landed far from its pin is a warning.
-        warnings_out.extend([*placer_warnings(placement_report),
+        warnings_out.extend([*_told, *placer_warnings(placement_report),
                              *_facing_warnings(circuit, constraints, placement_report)])
         # SR-1899: the placer's own tiered verdict (courtyard overlaps, off-board
         # parts, connector-off-edge) was computed and then dropped here.
@@ -1225,11 +1242,6 @@ def _pcb_place(
         # a later parity sync names ``unconnected-(…)`` is a net to KiCad.
         _nets = with_no_connect_nets(circuit.nets, no_connect_nets)
         _outline = _requested_outline(_placement, getattr(circuit, "board", None))
-        # SR-2031: pads of two nets closer than the board's clearance rule are a
-        # KiCad ``clearance`` error; judge them at the rules DRC will use.
-        from . import clearance_rules as _clr
-        _rules = (clearance if clearance is not None   # SR-3447: the pre-check's rules
-                  else _clr.for_board(out_path, circuit, will_emit_project=emit_project))
         from .floorplan.verdict import by_shape
         from .placer_keepouts import emit_keepout_verdict
         _shapes = by_shape(circuit, _rules)

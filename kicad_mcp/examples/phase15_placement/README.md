@@ -15,7 +15,7 @@ import json
 
 spec = json.load(open("crossbar.spec.json"))
 
-# deterministic constructive cascade — the always-clean default
+# deterministic constructive cascade
 build_pcb(spec, "crossbar_cascade.kicad_pcb", place_board=True,
           placer=placer_config("cascade"))
 
@@ -26,8 +26,8 @@ build_pcb(spec, "crossbar_global.kicad_pcb", place_board=True,
 
 From the MCP tools it is just a string: `build_pcb(spec, out, place_board=True,
 placement="global")` — and the same `placement="cascade"|"global"` on
-`build_project(...)` and `place_board(...)`. Every default is byte-identical to
-pre-slice-5 (`placement="cascade"` / `placer=None` ⇒ the historical path).
+`build_project(...)` and `place_board(...)`. Without a
+`placement` a board with a size is placed by the floorplan (#162).
 
 > ⚠ `build_pcb` emits only the `.kicad_pcb`. DRC and the router read net-class
 > clearances from the sibling `.kicad_pro`, so route a board that has one next to

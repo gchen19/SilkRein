@@ -18,7 +18,7 @@ from ..mating_side import (
 )
 from ..placement_board import PlacedBoard, read_placed_board
 from . import shapes
-from .drawn import HOLE_MM, THROUGH, Drawn, as_drawn, from_drill, is_bare
+from .drawn import EDGE_MM, HOLE_MM, THROUGH, Drawn, as_drawn, is_bare, is_slot, ring_of
 
 _GROUND = re.compile(
     r"(?i)(?:^|[/_])(?:[a-z]{0,4}gnd[a-z]*\d?|ground|vssa?|0v|earth|chassis|shield)(?:$|[^a-z])"
@@ -90,6 +90,8 @@ class Part:
     symbol: str = ""
     #: What KiCad compares of two parts; ``None``: the body, or the box.
     drawn: Drawn | None = None
+    #: The spec gives it ``role: "connector"``, whatever its reference is.
+    connector: bool = False
 
     def __post_init__(self):
         if self.solids is None:
@@ -141,6 +143,14 @@ def _land(q: Pad, more: float) -> tuple[float, float, float, float]:
     )
 
 
+#: A row of contacts further than this off the middle of a part's box is on one side of it; the
+#: room for a header's reference alone makes 0.8 mm (as in :mod:`..connector_edges`).
+OFF_ROW_MM = 1.0
+#: A connector that is plugged from above, by its name. That no mating side shows is no proof: it
+#: does not for a right-angle push button either.
+_UPRIGHT = re.compile(r"(?i)(?:pin_?(?:header|socket)|_vertical)(?!.*(?:horizontal|angle))")
+
+
 def _facing(part: Part):
     """The body, the contacts and the mating side of ``part``, or ``None`` for that side."""
     body = part.body or part.box
@@ -164,6 +174,20 @@ def edge_turns(part: Part) -> dict[str, float]:
         edge: turn_along(contacts, body, out) if side is None else turn_outward(side, out)
         for edge, out in OUTWARD.items()
     }
+
+
+def turns_over(part: Part) -> bool:
+    """Whether ``part`` stands at an edge as well the other way round: an upright pin header, which
+    then has its pins in the order that does not cross the tracks to its chip. Never a terminal
+    block or a button: that one has a front, known or not."""
+    body, contacts, side = _facing(part)
+    upright = _UPRIGHT.search(part.footprint) and not is_terminal(part.footprint)
+    if len(contacts) < 2 or side is not None or not upright:
+        return False
+    # the row in the middle of what it takes, or it would stand elsewhere when turned
+    k = 1 if turn_along(contacts, body, OUTWARD["top"]) == 0 else 0
+    middle = sum(at[k] for at in contacts) / len(contacts)
+    return abs(middle - (part.box[k] + part.box[k + 2]) / 2) <= OFF_ROW_MM
 
 
 def length_along(part: Part, edge: str) -> float:
@@ -191,6 +215,8 @@ class Problem:
     art: dict[str, list[list[tuple[float, float]]]] = field(default_factory=dict)
     #: Parts nobody can name, so nobody can move them.
     stuck: frozenset[str] = frozenset()
+    #: ``(x, y, radius)`` of the board's own mounting holes, which are among the keepouts.
+    screws: list[tuple[float, float, float]] = field(default_factory=list)
 
     def __post_init__(self):
         self.by_ref = {p.ref: p for p in self.parts}
@@ -304,12 +330,13 @@ def _read(ref, bp, keepouts, values, pins) -> Part:
     )
 
 
-def takes(bp, pads, gap: float = GAP_MM) -> dict:
+def takes(bp, pads, gap: float = GAP_MM, hole: float = HOLE_MM) -> dict:
     """What a part, read from a board or from a library, takes of each side: the shapes of a
-    :class:`Part`. ``gap``: the room round a pad its courtyard does not cover."""
+    :class:`Part`. ``gap``: the room round a pad its courtyard does not cover; ``hole``: what the
+    board keeps from a hole."""
     # a hole may ask for more room than any rule of the board, a screw's head for one: of the
     # other parts, not of the edge
-    asks = [max(_least(q), q.own_clearance_mm or 0.0) for q in bp.pads]
+    asks = [max(_least(q, hole), q.own_clearance_mm or 0.0) for q in bp.pads]
     most = max(asks, default=0.0)
     art = [r for r in (bp.drawn_copper_local, bp.copper_behind_local) if r is not None]
     # a hole without a ring is no copper: the board may end nearer to it
@@ -324,9 +351,12 @@ def takes(bp, pads, gap: float = GAP_MM) -> dict:
     }
 
 
-def _least(q) -> float:
-    """What copper drawn next to a slot without a plating keeps from it."""
-    return more if (more := from_drill(q)) > HOLE_MM else 0.0
+def _least(q, hole: float) -> float:
+    """What copper drawn next to a pad keeps from it for its hole, where that is more than KiCad's
+    own clearance of one, which the room round a pad has."""
+    if is_slot(q):
+        return max(EDGE_MM, hole)
+    return hole - ring_of(q) if q.drill_mm > 0 and hole > HOLE_MM else 0.0
 
 
 def _tails(bp, pads, room) -> list[shapes.Rect]:

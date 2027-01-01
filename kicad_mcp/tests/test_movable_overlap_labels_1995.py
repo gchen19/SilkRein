@@ -32,6 +32,7 @@ import kicad_mcp.tools.placement as tools_placement
 from kicad_mcp.authoring.pcb.board_emit import build_pcb
 from kicad_mcp.authoring.pcb.board_placer import place_board
 from kicad_mcp.authoring.pcb.outline_fit import placement_legality
+from kicad_mcp.authoring.pcb.placer_types import CASCADE
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
 from tests._tight_courtyard_footprint import TIGHT_0603_KEY, tight_courtyard_library_0603
 
@@ -78,7 +79,7 @@ def _with(notes, label) -> list:
 
 
 def test_each_movable_overlap_note_says_what_kicad_makes_of_it(tmp_path):
-    p = build_pcb(_spec(), tmp_path / "b.kicad_pcb", place_board=True)["placement"]
+    p = build_pcb(_spec(), tmp_path / "b.kicad_pcb", place_board=True, placer=CASCADE)["placement"]
     notes = _notes(p["board_score"])
     assert _with(notes, "courtyards_overlap") == _STACK
     assert _with(notes, "spacing_only") == []
@@ -86,7 +87,7 @@ def test_each_movable_overlap_note_says_what_kicad_makes_of_it(tmp_path):
 
 
 def test_the_split_is_in_the_result(tmp_path):
-    p = build_pcb(_spec(), tmp_path / "b.kicad_pcb", place_board=True)["placement"]
+    p = build_pcb(_spec(), tmp_path / "b.kicad_pcb", place_board=True, placer=CASCADE)["placement"]
     assert p["movable_overlaps"] == {"total": 10, "collisions": 10, "spacing_only": 0,
                                      "unjudged": 0}
     assert p["locked_overlaps"]["total"] == 0
@@ -95,7 +96,7 @@ def test_the_split_is_in_the_result(tmp_path):
 def test_legal_and_the_count_keep_the_envelope_verdict(tmp_path):
     """The label does not change the verdict: every envelope overlap counts,
     exactly as the score has them."""
-    p = build_pcb(_spec(), tmp_path / "b.kicad_pcb", place_board=True)["placement"]
+    p = build_pcb(_spec(), tmp_path / "b.kicad_pcb", place_board=True, placer=CASCADE)["placement"]
     assert p["legal"] is False
     assert p["courtyard_overlaps"] == 10 == p["board_score"]["summary"]["courtyard_overlaps"]
 
@@ -143,7 +144,7 @@ def test_stock_0603s_whose_drawn_courtyards_clear_do_not_overlap_2828():
 
 
 def test_the_warning_says_how_many_kicad_would_report(tmp_path):
-    res = build_pcb(_spec(), tmp_path / "b.kicad_pcb", place_board=True)
+    res = build_pcb(_spec(), tmp_path / "b.kicad_pcb", place_board=True, placer=CASCADE)
     warn, = [w for w in res["warnings"] if "PLACEMENT IS NOT LEGAL" in w]
     assert "10 courtyard overlap(s)" in warn
     assert "KiCad DRC would report 10" in warn
@@ -165,7 +166,7 @@ def test_kicad_drc_agrees_pair_for_pair(tmp_path):
     """The pairs labelled ``courtyards_overlap`` are exactly the pairs KiCad
     DRC reports as ``courtyards_overlap`` — and no ``spacing_only`` pair is
     among them."""
-    res = build_pcb(_spec(), tmp_path / "b.kicad_pcb", place_board=True)
+    res = build_pcb(_spec(), tmp_path / "b.kicad_pcb", place_board=True, placer=CASCADE)
     rep = tmp_path / "drc.json"
     subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "--severity-all",
                     "-o", str(rep), res["path"]], capture_output=True, check=False)
@@ -181,7 +182,8 @@ def test_kicad_drc_agrees_pair_for_pair(tmp_path):
 
 
 def test_mcp_place_board_seam(tmp_path):
-    res = _fn(tools_placement.place_board)(_spec(), str(tmp_path / "b.kicad_pcb"))
+    res = _fn(tools_placement.place_board)(
+        _spec(), str(tmp_path / "b.kicad_pcb"), placement="cascade")
     assert res["legality"]["legal"] is False
     assert res["legality"]["movable_overlaps"] == {
         "total": 10, "collisions": 10, "spacing_only": 0, "unjudged": 0}
@@ -193,7 +195,7 @@ def test_mcp_place_board_seam(tmp_path):
 
 def test_mcp_build_project_seam(tmp_path):
     res = _fn(tools_authoring.build_project)(
-        _spec(), str(tmp_path), "p", schematic=False, place_board=True)
+        _spec(), str(tmp_path), "p", schematic=False, place_board=True, placement="cascade")
     p = res["placement"]
     assert p["movable_overlaps"]["collisions"] == 10
     assert _with(_notes(p["board_score"]), "spacing_only") == []

@@ -53,8 +53,10 @@ def edge_facing_warnings(circuit, constraints, report: dict) -> list[str]:
     own = _edge_connector_constraints(circuit)
     said = constraints.fixed if constraints is not None else {}
     if (block := circuit.placement) is not None:
-        # there the block has the last word, and a part on an edge is turned for it
-        asked = {*own, *(r for r, c in said.items() if c.edge)} - {
+        # there the block has the last word, and a part on an edge is turned for it, also one
+        # the floorplan sent there itself (#162)
+        sent = (report.get("connector_arrangement") or {}).get("edges") or {}
+        asked = {*own, *sent, *(r for r, c in said.items() if c.edge)} - {
             r for r, c in said.items() if _at_a_point(c)}
         edges = (asked | set(block.get("edges") or {})) - set(block.get("fixed") or {})
     else:

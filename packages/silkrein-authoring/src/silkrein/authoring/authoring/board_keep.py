@@ -38,6 +38,9 @@ The record of a board whose sheet the rule layout drew (#366) also holds ``net_n
 stand there under a name KiCad made up, and a ground or supply the spec left unnamed under a
 proper name. ``board_net_names.followed_names`` reads it.
 
+The user's rules in the ``.kicad_dru`` stay as they are, and may name a net this build has
+under another name (a board sync had renamed it, #1246). :func:`note_dead_rules` says so.
+
 A first build, and a rebuild of an untouched bundle, find nothing: no backup, no
 warning, and the same files as before.
 """
@@ -56,9 +59,11 @@ from silkrein.core.authoring.board_record import (
     sha256,
     write_record,
 )
+from silkrein.core.authoring.dru_build_rules import rule_names, users_rules
+from silkrein.core.dru_load import unmatched_names
 
-__all__ = ["MODES", "BoardEditedError", "guard_edited_board", "record_path",
-           "settle_and_record"]
+__all__ = ["MODES", "BoardEditedError", "guard_edited_board", "note_dead_rules",
+           "record_path", "settle_and_record"]
 
 MODES = ("backup", "refuse", "overwrite")
 _RECORD_VERSION = 1
@@ -192,3 +197,18 @@ def settle_and_record(kept: list[dict], pcb_result: dict, pcb_path: Path | str,
     if Path(pcb_path).with_suffix(".kicad_dru").is_file():
         record["dru_rules"] = list(dru_rules)
     write_record(pcb_path, record)
+
+
+def note_dead_rules(pcb_result: dict, pcb_path: Path | str) -> None:
+    """Run after :func:`settle_and_record`, whose record tells the build's rules from the
+    user's: a warning for each rule of the user's that names a net the board does not have."""
+    dru = Path(pcb_path).with_suffix(".kicad_dru")
+    theirs = set(rule_names(users_rules(pcb_path)))
+    if not theirs:
+        return
+    dead = [f"{row['message']}. The rule is yours, so this build left it as it stands: "
+            "correct the name there"
+            for row in unmatched_names(pcb_path, dru)
+            if row["kind"] == "net" and row["rule"] in theirs]
+    if dead:
+        pcb_result["warnings"] = [*(pcb_result.get("warnings") or []), *dead]

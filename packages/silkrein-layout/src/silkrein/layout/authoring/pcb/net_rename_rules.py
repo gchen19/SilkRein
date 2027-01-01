@@ -14,6 +14,11 @@ swap).
 
 What names more than one net (a wildcard, a regular expression) is left as written;
 :func:`carry_warnings` says which net it no longer covers.
+
+Two things are named there and not done. A net split off another starts without the class it
+had as a part of that one (#1245): it may be a different circuit. And a board with no rule
+file of its own is graded under the one with the schematic's name (:func:`rule_files`), which
+is not the board's to rewrite: the new names are then in the staged copy alone (#1247).
 """
 from __future__ import annotations
 
@@ -26,10 +31,18 @@ from silkrein.core.authoring.board_record import write_outside_build
 from silkrein.core.authoring.dru_build_rules import carry_build_rules, rewrite_recorded_rules
 from silkrein.core.authoring.net_constraints import CONSTRAINTS_VAR
 from silkrein.core.dru_load import _matches
+from silkrein.core.netclass_patterns import holds
 from silkrein.core.sexpr import dru_literal, read_dru_literal
+
+from .schematic_parity_sync import read_board_pad_nets
 
 SIDECARS = (".kicad_pro", ".kicad_dru")
 _NET_TEST = re.compile(r"(\b(?:AB?|B)\.NetName\s*[=!]=\s*')((?:[^'\\]|\\.)*)(?=')", re.DOTALL)
+# A text in a rule's condition, with what it is compared to or handed to on either side.
+_TEXT = re.compile(r"(?:\.(\w+)\s*[=!]=\s*|(\w+)\(\s*)?'((?:[^'\\]|\\.)*)'"
+                   r"(?:\s*[=!]=\s*\w+\.(\w+))?", re.DOTALL)
+_CONDITION = re.compile(r'\(condition\s+("(?:[^"\\]|\\.)*"|[^\s"]+)', re.DOTALL)
+_COMMENT = re.compile(r"^[ \t]*#.*$", re.MULTILINE)
 # How many names one warning lists.
 _SAMPLE = 12
 
@@ -46,6 +59,17 @@ def _read(path: Path) -> str | None:
         return path.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError):
         return None
+
+
+def rule_files(pcb: Path, sch: Path | None = None) -> dict[str, Path]:
+    """``{extension: file}``: the rules a sync grades ``pcb`` under. Its own, and where it has
+    none the one with the name of the schematic."""
+    out: dict[str, Path] = {}
+    for ext in SIDECARS:
+        for owner in (pcb, sch):
+            if owner is not None and (side := Path(owner).with_suffix(ext)).exists():
+                out.setdefault(ext, side)
+    return out
 
 
 # --- the .kicad_pro --------------------------------------------------------------
@@ -127,23 +151,17 @@ def _in_project(text: str, moves: dict[str, str]) -> tuple[str, set[str]]:
             + ("\n" if text.endswith("\n") else "")), done
 
 
-def _covers(pattern: str, net: str) -> bool:
-    """Does a net class pattern hold ``net``: as a wildcard or as a regular expression,
-    of the whole name either way."""
-    if _matches(pattern, {net}):
-        return True
-    try:
-        return re.fullmatch(pattern, net) is not None
-    except re.error:
-        return False
+def _patterns(settings: dict) -> list[tuple[str, str]]:
+    return [(str(row["pattern"]), str(row.get("netclass")))
+            for row in settings.get("netclass_patterns") or ()
+            if isinstance(row, dict) and row.get("pattern")]
 
 
 def _classes(text: str, net: str) -> list[str]:
-    """The net classes the project puts ``net`` in, ``["Default"]`` when it names none."""
+    """The net classes the project puts ``net`` in, ``["Default"]`` when it names none. A
+    pattern that was not read gives none (:func:`_unread_warnings`)."""
     settings = _settings(_load(text))
-    got = [str(row.get("netclass")) for row in settings.get("netclass_patterns") or ()
-           if isinstance(row, dict) and row.get("pattern")
-           and _covers(str(row["pattern"]), net)]
+    got = [netclass for pattern, netclass in _patterns(settings) if holds(pattern, {net})]
     got += _as_list((settings.get("netclass_assignments") or {}).get(net))
     return sorted(set(got)) or ["Default"]
 
@@ -239,6 +257,41 @@ def _class_warnings(report: dict, name: str, old: str, new: str) -> list[str]:
     return out
 
 
+def _unread_warnings(name: str, text: str, nets: Iterable[str]) -> list[str]:
+    """The patterns nobody here can read, when the names of ``nets`` changed."""
+    nets = set(nets)
+    unread = [p for p, _c in dict.fromkeys(_patterns(_settings(_load(text))))
+              if any(holds(p, {n}) is None for n in nets)]
+    if not unread:
+        return []
+    said = (f"{name}: net class patterns not checked against the nets whose names changed: "
+            f"{named(map(repr, unread))}. A net may have left or joined their class")
+    return [said]
+
+
+def _split_warnings(report: dict, pcb: Path, name: str, old: str, new: str) -> list[str]:
+    """A net that is new on the board and took its pads from another one, whose class it
+    does not have. A pad that is alone on its net now is no such net."""
+    pads = report["pads_renetted"]
+    board = _read(Path(pcb)) if pads else None
+    if board is None:
+        return []
+    follows = {**renames(report), **{r["from"]: r["into"] for r in report["nets_merged"]}}
+    there = {follows.get(n, n) for nets in read_board_pad_nets(board).values() for n in nets}
+    lost: dict[tuple, list[str]] = {}
+    for old_net, net in dict.fromkeys((p["from"], p["to"]) for p in pads):
+        if net in there or net.startswith("unconnected-("):
+            continue
+        had, has = _classes(old, old_net), _classes(new, net)
+        if had not in (has, ["Default"]):
+            lost.setdefault((old_net, " + ".join(had), " + ".join(has)), []).append(net)
+    return [f"{named(nets)} {'were' if len(nets) > 1 else 'was'} in net class {had} as part of "
+            f"{old_net} and {'are' if len(nets) > 1 else 'is'} in {has} now. The class was not "
+            "carried, since a net split off another may be a different circuit: if it needs "
+            f"that class, add its name to the net class patterns in {name}"
+            for (old_net, had, has), nets in lost.items()]
+
+
 def _dropped_tests(text: str, moves: dict[str, str]) -> dict[str, list[str]]:
     """``{pattern: nets}``: the name tests that held for a net and do not for its new name."""
     out: dict[str, list[str]] = {}
@@ -252,29 +305,42 @@ def _dropped_tests(text: str, moves: dict[str, str]) -> dict[str, list[str]]:
     return out
 
 
-def carry_warnings(report: dict, pcb: Path) -> list[str]:
-    """What does not follow in the rule files beside ``pcb``."""
+def _only_staged(side: Path, ext: str, pcb: Path, nets: Iterable[str], graded: bool) -> str:
+    return (f"{side.name}, beside the schematic, names {named(sorted(nets))}, which the sync "
+            f"renames. It was not changed: it is not the board's own file, and {Path(pcb).name} "
+            f"has no {ext}. Its net classes and rules on an old name do not hold for the new "
+            "one until you correct it there"
+            + ("; drc_after was graded with the new names in a temporary copy of it"
+               if graded else ""))
+
+
+def carry_warnings(report: dict, pcb: Path, sch: Path | None = None, *,
+                   graded: bool = False) -> list[str]:
+    """What does not follow in the rule files of ``pcb`` (:func:`rule_files`). ``graded``:
+    the sync ran its DRC."""
     moves = renames(report)
     gone = {*moves, *(r["from"] for r in report["nets_merged"])} - set(moves.values())
     out = []
-    if not (moves or gone):
+    if not (moves or gone or report["pads_renetted"]):
         return out
-    for ext in SIDECARS:
-        side = Path(pcb).with_suffix(ext)
-        if not side.exists():
-            continue
+    for ext, side in rule_files(pcb, sch).items():
         text = _read(side)
         if text is None or (ext == ".kicad_pro" and not _load(text)):
             new, blind = side.read_text(encoding="utf-8", errors="replace"), True
         else:
-            new, blind = carried(ext, text, moves)[0], False
+            (new, done), blind = carried(ext, text, moves), False
+            if done and side != Path(pcb).with_suffix(ext):
+                out.append(_only_staged(side, ext, pcb, done, graded))
             if ext == ".kicad_pro":
                 out += _class_warnings(report, side.name, text, new)
+                out += _split_warnings(report, pcb, side.name, text, new)
+                out += _unread_warnings(side.name, new, {
+                    *gone, *moves.values(), *(p["to"] for p in report["pads_renetted"])})
             else:
                 out += [f"{side.name}: the name test {p!r} no longer holds for {named(nets)} "
                         "(renamed); correct the rule"
                         for p, nets in _dropped_tests(text, moves).items()]
-        if (ext == ".kicad_dru" or blind) and (hit := _still_names(new, gone)):
+        if (ext == ".kicad_dru" or blind) and (hit := _still_names(ext, new, gone)):
             out.append(_dead(side.name, hit))
     return out
 
@@ -288,14 +354,30 @@ def uncarried(copy: Path, written: Iterable[str], moves: dict[str, str]) -> list
         if str(side) in written or not side.exists():
             continue
         body = side.read_text(encoding="utf-8", errors="replace")
-        if hit := _still_names(body, moves):
+        if hit := _still_names(ext, body, moves):
             out.append(f"{_dead(side.name, hit)}. The file was beside the output before this "
                        "sync and was left alone")
     return out
 
 
-def _still_names(body: str, nets: Iterable[str]) -> list[str]:
-    return sorted(n for n in nets if f'"{n}"' in body or f"'{n}'" in body)
+def _names_in_rules(body: str) -> set[str]:
+    """The texts of a ``.kicad_dru`` that may name a net. A net class, a reference or an area
+    may be called like one, and so may a rule."""
+    return {read_dru_literal(text)
+            for condition in _CONDITION.findall(_COMMENT.sub("", body))
+            for left, call, text, right in _TEXT.findall(condition)
+            if (left or call or right or "NetName").lower() in ("netname", "indiffpair")}
+
+
+def _still_names(ext: str, body: str, nets: Iterable[str]) -> list[str]:
+    """Those of ``nets`` a rule file names as a net. A project that cannot be read is
+    searched for the name in quotes."""
+    nets = set(nets)
+    if ext == ".kicad_dru":
+        return sorted(nets & _names_in_rules(body))
+    if _load(body):
+        return sorted(_in_project(body, {n: n for n in nets})[1])
+    return sorted(n for n in nets if f'"{n}"' in body)
 
 
 def _dead(name: str, nets: list[str]) -> str:

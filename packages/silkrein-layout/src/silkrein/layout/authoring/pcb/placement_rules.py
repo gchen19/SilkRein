@@ -12,6 +12,9 @@ bound it was held to — and a severity:
   pair KiCad DRC would report (drawn courtyards overlap, pads short or sit
   inside the clearance rule) is a collision, a pair with only its margins
   overlapping is spacing;
+* ``mounting_holes`` (error) — a part on a mounting hole of the board, nearer to
+  it than the board's clearance of a hole, or in its keep-out (a plan made from
+  a ``placement`` block only, #1207);
 * ``off_outline`` (error for a pad, warning for a courtyard) — parts past a
   REQUESTED outline;
 * ``constraints`` (error) — a ``.constraints.json`` pose, edge or region the
@@ -35,12 +38,11 @@ the emitted board stays the authority on legality.
 from __future__ import annotations
 
 import math
-from itertools import combinations
 
 from . import footprint_geom as geom
 from .decap_distance import DECOUPLER_FAR_MM, decoupler_distance_rows
 from .emit_geom import _effective_pose
-from .stacked_guard import find_stacks
+from .stacked_guard import find_stacks, touching
 
 #: a crystal's longer pad-to-pin leg past this is a warning. Calibrated on the
 #: SR-1792 A/B corpus (#370): 31 agent placements of a 3225 crystal at a QFN
@@ -417,12 +419,14 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     nets = list(circuit.nets)
     positions, rotations = _poses(parts)
     rules: dict[str, dict] = {}
-    stacks = [{"refs": g, "at": [_r(v) for v in positions[g[0]]]} for g in find_stacks(parts)
-              if shapes is None or any(not shapes.apart(*p) for p in combinations(g, 2))]
+    stacks = [{"refs": g, "at": [_r(v) for v in positions[g[0]]]}
+              for g in touching(find_stacks(parts), shapes)]
     rules["stacked"] = _rule("error", stacks)
     collisions, spacing = _overlaps(parts, nets, positions, rotations, clearance, shapes)
     rules["collisions"] = _rule("error", collisions)
     rules["spacing"] = _rule("warning", spacing)
+    if shapes is not None:
+        rules["mounting_holes"] = _rule("error", shapes.at_holes())
     if outline_requested:
         off_err, off_warn = _off_outline(
             parts, outline_bbox, outline_polygon,
