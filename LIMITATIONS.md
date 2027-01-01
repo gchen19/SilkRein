@@ -2639,7 +2639,8 @@ We adopted the direct-emit path. Much cleaner surface.
   (`process_alive: null`). A build refused while its spec is read leaves no
   status file: only the server that ran it can answer for it.
   `lever_selection.stopped_early` names the searches that ended on their own trial limit
-  (lane shifts, combs, fallback checks), a lane search that did not run, and
+  (lane shifts, combs, fallback checks), a lane search that did not run, lanes found
+  but left off the shipped sheet (#1326),
   candidates that failed to build, and sheets the last guard could not finish or measure
   (`finished_sheet_not_measured`, `shipped_sheet_not_measured`, one row per lever combo and lens). A row of a lane search names the lever combo it searched
   (`candidate`), which need not be the one that shipped. It does not cover the small fixed trial counts
