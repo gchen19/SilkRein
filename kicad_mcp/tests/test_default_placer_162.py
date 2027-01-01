@@ -133,6 +133,71 @@ def test_a_budget_too_short_for_it_keeps_the_cascade():
         assert _place(_spec())[0]["used"] == "floorplan"
 
 
+def _searches(monkeypatch):
+    """Counts the searches, each of few moves: one entry for each start of one."""
+    from importlib import import_module
+
+    runs, real = [], from_circuit.solve
+    run = import_module("silkrein.layout.authoring.pcb.floorplan.solve").Annealer.run
+
+    def counted(self, moves, **more):
+        runs.append(moves)
+        return run(self, moves, **more)
+
+    monkeypatch.setattr(from_circuit.Annealer, "run", counted)
+    monkeypatch.setattr(from_circuit, "solve", lambda *a, **k: real(*a, moves=300, starts=1, **k))
+    monkeypatch.setattr(from_circuit, "_SOLVED", type(from_circuit._SOLVED)())
+    return runs
+
+
+def _searched_again_for_a_clearance():
+    """R2 belongs between R1 and R3, where a hole is that asks for 0.8 mm."""
+    spec = _spec()
+    at = {"R1": [6, 7.5], "R3": [14, 7.5], "R4": [18, 3]}
+    for part in spec["parts"]:
+        if part["ref"] in at:
+            part["pcb_at_mm"] = at[part["ref"]]
+    hole = {"at_mm": [10, 7.5], "diameter_mm": 2}
+    spec["board"].update(mounting_holes=[hole], design_rules={"min_hole_clearance_mm": 0.8})
+    return spec
+
+
+def _searched_again_for_its_corners():
+    """The header has to be on the left edge and takes nearly all of it."""
+    spec = _spec(board={"size_mm": [50, 40]})
+    row = "Connector_PinHeader_2.54mm:PinHeader_1x14_P2.54mm_Vertical"
+    spec["parts"].append({"ref": "J1", "value": "x", "footprint": row, "edge": "left"})
+    spec["nets"][0]["nodes"].append(["J1", "1"])
+    hole = "MountingHole:MountingHole_3.2mm_M3"
+    spec["parts"] += [{"ref": f"H{n}", "value": "M3", "footprint": hole} for n in range(1, 5)]
+    return spec
+
+
+@pytest.mark.parametrize("spec", [_searched_again_for_a_clearance, _searched_again_for_its_corners])
+def test_a_budget_covers_every_search_of_a_board(spec, monkeypatch):
+    """#1271: it allowed for one, and such a board was searched up to four times."""
+    runs = _searches(monkeypatch)
+    placer, told = _place(spec())
+    assert placer["used"] == "floorplan" and told == []
+    needed = len(runs)
+    assert needed >= 2
+    from_circuit._SOLVED.clear()
+    runs.clear()
+    with within_budget(80):  # a quarter of it is one search of up to ten parts
+        placer, told = _place(spec())
+        first = len(runs)
+        assert _place(spec())[0] == placer  # a build places its board up to three times
+    assert first == len(runs) == 1
+    assert placer["used"] == "cascade"
+    assert "build_budget_seconds=80 leaves no time for another floorplan" in placer["why"]
+    assert len(told) == 1 and placer["why"] in told[0]
+    from_circuit._SOLVED.clear()
+    runs.clear()
+    with within_budget(80 * needed):
+        assert _place(spec())[0]["used"] == "floorplan"
+    assert len(runs) == needed
+
+
 def test_a_refused_board_goes_to_the_cascade_with_a_warning(monkeypatch):
     def refuse(*_a, **_k):
         bad = ["no edge has room"]
@@ -156,8 +221,8 @@ def test_a_crash_of_the_floorplan_does_not_end_the_build_and_is_not_hidden(monke
 def test_a_floorplan_that_is_not_legal_is_not_shipped(monkeypatch):
     real = from_circuit.place_by_brief
 
-    def stacked(circuit, constraints=None):
-        got = real(circuit, constraints)
+    def stacked(circuit, constraints=None, **more):
+        got = real(circuit, constraints, **more)
         got.positions["R1"] = got.positions["R2"]
         return got
 
