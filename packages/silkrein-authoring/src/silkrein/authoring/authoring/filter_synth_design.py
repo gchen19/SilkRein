@@ -30,6 +30,7 @@ from silkrein.authoring.authoring.filter_synth_gain import (
     bandpass_stage_gains,
     check_passband_gain,
     check_request_keys,
+    default_gain_missed,
     lowpass_stage_gain,
     nearest_gain,
 )
@@ -69,9 +70,8 @@ def synthesize_filter(request: dict) -> dict:
       impedance_ohm: passive termination (default 50)
       gain: passband gain magnitude of the whole filter (default 1), shared by
         the mfb stages; any other topology is unity gain and refuses another
-        value. A band-pass that names no gain keeps every stage at unity, and
-        a warning states what the cascade then has at its centre; a wide one can
-        carry little gain, and falls short of more in ``verification``. For passive_lc
+        value. A band-pass has it at its centre, also when it names none; a wide
+        one can carry little gain, and falls short of more in ``verification``. For passive_lc
         it is the insertion gain: 1 is the matched divider's level
       e_series: str for all, or {"r": "E96", "c": "E24", "l": "E24"} (the default)
       include_terminations: put RS/RL into the emitted circuit_spec (default False)
@@ -225,14 +225,13 @@ def synthesize_filter(request: dict) -> dict:
     else:
         if kind == "bandstop":
             raise ValueError("active bandstop is not supported; use passive_lc")
-        judged = gain is not None or kind != "bandpass"
 
         def design(total: float | None) -> tuple[list, dict]:
             stages = _active_stages(req, total, e_r, e_c)
             ver = _verify(kind, family, lambda f: _biquad_response(stages, f), req)
             return stages, check_passband_gain(
                 ver, lambda f: np.abs(_cascade_finite(stages, f, None)[0]),
-                kind, req, judge=judged)
+                kind, req)
 
         stages, snapped_check = nearest_gain(design, gain, can_trim=topology == "mfb")
         result["stages"] = [
@@ -243,11 +242,6 @@ def synthesize_filter(request: dict) -> dict:
             for st in stages
         ]
         verification = {"method": "analytic_biquad", "snapped": snapped_check}
-        if not judged:
-            result.setdefault("warnings", []).append(
-                "no gain was asked: every stage is at unity and the band-pass has "
-                f"{snapped_check['passband_gain_db']:+.2f} dB at its centre; "
-                "give request['gain'] to set it")
         result["circuit_spec"] = _active_circuit_spec(stages)
         uses_opamp = any(not st["type"].startswith("rc_") for st in stages)
         if uses_opamp:
@@ -272,6 +266,8 @@ def synthesize_filter(request: dict) -> dict:
                     "meeting result['opamp_requirements']")
 
     result["verification"] = verification
+    if missed := default_gain_missed(request, kind, verification["snapped"]):
+        result.setdefault("warnings", []).extend(missed)
     meets = verification["snapped"]["meets_spec"]
     if result.get("opamp_check") is not None:
         # no "works virtually": with a real part given, the realized

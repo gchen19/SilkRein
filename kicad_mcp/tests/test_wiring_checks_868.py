@@ -502,6 +502,70 @@ def test_a_two_way_clamp_and_a_converters_inductor_are_no_flyback_diode():
     assert rep["violations"] == rep["not_assessed"] == [] and rep["checked"] == 0
 
 
+# --- the LED current limits (#1286) ------------------------------------------------------
+
+def _led_with(record: dict, *, r1: str = "150", **limits: float) -> dict:
+    """GOOD_LED, 3.3 V through ``r1``, with ``record`` on the LED: 150 ohm gives 0.7 to 11 mA
+    and 10 ohm 10 to 170 mA."""
+    g = _graph({**GOOD_LED, "+3V3": ["U1.1 VDDA power_in"]}, R1=r1)
+    g.components["D1"] = {**g.components["D1"], **record}
+    return check_part_wiring(g, **limits)
+
+
+def _kinds(rep: dict) -> list[str]:
+    return [v["kind"] for v in rep["violations"]]
+
+
+def test_the_led_current_limits_are_arguments():
+    red = {"value": "RED"}              # 6 to 11.3 mA through 150 ohm
+    assert _kinds(_led_with(red)) == [] and _led_with(red)["not_assessed"] == []
+    low = _led_with(red, led_max_a=5e-3)
+    assert _kinds(low) == ["led_current_high"] and "5 mA" in low["violations"][0]["reason"]
+    assert _kinds(_led_with(red, led_min_a=12e-3)) == ["led_current_low"]
+    assert _kinds(_led_with(red, r1="330M", led_min_a=1e-12)) == []
+
+
+@pytest.mark.parametrize("limits", [{"led_min_a": 0.0}, {"led_max_a": 1e-5},
+                                    {"led_max_a": float("nan")}])
+def test_led_limits_that_cannot_be_meant_are_refused(limits):
+    with pytest.raises(ValueError, match="LED current limits"):
+        _led_with({}, **limits)
+
+
+@pytest.mark.parametrize("record", [
+    {"ratings": {"current_a": 5e-3}}, {"properties": {"Forward Current": "5mA"}},
+    {"properties": {"If": "5 mA"}}, {"properties": {"Rated_Current": "0.005A"}},
+    {"ratings": {"current_a": 5e-3}, "properties": {"If": "50mA"}}])
+def test_a_rated_current_on_the_part_record_wins(record):
+    """Over the default, and over an argument that is meant for every LED."""
+    red = {"value": "RED", **record}
+    for limits in ({}, {"led_max_a": 1.0}):
+        (found,) = _led_with(red, **limits)["violations"]
+        assert found["kind"] == "led_current_high" and "its rated 5 mA" in found["reason"]
+
+
+def test_a_higher_rating_clears_and_a_power_led_is_held_to_its_own():
+    red = {"value": "RED"}              # 90 to 170 mA through 10 ohm
+    assert _kinds(_led_with(red, r1="10")) == ["led_current_high"]
+    assert _kinds(_led_with({**red, "ratings": {"current_a": 0.35}}, r1="10")) == []
+    power = {"value": "RED 1W"}
+    assert _kinds(_led_with(power, r1="10")) == []
+    assert _kinds(_led_with({**power, "ratings": {"current_a": 0.05}}, r1="10")) == [
+        "led_current_high"]
+
+
+@pytest.mark.parametrize("text", ["20", "20MA", "see datasheet"])
+def test_a_rated_current_that_cannot_be_read_is_not_assessed(text):
+    rep = _led_with({"value": "RED", "properties": {"Forward Current": text}})
+    assert rep["violations"] == [] and "cannot be read" in rep["not_assessed"][0]["reason"]
+
+
+@pytest.mark.parametrize("field", ["Peak Forward Current", "Reverse Current", "Value"])
+def test_another_current_is_not_the_rated_one(field):
+    rep = _led_with({"value": "RED", "properties": {field: "5mA"}})
+    assert rep["violations"] == rep["not_assessed"] == []
+
+
 # --- what verify and the command line make of it ----------------------------------------
 
 def _bring_up(nets, **values) -> dict:
@@ -631,3 +695,27 @@ def test_a_pinmux_check_that_judged_no_pin_is_not_clean(tmp_path):
     got, row = both(neutral=False)
     assert (got["verdict"], row["status"]) == ("clean", "pass")
     assert (row["pins_checked"], row["not_named"]) == (4, 3)
+
+
+@needs_kicad
+def test_a_rated_current_of_a_spec_part_is_held():
+    """``ratings.current_a`` and the symbol field it would be drawn with (#1286)."""
+    spec = _review("circuits").as_spec(_planted("node"))
+    leds = [p for p in spec["parts"] if "LED" in str(p.get("symbol"))]
+    assert leds
+    for record in ({"ratings": {"current_a": 1e-4}}, {"properties": {"Forward Current": "0.1mA"}}):
+        rated = {**spec, "parts": [{**p, **record} if p in leds else p for p in spec["parts"]]}
+        said = [f["message"] for f in check_spec(rated, forecast=False)["findings"]
+                if f["rule"] == "parts.led_current"]
+        assert len(said) == len(leds) and "its rated 0.1 mA" in said[0]
+
+
+def test_the_report_tool_passes_the_limits_on(monkeypatch):
+    from silkrein.server.tools import analysis
+    nets = {**GOOD_LED, "+3V3": ["U1.1 VDDA power_in"]}
+    parts = {r: PARTS[r] for r in ("U1", "R1", "D1")}
+    monkeypatch.setattr(analysis, "describe_project", lambda _p: _described(parts, nets))
+    for limits, kinds in (({}, []), ({"led_max_ma": 0.1}, ["led_current_high"]),
+                          ({"led_min_ma": 20.0}, ["led_current_low"])):
+        got = analysis.enhanced_erc_report("b.kicad_sch", **limits)["part_wiring"]
+        assert [v["kind"] for v in got["violations"]] == kinds

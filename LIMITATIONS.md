@@ -3554,7 +3554,11 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   judges it when the nets are named. A choke or a clamp in the line ends it. RS-485 A / B is
   judged between two parts of one type only. Pair polarity of Ethernet, PCIe and LVDS is not read.
 - LED current and diode polarity (#868, `check_part_wiring`): 30 mA and 0.05 mA are limits for an
-  indicator LED, with a forward voltage guessed from the colour word in its value. A driver
+  indicator LED, with a forward voltage guessed from the colour word in its value. They are the
+  defaults of `led_max_ma` / `led_min_ma` in `enhanced_erc_report` (#1286); `verify` and
+  `check_spec` use them as they are. An LED's own rated current is used before the upper one:
+  `ratings.current_a` in a spec, or a symbol field such as `Forward Current: 20mA`. A build does
+  not draw `ratings` into the schematic, so a check of the schematic sees only the field. A driver
   chip, a connector, a bipolar transistor or a node with several parts is `not_assessed`. A
   diode in series with the LED is taken to drop 0.2 to 1.0 V whatever its type and current
   (#1065), a second LED as much as the first. That is a diode or an LED the same way round as the
