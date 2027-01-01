@@ -310,7 +310,8 @@ class State:
     def _nets(self, extra):
         weights = net_weights(self.nl)
         boost = extra.get("nets", {})
-        pins = {n: counted_pins(self.nl, n) for n in self.nl.nets if n in weights}
+        linked = {ln.a[0] for ln in self.links}
+        pins = {n: counted_pins(self.nl, n, linked) for n in self.nl.nets if n in weights}
         self.net_names = [n for n in pins if len(pins[n]) > 1]
         self.net_w = [weights[n] * boost.get(n, 1.0) for n in self.net_names]
         self.net_pads = [

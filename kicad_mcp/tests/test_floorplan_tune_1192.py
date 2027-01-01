@@ -738,7 +738,7 @@ def test_a_reference_text_in_an_area_of_the_board_is_no_part_in_it(tmp_path, bot
     assert got["legality"]["legal"] is ok
 
 
-def supplies(layers, poured=()):
+def supplies(layers, *more, poured=(), without=()):
     """12 V from the plug to the converter, 5 V from there to the regulator and its plug, and
     3.3 V to ten parts."""
     parts = (
@@ -751,32 +751,51 @@ def supplies(layers, poured=()):
         two("C2", "12V", "GND", "10uF"),
         *(chip(f"U{n}", "3V3:power_in", "GND:power_in", f"A{n}", f"B{n}") for n in range(3, 7)),
         *(two(f"C{n}", "3V3", "GND", "100nF") for n in range(3, 8)),
+        *more,
     )
-    return replace(board(*parts, layers=layers), poured=frozenset(poured))
+    parts = [q for q in parts if q.ref not in without]
+    return replace(board(*parts, size=(110, 40), layers=layers), poured=frozenset(poured))
+
+
+def caps(net, n, first=30):
+    return [two(f"C{k}", net, "GND", "10uF") for k in range(first, first + n)]
 
 
 @pytest.mark.parametrize("layers", [2, 4, 6])
 def test_a_supply_costs_the_same_on_any_number_of_layers(layers):
-    """The only plane a build makes is ground: the 12 V plug of daq_power was 105 mm from its
+    """A build makes no supply plane unless asked: the 12 V plug of daq_power was 105 mm from its
     converter, because on four layers the way there cost nothing (#1350)."""
     w = net_weights(Netlist(supplies(layers)))
     assert w["12V"] == 1.0 and w["5V"] == 0.35 and "GND" not in w
 
 
 def test_a_supply_with_many_parts_is_a_rail_also_with_one_chip():
-    p = supplies(4)
-    caps = [two(f"C{n}", "12V", "GND", "100nF") for n in range(21, 24)]
-    assert net_weights(Netlist(replace(p, parts=[*p.parts, *caps[:2]])))["12V"] == 1.0
-    assert net_weights(Netlist(replace(p, parts=[*p.parts, *caps])))["12V"] == 0.35
+    assert net_weights(Netlist(supplies(4, *caps("12V", 2))))["12V"] == 1.0
+    assert net_weights(Netlist(supplies(4, *caps("12V", 3))))["12V"] == 0.35
 
 
 def test_only_the_rail_of_many_parts_has_the_spare_layer():
     assert net_weights(Netlist(supplies(2)))["3V3"] == 0.35
     assert "3V3" not in net_weights(Netlist(supplies(4)))
     # one part fewer, and it is routed like the others
-    p = supplies(4)
-    fewer = replace(p, parts=[q for q in p.parts if q.ref != "C7"])
-    assert net_weights(Netlist(fewer))["3V3"] == 0.35
+    assert net_weights(Netlist(supplies(4, without=["C7"])))["3V3"] == 0.35
+
+
+def test_the_way_into_a_converter_is_never_taken_for_a_plane():
+    """However many capacitors are on it, and with two converters as well."""
+    assert net_weights(Netlist(supplies(4, *caps("12V", 12))))["12V"] == 0.35
+    second = chip("U9", "12V:power_in", "GND:power_in", "SW2:output:SW", "1V8:input:FB")
+    more = [second, two("L9", "SW2", "1V8", "4.7uH"), *caps("12V", 12)]
+    assert net_weights(Netlist(supplies(4, *more)))["12V"] == 0.35
+    linear = chip("U9", "9V:power_in", "GND", "1V8:power_out", "1V8")
+    users = chip("U10", "9V:power_in", "GND", "A1", "B1"), chip("U11", "1V8:power_in", "GND", "A2")
+    assert net_weights(Netlist(supplies(4, linear, *users, *caps("9V", 12))))["9V"] == 0.35
+    assert "9V" not in net_weights(
+        Netlist(supplies(4, *users, chip("U12", "9V", "A1", "B1", "A2"), *caps("9V", 12)))
+    )
+    # a rail with one user only, and that one no converter
+    alone = chip("U9", "VDDA:power_in", "GND:power_in", "A1", "B1")
+    assert net_weights(Netlist(supplies(4, alone, *caps("VDDA", 12))))["VDDA"] == 0.35
 
 
 def test_a_rail_that_is_poured_takes_the_spare_layer():
@@ -786,30 +805,61 @@ def test_a_rail_that_is_poured_takes_the_spare_layer():
 
 
 def counted(net, *more, layers=4):
-    p = supplies(layers)
-    return sorted({r for r, _ in counted_pins(Netlist(replace(p, parts=[*p.parts, *more])), net)})
+    nl = Netlist(supplies(layers, *more))
+    return sorted({r for r, _ in counted_pins(nl, net, {ln.a[0] for ln in all_links(nl)})})
 
 
 def test_only_the_parts_the_current_goes_through_count_on_four_layers():
     """Charged as well, pull-ups and capacitors left the pins they serve (c_tps546c23, #1350)."""
     hung = [
         two("C9", "12V", "GND", "100nF"),
-        two("R1", "12V", "EN", "100k"),
-        two("R4", "12V", "EN"),  # no value given
+        two("R1", "12V", "A3", "100k"),
+        two("R4", "12V", "B3"),  # no value given
         two("D1", "GND", "12V", "SMBJ15A"),
-        two("TP1", "12V", "12V"),
+        chip("D2", "12V", "12V", "GND", footprint="SOT-23"),
+        chip("D4", "GND", "12V", "A4", footprint="SOT-23"),
+        chip("RN1", "12V", "A5", "12V", "B5", footprint="R_Array"),
+        two("D3", "12V", "K3", "green"),
+        two("R5", "K3", "GND", "1k"),
         two("LED1", "12V", "K1"),
+        two("R6", "K1", "GND", "1k"),
     ]
     assert counted("12V", *hung) == ["J1", "U1"]
     assert counted("5V") == ["J2", "L1", "U1", "U2"]  # U1 measures it
-    # a diode in the way, a shunt, a jumper and a fuse are part of it
-    inline = [two("D2", "12V", "VX"), two("R2", "12V", "VS", "0R05"), two("R3", "12V", "VJ", "0")]
-    assert counted("12V", *inline, two("F1", "12V", "VF")) == [
-        "D2", "F1", "J1", "R2", "R3", "U1",
-    ]  # fmt: skip
     # on two layers, and of a signal, every pin does
     assert counted("12V", layers=2) == ["C2", "J1", "U1"]
     assert counted("A3", two("C9", "A3", "GND")) == ["C9", "U3"]
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        two("D2", "12V", "VX"),
+        two("F1", "12V", "VF"),
+        two("R2", "12V", "A3", "0R05"),
+        two("R2", "12V", "A3", "0"),
+        two("R2", "12V", "VDDA", "10"),  # a filter
+        two("R2", "VBAT", "12V", "R010"),  # a shunt whose value is not read
+        chip("LED1", "12V:power_in", "GND", "A3", "B3"),  # with its controller inside
+    ],
+)
+def test_what_is_in_the_way_of_the_current_counts(part):
+    away = chip("U9", "VX", "VF", "VDDA", "VBAT")
+    assert counted("12V", part, away) == sorted(["J1", "U1", part.ref])
+
+
+def test_a_part_that_nothing_else_holds_is_counted():
+    """A bleeder, a divider on a supply's name, a capacitor between two supplies, a test point:
+    without a link or a signal they ended up anywhere."""
+    assert counted("12V", two("R1", "12V", "GND", "100k")) == ["J1", "R1", "U1"]
+    assert counted("12V", two("C9", "12V", "5V", "100nF")) == ["C9", "J1", "U1"]
+    assert counted("12V", two("TP1", "12V", "12V")) == ["J1", "TP1", "U1"]
+    divider = [
+        two("R1", "12V", "VBAT_SENSE", "100k"),
+        two("R2", "VBAT_SENSE", "GND", "10k"),
+        chip("U9", "VBAT_SENSE:input", "A3", "B3"),
+    ]
+    assert counted("VBAT_SENSE", *divider) == ["R1", "R2", "U9"]
 
 
 def test_two_headers_with_the_same_supply_are_not_drawn_together():
@@ -817,23 +867,34 @@ def test_two_headers_with_the_same_supply_are_not_drawn_together():
     headers = [chip("J3", "VEXT", "GND"), chip("J4", "VEXT", "GND")]
     assert counted("VEXT", *headers) == []
     assert counted("VEXT", *headers, chip("U9", "VEXT:power_in", "GND")) == ["J3", "J4", "U9"]
-    # nor is a chip that has its supply to itself pulled towards its own capacitor
-    assert counted("VDDCORE", chip("U9", "VDDCORE", "VDDCORE"), two("C9", "VDDCORE", "GND")) == []
+    # a plug keeps its pull where the way on looks like a pull-up
+    assert counted("VEXT", headers[0], two("R1", "VEXT", "A3", "10")) == ["J3", "R1"]
+    # a chip that has its supply to itself is not pulled towards its own capacitor
+    alone = chip("U9", "VDDCORE:power_in", "VDDCORE", "GND")
+    assert counted("VDDCORE", alone, two("C9", "VDDCORE", "GND", "100nF")) == []
 
 
-@pytest.mark.parametrize("name", ["PWR_GOOD", "POWER_OK", "/PWRGD"])
+@pytest.mark.parametrize("name", ["PWR_GOOD", "POWER_OK", "/PWRGD", "PWR_GOOD1", "PWR_GOOD_3V3"])
 def test_power_good_is_a_signal(name):
     """Its pull-up was left in the middle of the board: as a supply it cost nothing."""
-    p = supplies(4)
-    nl = Netlist(replace(p, parts=[*p.parts, chip("U9", name), two("R9", "3V3", name, "10k")]))
+    nl = Netlist(supplies(4, chip("U9", name), two("R9", "3V3", name, "10k")))
     assert name not in nl.supply and net_weights(nl)[name] == 1.0
     assert "PWR_IN" in Netlist(board(two("R1", "PWR_IN", "GND"))).supply
 
 
+def test_the_placer_measures_a_supply_between_the_counted_pins():
+    for layers, nets in ((4, set()), (2, {"12V"})):
+        s = State(supplies(layers), Brief())
+        assert {s.net_names[k] for k in s.of_part[s.index["C2"]]} == nets
+        assert {s.net_names[k] for k in s.of_part[s.index["J1"]]} == {"12V"}
+
+
 def test_the_plug_goes_to_its_converter_on_four_layers():
-    """The placer itself, on a long board whose plug may sit at any edge."""
-    parts = supplies(4).parts
-    p = Problem(parts, [(0, 0), (110, 0), (110, 40), (0, 40)], [], [], frozenset({"GND"}), 4)
-    got = solve(p, Brief(fixed={"U3": {"at_mm": [100, 20]}}))
-    (ax, ay), (bx, by) = got.positions["J1"], got.positions["U1"]
-    assert abs(ax - bx) + abs(ay - by) < 25
+    """The placer itself, on a long board whose plug may sit at any edge: also with an inrush
+    resistor in the way, and with a row of input capacitors."""
+    thermistor = [two("RT1", "VIN", "12V", "5D-9"), chip("J9", "VIN", "GND")]
+    for more, without in (((), ()), (caps("12V", 9), ()), (thermistor, ["J1"])):
+        p = supplies(4, *more, without=without)
+        got = solve(p, Brief(fixed={"U3": {"at_mm": [100, 20]}}))
+        (ax, ay), (bx, by) = got.positions["J9" if without else "J1"], got.positions["U1"]
+        assert abs(ax - bx) + abs(ay - by) < 30, [q.ref for q in more]

@@ -28,7 +28,7 @@ _RAIL = re.compile(
     r"ref|motor|mot|m|aa|io|reg|ext|usb)\w*|vcc|pwr\w*|power\w*|bat\w*)$"
 )
 #: ``PWR_GOOD`` says something of a supply and is none.
-_TELLS = re.compile(r"(?i)(?:pwr|power)_?(?:good|gd|ok)$")
+_TELLS = re.compile(r"(?i)(?:pwr|power)_?(?:good|gd|ok)(?:$|[\d_])")
 #: Reference prefixes that mean what they say; ``CIN``, ``ROUT`` or ``LBST`` is none of them.
 _PREFIXES = re.compile(
     r"A|AE|ANT|B|BAT|BT|BTN|BZ|C|CN|CON|CONN|CR|D|DS|F|FB|FID|H|IC|J|JP|K|KEY|L|LCD|LD|LED|LS|M|"

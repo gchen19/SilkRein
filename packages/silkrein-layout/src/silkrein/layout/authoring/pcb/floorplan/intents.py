@@ -1035,39 +1035,62 @@ def _is_path(nl: Netlist, net: str) -> bool:
     return len(chips) <= 1 and len(refs) - len(chips) <= 4
 
 
+def _feeds_a_converter(nl: Netlist, rail: str) -> bool:
+    """Whether a chip makes another supply of this one: then it is a way in, whatever its size."""
+    chopping = {at[0] for n in switch_nodes(nl) for at in nl.nets[n]}
+    loads = {at[0] for at in _users_and_makers(nl, rail)[0]}
+    return any(ref in chopping or _supplies_others(nl, ref, rail) for ref in loads)
+
+
 def _on_a_plane(nl: Netlist) -> str | None:
     """The one supply that a board with inner layers has a layer to spare for: the rail with the
-    most pins, as for the plane of ``pour_power_planes``, where it has parts enough to be worth
-    one. None where a supply is poured already. Every other supply is routed, as on two layers."""
+    most pins, where it has parts enough to be worth a plane, several chips use it and no converter
+    does. None where a supply is poured already. A build pours it only when asked
+    (``pour_power_planes``). Every other supply is routed, as on two layers."""
     if nl.problem.layers <= 2 or nl.supply & nl.problem.poured:
         return None
     top = max(sorted(nl.supply), key=lambda n: len(nl.nets[n]), default=None)
-    return top if top and len({at[0] for at in nl.nets[top]}) >= PLANE_PARTS else None
+    if top is None or len({at[0] for at in nl.nets[top]}) < PLANE_PARTS:
+        return None
+    chips = {at[0] for at in nl.nets[top] if is_chip(nl.part(at))}
+    return top if len(chips) > 1 and not _feeds_a_converter(nl, top) else None
 
 
-def _carries_current(nl: Netlist, at) -> bool:
-    """Whether a part hands the current of a supply on or uses it. A capacitor, a pull-up, a
-    divider or a clamp only hangs on it; a resistor below 1 ohm is a shunt or a jumper."""
+def _only_hangs(nl: Netlist, at) -> bool:
+    """Whether a part on a supply neither hands its current on nor is what uses it: a capacitor, a
+    pull-up, a divider, a clamp, an indicator LED. A resistor below 1 ohm is a shunt or a jumper."""
     part = nl.part(at)
+    others = {p.net for p in part.pads if p.net} - {nl.pad(at).net}
+    if is_chip(part):  # an LED with a controller in it has the same prefix as one without
+        return False
     if part.prefix == "R":
         ohms = _value(part)
-        return ohms is not None and ohms < 1.0
-    if part.prefix in ("D", "TVS", "Z", "RV"):
-        return not any(part.pads[i].net in nl.ground for i in _two_ended(part) or ())
-    return part.prefix not in ("C", "RN", "LED", "TP", "H", "MH")
+        return ohms is None or ohms >= 1.0
+    if part.prefix in ("D", "LED", "TVS", "Z", "RV"):
+        beyond = {nl.part(q).prefix for n in others - nl.ground for q in nl.nets[n]}
+        return bool(others & nl.ground) or beyond <= {"R", part.prefix}
+    return part.prefix in ("C", "RN")
 
 
-def counted_pins(nl: Netlist, net: str) -> list[tuple[str, int]]:
+def counted_pins(nl: Netlist, net: str, linked: set[str]) -> list[tuple[str, int]]:
     """The pins of a net whose distance from one another counts. Of a supply on a board with inner
-    layers it is those the current goes through: what else hangs on it has a link to the pin it
-    serves, and pulling it to the rest of the rail as well only moved it from there. Connectors
-    that share a supply nothing on the board makes or uses are not drawn together."""
+    layers it is those the current goes through, and of the parts that only hang on it those that
+    nothing else holds: no link (``linked`` has the parts with one) and no signal. Pulling the
+    others to the rest of the rail as well took them from the pins they serve. Connectors that
+    share a supply which nothing else is on are not drawn together."""
     nodes = nl.nets[net]
     if net not in nl.supply or nl.problem.layers <= 2:
         return nodes
-    ends = [at for at in nodes if _carries_current(nl, at)]
-    used = any(nl.part(at).prefix not in CONNECTORS for at in ends)
-    return ends if used and len({at[0] for at in ends}) > 1 else []
+
+    def held(ref):
+        nets = {p.net for p in nl.problem.by_ref[ref].pads if p.net}
+        return ref in linked or bool(nets - nl.supply - nl.ground)
+
+    ends = [at for at in nodes if not (_only_hangs(nl, at) and held(at[0]))]
+    if all(nl.part(at).prefix in CONNECTORS for at in ends):
+        # the way on from a plug is through a part that looks like a pull-up
+        ends = nodes if len(ends) < len(nodes) else []
+    return ends if len({at[0] for at in ends}) > 1 else []
 
 
 def net_weights(nl: Netlist) -> dict[str, float]:
