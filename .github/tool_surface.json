@@ -601,6 +601,7 @@
    "band_hz": {"items": {}, "required": true, "type": "array"},
    "board_mm": {"items": {}, "required": true, "type": "array"},
    "clear_width_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
+   "edge_positions_mm": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
    "ground_lengths_mm": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
    "max_solves": {"default": 4, "type": "integer"},
    "parts": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},

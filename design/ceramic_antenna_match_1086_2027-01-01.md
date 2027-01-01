@@ -90,3 +90,110 @@ Two readers read every sheet without seeing each other's answer and agree on all
   so here, and the better first figure was luck.
 - The cable test is overtaken as an explanation if the drawing accounts for the miss; its runs are
   reported all the same.
+
+**Third addition, after eight of the redrawn boards and before the rest.** The hook does not explain the miss:
+0868AT43 reads 13.7 % with it (13.3 without), 0915AT43 15.0 %. The expectation above is wrong.
+1575AT43 CE1, without any matching part, holds -9.5 dB over 77 MHz in the vendor's plot, and the model
+makes its Q 44, a third of that width. Its ground is the same 40 x 20 mm. So the cable test is
+run on the redrawn 0868AT43 and, new, on CE1, where no part's loss or value can be at fault. This one
+is chosen after seeing the result, so it can suggest a cause and not prove it.
+
+## What came out
+
+*Correction to the table above: it lists nine parts of the twelve drawn, not eight of eleven.*
+
+**The boards, drawn from the datasheets.** Error is the model's efficiency over the vendor's; width is
+what the model holds at the vendor's bar over what the vendor's plot shows, both with the band's middle
+at their middle. A dash: not published.
+
+| part | ground, mm | band, MHz | Q | published | model | error | first drawing | width ratio |
+|---|---|---|---|---|---|---|---|---|
+| 2450AT18A | 39.5 x 20 | 2400-2500 | 13.1 | 74 % | 77 % | +0.2 dB | same | 0.81 |
+| 2000AT18A | 39.5 x 20 | 1965-2040 | 32.5 | 60 % | 54 % | -0.5 dB | same | **0.71** |
+| 2450AT42B100 | 36.1 x 20 | 2400-2500 | 22.7 | — | 68 % | — | — | **0.64** |
+| 2450AT43B100 | 35.1 x 20 | 2400-2500 | 14.6 | — | 81 % | — | — | 0.87 |
+| ANT3216 | 30 x 18 | 2400-2500 | 14.8 | 70.7 % | 77 % | +0.4 dB | +0.7 | **0.80** |
+| W3006 | 30.8 x 80 | 2400-2483.5 | 16.7 | 69.5 % | 84 % | +0.8 dB | +0.3 | **1.55** |
+| ACAG0801 | 43 x 90 | 2400-2500 | 14.0 | 73.3 % | 80 % | +0.4 dB | — | 0.84 |
+| 1575AT43 CE2 | 80 x 40 | 1561-1602 | 29.7 | 50 % | 60 % | +0.8 dB | -0.7 | **0.73** |
+| 1575AT43 CE1 | 40 x 20 | 1561-1602 | 43.7 | — | 47 % | — | — | **0.54** |
+| 0900AT43 | 70 x 30 | 858-928 | 36.7 | 48 % | 45 % | -0.2 dB | — | 0.81 |
+| 0900AT43 | 35 x 30 | 858-928 | 77.7 | — | 20 % | — | — | **0.34** |
+| 0868AT43 | 40 x 20 | 858-878 | 90.5 | 26 % | 14 % | **-2.8 dB** | -2.9 | **0.36** |
+| 0915AT43 | 40 x 20 | 902-928 | 85.6 | 25 % | 15 % | **-2.2 dB** | -2.2 | **0.39** |
+| 0830AT54 | 120 x 60 | 700-800 | 18.7 | 43.7 % | 59 % | +1.3 dB | 0.0 | 0.84 |
+| 0830AT54 | 120 x 60 | 824-960 | 7.4 | 53 % | 78 % | +1.7 dB | +0.7 | 1.15 |
+| 0830AT54 | 60 x 60 | 700-800 | 61.8 | 18.3 % | 23 % | +1.0 dB | -1.7 | **0.57** (floor) |
+| 0830AT54 | 60 x 60 | 824-960 | 40.0 | 17 % | 35 % | **+3.1 dB** | +0.8 | **0.67** (floor) |
+
+- **Efficiency: the right drawings read worse.** The 13 ceramic figures are 1.52 dB rms off, 7 within
+  1 dB; the 11 of the first round were 1.31 dB, 8 within 1 dB. The agreement on 0830AT54 was luck. A
+  straight line through the vendors' figures against frequency does 1.60 dB, so for a part **on its
+  vendor's own kind of board** the model is hardly better than that line. What it adds is the board:
+  on the metal box, one part on five grounds, it is within 0.6 dB from 24 to 87 %.
+- **Width: 7 of 17 pass, and 15 of 17 are too narrow.** ANT3216 misses by a hair (0.796). On grounds of
+  40 mm and less below 1.6 GHz the model holds a third to a half of the vendor's width.
+- **The expectation for 868 and 915 MHz was wrong.** The hook changes 13.3 to 13.7 %.
+
+**The cable.** A bare 2.2 mm rod from the end of the ground:
+
+| | none | 100 mm | 300 mm | the vendor |
+|---|---|---|---|---|
+| 0868AT43, efficiency | 13.7 % | 75.6 % | 41.1 % | 26 % |
+| 0868AT43, width at -9.5 dB | 12 MHz | 47 MHz | 17 MHz | 34 MHz |
+| 1575AT43 CE1, width at -9.5 dB | 35 MHz | 44 MHz | 95 MHz | 65 MHz |
+| metal box on 40 x 20 mm, efficiency | 23.8 % | 81.2 % | 48.2 % | 27.4 % |
+
+By the rule above the cable *can* account for the miss, and since the box moves as much and
+reads right without one, it is a possible cause and **not a shown one**. CE1 has no matching part, so
+there the missing width is not in our parts either. What follows for a user: a product has no
+measuring cable, so on a short ground its own figure may be below the datasheet's, toward the low end of
+`range_pct`.
+
+**Place along the edge.** 2450AT42B100, 30 x 50 mm board, 2400-2483.5 MHz:
+
+| | from the corner | Q | model | width at -10 dB |
+|---|---|---|---|---|
+| short edge (44 mm ground behind it) | 0.5 mm | 7.1 | 89 % | 234 MHz |
+| | 6 mm | 9.7 | 85 % | 186 MHz |
+| | 12.5 mm, the middle | 10.6 | 84 % | 171 MHz |
+| long edge (24 mm ground behind it) | 0.5 mm | 8.6 | 88 % | 210 MHz |
+| | 8 mm | 17.8 | 77 % | 107 MHz |
+| | 16 mm | 33.3 | 62 % | 59 MHz |
+| | 22.5 mm, the middle | 33.4 | 62 % | 59 MHz |
+
+On the long edge Q grows 3.9 times, as expected (at least 2). On the short edge it grows by half, more
+than the third expected. **Keep the part at a corner; in the middle of a long edge this one kept
+28 % of the width it had at the corner.**
+
+**Start values: failed, so the tool gives none.** 0830AT54, power to the antenna at the band's worst
+point, through 0402 parts with their losses:
+
+| band | from | to | designed from the other board | the other board's network unchanged | gain |
+|---|---|---|---|---|---|
+| 700-800 | large | small | -13.3 dB | -23.5 dB | +10.2 |
+| 700-800 | small | large | -7.5 dB | -7.4 dB | **-0.1** |
+| 824-960 | large | small | -7.9 dB | -11.0 dB | +3.1 |
+| 824-960 | small | large | -3.1 dB | -7.1 dB | +4.0 |
+
+Three of four gain, one loses a tenth, and the rule said never less. The reason to believe the failure is
+beside the table: the inductance that should be one number of the part comes out at 26.8, 0, 10.0
+and 4.4 nH on its four boards. On the other parts the vendor's own network, with the best inductance,
+meets the vendor's bar on three of twelve boards (2450AT43B100, W3006, ACAG0801). CE1 says why: with no part at all it
+is at 50 ohm on the vendor's board, and the model has 6 ohm there. What is inside also transforms the
+resistance, and that is not in any datasheet. So each ranked part carries the **vendor's own
+network** (`vendor_match`), and the values for a board come from a VNA and `tune_antenna_match`.
+
+`chip_element_bench.py starts` repeats the fits and this table from the sweeps `run` saved.
+
+## Left as it is
+
+- Half of the vendor board's miss is taken off. On the redrawn 0830AT54 the whole miss would do better
+  (rms 1.96 / 1.22 / 1.03 dB for none / half / all), on the metal box worse (0.35 / 0.33 / 0.39). That is one
+  ceramic, so the middle stays. A published figure now lies up to 1.4 dB outside the two readings, and every
+  range is widened by that.
+- Simplified in the drawings: lines and lands are bare 1 mm strips, side pads are left out, ground is on both
+  layers though ANT3216's is on the bottom only, and W3006 lies 0.4 mm out of its place to fit its pocket.
+- NN02-224's figures are still from search excerpts. The datasheet LCSC serves has no board drawing and
+  only says "above 75 %".
+- No board of ours has been measured.
