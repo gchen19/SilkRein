@@ -24,6 +24,7 @@ from silkrein.core.sexpr import escape
 from ..rule_layout.grid import drawn_width
 from ..rule_layout.legend import signals
 from ..rule_layout.outside import Outside
+from ..rule_layout.serves import KEY as PAIRS
 from ..sch.hierarchy import _subset_spec_dict_for_sheet
 from ..sch.power_symbols import power_symbol_for
 from ..sch.uuids import sheet_file_uuid, sheet_instance_uuid, sheet_uuid_for
@@ -231,9 +232,20 @@ class _Work:
             for n in job.spec["nets"]:
                 if (was := n.pop("_was")) in own:
                     n["pwr_flag"] = own[was]
+            pairs = _pairs_in(job)
             nets = sorted(_said_of(n, job.nets[n["name"]], job.block.around)
                           for n in job.spec["nets"])  # fmt: skip
-            job.sign = repr((sign, nets, said, around, symbols_of(job.spec)))
+            job.sign = repr((sign, nets, said, around, symbols_of(job.spec), *pairs))
+
+
+def _pairs_in(job: _Job) -> list:
+    """Which part of the block each of its capacitors stands at (#1305), without the names: a copy
+    of a block is the same drawing only where its capacitors are paired alike."""
+    told = job.spec.get(PAIRS) or {}
+    ends = ((c, *str(told[c]).partition(".")[::2]) for c in told)
+    found = sorted((job.refs[c], job.refs[r], pad) for c, r, pad in ends
+                   if c in job.refs and r in job.refs)  # fmt: skip
+    return [found] if found else []
 
 
 def _said_of(net: dict, slot: int, around: Outside) -> tuple:

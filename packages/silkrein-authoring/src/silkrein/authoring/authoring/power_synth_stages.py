@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Optional
 
+from silkrein.analysis.analysis.rail_names import classify_net, infer_rail_voltage
 from silkrein.authoring.authoring.power_synth_policy import (
     EFFICIENCY_CURRENT_THRESHOLD_A,
     LDO_DROPOUT_V,
@@ -22,7 +23,6 @@ from silkrein.authoring.authoring.power_synth_policy import (
 from silkrein.authoring.authoring.power_synth_spec import (
     _format_rail_voltage,
 )
-from silkrein.core.legacy_emit import legacy_emit_classify_net, legacy_emit_rail_voltage
 
 # ---------------------------------------------------------------------------
 # Regulator selection decision table (session 2)
@@ -388,10 +388,10 @@ def _rail_name_intermediate(v: float, used: set[str]) -> str:
     while name in used:
         name = f"{base}_{chr(suffix)}"
         suffix += 1
-    if legacy_emit_classify_net(name) != "power":
+    if classify_net(name) != "power":
         raise AssertionError(f"intermediate rail name {name!r} not power")
     if v > 0:
-        implied = legacy_emit_rail_voltage(name)
+        implied = infer_rail_voltage(name)
         if implied is None or abs(implied - v) > 5e-3:
             raise AssertionError(
                 f"intermediate rail name {name!r} implies {implied} V, "

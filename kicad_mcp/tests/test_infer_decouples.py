@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import warnings
 
+import pytest
+
 from kicad_mcp.authoring.pcb.board_placer import BoardPlacerConfig, _infer_decouples, place_board
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
 
@@ -43,6 +45,16 @@ def test_infers_bypass_caps_only():
     # C4 on SW: never. SR-2709: the two VIN caps are spread over VIN's two pins,
     # the smaller (C3, 100n) first.
     assert got == {"C1": "U1.2", "C2": "U1.6", "C3": "U1.1"}
+
+
+@pytest.mark.parametrize("ground", ["PGND1", "GND2", "GND_ISO", "0V", "PSADC_AGND"])
+def test_a_ground_is_read_by_its_name_as_everywhere_else(ground):
+    """#1345: the input capacitor of a buck whose power ground is ``PGND1`` was no bypass one.
+    The last name is a signal by the shared rule and stays the ground it was for the placer."""
+    spec = _spec()
+    next(n for n in spec["nets"] if n["name"] == "GND")["name"] = ground
+    c = parse_spec(spec)
+    assert _infer_decouples(c.parts, c.nets, None) == {"C1": "U1.2", "C2": "U1.6", "C3": "U1.1"}
 
 
 def test_explicit_annotation_and_recipe_anchor_win():

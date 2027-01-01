@@ -86,18 +86,33 @@ def unresolved(parts, named: Mapping[str, str]) -> dict[str, str]:
 
 def guessed_pairs(inferred: Mapping[str, str], parts, nets) -> dict[str, dict[str, str]]:
     """``{rail: {cap: "U1.3"}}`` where which chip a capacitor is for is a guess: it says
-    nothing, and its rail feeds more than one."""
+    nothing, and its rail feeds more than one, or the capacitors on it went to more than one."""
     by_ref = {p.ref: p for p in parts}
     out: dict[str, dict[str, str]] = {}
     for n in nets:
-        if _is_ground(n.name) or len({r for r, _ in _load_pins(n, by_ref) or ()}) < 2:
+        if _is_ground(n.name):
             continue
         refs = {str(r) for r, _ in n.nodes}
         nodes = {f"{r}.{p}" for r, p in n.nodes}
         caps = {c: t for c, t in inferred.items() if c in refs and t in nodes}
-        if caps:
+        chips = {r for r, _ in _load_pins(n, by_ref) or ()}
+        chips |= {t.partition(".")[0] for t in caps.values() if t.startswith("U")}
+        if caps and len(chips) > 1:
             out[n.name] = dict(sorted(caps.items()))
     return out
+
+
+def guess_report(inferred: Mapping[str, str], circuit) -> dict:
+    """What the placement report says of the capacitors the spec says nothing of:
+    ``decouples_guessed`` (:func:`guessed_pairs`) and ``decouples_drawn``, those placed at the chip
+    the schematic draws them at (#1305; absent where nobody worked that out). The pin may be
+    another one of the chip: under an array a capacitor can be moved to a free ball."""
+    def chip(target):
+        return str(target).partition(".")[0]
+    drawn = circuit.decoupling
+    same = sorted(c for c, t in inferred.items() if chip(drawn.get(c, "")) == chip(t))
+    return {"decouples_guessed": guessed_pairs(inferred, circuit.parts, circuit.nets),
+            **({"decouples_drawn": same} if drawn else {})}
 
 
 def supply_warnings(report: Mapping) -> list[str]:
@@ -113,9 +128,14 @@ def supply_warnings(report: Mapping) -> list[str]:
                     "for that pin, so the capacitor was not placed at it and its distance was "
                     "not measured. Name a pin that has a pad, or give the chip a pin_map.")
     for rail, pairs in (report.get("decouples_guessed") or {}).items():
-        said.append(f"decouples_guessed: {rail} feeds several chips and nothing says which one "
+        drawn = [c for c in pairs if c in (report.get("decouples_drawn") or ())]
+        which = "" if not drawn else ", where the schematic draws them" \
+            if len(drawn) == len(pairs) else f", where the schematic draws {', '.join(drawn)}"
+        write = ", ".join(f'"decouples": "{to}" on {cap}' for cap, to in sorted(pairs.items()))
+        said.append(f"decouples_guessed: {rail} has several chips and nothing says which one "
                     f"{', '.join(pairs)} {'is' if len(pairs) == 1 else 'are'} for; placed as "
-                    f"{_arrows(pairs)}. Declare `decouples` (\"U3.5\") to choose.")
+                    f"{_arrows(pairs)}{which}. To keep this, write {write}; to choose, "
+                    "name another pin.")
     return said
 
 
