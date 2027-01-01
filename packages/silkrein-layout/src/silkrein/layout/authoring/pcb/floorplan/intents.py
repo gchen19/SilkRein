@@ -479,6 +479,27 @@ def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]
     return out
 
 
+def _drawn_at(nl: Netlist, cap: str, rail: str) -> tuple | None:
+    """The pin on ``rail`` that the schematic draws this capacitor at (#1305), or ``None``."""
+    name, _, num = nl.problem.drawn.get(cap, "").partition(".")
+    on = nl.nets.get(rail, ())
+    return next((at for at in on if at[0] == name and nl.pad(at).num == num), None)
+
+
+def _as_drawn(nl: Netlist, rail: str, caps: list[str], seats: dict, taken) -> dict[str, tuple]:
+    """``seats`` with each capacitor at the chip the schematic draws it at. The sheet says which
+    chip; which of its supply pins is settled here, one that no other capacitor has if there is."""
+    drawn = {c: at for c in caps if (at := _drawn_at(nl, c, rail))}
+    kept = {c: at for c, at in seats.items() if c not in drawn or drawn[c][0] == at[0]}
+    loads = _supply_pins(nl, rail)[0]
+    for c, at in drawn.items():
+        if c not in kept:
+            held = {*taken, *kept.values()}
+            pins = [at, *(p for p in loads if p[0] == at[0])]
+            kept[c] = next((p for p in pins if p not in held), at)
+    return kept
+
+
 def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
     """Which pin each bypass capacitor serves, and the two legs of its loop."""
     prob, out = nl.problem, declared_links(nl, declared)
@@ -490,12 +511,15 @@ def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
             continue
         nets = [part.pads[i].net for i in ends]
         hot = [i for i, n in zip(ends, nets, strict=True) if n not in nl.ground]
-        if len(hot) == 1 and nets != hot and part.pads[hot[0]].net in nl.supply:
+        if len(hot) == 1 and nets != hot and (
+            part.pads[hot[0]].net in nl.supply or _drawn_at(nl, part.ref, part.pads[hot[0]].net)
+        ):
             on_rail.setdefault(part.pads[hot[0]].net, []).append((part, hot[0], sum(ends) - hot[0]))
     for rail, found in on_rail.items():
         size = {c[0].ref: farads(c[0]) or 0.0 for c in found}
         caps = sorted(found, key=lambda c: (size[c[0].ref], _natural(c[0].ref)))
-        seats = _seats(nl, rail, caps, size, taken, regulators)
+        seats = _seats(nl, rail, caps, size, taken, regulators) if rail in nl.supply else {}
+        seats = _as_drawn(nl, rail, [c[0].ref for c in caps], seats, taken)
         for part, hot, cold in caps:
             at = seats.get(part.ref)
             if at is None:

@@ -213,12 +213,12 @@ _GROUND_NET_RE = re.compile(r"(?i)(?:^|[/_])(?:a|p|d)?gnd\b|ground|^vss")
 _SWITCH_NET_RE = re.compile(r"^(SW|LX|PH|SWH|SWL|BOOT|BST)\d*$", re.IGNORECASE)
 
 
-def _infer_decouples(parts, nets, constraints) -> dict[str, str]:
+def _infer_decouples(parts, nets, constraints, drawn=None) -> dict[str, str]:
     """SR-1230 / SR-2709: ``{cap_ref: "IC.pin"}`` for each undeclared bypass cap —
     see :mod:`.decap_infer` (loads, not the regulator, on a shared rail; caps
     spread over the load pins; no crystal or reset/enable net)."""
     from .decap_infer import infer_decouples
-    return infer_decouples(parts, nets, constraints)
+    return infer_decouples(parts, nets, constraints, drawn)
 
 
 def _is_ground_net(net_name: "Optional[str]") -> bool:
