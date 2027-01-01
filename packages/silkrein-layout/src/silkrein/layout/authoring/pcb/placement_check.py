@@ -172,8 +172,9 @@ def _held(part: BoardPart) -> list[list[tuple[float, float]]]:
     the circle the box of its pad stands for (#1319)."""
     if part.courtyard_source == "pads" and len(part.pads) == 1:
         pad, (x0, y0, x1, y1) = part.pads[0], part.courtyard_local
-        round_one = pad.hole is not None and pad.hole.a == pad.hole.b and pad.core[:2] == pad.core[2:]
-        if round_one and pad.radius > 0 and abs((x1 - x0) - (y1 - y0)) < _TOL_MM:
+        drilled = pad.hole is not None and pad.hole.a == pad.hole.b
+        circle = pad.radius > 0 and pad.core[:2] == pad.core[2:]
+        if drilled and circle and abs((x1 - x0) - (y1 - y0)) < _TOL_MM:
             return [_round_poly(pad.at, pad.at, (x1 - x0) / 2)]
     return part.framed_courtyard_pieces
 
