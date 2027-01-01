@@ -751,23 +751,26 @@ def _fuse_at_the_plug(nl: Netlist, part) -> list[Link]:
 
 def _clamp_on_its_signal(nl: Netlist, part, own: set[str]) -> list[Link]:
     """A dual diode from a signal to both rails, behind the resistor that limits its current: by
-    that resistor and at the chip's pin. The links are of a kind that ties no channels together:
-    the same clamp of the next channel is at another pin of the chip."""
-    out: list[Link] = []
+    that resistor, and the two of them nearer to the connector the signal comes in by than to the
+    chip, for what is before them is not protected. The pull to the chip is the weakest: round its
+    pins its capacitors come first.
+
+    The links are of a kind that ties no channels together: the same clamp of the next channel is
+    at another pin of the chip."""
     held = nl.ground | nl.supply
-    for i, pad in enumerate(part.pads):
-        if pad.net not in own:
-            continue
-        nodes = nl.nets[pad.net]
-        chip = [at for at in nodes if is_chip(nl.part(at))][:1]
-        series = [at for at in nodes if nl.part(at).prefix == "R"]
-        # not the one that pulls the signal to a supply or to ground
-        series.sort(key=lambda at: not {q.net for q in nl.part(at).pads}.isdisjoint(held))
-        # the pull to the chip is the weaker: round its pins its capacitors come first
-        weak, strong = (0.5, 1.0) if chip and series else (2.0, 2.0)
-        out += [Link((part.ref, i), at, weak, "local", 8.0) for at in chip]
-        out += [Link((part.ref, i), at, strong, "local", 8.0) for at in series[:1]]
-        break
+    i = next(k for k, q in enumerate(part.pads) if q.net in own)
+    nodes = nl.nets[part.pads[i].net]
+    chips = [at for at in nodes if is_chip(nl.part(at))][:1]
+    series = [at for at in nodes if nl.part(at).prefix == "R"]
+    # not the one that pulls the signal to a supply or to ground
+    series.sort(key=lambda at: not {q.net for q in nl.part(at).pads}.isdisjoint(held))
+    out = [Link((part.ref, i), at, 0.3 if series else 1.0, "local", 8.0) for at in chips]
+    for at in series[:1]:
+        out.append(Link((part.ref, i), at, 1.0, "local", 8.0))
+        for k, pad in enumerate(nl.part(at).pads):
+            far = nl.nets[pad.net] if pad.net and pad.net not in held | {part.pads[i].net} else ()
+            plugs = [q for q in far if nl.part(q).prefix in CONNECTORS]
+            out += [Link((at[0], k), q, 0.5, "local", 8.0) for q in plugs[:1]]
     return out
 
 
@@ -783,14 +786,15 @@ def _only_power(nl: Netlist, plug) -> bool:
 
 
 def _clamps(nl: Netlist, net: str) -> set[str]:
-    """The diodes from a net to ground."""
-    return {
-        at[0]
-        for at in nl.nets[net]
-        if nl.part(at).prefix in ("D", "TVS", "Z")
-        and (ends := _two_ended(nl.part(at)))
-        and not {nl.part(at).pads[i].net for i in ends}.isdisjoint(nl.ground)
-    }
+    """The diodes from a net to ground and to nothing else, whatever the count of their pins."""
+    found = set()
+    for ref in {at[0] for at in nl.nets[net]}:
+        part = nl.problem.by_ref[ref]
+        if part.prefix in ("D", "TVS", "Z"):
+            used = {q.net for q in part.pads if q.net and _others(nl, q.net, part)}
+            if used - nl.ground == {net} and used & nl.ground:
+                found.add(ref)
+    return found
 
 
 def _clamp_past_the_fuse(nl: Netlist, part) -> list[Link]:
@@ -801,10 +805,11 @@ def _clamp_past_the_fuse(nl: Netlist, part) -> list[Link]:
     The circuit is the same when the rail comes in by a plug with signals, such as USB, and goes
     out by the fuse to a port. What tells them apart is the order: the way in is numbered first.
     Between a J1 and a BT1 there is no order, and the clamp stays at the plug on its rail."""
-    for i in _two_ended(part) or ():
-        net = part.pads[i].net
-        if net in nl.ground or part.ref != min(_clamps(nl, net), key=_natural):
+    for net in sorted({q.net for q in part.pads if q.net} - nl.ground):
+        clamps = _clamps(nl, net)
+        if part.ref not in clamps or part.ref != min(clamps, key=_natural):
             continue
+        i = next(k for k, q in enumerate(part.pads) if q.net == net)
         _, sources, entries = _supply_pins(nl, net)
         out = {at[0] for at in entries}
         if sources or not out or any(_only_power(nl, nl.problem.by_ref[r]) for r in out):

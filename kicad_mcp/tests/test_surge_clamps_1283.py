@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from silkrein.layout.authoring.pcb.floorplan.channels import find_channels
 from silkrein.layout.authoring.pcb.floorplan.intents import Netlist, all_links
 
@@ -26,6 +28,19 @@ INPUTS = chip("J6", "RAW1", "RAW2", "GND", footprint="Screw")
 def test_a_signals_clamp_is_by_its_resistor_and_pin_and_not_at_a_header_with_its_rail():
     got = links(HEADER, AMP, INPUTS, two("R1", "RAW1", "IN1", "1k"), dual("D1", "IN1"))
     assert at(got, "D1") == {("R1.2", "local"), ("U6.3", "local")}
+
+
+def test_the_resistor_and_its_clamp_are_nearer_to_the_plug_than_to_the_chip():
+    """What is before them is not protected (found by blind judges: 30 mm of bare input)."""
+    nl = Netlist(board(HEADER, AMP, INPUTS, two("R1", "RAW1", "IN1", "1k"), dual("D1", "IN1")))
+    pull = {(ln.a[0], ln.b[0]): ln.weight for ln in all_links(nl) if ln.kind == "local"}
+    assert set(pull) == {("D1", "R1"), ("R1", "J6"), ("D1", "U6")}
+    assert pull["D1", "R1"] > pull["R1", "J6"] > pull["D1", "U6"] > 0
+
+
+def test_a_clamp_with_no_resistor_is_at_the_chip():
+    nl = Netlist(board(HEADER, AMP, dual("D1", "IN1")))
+    assert [(ln.b[0], ln.weight) for ln in all_links(nl) if ln.a[0] == "D1"] == [("U6", 1.0)]
 
 
 def test_a_clamp_on_a_plugs_own_signal_is_at_that_plug():
@@ -173,6 +188,10 @@ def test_of_two_plugs_with_the_signal_the_one_that_also_has_its_supply():
     assert at(links(sensor, probe, AMP, dual("D1", "DATA")), "D1") == {("J6.3", "protection")}
 
 
+#: What the signals of a plug lead to: without it they are not in use.
+USES = chip("U9", "CANH", "CANL", "D+", "D-", "12V", "SDA", "GND:power_in", "TX", "RX")
+
+
 def port(*pins):
     """A supply that comes in by a plug with signals and goes out by a fuse to a power-only one."""
     return (
@@ -180,6 +199,7 @@ def port(*pins):
         two("F1", "5V", "5V_OUT"),
         chip("J2", "5V_OUT", "GND", footprint="Screw"),
         two("D1", "5V", "GND"),
+        USES,
     )
 
 
@@ -191,7 +211,7 @@ def test_the_clamp_of_an_input_with_signals_is_not_at_the_fuse_of_an_output():
 def test_the_clamp_of_a_rail_made_on_the_board_is_not_at_the_fuse_of_an_output():
     ldo = chip("U2", "12V:power_in", "GND:power_in", "5V:power_out", "EN")
     fused = two("F1", "5V", "5V_OUT"), chip("J1", "5V_OUT", "GND", footprint="Screw")
-    parts = ldo, *fused, two("D1", "5V", "GND")
+    parts = ldo, USES, *fused, two("D1", "5V", "GND")
     assert at(links(*parts), "D1") == {("U2.3", "protection")}
     header = chip("J2", "5V", "GND", "SDA", footprint="PinHeader")
     assert at(links(*parts, header), "D1") == {("J2.1", "protection")}
@@ -255,7 +275,7 @@ def test_a_battery_or_a_plug_of_another_kind_is_not_taken_for_the_way_in():
     field = chip("J1", "VBAT", "GND", "CANH", "CANL")
     for ref in ("BT1", "CN2"):
         plug = chip(ref, "CELL", "GND", footprint="Holder")
-        got = links(plug, two("F1", "CELL", "VBAT"), field, two("D1", "VBAT", "GND"))
+        got = links(plug, two("F1", "CELL", "VBAT"), field, two("D1", "VBAT", "GND"), USES)
         assert at(got, "D1") == {("J1.1", "protection")}
 
 
@@ -330,3 +350,57 @@ def test_a_pull_up_is_not_the_resistor_either():
         HEADER, AMP, INPUTS, two("R1", "3V3", "IN1"), two("R2", "RAW1", "IN1"), dual("D1", "IN1")
     )
     assert at(got, "D1") == {("R2.2", "local"), ("U6.3", "local")}
+
+
+def test_a_diode_with_one_pad_number_on_two_nets_stops_nothing():
+    """A board edited by hand. KiCad gives equal numbers one net."""
+    odd = chip("D1", "5V", "S", "GND", footprint="SOT-23")
+    odd.pads[2] = replace(odd.pads[2], num=odd.pads[1].num)
+    links(chip("U1", "5V", "GND", "S", "T"), odd)
+
+
+def test_a_clamp_with_three_pins_before_the_fuse_is_one_too():
+    field = chip("J3", "VLOAD", "GND", "CANH", "CANL")
+    for pins in (("GND", "unconnected-(D1-NC-Pad2)", "VIN"), ("VIN", "VIN", "GND")):
+        first = chip("D1", *pins, footprint="SOT-23")
+        got = links(POWER, FUSE, field, USES, first, two("D2", "VLOAD", "GND"))
+        assert {pin.split(".")[0] for pin, _ in at(got, "D1")} == {"J2"}
+        assert at(got, "D2") == {("J3.1", "protection")}
+
+
+def test_the_way_in_is_first_by_number_and_not_by_letters():
+    got = links(
+        chip("J9", "VIN", "GND"),
+        FUSE,
+        chip("J10", "VLOAD", "GND", "CANH", "CANL"),
+        USES,
+        two("TVS1", "VLOAD", "GND"),
+    )
+    assert at(got, "TVS1") == {("F1.2", "protection")}
+
+
+def test_plugs_of_two_kinds_on_the_rail_have_no_order():
+    plugs = chip("J2", "VLOAD", "GND", "CANH"), chip("P1", "VLOAD", "GND", "CANL")
+    got = links(chip("J1", "VIN", "GND"), FUSE, *plugs, USES, two("D9", "VLOAD", "GND"))
+    assert at(got, "D9") == {("J2.1", "protection")}
+
+
+def test_a_plug_with_signals_before_the_fuse_is_not_taken_for_the_way_in():
+    """USB, fused, to a string of pixels: main's link stays."""
+    usb = chip("J1", "VIN", "GND", "D+", "D-")
+    pixels = chip("J3", "VLOAD", "GND", "SDA")
+    got = links(usb, FUSE, pixels, USES, two("D9", "VLOAD", "GND"))
+    assert at(got, "D9") == {("J3.1", "protection")}
+
+
+def test_a_transistor_is_no_dual_diode():
+    gate = transistor("GATE", "3V3", "GND")
+    assert not {k for _, k in at(links(HEADER, AMP, gate, two("R1", "GATE", "IN1")), "Q1")} & {
+        "local"
+    }
+
+
+def test_the_gate_may_have_a_zener_to_the_source_and_not_a_test_point():
+    down = two("R1", "GATE", "GND", "100k")
+    assert behind(down, two("Z1", "GATE", "12V"))
+    assert not behind(down, two("TP1", "GATE", "GND"))
