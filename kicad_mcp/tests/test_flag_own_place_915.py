@@ -294,6 +294,30 @@ def _dots(text):
             sorted(p for p, n in dots.items() if n > 1))
 
 
+def _idle_dots(text):
+    """The dots of a sheet where fewer than three lines meet: a wire end is one, a wire that
+    passes is two, and the supply symbols on the point are one."""
+    wires = {frozenset([(float(a), float(b)), (float(c), float(d))])
+             for a, b, c, d in WIRE.findall(text)}
+    marks = {(float(x), float(y)) for _lib, x, y in SYMBOL.findall(text)}
+
+    def lines(p):
+        passing = (w for w in wires if p not in w and len(w) == 2)
+        return (sum(p in w for w in wires) + (p in marks)
+                + 2 * sum(serialize_emit._on_segment(p, *w, eps=1e-3) for w in passing))
+    return sorted(p for x, y in DOT.findall(text) if lines(p := (float(x), float(y))) < 3)
+
+
+def test_no_recorded_sheet_has_a_dot_where_nothing_branches():
+    bare = """(wire (pts (xy 0 0) (xy 5.08 0))) (junction (at 5.08 0))
+        (symbol (lib_id "power:GND") (at 5.08 0 90))"""
+    assert _idle_dots(bare) == [(5.08, 0.0)]
+    assert _idle_dots(bare + "(wire (pts (xy 5.08 0) (xy 5.08 5.08)))") == []
+    assert _idle_dots(bare + "(wire (pts (xy 5.08 -5.08) (xy 5.08 5.08)))") == []
+    sheets = {p.name: p.read_text() for p in golden.GOLDEN_DIR.rglob("*.canon.sch")}
+    assert {n: got for n, text in sheets.items() if (got := _idle_dots(text))} == {}
+
+
 def test_no_recorded_sheet_joins_a_flag_without_a_dot():
     """#1239: the dot was left out where the wire of a flag starts at a supply symbol, and
     where a flag stands on a corner of its net."""
@@ -332,6 +356,17 @@ def test_two_wires_at_a_supply_symbol_have_a_dot_without_a_flag_there(monkeypatc
                      turn_stacked_flags=True)
     assert len(WIRE.findall(text)) == 2
     assert [(float(x), float(y)) for x, y in DOT.findall(text)] == ([] if twice else [A])
+
+
+def test_a_planned_flag_wire_that_is_not_drawn_makes_no_joint():
+    """Another sheet carries the net's flag: one wire ends at the symbol, and there is no dot."""
+    pin, flag_at = (A[0] + 5.08, A[1]), (A[0], A[1] - 5.08)
+    ps = replace(_rail(), at=pin, stub=[pin, A], flag_at=flag_at, flag_stub=[A, flag_at])
+    for skip, wires, dots in (({"+3V3"}, 1, []), (set(), 2, [A])):
+        text = serialize(_geometry([], [ps]), {}, SymbolCatalog(), turn_stacked_flags=True,
+                         skip_pwr_flag_for=skip)
+        assert len(WIRE.findall(text)) == wires
+        assert [(float(x), float(y)) for x, y in DOT.findall(text)] == dots
 
 
 # --- the rule layout --------------------------------------------------------------
