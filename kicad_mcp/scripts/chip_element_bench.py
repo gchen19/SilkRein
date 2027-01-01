@@ -6,10 +6,16 @@ each, and read over the bands that vendor gives a figure for.
 
     chip_element_bench.py run --out rows.json [--only 2450,0830] [--threads 2]
     chip_element_bench.py report --out rows.json [--write]
+    chip_element_bench.py place --out place.json
+    chip_element_bench.py cable --out cable.json
 
 ``run`` keeps the solved impedances and skips a board it already has, so two of them with
 different ``--only`` and ``--out`` may run side by side; ``report`` takes several files.
 ``--write`` puts the rows into the data file the tool reads its error from.
+
+``place`` moves one part along a short and a long edge; ``cable`` hangs a feed cable on the
+ground of a board the model reads too low and of one it does not
+(``design/ceramic_antenna_match_1086_2027-01-01.md``).
 """
 from __future__ import annotations
 
@@ -20,6 +26,9 @@ from pathlib import Path
 
 import kicad_mcp  # noqa: F401  (puts the packages on the path)
 from silkrein.em.openems import chip_element as ce
+
+
+_KEEP = ("freq_hz", "re", "im", "efficiency", "size", "engine_version")
 
 
 def _key(rig: dict) -> str:
@@ -41,10 +50,57 @@ def run(out: Path, only: list[str], threads: int | None) -> None:
             if not r.get("ok"):
                 print(name, "FAILED", r.get("error"), flush=True)
                 continue
-            done[name] = {k: r[k] for k in ("freq_hz", "re", "im", "efficiency", "size",
-                                            "engine_version")}
+            done[name] = {k: r[k] for k in _KEEP}
             out.write_text(json.dumps(done))
             print(name, ce.figures(r, band), flush=True)
+
+
+def _each(out: Path, jobs: dict, f0_hz: float | None, threads: int | None) -> None:
+    """Solve ``{name: (model, band)}``, skipping what ``out`` holds."""
+    from silkrein.em.openems.antenna_estimate import emerge_solve
+    done = json.loads(out.read_text()) if out.is_file() else {}
+    for name, (model, band) in jobs.items():
+        if name in done:
+            continue
+        r = emerge_solve(model, f0_hz=f0_hz or sum(band) / 2, threads=threads)
+        if not r.get("ok"):
+            print(name, "FAILED", r.get("error"), flush=True)
+            continue
+        done[name] = {k: r[k] for k in _KEEP}
+        out.write_text(json.dumps(done))
+        print(name, ce.figures(r, band), flush=True)
+
+
+#: The board and the places of the sweep along an edge: ground [along, across], from the corner.
+PLACES = {"short edge": ([44, 30], (0.5, 6, 12.5)), "long edge": ([24, 50], (0.5, 8, 16, 22.5))}
+
+
+def place(out: Path, threads: int | None) -> None:
+    jobs = {f"{edge} {at:g} mm": (ce.element_model(ground, 6, [5, 2, 2], at_mm=at),
+                                  [2.4e9, 2.4835e9])
+            for edge, (ground, places) in PLACES.items() for at in places}
+    _each(out, jobs, None, threads)
+
+
+def with_cable(model: dict, length_mm: float, width_mm: float) -> dict:
+    """``model`` with a 2.2 mm metal rod from the far end of its ground outward."""
+    if not length_mm:
+        return model
+    h = max(ly["z_mm"] for ly in model["layers"] if ly["name"] == "F.Cu")
+    rod = {"shape": "box", "metal": True, "x_mm": [-length_mm, 3.0],
+           "y_mm": [width_mm / 2 - 1.1, width_mm / 2 + 1.1], "z_mm": [h, h + 2.2]}
+    return {**model, "bodies": [*model["bodies"], rod]}
+
+
+def cable(out: Path, threads: int | None) -> None:
+    jobs = {}
+    for rig in ce.load_rigs(reference=True):
+        if rig["id"] == "johanson-0868at43a0020001e" or rig.get("variant", "").startswith("40 x 20"):
+            band = [1e6 * v for v in rig["cases"][0]["band_mhz"]]
+            for length in (100, 300):
+                model = with_cable(ce.rig_model(rig), length, rig["ground_mm"][1])
+                jobs[f"{rig['id']} cable {length} mm"] = (model, band)
+    _each(out, jobs, None, threads)
 
 
 def rows(solved: dict) -> list[dict]:
@@ -103,8 +159,14 @@ def main() -> None:
     b = sub.add_parser("report")
     b.add_argument("--out", type=Path, nargs="+", required=True)
     b.add_argument("--write", action="store_true")
+    for name in ("place", "cable"):
+        c = sub.add_parser(name)
+        c.add_argument("--out", type=Path, required=True)
+        c.add_argument("--threads", type=int)
     ns = p.parse_args()
-    if ns.do == "run":
+    if ns.do in ("place", "cable"):
+        {"place": place, "cable": cable}[ns.do](ns.out, ns.threads)
+    elif ns.do == "run":
         run(ns.out, [o for o in ns.only.split(",") if o], ns.threads)
     else:
         report(ns.out, write=ns.write)

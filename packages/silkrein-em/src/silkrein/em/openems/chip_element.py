@@ -88,33 +88,39 @@ def _stitches(grounds: list, h: float, step: float) -> list[dict]:
 
 
 def element_model(ground_mm: list, strip_mm: float, body_mm: list, *, place: str = "corner",
-                  clear_mm: float | None = None, feed: str = "side", edge_mm: float = 1.0,
+                  clear_mm: float | None = None, clear_at_mm: float = 0.0,
+                  at_mm: float | None = None, feed: str = "side", edge_mm: float = 1.0,
                   laminate: dict | None = None, metal: bool = False) -> dict:
     """The board and the part for :func:`~.antenna_estimate.emerge_solve`.
 
     ``x`` runs along the board to the part, ``y`` across it; the ground is ``[along, across]``
-    and the strip without copper lies beyond it, ``clear_mm`` of its width from one corner. The
-    part lies at the outer edge, its length along ``y``, in the corner or the middle of what is
-    clear, fed at the end toward the board's middle. ``ValueError`` when it does not
-    fit."""
+    and the strip without copper lies beyond it, ``clear_mm`` of its width, ``clear_at_mm``
+    from one corner. The part lies at the outer edge, its length along ``y``, in the corner or
+    the middle of what is clear, fed at the end toward the board's middle. ``at_mm`` puts its
+    near end that far from the board's corner instead, and what is clear moves along with it.
+    ``ValueError`` when it does not fit."""
     (g, width), (length, across, height) = ground_mm, body_mm
     lam = {**VENDOR_LAMINATE, **(laminate or {})}
     h, x_end = lam["thickness_mm"], g + strip_mm
     clear = width if clear_mm is None else min(clear_mm, width)
-    y0 = edge_mm if place == "corner" else (clear - length) / 2
+    offset = edge_mm if place == "corner" else (clear - length) / 2
+    first = min(clear_at_mm if at_mm is None else max(at_mm - offset, 0.0), width - clear)
+    y0, last = first + offset if at_mm is None else at_mm, first + clear
     y1, xc = y0 + length, x_end - min(edge_mm, 1.0) - across / 2
-    if y0 < 0 or y1 + 0.5 > clear or xc - across / 2 < g + _GAP_MM:
+    if y0 < first or y1 + 0.5 > last or xc - across / 2 < g + _GAP_MM:
         msg = (f"a {length:g} x {across:g} mm part does not fit a strip {strip_mm:g} mm deep and "
                f"{clear:g} mm wide")
         raise ValueError(msg)
     grounds = [(0.0, 0.0, g, width)]
-    if clear < width - 0.5:
-        grounds.append((g, clear, x_end, width))
+    if beside := last < width - 0.5:
+        grounds.append((g, last, x_end, width))
+    if first > 0.5:
+        grounds.append((g, 0.0, x_end, first))
     top = [_rect(xc - across / 2, y1 - _LAND_MM, xc + across / 2, y1 + _LAND_MM)]
     t = _TRACE_MM
-    if feed == "inline" and len(grounds) > 1:
-        top.append(_rect(xc - t / 2, y1, xc + t / 2, clear - _GAP_MM))
-        port = {"at": [xc, clear - _GAP_MM / 2], "origin_mm": [xc - t / 2, clear - _GAP_MM, h],
+    if feed == "inline" and beside:
+        top.append(_rect(xc - t / 2, y1, xc + t / 2, last - _GAP_MM))
+        port = {"at": [xc, last - _GAP_MM / 2], "origin_mm": [xc - t / 2, last - _GAP_MM, h],
                 "u_mm": [t, 0.0, 0.0], "v_mm": [0.0, _GAP_MM, 0.0], "axis": "y"}
     else:
         yf = y1 - _LAND_MM + t / 2
@@ -150,7 +156,8 @@ def rig_model(rig: dict, ground_mm: list | None = None, laminate: dict | None = 
     """``rig``'s part on its vendor's board, or on another ground and laminate."""
     own = {k: rig[k] for k in ("eps_r", "loss_tangent") if k in rig}
     return element_model(ground_mm or rig["ground_mm"], rig["strip_mm"], rig["body_mm"],
-                         place=rig["place"], clear_mm=rig["clear_mm"], feed=rig["feed"],
+                         place=rig["place"], clear_mm=rig["clear_mm"],
+                         clear_at_mm=rig.get("clear_at_mm", 0.0), feed=rig["feed"],
                          edge_mm=rig["edge_mm"], laminate=laminate or own or None,
                          metal=bool(rig.get("metal")))
 
