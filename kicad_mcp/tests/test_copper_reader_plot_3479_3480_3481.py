@@ -27,13 +27,18 @@ filled 20 × 10 mm "cover" over the half of the board one bulge would land in, s
 two directions differ by 1.5π − π/4 mm².
 
 * **#124** — a pad-primitive ``gr_poly`` with ``(fill no)`` is its outline only; it was
-  read filled.
+  read filled. A pad-primitive ``gr_arc`` whose mid point is one of its ends has the
+  centre of SR-3480 but always sweeps the negative way, and is the straight run where
+  that would be 240° or more. A ``gr_arc`` / ``fp_arc`` with three distinct points on one
+  line is plotted before 10.0.9 about a centre cut off at 2³¹ nm: no area is read for it,
+  and a warning says where it is.
 
 Later KiCads plot some rows the way their DRC reads them (#132): 10.0.4 no longer
 simplifies a polygon (the spike is plotted, and a point list that encloses nothing is
 its pen's stroke) and plots a width-0 line of no length as its 0.1 mm dot; 10.0.9 also
-plots an arc whose mid point is an end as the straight run. ``_CHANGED_IN`` lists those
-rows by the first measured KiCad that plots them so; the reader takes the matching
+plots an arc whose mid point is an end, or whose points are on one line, as the
+straight run. ``_CHANGED_IN`` lists those rows
+by the first measured KiCad that plots them so; the reader takes the matching
 ``PLOT_RULES`` row, and every row of that table is asserted whatever KiCad is installed.
 """
 from __future__ import annotations
@@ -51,6 +56,7 @@ from silkrein.core.pad_copper import pad_node_copper
 from kicad_mcp.cli import KiCadCli
 from kicad_mcp.copper_balance import copper_balance_report
 from kicad_mcp.copper_geometry import (
+    ARC_ON_ONE_LINE,
     PLOT_RULES,
     ZERO_WIDTH_PEN_MM,
     PlotRules,
@@ -80,6 +86,8 @@ _Z = "(stroke (width 0) (type solid))"
 _PEN05 = "(stroke (width 0.5) (type solid))"
 # 20 × 10 mm of copper over y < 110 (or x < 110): a bulge into it adds nothing
 _COVER_UP = (f'(gr_rect (start 100 100) (end 120 110) {_Z} (fill yes) (layer "F.Cu"))')
+# 8 × 2 mm over y < 110, small enough that the side shows in the area
+_COVER_SMALL = f'(gr_rect (start 107 108) (end 115 110) {_Z} (fill yes) (layer "F.Cu"))'
 _COVER_LEFT = (f'(gr_rect (start 100 100) (end 110 120) {_Z} (fill yes) (layer "F.Cu"))')
 
 
@@ -101,6 +109,15 @@ def _pad(prims: str, angle: float = 0) -> str:
 
 def _pad_triangle(style: str) -> str:
     return f"(gr_poly (pts (xy -2 -2) (xy 2 -2) (xy 0 2)) {style})"
+
+
+def _pad_arc(s: str, m: str, e: str, width: float = 1) -> str:
+    return f"(gr_arc (start {s}) (mid {m}) (end {e}) (width {width}))"
+
+
+def _fp_arc_on_one_line(angle: float) -> str:
+    return _fp('(fp_arc (start -1 -1) (mid 0 0) (end 2 2) (stroke (width 1) (type solid)) '
+               '(layer "F.Cu"))', angle)
 
 
 def _arc(kind: str, s: str, m: str, e: str, width: float = 1) -> str:
@@ -251,6 +268,37 @@ _TRUTH: dict[str, tuple[str, str | None, float]] = {
         (_pad(_pad_triangle("(width 0)")), None, 8.0),
     "pad_primitive_poly_without_fill_node":
         (_pad(_pad_triangle("(width 0.5)")), None, 11.438),
+    # --- #124: a pad-primitive arc whose mid point is one of its ends (measured) -------
+    "pad_arc_mid_is_start_side":
+        (_pad(_pad_arc("0 0", "0 0", "3 0")) + _COVER_SMALL, None, 20.700),
+    "pad_arc_mid_is_end_side":
+        (_pad(_pad_arc("0 0", "3 0", "3 0")) + _COVER_SMALL, None, 20.700),
+    "pad_arc_reversed_side":
+        (_pad(_pad_arc("3 0", "3 0", "0 0")) + _COVER_SMALL, None, 16.780),
+    "pad_arc_mid_is_end_diagonal":
+        (_pad(_pad_arc("-2 -2", "1 2", "1 2")), None, 6.760),
+    "pad_arc_mid_is_end_diagonal_turned_footprint":
+        (_pad(_pad_arc("-2 -2", "1 2", "1 2"), 30), None, 6.760),
+    # the long way round: 208° of the circle, where a board arc takes the other 152°
+    "pad_arc_mid_is_start_long_way":
+        (_pad(_pad_arc("0 0", "0 0", "1 4")), None, 8.480),
+    # 254° would be past the limit: the straight run, as every KiCad plots it
+    "pad_arc_mid_is_start_past_240_deg":
+        (_pad(_pad_arc("-2 -2", "-2 -2", "1 2")), None, 5.832),
+    # --- #124: three distinct points on one line --------------------------------------
+    "gr_arc_on_one_line": (_arc("gr", "110 110", "111.5 110", "113 110"),
+                           ARC_ON_ONE_LINE, 0.0),
+    "gr_arc_on_one_line_mid_past_the_end": (_arc("gr", "110 110", "115 110", "113 110"),
+                                            ARC_ON_ONE_LINE, 0.0),
+    "w0_gr_arc_on_one_line": (_arc("gr", "110 110", "111.5 110", "113 110", 0),
+                              ARC_ON_ONE_LINE, 0.0),
+    "fp_arc_on_one_line_turned_footprint": (_fp_arc_on_one_line(30), ARC_ON_ONE_LINE, 0.0),
+    # controls, plotted straight by every KiCad: 1 nm off the line, a track, a pad primitive
+    "gr_arc_1nm_off_one_line": (_arc("gr", "110 110", "111.5 110.000001", "113 110"),
+                                None, 3.0 + math.pi / 4),
+    "track_arc_on_one_line": (_arc("track", "110 110", "111.5 110", "113 110"),
+                              None, 3.0 + math.pi / 4),
+    "pad_arc_on_one_line": (_pad(_pad_arc("0 0", "1.5 0", "3 0")), None, 3.0 + math.pi / 4),
 }
 
 
@@ -280,6 +328,16 @@ _CHANGED_IN: dict[str, dict[str, tuple[str | None, float]]] = {
         "fp_arc_mid_is_start_turned_footprint": (None, 200.48),     # measured
         **dict.fromkeys(("gr_arc_mid_is_start_diagonal", "gr_arc_mid_is_end_diagonal",
                          "track_arc_mid_is_end_diagonal"), (None, 5.0 + math.pi / 4)),
+        # #124: the pad primitives too, and the points on one line
+        **dict.fromkeys(("pad_arc_mid_is_start_side", "pad_arc_mid_is_end_side",
+                         "pad_arc_reversed_side"), (None, 17.893)),
+        **dict.fromkeys(("pad_arc_mid_is_end_diagonal",
+                         "pad_arc_mid_is_end_diagonal_turned_footprint"), (None, 5.832)),
+        "pad_arc_mid_is_start_long_way": (None, 4.903),
+        **dict.fromkeys(("gr_arc_on_one_line", "gr_arc_on_one_line_mid_past_the_end"),
+                        (None, 3.0 + math.pi / 4)),
+        "w0_gr_arc_on_one_line": (None, 3 * _W + _PEN_DOT),
+        "fp_arc_on_one_line_turned_footprint": (None, 3.0 * math.sqrt(2) + math.pi / 4),
     },
 }
 
@@ -333,7 +391,7 @@ def test_kicad_gerber_plot_agrees_with_the_truth_table(tmp_path, case):
     installed KiCad's (#132)."""
     rules = _installed_rules()
     body = _TRUTH[case][0]
-    _kind, want = _expected(case, rules)
+    kind, want = _expected(case, rules)
     r = copper_balance_report(_board(tmp_path, body, case), zone_fill="stored",
                               resolution_mm=0.01)
     assert r["method"]["plot_rules"]["rules_measured_on"] == rules.kicad
@@ -341,6 +399,10 @@ def test_kicad_gerber_plot_agrees_with_the_truth_table(tmp_path, case):
     assert g["checked"], g
     f_cu = g["layers"]["F.Cu"]
     gerber_mm2 = f_cu["gerber_copper_pct"] * 400.0 / 100.0
+    if kind == ARC_ON_ONE_LINE:     # not an arc: what it reads as is nobody's copper
+        straight = _expected(case, PLOT_RULES[-1])[1]
+        assert r["layers"]["F.Cu"]["copper_mm2"] == 0.0 and gerber_mm2 > 1.5 * straight
+        return
     assert gerber_mm2 == pytest.approx(want, rel=6e-3, abs=4e-3), f_cu
     report_mm2 = r["layers"]["F.Cu"]["copper_mm2"]
     assert report_mm2 == pytest.approx(gerber_mm2, rel=6e-3, abs=5e-3), f_cu
@@ -360,6 +422,56 @@ def test_half_circle_tie_breaks_apart_for_track_and_graphic():
         assert gr.sweep == pytest.approx(-math.pi)      # through y = 111.5
     # the shared rule is untouched: no circle through two points
     assert arc_circle(a, a, e) is None
+
+
+@pytest.mark.parametrize(("s", "m", "e", "centre", "sweep"), [
+    ((0, 0), (0, 0), (3, 0), (1.5, 0.0), -180.0),
+    ((3, 0), (3, 0), (0, 0), (1.5, 0.0), -180.0),
+    ((-2, -2), (1, 2), (1, 2), (1.0, -1.125), -106.260),
+    ((0, 0), (0, 0), (1, 4), (0.0, 2.125), -208.072),       # a board arc: +151.928
+    ((-2, -2), (-2, -2), (1, 2), None, None),               # 253.740: the straight run
+])
+def test_a_pad_primitive_arc_always_sweeps_the_negative_way(s, m, e, centre, sweep):
+    """#124, from the outlines KiCad 10.0.0 and 10.0.4 plot: the centre is a board arc's,
+    the direction is not its shorter way."""
+    arc = plotted_arc_circle(s, m, e, pad=True)
+    if centre is None:
+        assert arc is None
+        return
+    assert (arc.cx, arc.cy) == pytest.approx(centre)
+    assert math.degrees(arc.sweep) == pytest.approx(sweep, abs=1e-3)
+
+
+def test_a_pad_primitive_arc_turns_straight_at_240_degrees():
+    """Measured on 10.0.0 in 0.01 deg steps: 239.99 is an arc, 240.01 is the straight run."""
+    def end(deg):                      # start (0, 0), centre (0, 3), ``deg`` of sweep
+        q = math.radians(-90.0 - deg)
+        return 3.0 * math.cos(q), 3.0 + 3.0 * math.sin(q)
+    assert plotted_arc_circle((0, 0), (0, 0), end(239.99), pad=True) is not None
+    assert plotted_arc_circle((0, 0), (0, 0), end(240.01), pad=True) is None
+
+
+def test_an_arc_on_one_line_is_named_with_its_place(tmp_path):
+    """#124: no area is guessed for it, and the warning says which arc it is. KiCad 10.0.9
+    plots it straight, so there it is copper; a reader that mirrors the DRC and the
+    board outline keep the straight run on every KiCad."""
+    edge = ('(gr_arc (start 102 102) (mid 103 102) (end 104 102) '
+            '(stroke (width 0.1) (type solid)) (layer "Edge.Cuts"))')
+    pcb = _board(tmp_path, _arc("gr", "110 110", "111.5 110", "113 110")
+                 + _fp_arc_on_one_line(30) + edge)
+    old = copper_balance_report(pcb, zone_fill="stored", cross_check=False,
+                                kicad_version="10.0.4")
+    assert old["not_counted"] == {ARC_ON_ONE_LINE: 2} and old["not_plotted"] == []
+    (warning,) = [w for w in old["warnings"] if "on one line" in w]
+    assert warning.startswith("2 copper arc(s)")
+    assert "gr_arc at (110.0, 110.0) on F.Cu" in warning and "fp_arc of U1 at (" in warning
+    assert not any("drawn exactly" in w for w in old["warnings"])
+    new = copper_balance_report(pcb, zone_fill="stored", cross_check=False,
+                                kicad_version="10.0.9")
+    assert new["not_counted"] == {} and not any("on one line" in w for w in new["warnings"])
+    drc = read_board_copper(pcb, as_plotted=False)
+    assert drc.plot_undefined == [] and len(drc.shapes["F.Cu"]["graphics"]) == 2
+    assert read_board_copper(pcb).outline_bbox == drc.outline_bbox
 
 
 def test_off_axis_centre_is_on_the_repeated_points_vertical():
@@ -396,6 +508,7 @@ def test_as_drc_sees_it(tmp_path):
         f'(gr_line (start 102 102) (end 106 102) {_Z} (layer "F.Cu"))',
         _poly("gr_poly", _SPIKE),
         _arc("track", "102 116", "102 116", "105 116", 2),
+        _pad(_pad_arc("0 0", "0 0", "3 0")),
     ])
     bc = read_board_copper(_board(tmp_path, body), as_plotted=False)
     shapes = bc.shapes["F.Cu"]
@@ -403,6 +516,8 @@ def test_as_drc_sees_it(tmp_path):
     assert any(s.op == "capsule" and (116.0, 112.0) in s.args[:2]
                for s in shapes["graphics"])
     assert [s.args[:2] for s in shapes["tracks"]] == [((102.0, 116.0), (105.0, 116.0))]
+    assert [s.args[:2] for s in shapes["pads"] if s.op == "capsule"] == \
+        [((110.0, 110.0), (113.0, 110.0))]
 
 
 @pytest.mark.parametrize(("style", "gap"), [

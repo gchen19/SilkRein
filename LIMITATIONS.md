@@ -7883,20 +7883,31 @@ What this does not cover:
   goes with its pen, and a point list that encloses nothing is left out as
   `copper_poly_zero_area`. Those two are `as_plotted` only: KiCad's DRC sees
   the spike, and reads such a track arc as neither the straight run nor the
-  plotted half circle. **Still different from the gerber:** the same
-  degenerate arc as a pad primitive (KiCad polygonises it otherwise: straight
-  off an axis, a different circle for mid = end), and a `gr_arc` whose three
-  distinct points are on one line (plotted as a G02 arc whose centre is
-  clamped at 2³¹ nm, read as the straight run) — see #124 (SR-3627).
-- **What the plot draws depends on the KiCad that plots it (#132).** The two
+  plotted half circle. The same arc as a pad primitive has the same centre, but
+  always sweeps the negative way (y down, in the pad's own frame), short or
+  long, and is the straight run where that sweep would be 240° or more (#124;
+  measured on 10.0.0 and 10.0.4, each direction, radius and pad angle alike).
+- **A `gr_arc` / `fp_arc` whose three distinct points are on one line has no
+  known copper before KiCad 10.0.9 (#124).** 10.0.0 and 10.0.4 plot it as a
+  `G02` whose centre is cut off at 2³¹ nm, so its ends are not equally far
+  from the centre, and what a fab's CAM makes of it is unknown. The report
+  guesses no area: the arc is left out, counted in `not_counted` as
+  `copper_arc_on_one_line`, and a warning says where each one is. 10.0.9 plots
+  the straight run, which is then counted. A vertical one can plot straight on
+  the older versions too; no rule for which was found, so it is warned about
+  like the others. A track `arc` and a pad primitive with such points are
+  plotted straight by every KiCad measured.
+- **What the plot draws depends on the KiCad that plots it (#132).** The
   entries above are KiCad 10.0.0's plot. Measured on the PPA's 10.0.8 and 10.0.9
   (the hosted CI runners have 10.0.9) with the same one-item boards: **by
   10.0.8** a `segment`, track `arc`, `gr_line` or `fp_line` of no length is
   plotted as its pen's round dot, and a copper polygon is plotted as written —
   no simplification, so a spike is plotted, a polygon on one line is its pen's
   stroke, and `a → b → c → b` is the pen along its two runs; **10.0.9** also
-  plots an arc whose mid point is one of its ends as the straight run start →
-  end (10.0.8 still drew the half circle). A `gr_rect` / `fp_rect` whose start
+  plots an arc whose mid point is one of its ends, or whose points are on one
+  line, as the straight run start → end, among a pad's primitives too (10.0.8
+  still drew the half circle for a track and a graphic; its pad primitives were
+  not measured, nor its arcs on one line). A `gr_rect` / `fp_rect` whose start
   is its end and a polygon whose points all coincide still plot nothing. Every
   changed row now plots what KiCad's DRC reads (`as_plotted=False`), to within
   the raster. The reader keeps a table of this, `copper_geometry.PLOT_RULES`
