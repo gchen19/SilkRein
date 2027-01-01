@@ -133,3 +133,29 @@ def test_kicad_drc_agrees_to_a_hundredth(tmp_path, keys, turn):
         want.append(not re.search("courtyards_overlap", json.dumps(
             json.loads(rep.read_text())["violations"])))
     assert got == want == [True, True, False, False]
+
+
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
+@pytest.mark.parametrize(("first", "second", "dx", "dy", "turn"), [
+    ("round", "round", 8.492, 0.0, (0.0, 0.0)),
+    ("round", "box", 1.75 + 4.972 * math.cos(math.radians(36)),
+     4.972 * math.sin(math.radians(36)), (0.0, 54.0)),
+    ("half", "box", 4.722 * math.cos(math.radians(35.2)),
+     -4.722 * math.sin(math.radians(35.2)), (0.0, 125.2)),
+], ids=["two circles", "circle and side", "arc and side"])
+def test_what_kicad_reports_beside_a_curve_is_not_called_legal(
+        tmp_path, keys, first, second, dx, dy, turn):
+    """0.008 mm in each other. Straight sides may be 0.01 mm; KiCad's outline of a curve reaches
+    a little past it, and it reports these."""
+    pcb, rep = tmp_path / "b.kicad_pcb", tmp_path / "drc.json"
+    res = _build(pcb, keys[first], keys[second], dx, dy, turn=turn)
+    subprocess.run(["kicad-cli", "pcb", "drc", "--format", "json", "--severity-all",
+                    "-o", str(rep), str(pcb)], capture_output=True, check=False)
+    assert "courtyards_overlap" in {
+        v["type"] for v in json.loads(rep.read_text())["violations"]}
+    assert _verdict(res) == (False, 0, 1, ["PLACEMENT LEGALITY NOT ESTABLISHED"])
+
+
+def test_two_circles_that_just_touch_are_clear(tmp_path, keys):
+    res = _build(tmp_path / "b.kicad_pcb", keys["round"], keys["round"], 8.5, 0.0, turn=(0.0, 0.0))
+    assert _verdict(res) == CLEAR

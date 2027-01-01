@@ -7972,7 +7972,8 @@ holes and cutouts (`pcb/edge_seats.py`). What that leaves:
   slanted ones too (#1179). Three cases are still "legality not established", and then
   `placement.legal` is false: an outline that does not close, a generated (not a library) footprint
   at an angle that is no multiple of 90°, and two parts within a few hundredths of a millimetre of
-  an arc. A whole circle is exact. Parts on opposite sides of the board are not compared.
+  an arc (of a whole circle: up to 0.01 mm in it, where KiCad itself may say either). Parts on
+  opposite sides of the board are not compared.
 
 ## Board outlines: arcs, rounded corners, cutouts, screw heads (#705)
 

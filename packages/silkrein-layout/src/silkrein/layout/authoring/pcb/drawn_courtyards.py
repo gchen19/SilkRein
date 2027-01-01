@@ -5,9 +5,11 @@ axes only. A round or slanted one is compared here: a circle as a circle, any ot
 into the convex pieces ``check_placement`` uses (:func:`~.courtyard_outline.courtyard_pieces`),
 each side of the board for itself as KiCad does.
 
-KiCad compares an arc itself. Here it is cut into steps of 10 degrees, whose chords lie up to
-``r * (1 - cos 5 deg)`` inside it: 0.016 mm for a radius of 4.25 mm. Two parts nearer to each
-other than that are not told apart, and the answer is ``None``.
+An arc is cut into steps of 10 degrees here, whose chords lie up to ``r * (1 - cos 5 deg)``
+inside it: 0.016 mm for a radius of 4.25 mm. KiCad cuts arcs and circles too, finer and a little
+outside them: it reports two circles that are 0.0007 mm in each other, and a circle 0.0075 mm in
+a straight side, where straight sides may be 0.01 mm in each other (measured, KiCad 10). Two
+parts nearer to the limit than that are not told apart, and the answer is ``None``.
 """
 from __future__ import annotations
 
@@ -24,6 +26,9 @@ from .emit_geom import _effective_pose
 
 # How far inside its arc a chord of one step lies, per mm of radius.
 _SAGITTA = 1.0 - math.cos(math.radians(_ARC_SEG_DEG / 2.0))
+# How far outside a circle or an arc KiCad's own outline may reach; positions are rounded.
+_KICAD_CURVE_MM = 0.005
+_ROUNDED_MM = 1e-4
 
 
 def _circle(node) -> tuple | None:
@@ -42,8 +47,8 @@ def _arc_radius(node) -> float:
 
 
 def _side_shapes(nodes: list) -> tuple[list, float] | None:
-    """The convex shapes the courtyard graphics of one side draw, and how far its arcs reach
-    past them; ``None`` when they close no outline."""
+    """The convex shapes the courtyard graphics of one side draw, and how far its curves may
+    reach past them; ``None`` when they close no outline."""
     from .floorplan.drawn import Shape
     framed = framed_pieces(nodes)           # one outline in another: a shield, open inside
     circles = [] if framed else [c for n in nodes if (c := _circle(n))]
@@ -51,13 +56,14 @@ def _side_shapes(nodes: list) -> tuple[list, float] | None:
     pieces = framed or (courtyard_pieces(others) if others else [])
     if pieces is None:
         return None
+    radius = max(map(_arc_radius, others), default=0.0)
     return ([*(Shape([at], r) for at, r in circles), *map(Shape, pieces)],
-            _SAGITTA * max(map(_arc_radius, others), default=0.0))
+            _SAGITTA * radius + (_KICAD_CURVE_MM if circles or radius else 0.0))
 
 
 @lru_cache(maxsize=512)
 def _library_courtyard(source_text: str) -> tuple[dict[str, list], float] | None:
-    """``({"F" / "B": shapes}, how far the arcs reach past them)`` of a library footprint in
+    """``({"F" / "B": shapes}, how far the curves reach past them)`` of a library footprint in
     its own frame; ``None`` when a side closes no outline, or none is drawn."""
     nodes: dict[str, list] = {}
     for node in sexpr.loads(source_text):
@@ -104,4 +110,4 @@ def courtyards_overlap(a, b, least_mm: float) -> bool | None:
                  for p in one[0][side] for q in two[0][side]), default=-math.inf)
     if depth > least_mm:
         return True
-    return None if depth + one[1] + two[1] > least_mm else False
+    return None if depth + one[1] + two[1] > least_mm + _ROUNDED_MM else False
