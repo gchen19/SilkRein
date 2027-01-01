@@ -44,9 +44,18 @@ def server_info() -> dict:
     ``withheld``, its ``groups`` and the ``available`` profile names. A tool you expected but cannot
     see is in another profile. ``release``: the release manifest — ``release`` (the bundle version
     an MCP client pins), every ``silkrein-*`` package's own ``packages`` version, the ``legacy``
-    kicad-mcp version, and ``source`` (``checkout`` or ``installed``)."""
+    kicad-mcp version, and ``source`` (``checkout`` or ``installed``). ``agent``: the coding agent
+    that launched the server and its selected model — ``name`` (``claude-code``, ``opencode``,
+    ``pi`` or ``None``), ``source`` (``clientInfo:<name>`` or ``env:<VAR>``), ``model``,
+    ``provider``, ``model_source`` and ``client`` (the MCP ``clientInfo`` name and version, or
+    ``None`` outside a request); what the server cannot see is ``None``."""
     from silkrein.core.cli import KiCadCliNotFoundError
-    from silkrein.server import release_manifest, server_provenance, tool_profiles
+    from silkrein.server import (
+        agent_provenance,
+        release_manifest,
+        server_provenance,
+        tool_profiles,
+    )
     try:
         kicad: dict = {"kicad_cli": _cli.version()}
     except KiCadCliNotFoundError as exc:
@@ -56,7 +65,8 @@ def server_info() -> dict:
     return {**server_provenance.provenance(), **kicad,
             "staleness": server_provenance.staleness_warning(),
             "tool_profile": tool_profiles.report(mcp),
-            "release": release_manifest.manifest()}
+            "release": release_manifest.manifest(),
+            "agent": agent_provenance.info()}
 
 
 # Decisions behind it: SR-2410
