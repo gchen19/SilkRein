@@ -290,7 +290,8 @@ LEDGER = {
     # `wire_detour` gone.
     # #942: re-measured on the symbol this repository makes; was (3,2) -> (0,1) and
     # (0,5) -> (1,6) on the vendor one. See the fb_divider ledger's row for why.
-    "tps56a37":  (((2, 0), (2, 0)), ((3, 5),  (3, 6))),
+    # #914: eyeball (3,5) -> (3,4) and (3,6) -> (3,5), one `label_struck_by_own_wire` fewer.
+    "tps56a37":  (((2, 0), (2, 0)), ((3, 4),  (3, 5))),
     "tps59124":  (((0, 0), (0, 2)), ((0, 22), (0, 30))),
     "tps61088":  (((0, 1), (0, 4)), ((0, 11), (0, 15))),
     "tps65263":  (((0, 1), (1, 1)), ((0, 26), (0, 26))),

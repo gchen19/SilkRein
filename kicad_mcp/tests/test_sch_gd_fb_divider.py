@@ -203,8 +203,10 @@ LEDGER = {
     # wired backwards; with D1 the right way round the GND PWR_FLAG stands elsewhere and a
     # wire of the pose crosses that glyph (`wire_over_power_glyph` 0 -> 1). The code of
     # before gives the same on the corrected spec. The pose never ships here.
+    # #914: eyeball {} (0,9) -> (0,8), that `lead_through_label` goes: a label laid level
+    # turns away from a part's lead. Still disagrees.
     "regulator_with_fb_and_indicator":
-                 _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 9),  (1, 3)),  False),
+                 _R(((0, 0), (0, 0)),  L.NO_TRIGGER, ((0, 8),  (1, 3)),  False),
     # #942: every number re-measured on the symbol this repository makes
     # (`tests/_tps56a37_assets.py`); this row and its fold had only ever been read on a
     # vendor symbol the public checkout lacks. Vendor readings: selector (3,2) -> (1,1)
@@ -215,7 +217,9 @@ LEDGER = {
     # over a VIN flag; the pose alone draws BOOT through U1 (x2) and still its tap
     # through R4 (x1, the SR-3138 note below). Real faults of the LONE sheets, counted
     # and not approved: neither ships. The shipped combo has no LETHAL, its tap clear of R4.
-    "tps56a37":  _R(((2, 0), (7, 0)),  L.NO_GAIN,    ((3, 5),  (4, 3)),  True),
+    # #914: eyeball (3,5) -> (3,4) and (4,3) -> (4,2), one `label_struck_by_own_wire` fewer
+    # in each arm.
+    "tps56a37":  _R(((2, 0), (7, 0)),  L.NO_GAIN,    ((3, 4),  (4, 2)),  True),
     # SR-3535 (``same_ink.COUNT_ON_DRAWN_LINE`` on): eyeball {fb_divider} (0,12) ->
     # (0,13). One more `label_struck_by_own_wire` and `label_on_connector_strip`;
     # the `split_wire_crossing` and `label_crossed_by_foreign_wire` it carried go.
