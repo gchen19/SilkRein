@@ -6616,7 +6616,10 @@ flow depends on them, neither is a gate.
   counts: an exchange is `violations`, a line no pin settles makes a clean result `incomplete`.
   UART lines exchanged under net names that say nothing are `not_assessed` there, not a finding.
   The `RXD` of a CAN, LIN, RS-485 or infrared transceiver sends and is not crossed: a pin with
-  CAN's (or a UART's) RX settles it, or a net called RX; one exchanged there is `not_assessed`.
+  CAN's (or a UART's) RX settles it, or a net called RX at a pin with no list of functions; one
+  exchanged there is `not_assessed`. The pin check itself still takes the `RXD` of a LIN or RS-485
+  part for an input where the net has a UART's name (`UART_RX`): there a right circuit can read
+  `violations`. Name the net after the bus (`LIN_RX`) or check it by hand.
   The `pinmux` row of `design_review` has the pin check only; `bus_lines` is in its `bring_up` row.
 - **A number in the name has to be the pin's (#465).** `ADC1_CH1` on a pad with
   `ADC1_CH4`, or `CAN2_TX` on a chip with one CAN controller, is a violation

@@ -425,9 +425,12 @@ def _sends(board: _Board, role: str, pin: _Pin) -> bool | None:
         return True
     if pin.type == "input":
         return False
+    far = board.transceiver(pin.ref)
+    if pin.type == "open_collector" and far and role == "RX":
+        return True     # a LIN part pulls its RXD down
     if pin.type != "bidirectional":
         return None
-    return role == ("RX" if board.transceiver(pin.ref) else "TX")
+    return role == ("RX" if far else "TX")
 
 
 def _check_uart(board: _Board, report: _Report) -> None:
@@ -468,16 +471,21 @@ def _ask_far_end(board: _Board, pin: _Pin, report: _Report, *, sends: bool, role
     can carry. Only the sending side is asked about, so one line gives one row."""
     want, can = "RX" if sends else "TX", board.has(pin.ref, _CAN_SIDE)
     for q in board.should_say(pin):
+        table = board.functions.get((q.ref, q.pad), ())
         # a pin with CAN's TX and a UART's RX is the wrong one for a CAN transceiver's RXD
-        roles = ((can and board.can_carry(q, _CAN_FUNCTION))
-                 or board.can_carry(q, _UART_FUNCTION))
+        bus, roles = "CAN", board.can_carry(q, _CAN_FUNCTION) if can else set()
+        # what was settled from the far pin alone is a UART's; a list with more is the pin's own
+        if not roles and not (can and any(not _UART_FUNCTION.fullmatch(f) for f in table)):
+            bus, roles = "a UART", board.can_carry(q, _UART_FUNCTION)
         if want in roles or (sends and q.type == "input"):
             report.compared.add((pin.ref, pin.pad))
         elif sends:
             # An RXD that sends is named from the MCU's side, as the net is.
             said = {w for n in board.line(pin.net) if role == want and (w := uart_word(n))}
             if roles:
-                why = f"can carry {'CAN' if can else 'a UART'}'s TX and not its RX"
+                why = f"can carry {bus}'s TX and not its RX"
+            elif table:
+                why = f"has no RX of {bus} among its functions"
             elif said == {want}:
                 return
             else:
