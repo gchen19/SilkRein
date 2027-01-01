@@ -322,6 +322,17 @@ def test_layout_rules_and_an_intent_are_written_the_same_way(tmp_path):
     assert got.applied["replaced_patterns"] == _rows((r"VBAT\+", "Power"))
 
 
+@pytest.mark.parametrize("name", ["USB_*", "D[0..3]", "USB{DP DM}"])
+def test_a_name_that_is_no_net_of_the_board_is_written_as_it_is(name):
+    """``nets`` is for exact names: one that is none is reported, and still holds what it did."""
+    intent = intent_from_dict({"net_classes": [
+        {"name": "mine", "nets": [name], "track_width_mm": 1.0}]})
+    got, report = compile_intent_kicad_pro(
+        intent, {"net_settings": {"classes": [DEFAULT]}}, board_nets=["USB_DP", "D0", "USBDP"])
+    assert got.pro["net_settings"]["netclass_patterns"] == _rows((name, "mine"))
+    assert "on the board" in str(report)
+
+
 # --- a row nobody asked to change --------------------------------------------------------
 
 def _hand_written(tmp_path: Path, *rows: tuple[str, str]) -> Path:
