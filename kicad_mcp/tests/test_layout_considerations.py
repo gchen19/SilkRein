@@ -282,8 +282,10 @@ def test_spread_board_scores_below_gold(name, tmp_path):
 
 
 def _cin_ref(c):
-    return next(x.ref for x in c["bound"].companions
-                if x.role == "decouple" and x.net_role == "VIN")
+    """The main input capacitor: C1 on both boards. On lmr33630 it is the ``bulk`` one since
+    #1261, and the 220 nF beside it the ``decouple`` one."""
+    return min(x.ref for x in c["bound"].companions
+               if x.role in ("decouple", "bulk") and x.net_role == "VIN")
 
 
 def test_loop_min_verdict_is_hard_at_the_budget(tmp_path):

@@ -7,7 +7,7 @@
     "C1": {
       "ref": "C1",
       "net_role": "VIN",
-      "role": "decouple",
+      "role": "bulk",
       "ic_pin": "2",
       "footprint": "0805",
       "rel": [

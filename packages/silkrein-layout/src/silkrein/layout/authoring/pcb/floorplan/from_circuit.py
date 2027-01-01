@@ -21,7 +21,7 @@ from .. import clearance_rules
 from ..board_features import _board_keepout_layers
 from ..board_score import score_board
 from ..board_walls import circle_outline
-from ..decap_supply import guessed_pairs, unresolved, with_supply_pins
+from ..decap_supply import guessed_pairs, on_pads, unresolved, with_supply_pins
 from ..explicit_pose_hold import hold_explicit_poses
 from ..placer_constraints import UNNAMED_EDGE, _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
@@ -348,7 +348,7 @@ def _regions(brief, box) -> dict[str, list[float]]:
 
 def _held(circuit, constraints) -> tuple:
     """``(circuit, constraints)`` with the parts that have a footprint and the spec's own poses."""
-    circuit = replace(circuit, parts=footprint_parts(circuit.parts))
+    circuit = replace(circuit, parts=on_pads(footprint_parts(circuit.parts)))
     # ``build_pcb`` has done this already; the ``place_board`` tool has not
     constraints, _ = hold_explicit_poses(
         circuit, place_board=True, extra_constraints=constraints, out_path=""
