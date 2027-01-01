@@ -280,9 +280,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
 
     # Validate ``decouples`` targets now that every ref is known — a typo
     # should fail loudly, not silently no-op in the orientation pass.
-    _parse_check_decouples(
-        parts=parts, seen_units=seen_units
-    )
+    _parse_check_decouples(parts=parts)
     check_decoupled_pins(parts, obj.get("_lib_symbols"))               # #1254
 
     nets: list[NetSpec] = []
@@ -426,30 +424,22 @@ def _check_about(annotations: list[Annotation], refs: set[str]) -> None:
 def _parse_check_decouples(
     *,
     parts,
-    seen_units,
-):
+) -> None:
     """Check every part's ``decouples`` target once the whole part list is parsed: it must name a
-    part in the spec, and a pin of it when the part is listed once per unit (SR-229). The pin says
-    which unit is meant (#1176); the bare ref does not.
+    part in the spec. One that names no pin means the supply pin, also of a part listed once per
+    unit (#1303): the board and the sheet each find it (:mod:`silkrein.core.supply_pins`).
 
     Extracted from ``parse_spec`` (SR-1812).
     """
     _part_refs = {pp.ref for pp in parts}
-    _mu_refs = {r for r, units in seen_units.items() if len(units) > 1}
     for pp in parts:
         if pp.decouples is None:
             continue
-        _tgt, _, _pin = pp.decouples.partition(".")
+        _tgt = pp.decouples.partition(".")[0]
         if _tgt not in _part_refs:
             raise ValueError(
                 f"parts[{pp.ref!r}] decouples {pp.decouples!r} names "
                 f"part {_tgt!r} which is not in the spec"
-            )
-        if _tgt in _mu_refs and not _pin:
-            # Loud > silently attaching to the wrong unit.
-            raise ValueError(
-                f"parts[{pp.ref!r}] decouples {pp.decouples!r}, a multi-unit part listed "
-                f"once per unit: name the supply pin too, as '{_tgt}.<pin>'"
             )
 
 

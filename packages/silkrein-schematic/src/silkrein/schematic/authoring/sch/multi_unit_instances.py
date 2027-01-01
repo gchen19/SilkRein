@@ -11,6 +11,7 @@ import dataclasses
 import re
 
 from silkrein.core.authoring.pcb.spec_model import CircuitSpec
+from silkrein.core.supply_pins import is_ground, name_supply_pins, nets_by_part
 from silkrein.parts.authoring.pcb.footprint_registry import default_symbol_for
 
 # --- multi-unit instance support (SR-229) ---
@@ -61,6 +62,52 @@ def _instance_pin_numbers(catalog, lib_id: str, part) -> list[str]:
     return catalog.pin_numbers(lib_id)
 
 
+def _units_decoupled(circuit: CircuitSpec, chips, catalog, owner) -> dict[str, str]:
+    """``{capacitor: "U1#u3.8"}``: each ``decouples`` at a part of ``chips`` (placed per unit),
+    pointed at the unit that is meant (#1255). ``owner(ref, pad)`` is the alias that has the pad.
+
+    That is the unit of the pin named. Where no pin is named it is the unit of the supply pin
+    the board takes (:mod:`silkrein.core.supply_pins`), and so it is for a pin the capacitor
+    shares no rail with, though the board goes to the pin named even then.
+    The text after the ref stays, so a pin is still looked for on the sheet as the author wrote
+    it, and the sheet chooses among the unit's pins where none is named, as it does for a
+    single-unit part. A capacitor that shares only ground with its chip is left out."""
+    said = {p.ref: str(p.decouples).partition(".") for p in circuit.parts if p.decouples}
+    said = {cap: to for cap, to in said.items() if to[0] in chips and to[0] != cap}
+    if not said:
+        return {}
+    on = nets_by_part(circuit.nets)
+
+    def shares(cap: str, chip: str, pin: str) -> bool:
+        net = on.get(chip, {}).get(pin)
+        return net is not None and not is_ground(net) and net in on.get(cap, {}).values()
+
+    def pin_info(symbol: str, pad: str) -> tuple[str, str]:
+        try:
+            return catalog.pin_type(symbol, pad), catalog.pin_name(symbol, pad)
+        except (LookupError, ValueError, OSError):
+            return "", ""
+
+    bare = {cap for cap, (chip, _dot, pin) in said.items() if not shares(cap, chip, pin)}
+    parts = [dataclasses.replace(p, decouples=said[p.ref][0]) if p.ref in bare else p
+             for p in circuit.parts]
+    named = name_supply_pins(parts, circuit.nets, pin_info)
+    pins = {cap: named[cap].partition(".")[2] if cap in bare else said[cap][2]
+            for cap in said if cap not in bare or cap in named}
+    return {cap: owner(said[cap][0], pin) + said[cap][1] + said[cap][2]
+            for cap, pin in pins.items()}
+
+
+def _aimed(part, at: dict[str, str]):
+    """``part`` with its ``decouples`` at the unit in ``at``. The sheet's hidden
+    ``MCP_Decouples`` field keeps the target of the spec: a unit's alias is no reference."""
+    if part.ref not in at:
+        return part
+    return dataclasses.replace(
+        part, decouples=at[part.ref],
+        properties={"MCP_Decouples": part.decouples, **part.properties})
+
+
 def _expand_multi_unit_instances(
     circuit: CircuitSpec, catalog,
 ) -> tuple[CircuitSpec, dict[str, str]]:
@@ -71,7 +118,8 @@ def _expand_multi_unit_instances(
     ref) would collapse into a single dict slot. Give each instance the
     alias ref ``<ref>#u<unit>`` and re-point every net node at the alias of
     the unit that OWNS the pin (``catalog.pin_unit``; unit-0 common pins go
-    to the lowest placed unit). Everything downstream then treats the
+    to the lowest placed unit). A ``decouples`` at such a part is pointed at the
+    unit too (:func:`_units_decoupled`). Everything downstream then treats the
     instances as ordinary distinct parts; the returned ``alias → real ref``
     map is inverted at symbol-emission time so the file carries the real
     shared Reference (KiCad ties units into one component by matching it).
@@ -102,12 +150,6 @@ def _expand_multi_unit_instances(
             alias_of[(ref, int(p.unit))] = alias
             alias_to_real[alias] = ref
 
-    new_parts = [
-        dataclasses.replace(p, ref=alias_of[(p.ref, int(p.unit))])
-        if p.ref in mu else p
-        for p in circuit.parts
-    ]
-
     lowest_unit = {ref: min(int(p.unit) for p in ps) for ref, ps in mu.items()}
     placed_units = {ref: {int(p.unit) for p in ps} for ref, ps in mu.items()}
     lib_of = {
@@ -125,6 +167,13 @@ def _expand_multi_unit_instances(
                 f"{lib_of[ref]!r} but the spec only places units "
                 f"{sorted(placed_units[ref])} — add a spec entry for that unit")
         return alias_of[(ref, u)]
+
+    at = _units_decoupled(circuit, mu, catalog, _owner)                     # #1255
+    new_parts = [
+        dataclasses.replace(p, ref=alias_of[(p.ref, int(p.unit))])
+        if p.ref in mu else p
+        for p in (_aimed(p, at) for p in circuit.parts)
+    ]
 
     new_nets = [
         dataclasses.replace(n, nodes=[
