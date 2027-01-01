@@ -315,17 +315,18 @@ def refine_region(
     Given a rect ``(x0, y0)``–``(x1, y1)`` in schematic mm (order-insensitive),
     re-orients the net labels and power glyphs whose anchors fall inside it to lower
     the honest legibility cost, holding the rest of the sheet fixed. Each rotation is
-    gated on a real re-score: lethal/HARD never rise, the SOFT count never rises, and
-    the area-weighted legibility cost strictly drops. A supply or ground symbol is turned
-    only when a finding goes away with it, and its name goes along, level. The gate is
-    the production lens: check the eyeball lens too. Rotation keeps every anchor on
+    gated on a real re-score: LETHAL / HARD never rise, in the production lens nor in the
+    eyeball lens; in the production lens the SOFT count never rises and the area-weighted
+    legibility cost strictly drops. A supply or ground symbol is turned only when a finding
+    goes away with it, and its name goes along, level. Rotation keeps every anchor on
     its wire/pin, so connectivity is preserved on any sheet (including hand-edited
     ones); glyph *position* moves are a future extension.
 
     With ``apply`` (default) the refined sheet is written to ``out_path`` (or back to
     ``sch_path``) only if at least one move was accepted; ``apply=False`` previews the
     delta without writing. Returns ``{before, after, delta_cost, n_moves, moves,
-    targets_in_region, written}`` — pair with ``score_schematic`` /
+    targets_in_region, written}`` (``before`` / ``after``: ``lex``, ``cost``,
+    ``eyeball_lex``) — pair with ``score_schematic`` /
     ``render_schematic`` to confirm. Typical loop: ``score_schematic`` to find a
     crowded region → ``refine_region`` to clean it → ``render_schematic`` to eyeball.
 

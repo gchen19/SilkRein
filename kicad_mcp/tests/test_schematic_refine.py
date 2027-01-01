@@ -253,3 +253,70 @@ def test_a_mirrored_supply_symbol_is_left_alone(tmp_path):
     glyph = _power(1, "power:+5V", "+5V", _X, _Y).replace("(unit 1)", "(mirror x) (unit 1)", 1)
     sch = _small_sheet(tmp_path / "a.kicad_sch", glyph, _resistor(2, _X, _Y - 2.54, 90))
     assert _whole_sheet(sch)["moves"] == []
+
+
+# --- #1304: the eyeball lens is held as well --------------------------------------
+
+def _label_at_a_part(path: Path) -> Path:
+    """A label drawn up to a resistor that it just touches, its wire going to the right.
+    Level, its text lies along that wire: HARD in the eyeball lens, nothing in the
+    production lens."""
+    return _small_sheet(
+        path, _resistor(1, _X, _Y - 5.08, 90),
+        f'(label "STRAY" (at {_X} {_Y} 90) (effects (font (size 1.27 1.27)) '
+        f'(justify left)) (uuid "{_uuid(5)}"))',
+        f'(wire (pts (xy {_X + 2.54} {_Y}) (xy {_X} {_Y})) (stroke (width 0) '
+        f'(type default)) (uuid "{_uuid(6)}"))')
+
+
+@pytest.mark.parametrize("way", ["fast", "slow"])
+def test_a_turn_that_adds_an_eyeball_hard_is_refused(tmp_path, monkeypatch, way):
+    sch = _label_at_a_part(tmp_path / "a.kicad_sch")
+    before = score_schematic_report(str(sch), lens="eyeball")["lex"]
+    if way == "slow":
+        monkeypatch.setattr(SR, "_try_attach_obstacles", lambda *_a: False)
+    with monkeypatch.context() as m:        # what the production lens alone would do
+        m.setattr(SR._EyeballLens, "holds", lambda *_a: True)
+        blind = SR.refine_region(str(sch), 0, 0, 297, 210,
+                                 out_path=str(tmp_path / "b.kicad_sch"))
+    assert [x["rotation"] for x in blind["moves"]] == ["90->0"]
+    struck = score_schematic_report(blind["written"], lens="eyeball")
+    assert struck["lex"][1] == before[1] + 1
+    assert "label_struck_by_own_wire" in {v["kind"] for v in struck["violations"]["hard"]}
+
+    content = sch.read_bytes()
+    rep = _whole_sheet(sch)
+    assert rep["moves"] == []
+    assert sch.read_bytes() == content
+    assert rep["before"]["eyeball_lex"] == rep["after"]["eyeball_lex"] == before
+
+
+def test_the_next_best_turn_is_taken_and_no_tier_rises_again():
+    """A turn the eyeball lens refuses does not end the search for that symbol. And a HARD
+    that one turn took away is not given back by the next one."""
+    tgt = {"kind": "label", "name": "N", "anchor": (0.0, 0.0)}
+    other = {"kind": "label", "name": "M", "anchor": (1.0, 0.0)}
+    rots, asked = {"N": 0.0, "M": 0.0}, []
+    offers = {("N", 90.0): ((0, 1, 0, 0), 5.0), ("N", 180.0): ((0, 0, 0, 0), 6.0),
+              ("M", 90.0): ((0, 1, 0, 0), 1.0)}
+
+    def holds(t, rot):
+        asked.append((t["name"], rot))
+        return rot != 90.0
+
+    lex, cost, moves = SR._greedy(
+        [tgt, other], (0, 1, 0, 0), 10.0, cur_rot=lambda t: rots[t["name"]],
+        evaluate=lambda t, rot: offers.get((t["name"], rot)),
+        commit=lambda t, rot: rots.update({t["name"]: rot}), holds=holds, max_iters=1)
+    assert asked == [("N", 90.0), ("N", 180.0)]
+    assert (lex, cost, rots) == ((0, 0, 0, 0), 6.0, {"N": 180.0, "M": 0.0})
+    assert [m["rotation"] for m in moves] == ["0->180"]
+
+
+def test_a_sheet_the_eyeball_lens_cannot_score_is_not_changed(tmp_path, monkeypatch):
+    sch = _label_at_a_part(tmp_path / "a.kicad_sch")
+    before = sch.read_bytes()
+    monkeypatch.setattr(SR, "score_schematic_report", lambda *_a, **_k: {"ok": False, "error": "x"})
+    rep = _whole_sheet(sch)
+    assert rep["ok"] is False and "eyeball" in rep["error"]
+    assert sch.read_bytes() == before
