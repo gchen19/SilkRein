@@ -68,7 +68,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field, replace
 
-from silkrein.core.legacy_emit import legacy_emit_classify_net
+from silkrein.analysis.analysis.rail_names import classify_net
 
 from . import footprint_geom as geom
 from . import stepped_shape
@@ -117,7 +117,7 @@ def reseat_wanted(circuit) -> bool:
 
 def is_rail(name: str) -> bool:
     """A supply or return net: it says nothing about which part serves which."""
-    return (legacy_emit_classify_net(name or "") in ("power", "ground")
+    return (classify_net(name or "") in ("power", "ground")
             or classify_rail_role(name or "") != "other")
 
 

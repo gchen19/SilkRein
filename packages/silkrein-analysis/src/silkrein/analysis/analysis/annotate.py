@@ -7,11 +7,10 @@ cascades, LLM context classification) are Phase 12 upgrades.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
-from typing import NamedTuple, Optional
+from collections.abc import Mapping
+from typing import Optional
 
 from silkrein.core.diff_pair_names import find_diff_pairs
-from silkrein.core.legacy_emit import legacy_emit_classify_net, legacy_emit_rail_voltage
 
 from .declared_nets import CALLER, SPEC, apply_declared, spec_voltages
 from .graph import NetGraph, NetTags, PinTags, _is_dnp
@@ -417,27 +416,13 @@ def _infer_power_pins_from_net_membership(graph: NetGraph) -> None:
 
 # --- top-level: annotate a NetGraph in place ---
 
-class _Rules(NamedTuple):
-    """How a graph's nets are read: the name's kind, a net's kind and where that came
-    from, the voltage a name states."""
-    classify: Callable[[str], str]
-    kind: Callable[[NetGraph, str], tuple[str, str]]
-    volts: Callable[[str], float | None]
-
-
-_CURRENT = _Rules(classify_net, net_kind, infer_rail_voltage)
-_LEGACY_EMIT = _Rules(
-    legacy_emit_classify_net, lambda _graph, name: (legacy_emit_classify_net(name), "rule"),
-    legacy_emit_rail_voltage)
-
-
-def _kind_of(graph: NetGraph, net_name: str, given: Mapping[str, float],
-             rules: _Rules) -> tuple[str, str]:
+def _kind_of(graph: NetGraph, net_name: str,
+             given: Mapping[str, float]) -> tuple[str, str]:
     """``(kind, where it came from)``: ``power`` when the caller gave the net a voltage,
     else by its pins and its name (:func:`.net_kinds.net_kind`)."""
     if net_name not in given:
-        return rules.kind(graph, net_name)
-    if rules.classify(net_name) == "ground":
+        return net_kind(graph, net_name)
+    if classify_net(net_name) == "ground":
         msg = f"rail_voltages names {net_name!r}, which is a ground net"
         raise ValueError(msg)
     return "power", "rule"
@@ -453,27 +438,16 @@ def annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None = None) 
     same for its net where the caller says nothing, except that a ground stays one; the
     spec's other declarations go on the tags too (:mod:`.declared_nets`, #702).
 
-    For a graph whose tags end up in an emitted file: :func:`legacy_emit_annotate`.
+    Checks and everything that WRITES a design (net classes, DRC rules, pours, stitching, the
+    synthesised power supply) read a graph through this one function (#853).
     """
-    _annotate(graph, rail_voltages, _CURRENT)
-
-
-def legacy_emit_annotate(graph: NetGraph) -> None:
-    """:func:`annotate` by the frozen name rules of :mod:`silkrein.core.legacy_emit`, for
-    everything that WRITES a design: net classes, DRC rules, pours, stitching, the synthesised
-    power supply (#853). A check calls :func:`annotate`."""
-    _annotate(graph, None, _LEGACY_EMIT)
-
-
-def _annotate(graph: NetGraph, rail_voltages: Mapping[str, float] | None,
-              rules: _Rules) -> None:
     asked, _unmatched = match_rail_voltages(graph.nets, rail_voltages)
     given = {**{net: v for net, v in spec_voltages(graph).items()
-                if rules.classify(net) != "ground"}, **asked}
+                if classify_net(net) != "ground"}, **asked}
     for net_name in graph.nets:
-        kind, basis = _kind_of(graph, net_name, given, rules)
+        kind, basis = _kind_of(graph, net_name, given)
         subclass = classify_signal_subtype(net_name) if kind == "signal" else None
-        voltage = given.get(net_name, rules.volts(net_name) if kind == "power" else None)
+        voltage = given.get(net_name, infer_rail_voltage(net_name) if kind == "power" else None)
         sources_map: dict[str, str] = {"kind": basis}
         if subclass:
             sources_map["signal_class"] = "rule"

@@ -21,7 +21,13 @@ from .. import clearance_rules
 from ..board_features import _board_keepout_layers
 from ..board_score import score_board
 from ..board_walls import circle_outline
-from ..decap_supply import guessed_pairs, instead_of_no_pad, on_pads, unresolved, with_supply_pins
+from ..decap_supply import (
+    guess_report,
+    instead_of_no_pad,
+    on_pads,
+    unresolved,
+    with_supply_pins,
+)
 from ..explicit_pose_hold import hold_explicit_poses
 from ..placer_constraints import UNNAMED_EDGE, _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
@@ -99,6 +105,7 @@ def problem_from_circuit(circuit, placed: bool = False, wide=()) -> Problem:
         track_pitch=max(0.25, pitch),
         art={"B": behind},
         screws=[(*m.at_mm, m.blocked_diameter_mm / 2) for m in board.mounting_holes],
+        drawn=dict(circuit.decoupling),
     )
 
 
@@ -345,7 +352,7 @@ def _measure_decouplers(report, circuit, got, config) -> None:
         if r["kind"] == "decoupling" and r["part"] not in told
     }
     report["decouples_inferred"] = dict(sorted(chosen.items()))
-    report["decouples_guessed"] = guessed_pairs(chosen, parts, nets)
+    report.update(guess_report(chosen, circuit))
     parts = [replace(p, decouples=chosen.get(p.ref, p.decouples)) for p in parts]
     report["decouplers_snapped"] = sorted(p.ref for p in parts if p.decouples)
     annotate_decoupler_distances(report, parts, got.positions, got.rotations, nets, (), config)

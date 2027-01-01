@@ -23,11 +23,14 @@ from __future__ import annotations
 import itertools
 import json
 import random
+import shutil
 import warnings
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 import pytest
+from silkrein.core.cli import KiCadCli
 
 from kicad_mcp.authoring import project_builder as pb
 from kicad_mcp.authoring.pcb import decap_infer
@@ -63,7 +66,9 @@ def _spec(name: str, plan: str | None = "pitch_first") -> dict:
 
 
 def _build(name: str, out: Path, plan: str | None = "pitch_first", **kw) -> dict:
-    with warnings.catch_warnings():
+    """With the placer's own pairing: the schematic's (#1305) takes the bulk capacitors of +3V3 to
+    the regulator, and the plan under test is about what stands under the array."""
+    with warnings.catch_warnings(), mock.patch.object(pb, "paired", lambda s, _libs: (s, [])):
         warnings.simplefilter("ignore")
         res = pb.build_project(_spec(name, plan), out, project_name=name, schematic=False, **kw)
     assert res["ok"], res.get("error")
@@ -82,6 +87,7 @@ def _ctx(name: str):
     return ctx, inferred, circuit
 
 
+needs_kicad = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
 stock = pytest.mark.skipif(not _stock(), reason="KiCad stock footprints not installed")
 
 
@@ -107,6 +113,26 @@ def test_the_plan_is_never_worse_than_ref_order(name):
     legacy = da._with_lanes(ctx, da._greedy(ctx, sorted(ctx.wanted, key=du._natural), {}))
     got = da.plan(circuit, ctx.wanted, gap_mm=0.05, far_mm=3.0, movable=set(inferred))
     assert got.merit()[:4] >= legacy.merit()[:4], (got.merit(), legacy.merit())
+
+
+@needs_kicad
+@stock
+def test_the_plan_and_the_pairs_of_the_sheet_make_a_clean_board(tmp_path):
+    """As a user builds it, the pairing of the schematic included (#1345). That one has C20 for
+    the 3.3 V regulator (#1305); every other capacitor of the array still fits under it."""
+    name = "bga216_stm32f429_sdram"
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        res = pb.build_project(_spec(name), tmp_path, project_name=name, schematic=False)
+    assert res["decoupling"]["C20"] == {"decouples": "U2.2", "from": "schematic"}
+    under = res["placement"]["decouplers_under"]
+    assert sorted(under["placed_refs"], key=du._natural) == [
+        *(f"C{n}" for n in range(1, 20)), "C28", "C29", "C30", "C31"]
+    assert not under["unfit"]
+    near = [r for r in under["placed_refs"].values() if r["vias"]["supply"].get("within_pitch")]
+    assert len(near) >= IN_PITCH[name][0]
+    drc = KiCadCli().drc(res["files"]["pcb"], report_path=tmp_path / "drc.json")
+    assert [v for v in drc.report["violations"] if v["severity"] == "error"] == []
 
 
 def _toy(n_caps: int, rng: random.Random) -> dict:

@@ -35,6 +35,7 @@ def plan_project_placement(spec, out_dir: Path | str, *, rules: bool = True,
         _tail_clearance,
         board_pcb_kwargs,
     )
+    from silkrein.authoring.authoring.decoupling import paired
     from silkrein.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
     from silkrein.authoring.authoring.ground_pour_default import with_default_pour_spec
     from silkrein.authoring.authoring.multi_unit_gate import expand_single_entry_multi_unit
@@ -63,6 +64,7 @@ def plan_project_placement(spec, out_dir: Path | str, *, rules: bool = True,
         # build_project's front half, stage for stage (project_builder.build_project)
         opts = _BuildOptions(**build_project_kwargs)
         spec, _warn = expand_single_entry_multi_unit(spec, opts.extra_lib_symbols)
+        spec, unread = paired(spec, opts.extra_lib_symbols)
         opts, _strict, _budget, _gd = _resolve_engine(opts, spec)
         opts, circuit, iso_topology, iso_ruleset = _parse_and_gate(opts, spec)
         opts, pour_decision = resolve_ground_pour(opts, circuit, iso_topology)
@@ -80,6 +82,7 @@ def plan_project_placement(spec, out_dir: Path | str, *, rules: bool = True,
     anchors = getattr(recipes.constraints, "fixed", None) or {}
     plan = plan_from_board_plan(bp, proj.pcb_path, rules=rules, clearance=clearance,
                                 anchor_refs=frozenset(anchors))
+    plan["build_warnings"] += unread
     plan["level"] = "build_project"
     report = recipes.report if isinstance(recipes.report, dict) else {}
     plan["layout_recipes"] = {k: report[k] for k in ("matched_ics", "anchored_refs")

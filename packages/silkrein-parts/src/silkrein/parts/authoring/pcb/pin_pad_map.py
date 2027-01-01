@@ -224,7 +224,9 @@ def resolve_pin_pads(circuit, warnings_out: list, catalog=None) -> tuple:
                                 consumers=[_remap_endpoint(c, plan, pads_of, off)
                                            for c in net.consumers]))
     warnings_out.extend(pin_pad_warnings(mapped, unresolved))
-    return replace(circuit, nets=new_nets), {
+    drawn = {c: _remap_endpoint(t.replace(".", "/", 1), plan, pads_of, off).replace("/", ".", 1)
+             for c, t in circuit.decoupling.items()}                             # #1305
+    return replace(circuit, nets=new_nets, decoupling=drawn), {
         "mapped": mapped, "unresolved": unresolved,
         **({"stacked": stacked} if stacked else {})}
 

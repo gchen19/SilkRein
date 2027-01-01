@@ -177,6 +177,7 @@ def check_voltage_mismatch(graph: NetGraph, *, pin_limits=None,
 
     ``not_assessed`` (#853) lists each part none of whose supply rails has a known
     voltage, with the nets it shares with another powered part: they were not compared.
+    A part whose unknown supply is its I/O supply by name is listed beside its known one.
 
     Known limitations (see LIMITATIONS.md):
       - Without a table, a part's I/O domain is read from its supply-pin NAMES. A part with

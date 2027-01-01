@@ -61,7 +61,7 @@ fixed parts further apart than their `near` limit, a fixed part in a keepout.
 `result["placement"]["legal"]` is about overlaps and the outline only.
 
 What the netlist asks for needs no key: each bypass capacitor sits at one supply pin (`decouples`
-names it, else it is chosen), a regulator's input capacitor at the regulator, a crystal at its pins, an inductor and diode at the switch pin, a
+names it, else it is the chip the schematic draws it at; `result["decoupling"]` has the lines to copy into the spec), a regulator's input capacitor at the regulator, a crystal at its pins, an inductor and diode at the switch pin, a
 divider at the feedback pin. A bead or coil between a chip's supply and its filtered one (`AVCC`, `VDDA`) sits near
 the filtered pin, and that supply's small capacitors at the pin. The bulk capacitors of a rail go to
 the switching converters and half-bridges it feeds first, one each, then to where the rail is made (the coil's output end, or

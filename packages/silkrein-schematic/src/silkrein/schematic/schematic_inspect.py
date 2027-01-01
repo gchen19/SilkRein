@@ -184,9 +184,10 @@ def _lens_kwargs(lens: str, *, detect_net_merge: bool,
     ``invariants.READER_LENS_KWARGS`` (a wire ending on a pin's own tip is not
     ``wire_over_pin_text`` for that pin's name). This function does NOT add it,
     on purpose: ``one_global_label`` places its flag through these kwargs inside
-    emission, and ``refine_region`` gates on — and reports its before/after lex
+    emission, and ``refine_region`` gates on — and reports its before/after ``lex``
     in — the bare production frame, which ``score_schematic_report`` must keep
-    re-scoring to (``tests/test_schematic_refine.py``). So a production report
+    re-scoring to (``tests/test_schematic_refine.py``); the eyeball lens it asks only
+    whether a turn adds a LETHAL or a HARD (#1304). So a production report
     can read up to one SOFT per connected named pin above a recorded floor; the
     eyeball lens (faithful pin text) never listed them."""
     if lens not in LENSES:
