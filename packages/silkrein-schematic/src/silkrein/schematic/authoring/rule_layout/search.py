@@ -17,7 +17,7 @@ from copy import copy
 
 from .at_pin import pin_groups
 from .channels import repeated
-from .cost import made_up
+from .cost import inward, made_up
 from .facing import (
     astray,
     back_price,
@@ -135,8 +135,34 @@ def improve(sv: Solver, max_evals, stop: Stop | None = None, start=None):
     lead over such a name. So in the first search the name is cheap (``sv.lenient``). A sheet
     without one has the same price either way and is the result. In one that kept a name wires take
     its place, and two shorter searches pay the full price: one goes on from there, one begins anew.
-    The cheapest of the three is kept."""
-    stop, sv.lenient = stop or Stop(), True
+    The cheapest of the three is kept.
+
+    The name of an output stands behind its driver (#1217), and that has its price only once a sheet
+    is found that has it elsewhere: neither could pass the other in the first search. Then a shorter
+    search goes on from there."""
+    stop, sv.outward = stop or Stop(), False
+    try:
+        found = _by_wires(sv, max_evals, stop, start)
+    finally:
+        sv.outward = True
+    if not inward(sv, found.at):
+        return found
+    done = sv.evals
+    sv.afresh()
+    best = redo(sv, start_of(found))
+    if not stop.why:
+        more = _Search(sv, round(max_evals * ONWARD), stop, start_of(best)[:2], best).run()
+        done += sv.evals
+        sv.afresh()
+        more = redo(sv, start_of(more))
+        best = more if more.cost < best.cost - EPS else best
+    sv.evals += done
+    return best
+
+
+def _by_wires(sv, max_evals, stop, start):
+    """The best solution at the price that the names of outputs have now."""
+    sv.lenient = True
     try:
         found = _Search(sv, max_evals, stop, start).run()
     finally:

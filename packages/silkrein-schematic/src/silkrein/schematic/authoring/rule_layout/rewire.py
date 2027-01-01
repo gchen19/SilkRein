@@ -16,7 +16,7 @@ import copy
 import itertools
 from collections import defaultdict
 
-from .board_names import name_board_nets
+from .board_names import longest_run, name_board_nets
 from .buses import BUS_MIN, no_member
 from .by_name import of_connectors
 from .captions import captions, text_faults
@@ -75,8 +75,17 @@ def _settled(d, m, nets):
     tidy(d)
     if any(len(_pieces(d, n)) < 2 for n in nets):
         name_board_nets(d, m, Scene)
+    _name_outputs(d, m, nets)
     captions(d, m)
     return not netcheck(d)
+
+
+def _name_outputs(d, m, nets):
+    """An output that nothing here reads keeps its name, also where a wire joined its pins."""
+    for net in nets:
+        if "~" + net in m.nodes and not any(x[0] == net for x in d.labels) \
+                and (at := longest_run(d, Scene(d), net, net)):  # fmt: skip
+            d.label(net, *at)
 
 
 def _worse(before, after):

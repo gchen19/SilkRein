@@ -241,8 +241,9 @@ def test_a_capacitor_between_two_others_joins_them():
 def _short(d, serves):
     """The sheet as :func:`split_long_rails` takes it, where every fault is allowed."""
     m = SimpleNamespace(c=lambda n: "G" if n == "GND" else "P", below=lambda _n: False, d=d,
-                        serves=serves,
-                        reading=SimpleNamespace(alone=None, capacitor_role=lambda _c: "bypass"))
+                        serves=serves, bank=[],
+                        reading=SimpleNamespace(alone=None, capacitor_role=lambda _c: "bypass",
+                                                role=lambda _r, _p: None))
     return split_long_rails(d, m, Scene, lambda _d: (0,))
 
 
