@@ -246,3 +246,14 @@ def test_a_relay_is_not_named_where_one_connector_brings_both_supplies(relay):
 
 def test_a_plain_board_is_as_it_was():
     assert isolation(State(board(*BUCK), Brief())) is None
+
+
+def test_a_search_does_not_pay_for_the_report(monkeypatch):
+    """It grows steeply with the parts of a board, and a search makes several states."""
+    from silkrein.layout.authoring.pcb.floorplan import cost
+    asked = []
+    monkeypatch.setattr(cost, "joined_sides", lambda nl: asked.append(nl) or [])
+    state = State(board(*BUCK), Brief())
+    assert asked == []
+    isolation(state), isolation(state)
+    assert len(asked) == 1

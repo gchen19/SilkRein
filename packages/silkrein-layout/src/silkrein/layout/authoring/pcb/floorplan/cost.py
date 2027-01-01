@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
+from functools import cached_property
 from itertools import pairwise
 
 import numpy as np
@@ -394,12 +395,6 @@ class State:
                     self.keep[i, j] = max(self.keep[i, j], ISOLATION_MM)
         self.keeps = self.keep.any(1).tolist()
         self.sides = sides
-        #: What :func:`isolation` says beside the distance: who is not measured, who is no barrier.
-        self.barrier_notes = {
-            k: v
-            for k, v in (("not_measured", unmeasured(self.nl)), ("joined", joined_sides(self.nl)))
-            if v
-        }
         #: The parts of each side, and the pads by which a part that bridges the barrier meets it.
         self.side_of = np.array([sides.get(p.ref, -1) for p in self.parts])
         self.bridges = [
@@ -410,6 +405,13 @@ class State:
             for r, e in bridge_pads(self.nl, sides).items()
         ]
         self.across_pads = _BridgePads(self) if self.bridges else None
+
+    @cached_property
+    def barrier_notes(self) -> dict:
+        """What :func:`isolation` says beside the distance: who is not measured, who is no barrier.
+        Only a report reads it, so a search does not pay for it."""
+        notes = {"not_measured": unmeasured(self.nl), "joined": joined_sides(self.nl)}
+        return {k: v for k, v in notes.items() if v}
 
     def _ends(self, name):
         ref, _, num = name.partition(".")
