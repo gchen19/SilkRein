@@ -87,7 +87,7 @@ def _unmeasured(combo, key, why: str) -> None:
     "unmeasured", never as a clean or a worse sheet."""
     UNMEASURED[key] = why
     with search_stops.about(combo):
-        search_stops.note("ship_guard", "shipped_sheet_not_measured", detail=why)
+        search_stops.note("ship_guard", search_stops.NOT_MEASURED, detail=why)
 
 
 def _remembered(combo, key):

@@ -342,4 +342,31 @@ def test_an_unmeasured_baseline_is_said_by_every_guard_that_meets_it(reader, mon
     for _ in range(2):
         with search_stops.collecting() as got:
             assert ship_guard.rescued_base_lex(SPEC) is None
-        assert ("ship_guard", "shipped_sheet_not_measured") in got
+        assert [(r["stage"], r["reason"], r["candidate"]) for r in got.values()] == [
+            ("ship_guard", "shipped_sheet_not_measured", "{}")]
+
+
+def test_every_unmeasured_sheet_stays_on_the_record(reader):
+    """The baseline's row says why the guard was off; a later trial must not replace it."""
+    @search_stops.reported
+    def select():
+        with search_stops.collecting() as inner:       # as the selection keeps its rows
+            for combo in ({}, ALT, {}):
+                assert ship_guard.shipped_diag_lex(SPEC, combo) is None
+        search_stops.replay(list(inner.values()))      # and a memo's are said again
+        return SimpleNamespace(lever_selection={})
+
+    reader("build", ValueError("no such pin"))
+    assert [r["candidate"] for r in select().lever_selection["stopped_early"]] == [
+        "{}", "port_labels"]
+
+
+def test_each_lens_that_failed_on_a_sheet_is_named(reader):
+    ship_guard.shipped_diag_lex(SPEC, ALT)
+    reader("diagnose", ValueError("ink"))
+    reader("score", ValueError("score"))
+    with search_stops.collecting() as got:
+        assert ship_guard.shipped_ink_lex(SPEC, ALT) is None
+        assert ship_guard.shipped_prod_lex(SPEC, ALT) is None
+    assert [r["detail"] for r in got.values()] == [
+        "ink lens: ValueError: ink", "prod lens: ValueError: score"]
