@@ -413,7 +413,8 @@ def route_length_matched(
       ``time_matching``: matches delay to ``time_match_tolerance_ps`` instead.
       ``pin_delay_ps`` (net → package/pin delay in ps, driver and receiver summed)
       is staged as KiCad's ``(die_delay ps)`` on that net's pads for KRT's time
-      matching and added to ``match_report``'s delay basis before skew (Ignored
+      matching and added to ``match_report``'s delay basis before skew, then removed
+      from the output board (the result lists only the nets that were staged; ignored
       unless ``time_matching=True``; unknown or non-finite values are warned).
     * ``meander_amplitude_mm``: meander height; a large one can overshoot a small gap.
       ``amplitude_fallback`` (on) retries smaller; ``meander_amplitude_used`` says what ran.

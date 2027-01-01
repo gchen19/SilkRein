@@ -84,6 +84,21 @@ def board_net_names(pcb_path: Path | str) -> set[str]:
     return _net_names(*_pad_nets(text))
 
 
+def pad_net_names(pcb_path: Path | str) -> set[str]:
+    """Net names that have at least one pad on ``pcb_path`` (what staging edits)."""
+    text = Path(pcb_path).read_text(encoding="utf-8", errors="replace")
+    id_to_name, pads = _pad_nets(text)
+    names: set[str] = set()
+    for _s, _e, m in pads:
+        if m.group(2):
+            names.add(m.group(2))
+        else:
+            nid = int(m.group(1) or m.group(3) or -1)
+            if nid in id_to_name:
+                names.add(id_to_name[nid])
+    return names
+
+
 def validate_pin_delay(pin_delay_ps) -> tuple[dict[str, float], list[str]]:
     """``(clean dict, warnings)``: reject non-finite, negative and non-numeric values."""
     if not pin_delay_ps:

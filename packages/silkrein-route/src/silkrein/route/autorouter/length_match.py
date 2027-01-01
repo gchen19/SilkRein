@@ -33,7 +33,13 @@ from silkrein.core.drc import stage_design_rules
 
 from . import krt_impedance
 from ._verify import drc_before_after, ship_routed
-from .pin_delay import board_net_names, restore_pin_delay, stage_pin_delay, validate_pin_delay
+from .pin_delay import (
+    board_net_names,
+    pad_net_names,
+    restore_pin_delay,
+    stage_pin_delay,
+    validate_pin_delay,
+)
 from .routability import KiCadRoutingToolsBackend
 
 # KRT trombone geometry (length_matching.py): chamfer 0.1 mm, riser =
@@ -204,6 +210,11 @@ def route_length_matched(
         for n in unknown_pin:
             pin_warnings.append(f"pin_delay_ps: net {n!r} not on the board — ignored")
         clean_pin = {n: ps for n, ps in clean_pin.items() if n not in unknown_pin}
+        pad_names = pad_net_names(pcb)
+        no_pads = [n for n in clean_pin if resolve_net(n, pad_names) is None]
+        for n in no_pads:
+            pin_warnings.append(f"pin_delay_ps: net {n!r} has no pad on the board — ignored")
+        clean_pin = {n: ps for n, ps in clean_pin.items() if n not in no_pads}
     if clean_pin and not time_matching:
         pin_warnings.append("pin_delay_ps applies to time_matching=True; "
                             "length-only matching ignores package delay")
