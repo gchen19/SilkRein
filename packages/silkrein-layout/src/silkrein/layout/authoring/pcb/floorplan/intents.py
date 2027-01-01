@@ -43,6 +43,7 @@ _CONTROL = re.compile(r"(?i)(?:^|[/_~{])(?:n?rst|n?reset|en|run|shdn|boot\d?|ena
 _GATE = re.compile(r"(?i)^(?:g|b|gate|base)_?\d?$")
 #: A net that is called an input, where the pins on it have no name to go by.
 _INPUT_NET = re.compile(r"(?i)(?:^|[\W_\d])[apv]*in(?:$|[\W_\d])|[v+]bat|vbus|vsys")
+_BATTERY_NET = re.compile(r"(?i)v?bat")
 _NO_NAME = re.compile(r"(?i)^(?:~|pin_\w+)?$")
 _MEASURES = re.compile(r"(?i)^(?:vos|v?out|v?fb|v?sense|v?sns)\w*$")
 #: Grounds of one supply that are kept apart as nets and joined at one point or inside a chip.
@@ -56,6 +57,8 @@ _FROM_OUTPUT = re.compile(r"(?i)^(?:v?bias|ext_?vcc|vcc_?ext)$")
 _SENSOR = re.compile(r"(?i)^sensor(?!_current|_optical)|bosch_lga|sensirion")
 _BUS = re.compile(r"(?i)(?:can\w*_?[hl]|(?:rs-?(?:485|422)|bus|485)\w*[_-]?[ab])$")
 BULK_FARADS = 2.2e-6
+#: What a linear regulator's data sheet asks for at its input, and a logic chip's does not.
+INPUT_FARADS = 1e-6
 BLEEDER_OHMS = 1e5
 #: What isolates by its symbol, and by the number of a common optocoupler where that says nothing.
 _ISOLATOR = re.compile(r"(?i)isol|opto(?!_)|relay_solidstate")
@@ -404,7 +407,11 @@ def _senses_its_output(nl: Netlist, at) -> bool:
     pad, rail = nl.pad(at), nl.pad(at).net
     if not _NO_NAME.match(pad.name or "") or pad.kind in ("power_in", "power_out"):
         return False
-    others = {q.net for q in nl.part(at).pads if q.net in nl.supply} - nl.ground - {rail}
+    pads = nl.part(at).pads
+    others = {q.net for q in pads if q.net in nl.supply} - nl.ground - {rail}
+    # what its feedback divider hangs on is its output, VBUS and VBAT included
+    fed_back = {q for p in pads if p.net in nl.feedback for q in nl.nets[p.net]}
+    others -= {p.net for q in fed_back if nl.part(q).prefix == "R" for p in nl.part(q).pads}
     if _INPUT_NET.search(rail) or not any(_INPUT_NET.search(n) for n in others):
         return False
     coils = {q[0] for q in nl.nets[rail] if nl.part(q).prefix == "L"}
@@ -446,16 +453,21 @@ def _supply_pins(nl: Netlist, rail: str) -> tuple[list, list, list]:
 
 
 def _regulates(nl: Netlist, at, switchers: set[str]) -> bool:
-    """Whether a chip makes the voltage of the rail it drives, and so needs a capacitor there to
-    be stable. A load switch, an eFuse or a charger's power path only passes one on."""
+    """Whether the part at this pin makes the voltage of its rail, and so needs a capacitor there
+    to be stable: a converter's coil or rectifier, or a regulator. A load switch, an eFuse or a
+    charger only passes a rail on; where the names do not tell, a chip is taken for one of them."""
     part, rail = nl.part(at), nl.pad(at).net
-    if part.prefix not in ACTIVE:
+    if part.prefix == "L":
+        return part.ref in _makes_a_rail(nl, rail) and not _filters(nl, at)
+    if part.prefix == "D":
+        return any(p.net in switch_nodes(nl) for p in part.pads)
+    if part.prefix not in (*ACTIVE, "PS", "VR"):
         return False
     if part.ref in switchers or part.symbol.startswith("Regulator_"):
         return True
     fed = {p.net for p in part.pads if p.kind == "power_in" and p.net} - nl.ground - {rail}
-    volts = infer_rail_voltage(rail)
-    return bool(fed) and volts is not None and volts not in map(infer_rail_voltage, fed)
+    volts = [None if _BATTERY_NET.search(n) else infer_rail_voltage(n) for n in (rail, *fed)]
+    return bool(fed) and None not in volts and volts[0] not in volts[1:]
 
 
 def _supplies_others(nl: Netlist, ref: str, rail: str) -> bool:
@@ -464,46 +476,54 @@ def _supplies_others(nl: Netlist, ref: str, rail: str) -> bool:
     return any(
         p.kind == "power_out"
         and p.net in nl.supply - nl.ground - {rail}
-        and any(
-            q[0] != ref and (is_chip(nl.part(q)) or nl.part(q).prefix in CONNECTORS)
-            for q in nl.nets[p.net]
-        )
+        and any(q[0] != ref and nl.part(q).prefix not in ("C", "R", "TP") for q in nl.nets[p.net])
         for p in nl.problem.by_ref[ref].pads
     )
 
 
-def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]:
-    """``{capacitor: the pin it serves}`` for one rail, ``caps`` smallest first.
-
-    Bulk goes where the current is chopped before it goes anywhere else: one to each switching
-    regulator's input and each half-bridge, then to each linear regulator, to where the rail is
-    made, to each other chip. The largest is for the connector the power comes in by, when there
-    are enough for the regulators without it. Small ones go to a supply pin each, first to those
-    that have no bulk."""
+def _users_and_makers(nl: Netlist, rail: str) -> tuple[list, list, list]:
+    """``_supply_pins`` without the pins that take nothing from the rail or give it nothing."""
     loads, sources, entries = _supply_pins(nl, rail)
     # a chip that takes the rail in as well makes it only where nothing else does
-    fed = {at[0] for at in loads}
+    fed = {at[0] for at in loads if nl.pad(at).kind == "power_in"}
     sources = [at for at in sources if at[0] not in fed] or sources
-    unserved = [at for at in sources if at not in taken]
+    if fed or not sources:
+        return loads, sources, entries
+    # with no pin typed as a supply, one that measures the output or is a second land of it is
+    # taken for one: it has no name, or it is on the chip that makes the rail
+    coils, makers = _makes_a_rail(nl, rail), {at[0] for at in sources}
+    for n in switch_nodes(nl):
+        refs = {at[0] for at in nl.nets[n]}
+        makers |= refs if refs & coils else set()
+    return [at for at in loads if at[0] not in makers], sources, entries
+
+
+def _seats(nl: Netlist, rail, caps, size, declared, regulators) -> dict[str, tuple]:
+    """``{capacitor: the pin it serves}`` for one rail, ``caps`` smallest first. ``declared`` is
+    the largest capacitance that the spec has put at each pin.
+
+    Bulk goes where the current is chopped before it goes anywhere else: one to each switching
+    regulator's input and each half-bridge, then to what makes the rail, to each linear regulator,
+    to each other chip. A switch that only passes the rail on comes after the regulators. The
+    largest is for the connector the power comes in by, when there are enough for the regulators
+    without it. Small ones go to a supply pin each, first to those that have no bulk."""
+    loads, sources, entries = _users_and_makers(nl, rail)
+    unserved = [at for at in sources if declared.get(at, 0.0) < BULK_FARADS]
     pins = _in_turn(loads)
-    free = [at for at in pins if at not in taken]
+    free = [at for at in pins if at not in declared]
     bulk = [c[0].ref for c in caps if size[c[0].ref] >= BULK_FARADS]
     small = [c[0].ref for c in caps if size[c[0].ref] < BULK_FARADS]
     one_each = list({at[0]: at for at in reversed(free)}.values())[::-1]
     out: dict[str, tuple] = {}
     switchers = {at[0] for n in switch_nodes(nl) for at in nl.nets[n]}
     switchers |= {at[0] for at, _ in half_bridges(nl)}
-    chopped = [
-        at
-        for at in one_each
-        if at[0] in switchers and not _from_its_output(nl, at) and not _senses_its_output(nl, at)
-    ]
+    chopped = [at for at in one_each if at[0] in switchers and not _from_its_output(nl, at)]
     hungry = [at for at in one_each if at[0] in regulators - switchers]
     others = [at for at in one_each if at not in chopped and at not in hungry]
     # a coil that only filters the rail makes nothing: its capacitor is for the chip behind it
     made = sources and nl.part(sources[0]).prefix in (*ACTIVE, "PS", "VR", "L")
-    made = made and not _filters(nl, sources[0])
-    if made and unserved == sources and not bulk and len(small) > len(hungry) + len(chopped):
+    made = made and not _filters(nl, sources[0]) and sources[0] not in declared
+    if made and not bulk and len(small) > len(hungry) + len(chopped):
         # a small regulator's output capacitor is the largest there is, whatever its size
         out[small.pop()] = sources[0]
     # a linear regulator is content with a small one, if one is left over from the other chips
@@ -512,7 +532,9 @@ def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]
         out[bulk.pop()] = entries[0]
     out.update(zip(bulk[: len(chopped)], chopped, strict=False))
     bulk = bulk[len(chopped) :]
-    regulated = bool(sources) and _regulates(nl, sources[0], switchers)
+    # a hub chip that makes its own supply has one pin for it and others that use it
+    own = bool(sources) and sources[0][0] in {at[0] for at in hungry}
+    regulated = own or (bool(sources) and _regulates(nl, sources[0], switchers))
     if regulated and unserved and bulk:
         # its output capacitor comes before the input of a second regulator behind it
         out[bulk.pop()] = unserved.pop(0)
@@ -534,34 +556,43 @@ def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]
     for n, ref in enumerate(bulk):
         if rest:
             out[ref] = rest[n % len(rest)]
-    # a converter left without bulk has the largest of the small ones at its input, and a linear
-    # regulator the next. Where they are too few for all chips, a linear regulator is the last
-    waiting = [at for at in one_each if at not in out.values()]
-    linear = [at for at in hungry if at in waiting and _supplies_others(nl, at[0], rail)]
+    linear = [at for at in hungry if _supplies_others(nl, at[0], rail)]
+    return out | _small_seats(small, size, pins, free, (chopped, linear), out, sources or entries)
+
+
+def _small_seats(small, size, pins, free, converters, out, elsewhere) -> dict[str, tuple]:
+    """One to each chip before any gets a second, first to those without bulk. A converter without
+    bulk has the largest at its input, a switching one before a linear one. Where there are too few
+    for all, a linear regulator has one that is made for it or is the last."""
+    small, got = list(small), {}
+    chopped, linear = converters
+    waiting = {at[0] for at in free} - {at[0] for at in out.values() if at in free}
     short = len(small) < len(waiting)
-    for at in [at for at in chopped if at in waiting] + linear:
-        if not short and size[small[-1]] > size[small[0]]:
-            out[small.pop()] = at
-            free.remove(at)
-    # every chip gets one before any gets a second, and those without bulk come first
-    free.sort(
+    for at in [*chopped, *linear]:
+        if at[0] not in waiting or not small:
+            continue
+        if size[small[-1]] >= INPUT_FARADS if short else size[small[-1]] > size[small[0]]:
+            got[small.pop()] = at
+    first = set(got.values())
+    order = sorted(
+        free,
         key=lambda at: (
+            at in first,
             sum(p[0] == at[0] for p in pins[: pins.index(at)]),
             at in out.values(),
             short and at in linear,
-        )
+        ),
     )
-    for n, ref in enumerate(small):
-        among = free or pins or sources or entries
-        if among:
-            out[ref] = among[n % len(among)]
-    return out
+    among = order or pins or elsewhere
+    return got | {ref: among[n % len(among)] for n, ref in enumerate(small) if among}
 
 
 def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
     """Which pin each bypass capacitor serves, and the two legs of its loop."""
     prob, out = nl.problem, declared_links(nl, declared)
-    taken, regulators = {ln.b for ln in out}, _regulators(nl)
+    regulators, held = _regulators(nl), {}
+    for ln in out:
+        held[ln.b] = max(held.get(ln.b, 0.0), farads(nl.part(ln.a)) or 0.0)
     on_rail: dict[str, list] = {}
     for part in prob.parts:
         ends = _two_ended(part) if part.prefix == "C" else None
@@ -574,7 +605,7 @@ def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
     for rail, found in on_rail.items():
         size = {c[0].ref: farads(c[0]) or 0.0 for c in found}
         caps = sorted(found, key=lambda c: (size[c[0].ref], _natural(c[0].ref)))
-        seats = _seats(nl, rail, caps, size, taken, regulators)
+        seats = _seats(nl, rail, caps, size, held, regulators)
         for part, hot, cold in caps:
             at = seats.get(part.ref)
             if at is None:
