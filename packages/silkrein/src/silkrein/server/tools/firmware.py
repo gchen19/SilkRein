@@ -65,7 +65,17 @@ def export_pin_map(project_path: str, format: str = "json",
                                    placeholders=placeholders)
 
 
-_UART_SIGNAL = re.compile(r"(?:LP)?US?ART\d*_(?:TX|RX)")
+_SIGNAL = re.compile(r"(?:(?:LP)?US?ART\d*|(?:FD)?CAN\d*|TWAI\d*)_(TX|RX)")
+
+
+def _settled(pin: dict) -> list[str]:
+    """The UART or CAN functions of a pin the pin check found ok, when they are all TX or all RX
+    and the net's name does not say the other: that one is for the check of the lines to tell."""
+    from silkrein.analysis.analysis.bus_lines import uart_word
+    found = {f: m.group(1) for f in (pin.get("required") or "", *pin.get("candidates", ()))
+             if (m := _SIGNAL.fullmatch(f))} if pin["status"] == "ok" else {}
+    ways = set(found.values())
+    return list(found) if len(ways) == 1 and uart_word(pin["net"]) in (None, *ways) else []
 
 
 def _with_bus_lines(got: dict) -> dict:
@@ -81,10 +91,9 @@ def _with_bus_lines(got: dict) -> dict:
     functions = schematic_pin_functions(got["source"], graph)
     for mcu in got["mcus"]:
         for pin in mcu["pins"]:
-            # a UART's direction was read from the far pin, also where the MCU's pin says nothing
-            if pin["status"] == "ok" and _UART_SIGNAL.fullmatch(pin.get("required", "")):
-                key = (mcu["ref"], pin["pin"])
-                functions[key] = [*functions.get(key, ()), pin["required"]]
+            # the direction was read from the far pin, also where the MCU's pin says nothing
+            key = (mcu["ref"], pin["pin"])
+            functions[key] = [*functions.get(key, ()), *_settled(pin)]
     lines = check_bus_lines(graph, functions)
     verdict = got["verdict"]
     if lines["violations"]:
