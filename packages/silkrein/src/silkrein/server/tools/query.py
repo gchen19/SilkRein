@@ -137,11 +137,11 @@ def describe_circuit(spec: dict) -> dict:
 def check_spec(spec: dict) -> dict:
     """Check a circuit spec BEFORE building it: read-only, no KiCad, no files, seconds.
 
-    Same ``spec`` as ``build_project``, judged by the build's own decisions:
+    Same ``spec`` as ``build_project``, judged as the build will:
 
-    * ``findings`` — ``{rule, severity (error|warning|info), refs, nets, sheet,
+    * ``findings``: ``{rule, severity (error|warning|info), refs, nets, sheet,
       message}``; every message says what to change. Rules: ``structure.*`` (parse
-      refusal, bad keys, pad on two nets, one-node nets, a supply pin in no net, a
+      refusal, bad keys, pad on two nets, one-node net, a supply pin in no net, a
       node with no pad, a part with both pins on one net), ``netplan.*`` (a rail
       nothing feeds, one rail under two spellings, port directions, a ``local`` net
       over several sheets, power-like name with no power symbol), ``parts.*``
@@ -151,19 +151,19 @@ def check_spec(spec: dict) -> dict:
       across sheets), ``poses.*`` (no ``at_mm``, stacked or overlapping parts,
       ``rotation_deg`` without ``pcb_rotation_deg``), ``motif.*``, ``schematic.*``
       (a build refusal forecast, with its ``code``).
-    * ``pins_not_in_spec`` — ``{ref: [pin]}``: drawn as no-connect though the spec
-      never says so. A pin left open on purpose goes in ``no_connect: {pin: reason}``.
+    * ``pins_not_in_spec`` — ``{ref: [pin]}``: drawn as no-connect, unasked.
+    * ``verdict`` — ``pass`` | ``fail`` | ``pass_with_waivers``; ``waivers``: left open on
+      purpose, a pin by ``no_connect: {pin: reason}``, a part by ``unwired: reason``.
     * ``sheets`` — per sheet: parts, nets, cross-sheet nets, subsystems.
     * ``sheet_layout`` — ``drawn_by`` ``rule`` or ``search``. The next two hold for ``search``.
     * ``net_plan`` — per net: ``kind`` (power | global | hierarchical | local),
       ``sheets``, port ``direction`` per sheet and its source, ``label``.
     * ``motif_forecast`` — per sheet: Layer-2 motifs that would anchor (``matches``),
       ``unclaimed_refs``, ``not_forecast`` with why, ``lever_gated`` (opt-in levers).
-    * ``wiring`` — LEDs, load diodes, bus pins seen, ``not_assessed``.
+    * ``wiring`` — LEDs, diodes, bus pins, ``not_assessed``.
 
-    ``ok`` is false when any finding is an error. Fix errors before ``build_project``:
-    it runs this check (``spec_check`` in its result) and refuses a supply pin in no
-    net; a rail nothing feeds only warns there.
+    ``ok`` is false on any error. Fix errors before ``build_project``: it runs this check
+    (``spec_check``) and refuses a supply pin in no net; a rail nothing feeds only warns.
     """
     from silkrein.authoring.authoring.spec_check import check_spec as _check_spec
     return _check_spec(spec)

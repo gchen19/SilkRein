@@ -303,6 +303,8 @@
    ".sheets.*.refs": "list",
    ".sheets.*.refs[]": "string",
    ".sheets.*.subsystems": "list",
+   ".verdict": "string",
+   ".waivers": "list",
    ".wiring": "object",
    ".wiring.bus_pins": "number",
    ".wiring.bus_pins_compared": "number",
@@ -325,6 +327,7 @@
    ".hierarchical": false,
    ".ok": true,
    ".sheet_plan_error": null,
+   ".verdict": "pass",
    ".wiring.not_assessed#": 0
   }
  },

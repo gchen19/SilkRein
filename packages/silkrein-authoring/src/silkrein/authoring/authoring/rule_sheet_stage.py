@@ -217,8 +217,8 @@ def _erc_fault(sch: Path, pins) -> tuple[str, list[str]]:
     own = circuit_errors(erc_error_rows(sch) if errors else (), pins)
     if len(own) != sum(errors.values()):
         return f"KiCad's ERC has errors: {errors}", []
-    bare = list(pins.bare.values())     # these say it all by themselves
-    rest = [text for text in own if text not in bare]
+    bare = [said for ref, said in pins.bare.items() if ref not in pins.unwired]
+    rest = [text for text in own if text not in pins.bare.values()]     # those say it all
     said = (f"KiCad's ERC has {len(rest)} error(s) that lie in the circuit and not in its "
             f"drawing, unless a symbol gives a pin the wrong type: {'; '.join(rest)}")
     return "", [*([said] if rest else []), *bare, *_missing_units(erc, pins.bare)]

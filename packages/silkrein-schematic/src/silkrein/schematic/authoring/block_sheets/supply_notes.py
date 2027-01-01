@@ -107,7 +107,23 @@ def _behind(circuit, net, rails, switched=False) -> list[tuple[str, str]]:
 
 
 def _plugs(circuit, net) -> list[str]:
-    return sorted({r for r, _p in circuit.on[net] if circuit.kind.get(r) == "connector"})
+    """The connectors a supply may come in at: not one that the spec calls a load."""
+    return sorted({r for r, _p in circuit.on[net] if circuit.kind.get(r) == "connector"
+                   and circuit.power_role.get(r) != "load"})  # fmt: skip
+
+
+def _inputs(circuit, net) -> list[str]:
+    """The connectors on the net that the spec calls an input (#1298)."""
+    return sorted({r for r, _p in circuit.on[net] if circuit.power_role.get(r) == "input"})
+
+
+def _only_in_here(circuit, net) -> list[str]:
+    """Those of the inputs that have no other supply: a pin of a power plug on a net that a
+    regulator or a diode feeds is otherwise an output."""
+    def other(n):
+        return n != net and n not in circuit.signal and not _EARTH.search(n.upper())
+
+    return [r for r in _inputs(circuit, net) if not any(map(other, circuit.nets[r]))]
 
 
 def _brought_in(circuit, net, over="") -> bool:
@@ -175,9 +191,10 @@ def _made(circuit, net, rails) -> tuple[str, str] | None:
 def _may_be_made(circuit, net, over="") -> bool:
     """Is there a part on the net that could give the supply, though its symbol does not say so: a
     battery, a transistor, a chip whose pin is only called passive? Not ``over``, which only
-    passes it on."""
+    passes it on, nor one that the spec calls a load."""
     types = circuit.supply_pins()
     return any(r != over and circuit.kind.get(r) not in _GIVES_NOTHING and not circuit.is_guard(r)
+               and circuit.power_role.get(r) != "load"
                and types.get((r, p)) in _UNTOLD for r, p in circuit.on[net])  # fmt: skip
 
 
@@ -189,10 +206,13 @@ def _towards(net) -> int:
 def _comes_from(circuit, net, far, rails, over="") -> bool | None:
     """Does the supply come from ``far`` to ``net``, over a part that lets it pass both ways?
     ``None``: the circuit does not show it. With a connector on both nets one is the input and one
-    the load, and only a name can say which (``VIN``, ``+5V_OUT``). ``over``: the transistor or
+    the load, and only the spec (``power_role``) or a name can say which (``VIN``, ``+5V_OUT``).
+    ``over``: the transistor or
     switch between them; how many parts are on a net then says nothing."""
     if made := _made(circuit, far, rails):  # not a transistor around the regulator of ``far``
         return not (over and net in made[1].split(" or "))
+    if bool(there := _inputs(circuit, far)) != bool(_inputs(circuit, net)):
+        return bool(there)  # the spec says it
     here, there = _plugs(circuit, net), _plugs(circuit, far)
     up, own = _towards(far), _towards(net)
     if (here and there) or (over and (here or there) and up != own):
@@ -208,7 +228,8 @@ def _comes_from(circuit, net, far, rails, over="") -> bool | None:
 
 
 def _has_battery(circuit, net) -> bool:
-    return any(circuit.symbol.get(r, "").startswith("Device:Battery") for r, _p in circuit.on[net])
+    return any(circuit.symbol.get(r, "").startswith("Device:Battery")
+               and circuit.power_role.get(r) != "load" for r, _p in circuit.on[net])  # fmt: skip
 
 
 def _over_switches(circuit, net, rails) -> tuple[str, str] | None:
@@ -233,9 +254,12 @@ def _over_switches(circuit, net, rails) -> tuple[str, str] | None:
 
 def _source(circuit, net, rails) -> tuple[str, str]:
     """``(who makes the net, the supply that is made from)``, as far as the circuit shows it. A
-    connector is named last, and not where another one may be the input."""
+    connector is named last, and not where another one may be the input, unless the spec calls it
+    an input."""
     if made := _made(circuit, net, rails):
-        return made
+        return ", ".join((made[0], *_only_in_here(circuit, net))), made[1]
+    if inputs := _inputs(circuit, net):
+        return ", ".join(inputs), ""
     unclear = False
     beside = [(r, n) for r, n in _across(circuit, net)
               if n not in circuit.signal or _brought_in(circuit, n)]  # fmt: skip
