@@ -64,6 +64,11 @@ def load_rigs(*, reference: bool = False) -> list[dict]:
     return [r for r in _doc()["rigs"] if reference or not r.get("reference_only")]
 
 
+def has_far_pad_trace(id_: str) -> bool:
+    """Whether the vendor's board has a printed trace on the part's far pad, as far as drawn."""
+    return any(r["id"] == id_ and "stub" in r for r in load_rigs())
+
+
 def not_drawn(id_: str) -> str:
     """Why a catalog part has no rig."""
     return _doc()["not_drawn"].get(id_, "nobody has drawn it for this model yet")

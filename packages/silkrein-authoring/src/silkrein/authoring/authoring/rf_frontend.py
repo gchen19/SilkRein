@@ -302,6 +302,14 @@ def _chip_terminals(part, entry) -> str:
     return feeds[0]
 
 
+def _far_pad_trace(ref: str, entry) -> list[str]:
+    from silkrein.em.openems import chip_element
+    if not chip_element.has_far_pad_trace(entry.id):
+        return []
+    return [f"{ref}: {entry.mpn}'s vendor has a printed trace on the far pad that is part of the "
+            "antenna; the plan does not draw it, so copy it from the datasheet"]
+
+
 # --- the board block ----------------------------------------------------------
 
 def _check_board(board: dict) -> None:
@@ -595,6 +603,7 @@ def _plan(spec: dict, antenna_ref, soc_ref, ant_pin, ant_net, antenna_mpn, corne
         warnings += [f"{antenna_ref} pad {p} is on net {n!r}; the catalog marks it NC (solder "
                      "anchor only): leave it off every net"
                      for p, n in nl.pins[antenna_ref].items() if p != feed]
+        warnings += _far_pad_trace(antenna_ref, entry)
     _overwritten(spec, placed.poses, warnings)
     for part in spec["parts"]:
         pose = placed.poses.get(str(part.get("ref")))

@@ -348,3 +348,18 @@ def test_auto_does_not_recommend_auto():
     assert out["ok"], out
     note = next(w for w in out["warnings"] if "antenna's side" in w)
     assert "corner='auto'" not in note
+
+
+def test_a_part_whose_vendor_prints_a_trace_on_the_far_pad_is_named(ceramic, monkeypatch):
+    """The plan leaves that pad alone, and the trace is part of the antenna."""
+    from silkrein.em.openems import chip_element
+    assert not any("printed trace" in w for w in ceramic["warnings"])
+    monkeypatch.setattr(chip_element, "has_far_pad_trace", lambda _id: True)
+    assert any("AE1" in w and "printed trace" in w for w in _plan()["warnings"])
+
+
+def test_which_parts_have_a_trace_on_the_far_pad():
+    from silkrein.em.openems.chip_element import has_far_pad_trace
+    assert has_far_pad_trace("johanson-0830at54a2200001e")
+    assert not has_far_pad_trace("johanson-2450at18a0100001e")
+    assert not has_far_pad_trace("nobody-knows-it")

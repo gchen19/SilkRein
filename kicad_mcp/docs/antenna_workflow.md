@@ -439,7 +439,8 @@ vendor's own board taken off, and `range_pct` spans the doubt.
   clears moves along). Longer is not always better. Keep a
   part at a corner: in the middle of a 50 mm long edge one had 59 MHz of width for 210 at its corner.
 - `vendor_match` is the vendor's own network, from the line to the antenna. It holds on the vendor's
-  board: fit those parts first, then measure and `tune_antenna_match`. Values for your board are not
+  board: fit those parts first, then measure and `tune_antenna_match`. It is null where the vendor prints
+  no values. Values for your board are not
   computed; that was tried on two parts with two published boards each: one failed, one gained under 1 dB.
 - `needs_trace`: the vendor prints a trace on the far pad that is part of the antenna. It is in the
   model. Draw it; `openems_emit_chip_antenna_board` does not.

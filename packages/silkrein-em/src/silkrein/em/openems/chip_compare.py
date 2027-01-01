@@ -213,10 +213,22 @@ def _match(rig: dict, ask: dict) -> dict:
            and all(r.get(k) == rig.get(k) for k in _ARRANGEMENT)
            for c in r["cases"] if c.get("match") and c["band_mhz"][0] <= mid <= c["band_mhz"][1]]
     if not got:
-        return {"vendor_match": None, "vendor_match_ground_mm": None, "match_note": None}
+        return {"vendor_match": None, "vendor_match_ground_mm": None,
+                "match_note": "the vendor draws a matching network on this board and prints no "
+                              "values for it"}
     _far, _i, r, c = min(got, key=lambda v: v[:2])
     return {"vendor_match": c["match"], "vendor_match_ground_mm": r["ground_mm"],
             "match_note": c.get("match_note")}
+
+
+def _draw_match(match: str | None) -> str:
+    """What to do about the match on the emitted board."""
+    if match is None:
+        return ("leave room for a matching network (shunt, series, shunt); the vendor prints no "
+                "values for it")
+    if match == "none":
+        return "the vendor's board has no matching part; leave room for a shunt, series, shunt"
+    return "draw the vendor's matching network in"
 
 
 def _vendor(rig: dict, band: list) -> dict | None:
@@ -440,8 +452,8 @@ def _answer(ask: dict, rows: list[dict], out: dict) -> dict:
                 **{k: r[k] for k in ("id", "mpn", "vendor_efficiency_pct", "vendor_ground_mm")},
                 "why": r.get("solve_error") or f"max_solves={ask['max_solves']} was used up"})
     if (ask["clear"] or ask["width"]) < ask["width"] and any(
-            r["edge_position_mm"] > _place_of(ask, near["rig"]) + 0.5
-            for near in [_surest(done)] if near for r in out["edge_sweep"]):
+            s["edge_position_mm"] > _place_of(ask, r["rig"]) + 0.5
+            for s in out["edge_sweep"] for r in done if r["mpn"] == s["mpn"]):
         notes.append("edge_sweep: what clear_width_mm clears was moved along with the part, and "
                      "ground fills the corner it left")
     if out["solves_failed"] and not done:
@@ -460,7 +472,7 @@ def _answer(ask: dict, rows: list[dict], out: dict) -> dict:
         (f"openems_emit_chip_antenna_board(mpn={near['mpn']!r}, out_pcb=..., board_mm="
          f"{[ask['ground'] + ask['depth'], ask['width']]}, matching=False, position="
          f"{'corner' if place == 'corner' else 'end'!r}): the vendor's arrangement as a board; "
-         "draw the vendor's matching network in"),
+         f"{_draw_match(near['vendor_match'])}"),
         "tune_antenna_match(antenna='measured.s1p', bands_hz=...): the values, from a VNA"]
     return {"ok": True, "is_verdict": False, "ranked": ranked, **out,
             "ground_mm": [round(ask["ground"], 2), ask["width"]], "band_hz": ask["band"],
