@@ -15,10 +15,12 @@ from pathlib import Path
 
 import pytest
 from silkrein.authoring.authoring.spec_check import RULES, check_spec
+from silkrein.parts.authoring import symbol_lib
 from silkrein.parts.authoring.stock_symbols import (
     part_numbers,
     same_package,
     stock_index,
+    stock_roots,
     voltage_variants,
 )
 from silkrein.schematic.authoring.part_identity import (
@@ -42,6 +44,29 @@ DATASETS = Path(__file__).parent / "datasets"
 CORPUS = sorted({*DATASETS.rglob("spec.json"), *DATASETS.rglob("*.spec.json")})
 needs_stock = pytest.mark.skipif("Regulator_Linear:MCP1700x-330xxTT" not in stock_index(),
                                  reason="KiCad's symbol libraries are not installed")
+
+
+#: Every list of library folders starts from this one.
+LISTED = symbol_lib._fixed_stock_library_roots
+
+
+def _own_symbols() -> Path:
+    """The folder a user fills with vendor symbols; SilkRein reads it after KiCad's own."""
+    return Path.home() / ".local/share/kicad_mcp/symbols"
+
+
+@pytest.fixture(autouse=True)
+def _only_what_kicad_ships(monkeypatch):
+    """#1280: what is offered here, and how often, may not depend on that folder."""
+    monkeypatch.setattr(symbol_lib, "_fixed_stock_library_roots",
+                        lambda: [r for r in LISTED() if r != _own_symbols()])
+
+
+def test_the_users_own_symbols_are_not_read_here(monkeypatch, tmp_path):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    _own_symbols().mkdir(parents=True)
+    assert _own_symbols() in LISTED()
+    assert _own_symbols() not in {*stock_roots(), *symbol_lib._fixed_stock_library_roots()}
 
 
 def _strip(n: int) -> str:

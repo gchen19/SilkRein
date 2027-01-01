@@ -3,7 +3,7 @@
   "name": "io.github.gchen19/silkrein",
   "title": "SilkRein",
   "description": "Design, review, route and manufacture KiCad boards: checks, parts, simulation, fab files.",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "websiteUrl": "https://github.com/gchen19/SilkRein",
   "repository": {
     "url": "https://github.com/gchen19/SilkRein",
@@ -15,7 +15,7 @@
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "silkrein",
-      "version": "0.0.3",
+      "version": "0.1.0",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
