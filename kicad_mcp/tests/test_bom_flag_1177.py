@@ -58,7 +58,8 @@ def _spec(**parts) -> dict:
 @needs_kicad
 def test_kicad_finds_board_and_schematic_alike_and_no_jumper_to_buy(tmp_path: Path):
     from silkrein.fab.manufacturing import export_fab_package
-    build_project(_spec(R1=R, JP1=JUMPER, NT1=NET_TIE, H1=HOLE, TP1=TEST_PAD), tmp_path / "p", project_name="b")
+    build_project(_spec(R1=R, JP1=JUMPER, NT1=NET_TIE, H1=HOLE, TP1=TEST_PAD),
+                  tmp_path / "p", project_name="b")
     sheet = sexpr.load(tmp_path / "p/b.kicad_sch")
     flags = {next(p[2] for p in sexpr.find_all(s, "property") if p[1] == "Reference"):
              str(sexpr.value_of(s, "in_bom")) for s in sheet[1:]
