@@ -86,6 +86,12 @@ def is_terminal(footprint: str) -> bool:
     return bool(_TERMINAL.match(resolve_th_alias(footprint) or footprint or ""))
 
 
+def is_antenna(footprint: str) -> bool:
+    """Whether ``footprint`` is a printed or chip antenna of KiCad's. One with the role of a
+    connector has nothing that mates with it, so its pads name no side to turn outward."""
+    return (footprint or "").startswith("RF_Antenna:")
+
+
 def turn_outward(side: Point, outward: Point) -> float:
     """The turn (0/90/180/270) that points ``side`` along ``outward``, an edge's
     outward normal."""

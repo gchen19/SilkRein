@@ -9,7 +9,11 @@ import pytest
 from silkrein.layout.authoring.pcb.board_emit import far_warnings
 from silkrein.layout.authoring.pcb.board_placer import place_board
 from silkrein.layout.authoring.pcb.decap_distance import board_decouplers, decoupler_distance_rows
-from silkrein.layout.authoring.pcb.decap_supply import on_pads, without_pad
+from silkrein.layout.authoring.pcb.decap_supply import (
+    instead_of_no_pad,
+    on_pads,
+    without_pad,
+)
 from silkrein.layout.authoring.pcb.footprint_geom import pad_world_positions
 from silkrein.layout.authoring.pcb.placement_board import read_placed_board
 from silkrein.parts.authoring.pcb.pin_pad_map import bind_pins, pad_of_pin
@@ -85,6 +89,23 @@ def test_a_pin_with_no_pad_is_said_and_not_called_placed(tmp_path, placer):
     assert "C1" not in placement["decouplers_snapped"]
     said = [w for w in got["warnings"] if w.startswith("decouples_without_pad")]
     assert len(said) == 1 and "C1->U1.9" in said[0]
+
+
+def test_the_floorplan_pulls_it_to_the_supply_pin_all_the_same(tmp_path):
+    """#1323: it had no link at all, and stood wherever there was room."""
+    _, got = _build(tmp_path, "floorplan", chip="9")
+    links = [r for r in got["placement"]["links"] if r["kind"] == "decoupling"]
+    (link,) = [r for r in links if r["part"] == "C1"]
+    assert link["pin"] == "U1.8" and link["mm"] <= link["limit_mm"]
+
+
+def test_one_that_shares_only_ground_with_the_chip_has_no_such_pin():
+    spec = _spec("9", "D", "floorplan")
+    circuit = parse_spec(spec)
+    assert instead_of_no_pad(on_pads(circuit.parts), circuit.nets) == {"C1": "U1.VCC"}
+    spec["nets"][1]["name"], spec["nets"][1]["nodes"] = "+9V", [["C1", "1"]]
+    circuit = parse_spec(spec)
+    assert instead_of_no_pad(on_pads(circuit.parts), circuit.nets) == {}
 
 
 @PLACERS

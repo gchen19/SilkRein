@@ -81,9 +81,13 @@ A part also keeps off the pins such a bridge has for the other side, as far as t
 from each other (3.2 mm at a small relay, whose common contact lies between the pins of its coil) and no more than 6 mm.
 These are aims, not conditions, and no creepage check: `result["placement"]["isolation"]` has where the two
 sides come closest for what is asked there (`between`, a part or a pin such as `K1.1`; `mm`; `wanted_mm`), and less
-is a warning. The placer knows a barrier by a relay, a chip with two
-grounds, an `Isolator:` symbol or the number of a common optocoupler; `null` means it saw none, not that there is none. An `apart` rule makes a distance a condition. A `decouples` that finds no pin, or a
-capacitor that ends up far from its pin, is a warning as it is without the block.
+is a warning. The placer knows a barrier by a relay, a transformer (`T` or `TR`, on four nets or more), a chip with two
+grounds, an `Isolator:` symbol or the number of a common optocoupler; `null` means it saw none, not that there is none.
+Domains that only meet connectors (the contacts of two relays, a field input) keep off the other parts and not off each other:
+`not_measured` lists the connectors of each where there are several, and no `met` speaks for them. An `apart` rule makes a distance a condition.
+A `decouples` that finds no pin, or a
+capacitor that ends up far from its pin, is a warning as it is without the block; where the named pin has no pad on the footprint,
+the capacitor goes near the chip's supply pin.
 
 A part's `role` and `subsystem` and a net's `driver`, by which the cascade groups parts, are not
 read (but for `role: "connector"` and `"edge_connector"`): use `group`.
