@@ -1326,6 +1326,9 @@ These are S-expression edits, never IPC. Each writes only after kicad-cli oracle
 
   `schematic_edit_drawing.finish_drawing` runs before that: it places the captions of the edited
   part anew when one landed on something, and names the LETHAL / HARD findings the edit adds.
+  Where no clean wire exists, `schematic_edit_places.place_fallback` puts the label or power
+  symbol at a free place round the pin; `schematic_edit_names` keeps the name of a turned
+  supply symbol off its arrow.
 - `schematic_circuit_edit.py` (691 lines, SR-2583): `add_part`, `remove_part`, `connect_pins`.
   - It uses text splicing (`schematic_splice.py`) so a brownfield file's untouched bytes survive.
   - `schematic_circuit_hier.py` resolves instance paths and `schematic_circuit_route.py` draws
