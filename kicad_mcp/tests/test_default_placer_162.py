@@ -48,6 +48,7 @@ def _back(spec):
     [
         (lambda s: s.pop("board"), "no board size"),
         (lambda s: s["board"].update(backside_decouplers=True), "backside_decouplers"),
+        (lambda s: s["board"].update(silk_references="library"), 'silk_references is "library"'),
         (lambda s: s.update(placement_prefs={"density": "spaced"}), "density"),
         (lambda s: s.update(placement_prefs={"group_by": "function"}), "group_by"),
         (_back, "on the back: R1"),
