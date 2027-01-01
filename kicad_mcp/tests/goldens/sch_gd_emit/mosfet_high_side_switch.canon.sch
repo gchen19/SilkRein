@@ -1199,11 +1199,6 @@
 		(stroke (width 0) (type default))
 		(uuid "<UUID>")
 	)
-	(wire
-		(pts (xy 154.9400 110.4900) (xy 157.4800 110.4900))
-		(stroke (width 0) (type default))
-		(uuid "<UUID>")
-	)
 	(label "DRAIN"
 		(at 135.8900 119.3800 0)
 		(effects (font (size 1.27 1.27)) (justify left))
