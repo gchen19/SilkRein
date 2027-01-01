@@ -4,6 +4,8 @@
   ``ship_finish`` makes of sheets that do not ship leave none on the build's record.
 * Under a clock the second look reads a finished sheet only with room for it, and the last
   repair keeps the time held back for it.
+* The guard's readers of a shipped sheet raise a programming error and report a sheet they
+  could not measure, and ``None`` still means "unmeasured: the verdict stands".
 """
 from __future__ import annotations
 
@@ -241,3 +243,103 @@ def test_a_finished_sheet_already_read_needs_no_room(timed):
         _search_until(timed, timed.now + 60)
         assert _look() == ALT
         assert not d.stopped and len(timed.read) == 2
+
+
+# -- point 3: the readers of the shipped sheet --------------------------------------------
+
+READERS = ("shipped_diag_lex", "shipped_ink_lex", "shipped_prod_lex")
+
+
+@pytest.fixture
+def reader(monkeypatch):
+    """The three readers on a sheet that builds and reads clean; ``broken(where, exc)``
+    makes one step of them raise: the build, the diagnosis or the production score."""
+    from silkrein.schematic.authoring.sch import boundary_score
+    from silkrein.schematic.authoring.sch_gd.verification import (
+        corpus_render,
+        emit_cache,
+        golden,
+    )
+    lex = SimpleNamespace(lethal=(), hard=(), soft=(), cosmetic=())
+    steps = {"build": (emit_cache, "cached_run_once", lambda *a, **k: "build"),
+             "text": (golden, "shipped_text", lambda *a, **k: "(kicad_sch)"),
+             "diagnose": (corpus_render, "diagnose", lambda *a, **k: {"lex": (0, 0, 0, 0)}),
+             "score": (boundary_score, "score_schematic", lambda *a, **k: lex)}
+    for module, name, good in steps.values():
+        monkeypatch.setattr(module, name, good)
+
+    def broken(where, exc):
+        def fail(*a, **k):
+            raise exc
+        monkeypatch.setattr(*steps[where][:2], fail)
+    return broken
+
+
+#: where a bug in each reader's own steps would be raised from
+STEPS = [("shipped_diag_lex", "build"), ("shipped_diag_lex", "text"),
+         ("shipped_diag_lex", "diagnose"), ("shipped_ink_lex", "diagnose"),
+         ("shipped_prod_lex", "score")]
+
+
+@pytest.mark.parametrize(("name", "where"), STEPS)
+@pytest.mark.parametrize("bug", [TypeError, NameError])
+def test_a_bug_in_a_reader_is_raised(reader, name, where, bug):
+    assert ship_guard.shipped_diag_lex(SPEC, {} if name != "shipped_diag_lex" else ALT)
+    ship_guard.SHIPPED_LEX_CACHE.pop(ship_guard._key(SPEC, ALT), None)
+    reader(where, bug("drifted"))
+    with pytest.raises(bug, match="drifted"):
+        getattr(ship_guard, name)(SPEC, ALT if name == "shipped_diag_lex" else {})
+
+
+@pytest.mark.parametrize(("name", "where"), STEPS)
+def test_a_sheet_a_reader_could_not_measure_is_on_the_record(reader, name, where):
+    combo = ALT if name == "shipped_diag_lex" else {}
+    if name != "shipped_diag_lex":
+        ship_guard.shipped_diag_lex(SPEC, combo)
+    reader(where, ValueError("no such pin"))
+    for _ in range(2):                     # the memo answers the second time, and says it too
+        with search_stops.collecting() as got:
+            assert getattr(ship_guard, name)(SPEC, combo) is None
+        assert list(got.values()) == [{
+            "stage": "ship_guard", "reason": "shipped_sheet_not_measured",
+            "detail": f"{name.split('_')[1]} lens: ValueError: no such pin",
+            "candidate": "+".join(sorted(combo)) or "{}"}]
+
+
+def test_the_other_lenses_of_an_unmeasured_sheet_say_so_too(reader):
+    reader("build", ValueError("no such pin"))
+    for name in READERS:
+        with search_stops.collecting() as got:
+            assert getattr(ship_guard, name)(SPEC, ALT) is None
+        assert [r["detail"] for r in got.values()] == ["diag lens: ValueError: no such pin"]
+
+
+def test_a_measured_sheet_leaves_no_note(reader):
+    with search_stops.collecting() as got:
+        assert [getattr(ship_guard, n)(SPEC, ALT) for n in READERS] == [(0, 0, 0, 0)] * 3
+    assert got == {}
+
+
+def test_unmeasured_still_leaves_every_verdict_as_it_was(reader):
+    """``None`` flips no pick: the guard does not fire, a lethal veto holds, a replacement
+    is not called worse, and a comparison that widens the pick set declines."""
+    from silkrein.schematic.authoring.sch_gd import lever_wire_first
+    reader("build", ValueError("no such pin"))
+    assert ship_guard.shipped_lethal_holds(SPEC, ALT, {})
+    ship_guard.PICK_INK_LEX[ship_guard._key(SPEC, PICK)] = (0, 0, 0, 0)
+    try:
+        assert not ship_guard._worse_on_ink(SPEC, (PICK,), ALT)
+    finally:
+        del ship_guard.PICK_INK_LEX[ship_guard._key(SPEC, PICK)]
+    assert not lever_wire_first.shipped_not_worse(SPEC, ALT, {})
+    assert not open_lanes.shipped_tiers_held(SPEC, ALT, {})
+
+
+def test_an_unmeasured_baseline_is_said_by_every_guard_that_meets_it(reader, monkeypatch):
+    """Without a baseline the guard cannot fire; its memo must not make that silent."""
+    monkeypatch.setattr(ship_guard, "post_rescue", lambda *a, **k: ({}, None))
+    reader("build", ValueError("no such pin"))
+    for _ in range(2):
+        with search_stops.collecting() as got:
+            assert ship_guard.rescued_base_lex(SPEC) is None
+        assert ("ship_guard", "shipped_sheet_not_measured") in got
