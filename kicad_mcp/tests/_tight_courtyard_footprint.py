@@ -51,3 +51,22 @@ def tight_courtyard_library_0603(tmp_dir):
     with seeded_footprints(TIGHT_0603_KEY):
         pcb_writer.FOOTPRINT_CATALOG[TIGHT_0603_KEY] = build_catalog_entry(TIGHT_0603_KEY, mod)
         yield TIGHT_0603_KEY
+
+
+@contextlib.contextmanager
+def library_footprint(tmp_dir, name, *graphics, pads=None):
+    """Register the library footprint ``t1179:<name>`` for the block: ``graphics`` on its front
+    courtyard, e.g. ``"(fp_circle (center 0 0) (end 3 0)"``, and the lands of the 0603 above, or
+    ``pads``. Yields the key."""
+    from kicad_mcp.authoring import pcb_writer
+    from kicad_mcp.authoring.library_footprint import build_catalog_entry
+
+    drawn = "\n".join(f'  {g} (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))'
+                      for g in graphics)
+    head, rest = _TIGHT_0603_MOD.replace("C_0603_tight_courtyard", name).split("  (fp_rect", 1)
+    lands = pads or rest[rest.index("  (pad"):]
+    key, mod = f"t1179:{name}", Path(tmp_dir) / f"{name}.kicad_mod"
+    mod.write_text(f"{head}{drawn}\n{lands}")
+    with seeded_footprints(key):
+        pcb_writer.FOOTPRINT_CATALOG[key] = build_catalog_entry(key, mod)
+        yield key
