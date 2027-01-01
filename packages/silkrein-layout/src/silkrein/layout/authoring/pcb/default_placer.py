@@ -18,6 +18,8 @@ from contextvars import ContextVar
 from dataclasses import replace
 from functools import partial
 
+from silkrein.core.authoring.silk_references import LIBRARY
+
 from .placer_types import CASCADE, BoardPlacement
 
 #: The largest circuit it was compared on has about this many parts.
@@ -68,6 +70,10 @@ def why_cascade(circuit, config, constraints, others) -> str | None:
         ),
         (back, f"parts are on the back: {', '.join(back)}"),
         (board is not None and board.backside_decouplers, "board.backside_decouplers is set"),
+        (
+            board is not None and board.silk_references == LIBRARY,
+            'board.silk_references is "library", and the floorplan keeps no room for that text',
+        ),
         (refs <= placed, "every part has its position already"),
         (count > MAX_PARTS, f"{count} parts; the floorplan is the default up to {MAX_PARTS}"),
         (
