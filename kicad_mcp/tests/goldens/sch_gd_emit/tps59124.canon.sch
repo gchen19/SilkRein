@@ -2690,7 +2690,7 @@
 		(uuid "<UUID>")
 	)
 	(junction
-		(at 146.0500 151.1300)
+		(at 148.5900 151.1300)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "<UUID>")
