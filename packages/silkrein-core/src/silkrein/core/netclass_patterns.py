@@ -208,15 +208,19 @@ def named_net(pattern: str) -> str:
 
 def pattern_for(net: str, nets: Iterable[str]) -> str:
     """The pattern for ``net`` on a board with ``nets``: its name, unless that holds another
-    of them too (``VBAT+`` holds ``VBAT``)."""
-    if _SPECIAL.search(net) and any(n != net and holds_net(net, n) for n in nets):
+    of them too (``VBAT+`` holds ``VBAT``). A name that is a group (``A{slash}B``) is always
+    spelled exactly: it also holds the ``unconnected-(U1-C{slash}D-Pad3)`` of an unused pin,
+    a net the spec does not list and the board may get later."""
+    if _SPECIAL.search(net) and (_members(net) != [net] or any(
+            n != net and holds_net(net, n) for n in nets)):
         return spelled_exactly(net)
     return net
 
 
 def exact_patterns(settings: dict | None, nets: Iterable[str]) -> dict | None:
     """``net_settings`` in which a pattern that is the name of one of ``nets`` holds that net
-    alone. ``settings`` itself when nothing has to change."""
+    alone. ``settings`` itself when nothing has to change. For patterns the caller wrote: in
+    a project somebody else wrote, ``VBAT+`` may well mean ``VBAT`` too."""
     nets = set(nets)
     rows = (settings or {}).get("netclass_patterns") or []
     now = [{**row, "pattern": pattern_for(row["pattern"], nets)}

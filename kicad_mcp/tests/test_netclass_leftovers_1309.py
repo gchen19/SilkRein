@@ -15,9 +15,11 @@ from types import SimpleNamespace
 import pytest
 from silkrein.analysis.analysis.layout_rules import apply_layout_rules_to_pro
 from silkrein.analysis.analysis.layout_rules_derive import LayoutRulesPatch, NetClassAssignment
+from silkrein.authoring.authoring import board_verdict_first
 from silkrein.authoring.authoring.project_builder import build_project
 from silkrein.core.netclass_patterns import (
     NetClasses,
+    board_nets,
     exact_patterns,
     holds_net,
     named_net,
@@ -29,8 +31,11 @@ from silkrein.layout.authoring.isolation_rules import (
     isolation_netclass_patch,
     verify_isolation_emitted,
 )
+from silkrein.layout.authoring.pcb import clearance_rules
 from silkrein.layout.authoring.pcb import net_rename_rules as nrr
 from silkrein.layout.authoring.pcb.auto_net_follow import follow_in_sidecars
+from silkrein.layout.authoring.pcb.board_emit import build_pcb
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 from silkrein.route.autorouter.derived_rules import class_clearance_of
 from silkrein.route.autorouter.guide_rules import guide_rules
 from silkrein.route.autorouter.isolation_dsn import isolation_rules_from_project
@@ -212,7 +217,8 @@ def test_a_name_that_holds_another_net_is_spelled_so_that_it_does_not(net, other
     exact = pattern_for(net, {net, other, "Z"})
     assert exact != net and named_net(exact) == net
     assert holds_net(exact, net) and not holds_net(exact, other)
-    assert pattern_for(net, {net, "Z"}) == net           # nothing to keep out: as it is
+    # nothing to keep out: as it is, but for a group, which holds nets not on the board yet
+    assert pattern_for(net, {net, "Z"}) == (exact if "{" in net else net)
 
 
 @kicad
@@ -314,3 +320,111 @@ def test_layout_rules_and_an_intent_are_written_the_same_way(tmp_path):
     got, _ = compile_intent_kicad_pro(intent, pro, board_nets=["VBAT+", "VBAT"])
     assert got.pro["net_settings"]["netclass_patterns"] == _rows((r"VBAT\+", "mine"))
     assert got.applied["replaced_patterns"] == _rows((r"VBAT\+", "Power"))
+
+
+# --- a row nobody asked to change --------------------------------------------------------
+
+def _hand_written(tmp_path: Path, *rows: tuple[str, str]) -> Path:
+    """``VBAT+`` of a project somebody wrote, which puts ``VBAT`` in ``Power`` too."""
+    return _board(tmp_path, ["VBAT+", "VBAT", "SIG", "Net-(U1-Pad3)", "Net-(U1-A{slash}B)"],
+                  {"classes": [DEFAULT, _class("Power", 0.3), _class("Mine", 0.2)],
+                   "netclass_patterns": _rows(("VBAT+", "Power"), *rows)})
+
+
+def test_a_rename_leaves_the_rows_of_other_nets(tmp_path):
+    pcb = _hand_written(tmp_path, ("SIG", "Mine"))
+    nrr.carry_beside(pcb, {"SIG": "SIG+"})
+    assert _patterns(pcb) == {"VBAT+": "Power", "SIG+": "Mine"}
+    nrr.carry_beside(pcb, {"SIG+": "X{slash}Y"})
+    assert _patterns(pcb) == {"VBAT+": "Power", r"X\x7bslash\x7dY": "Mine"}
+
+
+def test_a_followed_name_leaves_the_rows_of_other_nets(tmp_path):
+    pcb = _hand_written(tmp_path, ("Net-(U1-Pad3)", "Mine"))
+    follow_in_sidecars(pcb, [{"spec_net": "Net-(U1-Pad3)", "board_net": "Net-(U1-A{slash}B)"}])
+    assert _patterns(pcb) == {"VBAT+": "Power", spelled_exactly("Net-(U1-A{slash}B)"): "Mine"}
+
+
+@pytest.mark.parametrize("how", ["class", "pair"])
+def test_an_intent_leaves_the_rows_of_other_nets(how, tmp_path):
+    pcb = _hand_written(tmp_path, ("SIG", "Mine"))
+    pro = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+    intent = intent_from_dict(
+        {"net_classes": [{"name": "i", "nets": ["SIG"], "patterns": ["VBA.+"],
+                          "track_width_mm": 0.5}]} if how == "class" else
+        {"diff_pairs": [{"name": "i", "p": "SIG", "n": "Net-(U1-A{slash}B)", "gap_mm": 0.2}]})
+    got, _ = compile_intent_kicad_pro(intent, pro, board_nets=sorted(board_nets(pcb)))
+    (kept, *wrote) = got.pro["net_settings"]["netclass_patterns"]
+    assert kept == {"pattern": "VBAT+", "netclass": "Power"}
+    assert [r["pattern"] for r in wrote] == ["SIG", "VBA.+" if how == "class" else
+                                             spelled_exactly("Net-(U1-A{slash}B)")]
+    assert got.applied["replaced_patterns"] == _rows(("SIG", "Mine"))
+
+
+# --- the nets of unused pins --------------------------------------------------------------
+
+TXT, UNUSED = "Net-(U2-~{TXT}{slash}GPIO.0)", "unconnected-(U2-~{RI}{slash}CLK-Pad1)"
+
+
+def _unused_pins() -> dict:
+    """``TXT`` in ``Kelvin``, on a part that has unused pins with a slash in their names."""
+    spec = _spec({"SENSE": {}, "OTHER": {}})
+    spec["parts"].append({
+        "ref": "U2", "value": "X", "symbol": "Interface_USB:CP2102N-Axx-xQFN24",
+        "footprint": "Package_DFN_QFN:QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm",
+        "at_mm": [115, 70], "pcb_at_mm": [115, 65]})
+    spec["nets"].append({"name": TXT, "net_class": "Kelvin", "nodes": [["U2", "19"], ["J1", "7"]]})
+    return spec
+
+
+def _in_kelvin(patterns: dict[str, str], nets) -> set[str]:
+    return {n for n in nets for p, c in patterns.items() if c == "Kelvin" and holds_net(p, n)}
+
+
+def test_a_build_keeps_the_nets_of_unused_pins_out_of_a_class(tmp_path):
+    build_project(_unused_pins(), tmp_path, project_name="p", schematic=False, place_board=False)
+    pcb = tmp_path / "p.kicad_pcb"
+    nets = board_nets(pcb)
+    assert UNUSED in nets                                # the spec does not list it
+    assert _in_kelvin(_patterns(pcb), nets) == {TXT}
+
+
+def test_a_bare_board_and_its_early_readers_keep_them_out_too(tmp_path):
+    """The board has no such net yet: the sync with a schematic names the unused pins."""
+    build_pcb(_unused_pins(), tmp_path / "p.kicad_pcb", place_board=False)
+    assert _in_kelvin(_patterns(tmp_path / "p.kicad_pcb"), [TXT, UNUSED]) == {TXT}
+    circuit = parse_spec(_unused_pins())
+    rules = clearance_rules.from_circuit(circuit)
+    assert [rules.net_classes.names(n)[0] for n in (TXT, UNUSED)] == ["Kelvin", "Default"]
+
+
+# --- two readers that took other figures than the board ---------------------------------
+
+def test_the_early_outline_check_reads_the_classes_the_board_gets():
+    settings = {"classes": [DEFAULT, _class("Wide", 0.6)],
+                "netclass_patterns": _rows(("HV+", "Wide"))}
+    circuit = parse_spec(_spec({"HV+": {}, "HV": {}, "X": {}}))
+    got = board_verdict_first._tail_clearance(
+        circuit, SimpleNamespace(board_net_settings=settings, design_rules=None))
+    assert [got.for_net(n) for n in ("HV+", "HV", "X")] == [0.6, 0.15, 0.15]
+
+
+def _version_3(tmp_path: Path) -> Path:
+    """Settings of KiCad 8 and before: no priorities, and the first class in the file wins."""
+    classes = [{k: v for k, v in c.items() if k != "priority"}
+               for c in (DEFAULT, _class("Z", 0.5), _class("A", 0.3))]
+    return _board(tmp_path, ["SIG", "X"], {"meta": {"version": 3}, "classes": classes,
+                                           "netclass_patterns": _rows(("SIG", "A"), ("SIG", "Z"))})
+
+
+def test_a_route_is_explained_by_the_class_an_older_project_gives(tmp_path):
+    rules = board_rules(_version_3(tmp_path))
+    assert classes_of("SIG", rules) == ["Z", "A", "Default"]
+    assert class_values(classes_of("SIG", rules), rules)["clearance"] == 0.5
+
+
+@kicad
+def test_kicad_takes_the_first_class_of_an_older_project(tmp_path):
+    (said,) = [v["description"] for v in _violations(_version_3(tmp_path))
+               if v["type"] == "clearance"]
+    assert "netclass 'Z' clearance 0.5000 mm" in said

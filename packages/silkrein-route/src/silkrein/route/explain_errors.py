@@ -67,6 +67,7 @@ def board_rules(pcb: Path | str) -> dict:
         "min_annular": rules.get("min_via_annular_width", 0.0),
         "min_hole": rules.get("min_through_hole_diameter", 0.0),
         "min_track": rules.get("min_track_width", 0.0),
+        "settings_meta": settings.get("meta"),          # its version says which class wins
         "classes": [{"name": c["name"], "priority": c.get("priority"),
                      **{k: c.get(k) for k in KICAD_CLASS}}
                     for c in settings.get("classes") or [] if c.get("name")],
@@ -157,8 +158,10 @@ def _ceil(x: float) -> float:
 
 def classes_of(net: str, rules: dict) -> list[str]:
     """The net classes of ``net``, the one that wins first (KiCad writes the highest priority
-    as the lowest number), ``Default`` last."""
-    classes = NetClasses({"classes": rules["classes"], "netclass_patterns": rules["patterns"],
+    as the lowest number; before version 4 of the settings, the first in the file wins),
+    ``Default`` last."""
+    classes = NetClasses({"meta": rules.get("settings_meta"), "classes": rules["classes"],
+                          "netclass_patterns": rules["patterns"],
                           "netclass_assignments": rules.get("assignments")})
     return [*(c for c in classes.names(net) if c in classes.classes and c != "Default"),
             "Default"]
