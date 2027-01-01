@@ -725,8 +725,8 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
     Unconnected items / DRC errors / parity errors WARN by default and are
     ERRORS under ``strict``. A DRC that could not run always warns: a missing
     verdict is not a failed one. But for a rules or a project file KiCad drops
-    (#848, #1046): a fault in the design's files, not a missing tool, so ``strict``
-    refuses it."""
+    (#848, #1046), or a project file that is not there (#1293): a fault in the
+    design's files, not a missing tool, so ``strict`` refuses it."""
     from silkrein.fab.fab_drc import board_drc_record, findings, waiver_notes
 
     report = out / "drc.json"
@@ -738,7 +738,7 @@ def _export_drc_record(pkg: FabPackage, cli: KiCadCli, pcb: Path, sch: Path,
         pkg.drc["report"] = "drc.json"
     msgs = findings(pkg.drc)
     if strict and (pkg.drc.get("checked") or pkg.drc.get("error") in (
-            "rules_file_not_loaded", "unreadable_project")):
+            "rules_file_not_loaded", "unreadable_project", "detached_board")):
         pkg.errors += [f"{m} (strict_drc=True)" for m in msgs]
     else:
         pkg.warnings += msgs
@@ -872,7 +872,8 @@ def export_fab_package(
     ``FabPackage.drc`` and the manifest's ``drc`` key. A board with unconnected
     items, DRC errors or a check its project turned off or down
     (``incomplete``; see ``fab_drc``) gets a **warning** naming them;
-    ``strict_drc=True`` makes the same findings **errors** (``ok`` False) —
+    ``strict_drc=True`` makes the same findings **errors** (``ok`` False), as
+    it does a board whose project file is missing or cannot be read —
     the bundle is still written, as with every other failed stage.
     ``refill_zones`` (SR-2309): by default the gerbers are plotted with
     ``--check-zones``, which refills every pour under the board's rules —
