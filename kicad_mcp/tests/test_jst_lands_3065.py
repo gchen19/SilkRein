@@ -194,7 +194,7 @@ def test_xh_with_a_pin_count_jst_does_not_make_says_which_it_makes(n):
 
 def test_the_generator_itself_refuses_xh_too():
     assert "JST_XH" not in supported_families()
-    with pytest.raises(ValueError, match="no top-entry SMT XH.*B4B-XH-A"):
+    with pytest.raises(ValueError, match=r"no top-entry SMT XH.*B4B-XH-A"):
         C.jst(name="j", series="XH", pincount=4)
 
 

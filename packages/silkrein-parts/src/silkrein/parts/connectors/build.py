@@ -219,14 +219,12 @@ def generate_connector(
     side of the body — the connector convention, not the IC one.
     """
     family = family.upper()
-    if family == "JST_XH":
-        return ConnectorBuildResult(ok=False, family=family, pincount=pincount,
-                                    error=xh_refusal(pincount))
     if family not in _FAMILY_DISPATCH:
+        unknown = (f"unknown connector family {family!r}; supported: "
+                   f"{', '.join(supported_families())}")
         return ConnectorBuildResult(
             ok=False, family=family,
-            error=(f"unknown connector family {family!r}; supported: "
-                   f"{', '.join(supported_families())}"),
+            error=xh_refusal(pincount) if family == "JST_XH" else unknown,
         )
 
     gen_fn, default_kwargs = _FAMILY_DISPATCH[family]

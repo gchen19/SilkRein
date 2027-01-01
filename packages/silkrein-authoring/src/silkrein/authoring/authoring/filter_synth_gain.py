@@ -89,8 +89,9 @@ def default_gain_missed(req: dict, kind: str, ver: dict) -> list[str]:
     if kind != "bandpass" or req.get("gain") is not None or not missed:
         return []
     less = ": give request['gain'] to accept less" if req.get("topology") == "mfb" else ""
-    return ["no gain was asked, so unity at the centre is the target, and the band-pass has "
-            f"{missed[0]['measured_db']:+.2f} dB there{less}"]
+    said = ("no gain was asked, so unity at the centre is the target, and the band-pass has "
+            f"{missed[0]['measured_db']:+.2f} dB there{less}")
+    return [said]
 
 
 def bandpass_stage_gains(gain: float, pairs: list, w0: float) -> list[float]:
