@@ -28,9 +28,9 @@ def flagged_nets(sheets: Iterable[Path | str]) -> list[str]:
 
 def flag_rows(names: list[str], circuit, sym) -> list[dict]:
     """``[{net, why, external_pin}]``. ``external_pin`` is the connector, battery or test point
-    pin the supply can come in on, ``None`` when the net has none. ``sym`` is the
+    pin the supply can come in on, no load, ``None`` when the net has none. ``sym`` is the
     :class:`~.spec_check_supply.SymbolPins` of ``circuit``."""
-    from silkrein.authoring.authoring.spec_check_supply import is_connector
+    from silkrein.authoring.authoring.spec_check_supply import brings_power
     nets = {n.name: n for n in circuit.nets}
     rows = []
     for name in names:
@@ -44,7 +44,7 @@ def flag_rows(names: list[str], circuit, sym) -> list[dict]:
         else:
             why = "nothing on it drives it"
         rows.append({"net": name, "why": why, "external_pin": next(
-            (f"{r}.{p}" for r, p in nodes if is_connector(sym, r)), None)})
+            (f"{r}.{p}" for r, p in nodes if brings_power(sym, r)), None)})
     return rows
 
 

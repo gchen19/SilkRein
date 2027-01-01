@@ -1,8 +1,20 @@
 """What a part of the spec says about itself beyond its symbol and footprint.
 
-``unwired`` (#1301): the reason why a part is in no net on purpose.
+``unwired`` (#1301): the reason why a part is in no net on purpose. ``power_role`` (#1298):
+which way the supply goes at a connector.
 """
 from __future__ import annotations
+
+from silkrein.core.authoring.pcb.spec_model import POWER_ROLE_ENUM
+
+
+def parse_power_role(raw, idx: int) -> str | None:
+    """``parts[].power_role``: one of :data:`POWER_ROLE_ENUM`."""
+    if raw is None or (isinstance(raw, str) and raw in POWER_ROLE_ENUM):
+        return raw
+    msg = (f"parts[{idx}] power_role {raw!r} not in POWER_ROLE_ENUM "
+           f"(accepted: {sorted(POWER_ROLE_ENUM)})")
+    raise ValueError(msg)
 
 
 def parse_unwired(raw, idx: int) -> str | None:

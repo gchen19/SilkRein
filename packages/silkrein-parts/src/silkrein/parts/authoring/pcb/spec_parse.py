@@ -47,7 +47,11 @@ from silkrein.parts.authoring.pcb.footprint_registry import (
     UnregisteredFootprintError,
     catalog_entry,
 )
-from silkrein.parts.authoring.pcb.part_declarations import check_unwired, parse_unwired
+from silkrein.parts.authoring.pcb.part_declarations import (
+    check_unwired,
+    parse_power_role,
+    parse_unwired,
+)
 from silkrein.parts.authoring.pcb.sheets_block_parse import parse_sheets_block
 
 # --- spec parsing / describe_circuit ---
@@ -791,6 +795,7 @@ def _parse_part_entry(
         pin_map=pin_map_val,
         no_connect=_parse_no_connect(p.get("no_connect"), i),
         unwired=parse_unwired(p.get("unwired"), i),                    # #1301
+        power_role=parse_power_role(p.get("power_role"), i),           # #1298
         isolation_domain=(str(iso_domain_val)
                           if iso_domain_val is not None else None),
         isolation_rating=iso_rating_val,

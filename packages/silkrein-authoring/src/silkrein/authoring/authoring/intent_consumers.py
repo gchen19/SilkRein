@@ -170,6 +170,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'PartSpec.no_connect': ['other'],
     # #1301: the same, of a whole part.
     'PartSpec.unwired': ['other'],
+    # #1298: read by the spec check, and off the raw spec by the power map (block_sheets).
+    'PartSpec.power_role': ['other', 'sch'],
     'PartSpec.placement_hint': ['other', 'sch'],
     'PartSpec.properties': ['analysis', 'other', 'pcb', 'sch'],
     'PartSpec.purpose': ['other', 'pcb', 'sch'],

@@ -207,6 +207,9 @@ SEEDED = {
     "structure.unwired_part_in_net": (                                          # #1301
         _with(_flat(), lambda s: _part(s, "R1").update(unwired="a spare")),
         _with(_flat(), lambda s: s["parts"].append({**_r("R9"), "unwired": "a spare"}))),
+    "parts.power_role_ignored": (                                               # #1298
+        _with(_flat(), lambda s: _part(s, "R1").update(power_role="input")),
+        _with(_flat(), lambda s: _part(s, "R1").update(power_role="input", role="connector"))),
     "sheets.mixed_sheet_assignment": (
         _with(_chain(), lambda s: _part(s, "R4").pop("sheet")), _chain()),
     "sheets.tiny_sheet": (

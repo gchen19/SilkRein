@@ -20,6 +20,16 @@ _NOTHING = re.compile(r"NC|N\.C\.|DNC", re.IGNORECASE)
 #: References of the parts where power comes onto a board: connectors, batteries, test points.
 CONNECTOR_REF = re.compile(r"(?:J|P|TP|CN|CON|BT|BAT|BUS)\d")
 
+
+def is_connector_part(ref: str, symbol: str, footprint: str, role: str | None) -> bool:
+    """A connector, battery or test point, by its symbol, footprint, role or reference: power
+    may come in there."""
+    lib = symbol.rpartition(":")[0]
+    return bool(lib.startswith("Connector") or footprint.startswith("Connector")
+                or lib == "TestPoint"
+                or (role or "").lower() in ("connector", "test_point", "testpoint")
+                or CONNECTOR_REF.match(ref))
+
 NEEDED, DOUBTFUL = "needed", "doubtful"
 
 

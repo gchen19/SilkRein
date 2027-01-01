@@ -131,6 +131,10 @@ class PartSpec:
     ``unwired`` (#1301) says why the whole part is in no net on purpose. With a reason its
     "in no net" and "has no supply" warnings become a waiver the spec check lists; ``""``
     (declared without a reason) waives nothing. A part that is in a net cannot have it.
+
+    ``power_role`` (#1298) says which way the supply goes at a connector, a battery or a test
+    point, where names and parts do not show it: ``"input"`` or ``"load"``
+    (:data:`POWER_ROLE_ENUM`). The power map of ``compose_sheets`` and the spec check read it.
     """
     ref: str
     value: str
@@ -189,6 +193,7 @@ class PartSpec:
     spice: Optional[dict] = None
     no_connect: dict[str, str] = field(default_factory=dict)
     unwired: str | None = None
+    power_role: str | None = None
     # Where the footprint goes on the board. ``at_mm`` / ``rotation_deg`` pose the
     # symbol on the schematic sheet, and changing either can redraw the schematic;
     # these two never change it. ``None`` ⇒ the board uses ``at_mm`` /
@@ -346,6 +351,8 @@ DENSITY_ENUM: frozenset[str] = frozenset({"compact", "spaced"})
 EDGE_ENUM: frozenset[str] = frozenset({"left", "right", "top", "bottom"})
 # #162: how the board placer clusters the interior. ``role`` is the default.
 GROUP_BY_ENUM: frozenset[str] = frozenset({"role", "function"})
+# #1298: which way the supply goes at a connector (``PartSpec.power_role``).
+POWER_ROLE_ENUM: frozenset[str] = frozenset({"input", "load"})
 
 
 @dataclass

@@ -90,6 +90,7 @@ RULES: dict[str, str] = {
     "netplan.rail_without_source": "error",
     "netplan.rail_source_unknown": "warning",
     "netplan.rail_spelled_twice": "warning",
+    "parts.power_role_ignored": "warning",
     "netplan.names_differ_by_case": "warning",
     "parts.footprint_kicad_5": "error",
     "parts.symbol_not_found": "error",

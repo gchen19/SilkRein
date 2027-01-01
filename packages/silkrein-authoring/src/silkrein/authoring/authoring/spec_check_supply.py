@@ -14,6 +14,8 @@ on a correct sheet, and both hide the two faults from it, so they are looked for
   with no supply or ground on any connector, or a pin whose chip has another supply that is fed (the
   capacitor pin of a regulator inside the chip is typed ``power_in`` in many libraries).
 
+* ``parts.power_role_ignored`` — ``power_role`` on a part that is no connector (#1298).
+
 What a pin is comes from the symbol's pin type and the part, never from the name of its
 net. Each function returns rows of ``{rule, message, refs, nets}``; :mod:`.spec_check`
 turns them into findings.
@@ -23,9 +25,9 @@ from __future__ import annotations
 import re
 
 from silkrein.core.authoring.sch.supply_pins import (
-    CONNECTOR_REF,
     DOUBTFUL,
     NEEDED,
+    is_connector_part,
     is_ground_pin,
     judge_open_pin,
 )
@@ -168,10 +170,7 @@ def _kind(sym: SymbolPins, ref: str) -> str:
     reference."""
     part = sym.parts[ref]
     lib, _, name = sym.symbol(part).rpartition(":")
-    role = (part.role or "").lower()
-    if (lib.startswith("Connector") or part.footprint.startswith("Connector")
-            or lib == "TestPoint" or role in ("connector", "test_point", "testpoint")
-            or CONNECTOR_REF.match(ref)):
+    if is_connector_part(ref, sym.symbol(part), part.footprint, part.role):
         return "connector"
     if lib in ("Device", ""):
         if re.match(r"C(?:_|$)", name) or (not name and re.match(r"C\d", ref)):
@@ -186,12 +185,18 @@ def is_connector(sym: SymbolPins, ref: str) -> bool:
     return _kind(sym, ref) == "connector"
 
 
-def _feeds(sym: SymbolPins, ref: str, pin: str, fed: set[str]) -> bool:
+def brings_power(sym: SymbolPins, ref: str) -> bool:
+    """A connector that the spec does not call a load (#1298)."""
+    return is_connector(sym, ref) and sym.parts[ref].power_role != "load"
+
+
+def _feeds(sym: SymbolPins, ref: str, pin: str, fed: set[str], ground: bool) -> bool:
     """Could this node be where the net's power comes from? ``fed`` are the parts with a
-    ``power_in`` pin on the net. Whatever cannot be judged could."""
+    ``power_in`` pin on the net. Whatever cannot be judged could. A ``ground`` also returns
+    over a connector that is a load."""
     kind = _kind(sym, ref)
     if kind == "connector":
-        return True
+        return ground or brings_power(sym, ref)
     if kind == "C":
         return False
     if kind == "R":
@@ -205,7 +210,8 @@ def _feeds(sym: SymbolPins, ref: str, pin: str, fed: set[str]) -> bool:
 
 def _is_dead(sym: SymbolPins, nodes: list[tuple[str, str]]) -> bool:
     fed = {r for r, p in nodes if sym.type_of(r, p) == "power_in"}
-    return bool(fed) and not any(_feeds(sym, r, p, fed) for r, p in nodes)
+    ground = all(sym.is_ground(r, p) for r, p in nodes if sym.type_of(r, p) == "power_in")
+    return bool(fed) and not any(_feeds(sym, r, p, fed, ground) for r, p in nodes)
 
 
 def rails_without_source(circuit, sym: SymbolPins) -> list[dict]:
@@ -221,7 +227,7 @@ def rails_without_source(circuit, sym: SymbolPins) -> list[dict]:
              for r, p in nodes_of[net.name]
              if sym.type_of(r, p) == "power_in" and not sym.is_ground(r, p)}
     has_entry = any(any(sym.type_of(*n) == "power_in" for n in nodes)
-                    and any(is_connector(sym, r) for r, _p in nodes)
+                    and any(brings_power(sym, r) for r, _p in nodes)
                     for nodes in nodes_of.values())
     rows = []
     for net in dead:
@@ -293,8 +299,18 @@ def rows_about_names(circuit) -> list[dict]:
     return rows
 
 
+def roles_ignored(sym: SymbolPins) -> list[dict]:
+    """``power_role`` on a part that is no connector says nothing to anybody (#1298)."""
+    return [{"rule": "parts.power_role_ignored", "refs": [ref], "nets": [],
+             "message": f"{ref} ({part.value}): \"power_role\" marks a connector, a battery or a "
+                        "test point, and by its symbol, footprint and reference this is none. "
+                        "Remove it, or give the part \"role\": \"connector\"."}
+            for ref, part in sorted(sym.parts.items())
+            if part.power_role and not is_connector(sym, ref)]
+
+
 def supply_rows(circuit, sym: SymbolPins) -> tuple[list[dict], dict[str, list[str]]]:
     """``(rows, pins_not_in_spec)`` of every rule here."""
     left_out = pins_not_in_spec(sym)
     return ([*unwired_pins(sym, left_out), *rails_without_source(circuit, sym),
-             *rows_about_names(circuit)], left_out)
+             *rows_about_names(circuit), *roles_ignored(sym)], left_out)
