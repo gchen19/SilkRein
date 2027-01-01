@@ -51,6 +51,7 @@ from typing import Any
 
 import numpy as np
 from silkrein.core.copper_geometry import (
+    ARC_ON_ONE_LINE,
     KINDS,
     NOT_PLOTTED_KINDS,
     BoardCopper,
@@ -575,8 +576,10 @@ def _cross_checks(cli, measured_path: Path, work: Path, raster: Raster, board: n
 
 def _not_counted_warnings(measured: BoardCopper) -> list[str]:
     """One warning for what the reader could not draw exactly, one for what it left
-    out because the gerber plot carries no copper there (SR-3326)."""
-    inexact = {k: v for k, v in measured.not_counted.items() if k not in NOT_PLOTTED_KINDS}
+    out because the gerber plot carries no copper there (SR-3326), and one that places
+    each arc whose plot has no defined copper (#124)."""
+    inexact = {k: v for k, v in measured.not_counted.items()
+               if k not in NOT_PLOTTED_KINDS and k != ARC_ON_ONE_LINE}
     gone = {k: v for k, v in measured.not_counted.items() if k in NOT_PLOTTED_KINDS}
     warns: list[str] = []
     if inexact:
@@ -589,6 +592,17 @@ def _not_counted_warnings(measured: BoardCopper) -> list[str]:
             + ", ".join(f"{k} x{v}" for k, v in sorted(gone.items()))
             + "); KiCad's DRC, SVG plot and board statistics do count them — see "
             "not_plotted for where each one is")
+    if measured.plot_undefined:
+        where = ", ".join(
+            f"{r['item']}{' of ' + r['reference'] if r.get('reference') else ''} at "
+            f"({r['at_mm'][0]}, {r['at_mm'][1]}) on {'/'.join(r['layers'])}"
+            for r in measured.plot_undefined)
+        warns.append(
+            f"{len(measured.plot_undefined)} copper arc(s) are left out because their three "
+            "points are on one line: KiCad before 10.0.9 (measured on 10.0.0 and 10.0.4) "
+            "plots such an arc about a centre that is cut off, so the copper on the film is "
+            "not defined. Draw a straight line instead, or plot with 10.0.9. "
+            f"Each one: {where}")
     return warns
 
 
