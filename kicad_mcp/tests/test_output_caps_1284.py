@@ -401,3 +401,11 @@ def test_a_regulator_inside_a_chip_that_feeds_its_own_capacitor_is_no_regulator_
     caps = cap("C1", "3V3", "1uF"), cap("C2", "3V3", "100nF"), cap("C3", "1V2", "1uF")
     got = links(phy, SECOND, CORE, *caps)
     assert at(got, "C1") == {"U4.1"} and at(got, "C2") == {"U0.1"}
+
+
+@pytest.mark.parametrize("value", ["22uF", "100nF"])
+def test_a_resistor_declared_at_the_output_is_not_its_capacitor(value):
+    bleeder = two("R1", "3V3", "GND", "10k")
+    got = links(LDO, MCU, bleeder, cap("C1", "3V3", value), declared={"R1": "U3.3"})
+    assert at(got, "C1") == at(links(LDO, MCU, cap("C1", "3V3", value)), "C1")
+    assert value != "22uF" or at(got, "C1") == {"U3.3"}

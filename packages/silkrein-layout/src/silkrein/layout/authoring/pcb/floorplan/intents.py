@@ -597,7 +597,8 @@ def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
     prob, out = nl.problem, declared_links(nl, declared)
     regulators, held = _regulators(nl), {}
     for ln in out:
-        held[ln.b] = max(held.get(ln.b, 0.0), farads(nl.part(ln.a)) or 0.0)
+        if nl.part(ln.a).prefix == "C":  # a bead or a resistor can be declared too
+            held[ln.b] = max(held.get(ln.b, 0.0), farads(nl.part(ln.a)) or 0.0)
     on_rail: dict[str, list] = {}
     for part in prob.parts:
         ends = _two_ended(part) if part.prefix == "C" else None
