@@ -210,10 +210,10 @@ def test_a_hole_that_has_to_be_in_a_corner_by_its_region_has_that_corner():
 
 
 def test_on_a_narrow_board_the_second_hole_is_across_from_the_first():
-    """A quarter of 15 mm is less than the hole is from the edges."""
+    """A quarter of 13 mm is less than the hole is from the edges."""
     said = Brief.from_dict({"fixed": {"H1": {"at_mm": [IN, IN]}}})
-    got = placed(board(*HOLES[:2], *CIRCUIT, outline=square(0, 0, 60, 15)), said)
-    assert got.positions["H2"] == (60 - IN, 15 - IN)
+    got = placed(board(*HOLES[:2], *CIRCUIT, outline=square(0, 0, 60, 13)), said)
+    assert got.positions["H2"] == (60 - IN, 13 - IN)
 
 
 def test_a_rule_that_is_out_of_reach_is_broken_by_no_more_than_without_the_corners():
