@@ -12,6 +12,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from silkrein.analysis import design_records
 from silkrein.core.cli import KiCadCli
 from silkrein.core.parity_grade import _Nets, grade
 from silkrein.fab import fab_drc
@@ -358,6 +359,21 @@ def test_with_no_parity_data_nothing_passes(tmp_path, how):
     word, why, code = judge("verify", {"erc_completeness": {"errors": 0}, "bring_up": fine,
                                        "legibility": fine, "drc": block})
     assert (word, code) == ("INCOMPLETE", 3) and "schematic against board" in why
+
+
+@needs_kicad
+def test_the_record_of_a_review_that_compared_nothing_has_no_count(tmp_path):
+    """The report on disk has an empty list either way; only the run knows. ``verify`` noted
+    null here and ``design_review`` after it 0 differences, 0 findings."""
+    pcb = _stage(BLINK, tmp_path / "p")
+    pcb.with_suffix(".kicad_sch").write_text("not a schematic")
+    project = design_records.project_of(pcb)
+    project.index.mkdir(parents=True)
+    for tool in (core.verify, core.design_review):
+        assert tool(str(pcb))
+        kept = design_records.read_index(project)[0]["drc"]
+        assert kept["written_by"] == tool.__name__
+        assert kept["outcome"]["parity"] is None and "parity_findings" not in kept["outcome"]
 
 
 @needs_kicad
