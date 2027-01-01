@@ -5291,20 +5291,28 @@ EVB (`design/openems_2223_chip_antenna_surrogate_2026-10-24.md`):
 
 The part is a conductor of its outline on its ceramic block, driving the board's ground; the
 inside is one tuning reactance with a Q of 100. Record, with every miss:
-`design/ceramic_antenna_element_1086_2026-12-29.md`.
+`design/ceramic_antenna_match_1086_2027-01-01.md` (the boards as the datasheets draw them) and
+`design/ceramic_antenna_element_1086_2026-12-29.md` (the model; its table is of boards drawn wrong).
 
-- **Compared with vendors' published figures only.** 16 efficiencies, 1.1 dB rms, worst
-  -2.9 dB. Five of them are of a metal box, from web search excerpts. No board of ours has been
+- **Compared with vendors' published figures only.** 18 efficiencies, 1.3 dB rms, worst +3.1 dB; the 13 of
+  ceramics 1.5 dB, hardly better than a line through efficiency against frequency. What it adds is the
+  effect of the ground. Five figures are of a metal box, from web search excerpts. No board of ours has been
   measured.
 - **868 and 915 MHz parts on a 40 x 20 mm ground read 2 to 3 dB low**, and the cause is not
-  known. The metal box on the same ground reads 0.6 dB low, so it is not the ground alone.
-- **The range is wide, and rests on one ceramic.** Only 0830AT54A2200001E is published on two
-  grounds. Foretold from one another they miss by up to 1.7 dB, so every range goes a third or more
-  below the figure, and on an easy board most parts come out `close_to_best`.
-- **|S11| is off by up to 4 dB on the ceramics** and matching values are not predicted: tune
-  on the board, from a VNA.
-- **Not modelled:** a body in from the board's edge or over ground, more than one feed, a
-  housing, a battery, a cable. Those parts are listed with the vendor's figure as `not_modelled`.
+  known. The printed hook on their far pad is drawn and does not close it. A bare measuring cable could do it, and is
+  not shown to: if it did, your product, without a cable, is nearer to the model than to the datasheet.
+- **Too narrow.** At the vendor's |S11| bar the model holds 0.34 to 1.55 of the vendor's width, under 1 on
+  15 of 17 boards; `bandwidth_10db_mhz` compares parts, it does not promise. The list is ordered by expected
+  efficiency; `bandwidth_rank` is the other order.
+- **The range is wide, and rests on one ceramic.** Only 0830AT54A2200001E has two grounds with a
+  published efficiency in the bench. Foretold from one another they miss by up to 2.3 dB, so on an easy board most parts come out
+  `close_to_best`.
+- **No matching values are computed.** One inductance a part, set from one vendor board, was tested on
+  another and failed its rule (0830AT54); on 0900AT43 it gained 0.6 dB at most. `vendor_match` is the vendor's network on the vendor's board: tune from a VNA.
+- **A part with `needs_trace` is solved with its vendor's trace on the far pad**, and
+  `openems_emit_chip_antenna_board` does not draw that trace.
+- **Not modelled:** a body over ground, more than one feed, a housing, a battery, a cable. Those parts are
+  listed with the vendor's figure as `not_modelled`.
 
 ## `plan_antenna` and `construct_antenna` (#1085)
 
