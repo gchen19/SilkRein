@@ -30,7 +30,8 @@
     "seconds": 2.3,
     "reason": "FootprintResolutionError: could not resolve library footprint 'CM5IO:C_0402_1005Metric'. Tried: <dir>/C_0402_1005Metric.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir."
    },
-   "spec": "corpus/cm5_minima/spec.json"
+   "spec": "corpus/cm5_minima/spec.json",
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "complex_hierarchy",
@@ -60,7 +61,8 @@
     "accepted": true,
     "seconds": 2.3
    },
-   "spec": "corpus/complex_hierarchy/spec.json"
+   "spec": "corpus/complex_hierarchy/spec.json",
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "ecc83/ecc83-pp",
@@ -85,7 +87,8 @@
    "netlist_exact": true,
    "missing_symbols": 0,
    "unresolved_parts": 0,
-   "symbol_conflicts": 0
+   "symbol_conflicts": 0,
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "ecc83/ecc83-pp_v2",
@@ -110,7 +113,8 @@
    "netlist_exact": true,
    "missing_symbols": 0,
    "unresolved_parts": 0,
-   "symbol_conflicts": 0
+   "symbol_conflicts": 0,
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "interf_u",
@@ -135,13 +139,15 @@
    "netlist_exact": true,
    "missing_symbols": 0,
    "unresolved_parts": 0,
-   "symbol_conflicts": 0
+   "symbol_conflicts": 0,
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "jetson-agx-thor-baseboard",
    "split": "test",
    "licence": "Apache-2.0 (demo LICENSE)",
    "redistributable": true,
+   "kicad_cli_version": "10.0.9",
    "sheets": 15,
    "sheet_files": 15,
    "max_depth": 1,
@@ -151,20 +157,20 @@
    "extract_exact": false,
    "extract_parts": "1123/1123",
    "extract_dup_refs": 3,
-   "extract_nets": "475/851",
-   "extract_shorts": 156,
-   "extract_opens": 332,
-   "extract_pins_missing": 34,
+   "extract_nets": "604/893",
+   "extract_shorts": 150,
+   "extract_opens": 231,
+   "extract_pins_missing": 66,
    "spec_parts": 1123,
-   "spec_nets": 965,
+   "spec_nets": 893,
    "netlist_exact": true,
    "missing_symbols": 0,
    "unresolved_parts": 0,
    "symbol_conflicts": 0,
    "board_build": {
     "accepted": false,
-    "seconds": 12.5,
-    "reason": "FootprintResolutionError: could not resolve library footprint 'antmicro-footprints:Spacer_Drill3.7mm_H6.5mm_9774065151R'. Tried: <dir>/Spacer_Drill3.7mm_H6.5mm_9774065151R.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to t"
+    "seconds": 4.2,
+    "reason": "FootprintResolutionError: could not resolve library footprint 'antmicro-footprints:Spacer_Drill3.7mm_H6.5mm_9774065151R' for parts[0] (H1), parts[1] (H2), parts[2] (H3), parts[3] (H4), parts[4] (H11), parts[5] (H12), parts[6] (H13). Tried: <dir>/Spacer_Drill3.7mm_H6.5mm_9774065151R.kicad_mod could n"
    },
    "spec": "corpus/jetson_agx_thor_baseboard/spec.json"
   },
@@ -197,7 +203,8 @@
     "seconds": 0.6,
     "reason": "FootprintResolutionError: could not resolve library footprint 'kit-dev-coldfire:SW_PUSH_SMALL'. Tried: <dir>/SW_PUSH_SMALL.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir."
    },
-   "spec": "corpus/kit_dev_coldfire_xilinx_5213/spec.json"
+   "spec": "corpus/kit_dev_coldfire_xilinx_5213/spec.json",
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "microwave",
@@ -236,7 +243,8 @@
     "seconds": 0.5,
     "reason": "FootprintResolutionError: could not resolve library footprint 'Capacitors THD:CAPPRB254-500X840'. Tried: <dir>/Capacitors THD.pretty/CAPPRB254-500X840.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir"
    },
-   "spec": "corpus/multichannel/spec.json"
+   "spec": "corpus/multichannel/spec.json",
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "openair-max",
@@ -267,7 +275,8 @@
     "seconds": 2.0,
     "reason": "FootprintResolutionError: could not resolve library footprint 'easyeda2kicad:C0402'. Tried: <dir>/C0402.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir."
    },
-   "spec": "corpus/openair_max/spec.json"
+   "spec": "corpus/openair_max/spec.json",
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "pic_programmer",
@@ -298,13 +307,15 @@
     "seconds": 0.5,
     "reason": "FootprintResolutionError: could not resolve library footprint 'MountingHole:MountingHole_4.3mm_M4'. Tried: <dir>/MountingHole_4.3mm_M4.kicad_mod (parsed but has no numbered pads) Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the "
    },
-   "spec": "corpus/pic_programmer/spec.json"
+   "spec": "corpus/pic_programmer/spec.json",
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "royalblue54L_feather",
    "split": "test",
    "licence": "CERN-OHL-P v2 (demo LICENSE)",
    "redistributable": true,
+   "kicad_cli_version": "10.0.9",
    "sheets": 5,
    "sheet_files": 5,
    "max_depth": 1,
@@ -314,20 +325,20 @@
    "extract_exact": false,
    "extract_parts": "71/71",
    "extract_dup_refs": 0,
-   "extract_nets": "18/68",
-   "extract_shorts": 17,
-   "extract_opens": 49,
+   "extract_nets": "62/68",
+   "extract_shorts": 0,
+   "extract_opens": 6,
    "extract_pins_missing": 0,
    "spec_parts": 71,
-   "spec_nets": 70,
+   "spec_nets": 68,
    "netlist_exact": true,
    "missing_symbols": 0,
    "unresolved_parts": 0,
    "symbol_conflicts": 0,
    "board_build": {
     "accepted": false,
-    "seconds": 0.5,
-    "reason": "FootprintResolutionError: could not resolve library footprint 'MountingHole:MountingHole_2.5mm'. Tried: <dir>/MountingHole_2.5mm.kicad_mod (parsed but has no numbered pads) Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .prett"
+    "seconds": 0.2,
+    "reason": "FootprintResolutionError: could not resolve library footprint 'LordsBoards-Symbol:LordsBoardsLogo_Small_Silk' for parts[4] (LOGO1). Tried: <dir>/LordsBoardsLogo_Small_Silk.kicad_mod could not resolve library footprint 'marbastlib-various:USB_C_Receptacle_HRO_TYPE-C-31-M-12' for parts[18] (J3). Tried"
    },
    "spec": "corpus/royalblue54l_feather/spec.json"
   },
@@ -354,7 +365,8 @@
    "netlist_exact": true,
    "missing_symbols": 0,
    "unresolved_parts": 0,
-   "symbol_conflicts": 0
+   "symbol_conflicts": 0,
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "stickhub",
@@ -379,7 +391,8 @@
    "netlist_exact": true,
    "missing_symbols": 0,
    "unresolved_parts": 0,
-   "symbol_conflicts": 0
+   "symbol_conflicts": 0,
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "tiny_tapeout",
@@ -410,7 +423,8 @@
     "seconds": 0.9,
     "reason": "FootprintResolutionError: could not resolve library footprint 'Fiducial:Fiducial_1mm_Mask2mm'. Tried: <dir>/Fiducial_1mm_Mask2mm.kicad_mod (parsed but has no numbered pads) Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .prett"
    },
-   "spec": "corpus/tiny_tapeout/spec.json"
+   "spec": "corpus/tiny_tapeout/spec.json",
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "video",
@@ -441,7 +455,8 @@
     "seconds": 1.0,
     "reason": "FootprintResolutionError: could not resolve library footprint 'Connector_Dsub:DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset14.56mm_Housed_MountingHolesOffset15.98mm'. Tried: <dir>/DSUB-9_Female_Horizontal_P2.77x2.84mm_EdgePinOffset14.56mm_Housed_MountingHolesOffset15.98mm.kicad_mod Check the L"
    },
-   "spec": "corpus/video/spec.json"
+   "spec": "corpus/video/spec.json",
+   "kicad_cli_version": "10.0.0"
   },
   {
    "project": "vme-wren",
@@ -472,7 +487,8 @@
     "seconds": 14.8,
     "reason": "FootprintResolutionError: could not resolve library footprint 'Pads:MTG270_500'. Tried: <dir>/MTG270_500.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .pretty parent dir."
    },
-   "spec": "corpus/vme_wren/spec.json"
+   "spec": "corpus/vme_wren/spec.json",
+   "kicad_cli_version": "10.0.0"
   }
  ]
 }

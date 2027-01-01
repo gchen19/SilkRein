@@ -30,7 +30,7 @@
  "_meta": {
   "missing_sheet_files": [],
   "missing_symbols": [],
-  "net_count": 70,
+  "net_count": 68,
   "nets_from": "kicad",
   "part_count": 71,
   "sheet_count": 5,
@@ -474,6 +474,22 @@
    "name": "Debugger/SWD_TRG.~{RESET}",
    "nodes": [
     [
+     "J1",
+     "1"
+    ],
+    [
+     "SW1",
+     "2"
+    ],
+    [
+     "TP2",
+     "1"
+    ],
+    [
+     "U1",
+     "G2"
+    ],
+    [
      "U6",
      "12"
     ]
@@ -681,15 +697,6 @@
    ]
   },
   {
-   "name": "SWD_TRG.~{RESET}",
-   "nodes": [
-    [
-     "J1",
-     "1"
-    ]
-   ]
-  },
-  {
    "name": "nPM1300/NPM1300.INT",
    "nodes": [
     [
@@ -759,23 +766,6 @@
     [
      "U4",
      "7"
-    ]
-   ]
-  },
-  {
-   "name": "nRF54L15/SWD_TRG.~{RESET}",
-   "nodes": [
-    [
-     "SW1",
-     "2"
-    ],
-    [
-     "TP2",
-     "1"
-    ],
-    [
-     "U1",
-     "G2"
     ]
    ]
   },
