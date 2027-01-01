@@ -50,6 +50,8 @@ def routing_pr():
     "packages/silkrein/src/silkrein/server/tools/deleted.py",
     "references/KiCadRoutingTools", ".github/actions/setup-krt/action.yml",
     "kicad_mcp/tests/test_routing_contract_1008.py", "kicad_mcp/tests/conftest.py",
+    "kicad_mcp/tests/test_krt_route_single_module_2896.py",           # the repin tests, #1297
+    "kicad_mcp/tests/test_krt_tool_registry_2912.py",
 ])
 def test_these_changes_start_the_live_routing_job(routing_pr, path):
     """#1008: the one pull request job that has KRT."""
