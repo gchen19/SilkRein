@@ -93,7 +93,7 @@ as before (0.0226 against 0.0222). Still, a part of the difference between the t
   counts, twice the size, existing copper, open outlines) to try their router on. That may be why three more boards added nothing.
 - **Boards joined completely:** 64 of 144 runs with four boards, 42 of 144 with one (p 0.04; 0.018 as planned). Not the named
   figure, and one of many comparisons. The share of open connections does not fall (p 0.49).
-- **Rules where KiCad keeps them were read correctly.** Errors for each connection 0.009 against 0.005 (p 0.35), and one router (`y12`) made 274 of the
+- **Rules where KiCad keeps them were read correctly.** Errors for each connection, mean of the runs, 0.011 against 0.008 (p 0.35), and one router (`y12`) made 274 of the
   `spread` errors on two boards. The large gain of `causes/` was for routers written without these facts; here both forms had
   them all. What counts is that the rules are complete, not where they stand.
 - **The routers are better than those of the last trial** on the same boards: open connections 7.5 % to 3.4 %, runs with
@@ -101,6 +101,16 @@ as before (0.0226 against 0.0222). Still, a part of the difference between the t
   boards all changed. The brief now says that only unseen boards count and that they have things the agent's own may not.
 - **Three boards hold 86 % of the open connections:** `far08`, `far09` and `far12`. One of their 72 runs joined
   everything (`far08`).
+
+## Checks of the boards given to agents
+
+- **People's own copper** (`person.jsonl`) has many errors on two of these boards: at least 206 on `c07` (main3) and 306 on `c08`
+  (practice for the other five). Most are `hole_clearance`, and KiCad stops counting a kind at 199. So the project files
+  ask for more than the designers held. The rules can be held: of the ten agents that had `c08`, all came to two faults or fewer in
+  their best try, five to none. Of the four with `c07`, two came to none, one to 2 and one to 19. No graded run reached 199 of a kind.
+- **`keep` against KiCad** (`keep_check.txt`, `keep_held.py`, run again after the results on all eleven boards): of 1,209 short
+  tracks a hair further off than `keep`, none gave an error; of 1,215 a hair nearer, 1,210 did. The check before the start covered six
+  boards, used the severities of the projects (`c25`: 4 of 36, now 36 of 36) and met the limit of 199 (`c12`: 210 of 250, now 250).
 
 ## What agents found wrong in the problem file
 
