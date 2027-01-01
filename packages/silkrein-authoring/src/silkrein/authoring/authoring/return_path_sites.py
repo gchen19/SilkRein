@@ -44,7 +44,6 @@ in integer nanometres and the emitted coordinates are rounded to 0.1 µm.
 """
 from __future__ import annotations
 
-import fnmatch
 import json
 import math
 import re
@@ -67,6 +66,7 @@ from silkrein.core.authoring.hole_room import dru_minima, takes_a_lead
 from silkrein.core.authoring.pad_holes import PadHole, drill_sizes
 from silkrein.core.copper_geometry import read_board_copper
 from silkrein.core.copper_raster import arc_points
+from silkrein.core.netclass_patterns import holds_net
 from silkrein.core.pad_copper import iter_file_pad_copper
 from silkrein.core.pad_rect import parse_at
 
@@ -103,7 +103,7 @@ class SiteRules:
         """The netclass clearance of ``net`` (max over every class it is in)."""
         classes = set(self.assignments.get(net or "", ()))
         for pattern, cname in self.patterns:
-            if net and (pattern == net or fnmatch.fnmatchcase(net, pattern)):
+            if net and holds_net(pattern, net):
                 classes.add(cname)
         vals = [self.class_clearance_mm[c] for c in classes if c in self.class_clearance_mm]
         return max(vals) if vals else self.default_class_clearance_mm

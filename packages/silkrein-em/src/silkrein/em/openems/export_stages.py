@@ -8,7 +8,6 @@ blocks, verbatim; ``export.py`` keeps the entry point and re-exports the constan
 """
 from __future__ import annotations
 
-import fnmatch
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -19,6 +18,7 @@ from typing import Any, Optional
 from silkrein.analysis.analysis.pdn import _parse_pcb, zone_copper_polygons
 from silkrein.core.analysis.board_stackup import safe_resolve_board_stackup
 from silkrein.core.board_outline import board_outline_bbox
+from silkrein.core.netclass_patterns import holds_net
 from silkrein.core.pad_outline import copper_polygons
 
 from .clearance_cuts import Cut
@@ -314,7 +314,7 @@ class _ClearanceResolver:
         cls = _cls_assign.get(name)
         if cls is None:
             for pat, pcls in _cls_patterns:
-                if fnmatch.fnmatchcase(name, pat):
+                if holds_net(pat, name):
                     cls = pcls
                     break
         c = _cls_clear.get(cls) if cls else None

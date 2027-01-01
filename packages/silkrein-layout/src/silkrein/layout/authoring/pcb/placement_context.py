@@ -24,6 +24,7 @@ The result is sized for a context window: one entry per distinct footprint
 """
 from __future__ import annotations
 
+from silkrein.core.netclass_patterns import holds_net
 from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
 
 from .footprint_geom import (
@@ -154,6 +155,22 @@ def _footprint_entry(part) -> dict:
     return out
 
 
+def _fill_nets(classes: dict, ns: dict, names: list[str]) -> None:
+    """Each net of ``names`` into ``classes[...]["nets"]`` as KiCad will class it: a net named
+    ``VBAT+`` is a pattern that holds ``VBAT`` too (#1266). Two classes of one net: the lower
+    ``priority`` number, then the name."""
+    rank = {c["name"]: (c.get("priority", -1), c["name"]) for c in ns.get("classes") or []}
+    rows = [(p.get("pattern"), p.get("netclass")) for p in ns.get("netclass_patterns") or []]
+    rows = [row for row in rows if row[1] in classes and row[1] != "Default"]
+    placed: set[str] = set()
+    for pattern, cname in sorted(rows, key=lambda row: rank[row[1]]):
+        # the net the pattern is named for first, as the build lists them
+        for net in [pattern, *names] if pattern in names else names:
+            if net not in placed and holds_net(pattern, net):
+                placed.add(net)
+                classes[cname]["nets"].append(net)
+
+
 def _net_classes(circuit) -> tuple[dict, list, str]:
     """``(classes, clamps, source)`` — the build's own net-settings block."""
     from ..net_settings import _board_net_settings
@@ -161,7 +178,6 @@ def _net_classes(circuit) -> tuple[dict, list, str]:
     ns = _board_net_settings(circuit, clamps_out=clamps)
     if not ns:
         return {"Default": dict(_KICAD_DEFAULT_CLASS, nets="*")}, [], "kicad_default"
-    names = {n.name for n in circuit.nets}
     classes: dict[str, dict] = {}
     for cls in ns.get("classes") or []:
         entry = {"track": _r(cls["track_width"]), "clearance": _r(cls["clearance"]),
@@ -171,10 +187,7 @@ def _net_classes(circuit) -> tuple[dict, list, str]:
                                   _r(cls["diff_pair_gap"])]
         entry["nets"] = "*" if cls["name"] == "Default" else []
         classes[cls["name"]] = entry
-    for pat in ns.get("netclass_patterns") or []:
-        cname, net = pat.get("netclass"), pat.get("pattern")
-        if cname in classes and cname != "Default" and net in names:
-            classes[cname]["nets"].append(net)
+    _fill_nets(classes, ns, sorted(n.name for n in circuit.nets))
     return classes, clamps, "build"
 
 
