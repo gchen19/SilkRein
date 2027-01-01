@@ -97,9 +97,8 @@ def generate_part(
 
     Returns ``ok``, ``source``, ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
     ``family_canonical``, ``ref_prefix``, ``tokens``, ``estimated_cost_usd``, ``banks``,
-    ``pin_renames``, ``warnings``, ``error``. Use the paths returned: a file already in
-    ``out_dir`` that SilkRein did not write, or that was edited since, is kept, and the part
-    goes beside it as ``<name>_silkrein``, with a warning.
+    ``pin_renames``, ``warnings``, ``error``. Use the paths returned: a file that
+    SilkRein did not write, or one edited since, is kept, and the part is ``<name>_silkrein``.
     """
     from silkrein.parts.extraction import generate_part as _generate_part
     result = _generate_part(

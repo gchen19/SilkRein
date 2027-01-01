@@ -320,16 +320,15 @@ def generate_footprint_dip(
         width ``= row_spacing_mm - 1.27``. Those reproduce the stock DIP-8
         body exactly (10.16 x 6.35); pass datasheet values for anything else.
 
-    Does NOT do: 3D model attachment (see ``attach_3d_model``), symbol
-    generation (see ``generate_part``), or SIP/ZIP single-row parts (use
-    ``generate_connector`` for pin headers).
+    Not here: a 3D model (``attach_3d_model``), the symbol (``generate_part``),
+    single-row parts (``generate_connector``).
 
     Returns the ``resolved`` geometry and ``warnings`` (one for a body that does
     not sit between the rows), or ``ok: false`` with ``error`` and no file when a
     dimension is not positive or pads overlap or touch.
 
-    Use the ``path`` returned: a file of that name that SilkRein did not write, or that was
-    edited since, is kept, and the footprint is ``<name>_silkrein`` beside it, with a warning.
+    Use the ``path`` returned: a file SilkRein did not write, or one edited since, is
+    kept, and the new footprint is ``<name>_silkrein``.
     """
     resolved_length = (
         body_length_mm if body_length_mm is not None

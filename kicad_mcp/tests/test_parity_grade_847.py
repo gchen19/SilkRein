@@ -397,6 +397,16 @@ def test_the_record_of_a_review_that_compared_nothing_has_no_count(tmp_path):
 
 
 @needs_kicad
+def test_the_readme_gives_no_count_when_the_schematic_cannot_be_read(tmp_path):
+    pcb = _stage(BLINK, tmp_path / "p")
+    pcb.with_suffix(".kicad_sch").write_text("not a schematic")
+    out = fab.export_fab_package(str(pcb), str(tmp_path / "a"), include_3d=False)
+    assert out["drc"]["verdict"] == "incomplete"
+    readme = (tmp_path / "a/README.md").read_text()
+    assert "not compared with a schematic" in readme and "schematic-parity item" not in readme
+
+
+@needs_kicad
 def test_conflicts_nobody_can_judge_are_not_assessed(tmp_path, monkeypatch):
     """The netlist cannot be had: no pass, and no finding that may be a rename."""
     lpf = _stage(CLEAN[-1][1], tmp_path / "p")

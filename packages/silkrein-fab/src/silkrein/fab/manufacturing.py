@@ -1282,9 +1282,10 @@ def _render_readme(pkg: FabPackage, manifest: dict, project_name: str) -> str:
             lines.append(
                 f"**{d['verdict'].upper()}** — {d['error_count']} DRC error(s), "
                 f"{d['unconnected_count']} unconnected item(s), "
-                f"{d['parity_count']} schematic-parity item(s) "
-                f"({d['parity_finding_count']} to correct, "
-                f"{d['parity_renamed_count']} only another net name).")
+                + ("not compared with a schematic." if d.get("parity_skipped") else
+                   f"{d['parity_count']} schematic-parity item(s) "
+                   f"({d['parity_finding_count']} to correct, "
+                   f"{d['parity_renamed_count']} only another net name)."))
             if d["unconnected_nets"]:
                 lines.append("")
                 lines.append("Open nets: " + ", ".join(
