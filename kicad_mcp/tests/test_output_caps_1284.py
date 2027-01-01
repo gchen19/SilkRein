@@ -1,0 +1,223 @@
+"""#1284: a converter's output capacitor sits where its rail is made."""
+
+from __future__ import annotations
+
+import pytest
+from silkrein.layout.authoring.pcb.floorplan.intents import Netlist, switch_nodes
+
+from tests.test_filtered_supply_1278 import links
+from tests.test_floorplan_tune_1192 import board, chip, two
+
+LDO = chip("U3", "5V:power_in:VIN", "GND:power_in:GND", "3V3:power_out:VOUT")
+MCU = chip("U1", "3V3:power_in:VDD", "GND:power_in:VSS", "SDA", "SCL")
+COIL = two("L1", "SW", "VOUT", "1uH")
+SECOND = chip("U4", "3V3:power_in:VIN", "GND:power_in:GND", "1V8:power_out:VOUT")
+CORE = chip("U6", "1V8:power_in:VDD", "GND:power_in:VSS", "A", "B")
+
+
+def at(got, ref):
+    return {pin for part, pin, _ in got if part == ref}
+
+
+def cap(ref, rail, value):
+    return two(ref, rail, "GND", value)
+
+
+def buck(sense, supply="VIN"):
+    """A converter whose symbol is a header strip: no pin of it has a name or a type."""
+    return chip("U2", supply, "GND", "SW", sense, footprint="QFN-32")
+
+
+@pytest.mark.parametrize("out", ["VOUT", "/VOUT", "5V"])
+@pytest.mark.parametrize("name", ["", ":passive:Pin_4", "::~"])
+def test_the_output_capacitor_is_at_the_coil_and_not_at_a_sense_pin_without_a_name(out, name):
+    coil = two("L1", "SW", out, "1uH")
+    got = links(buck(out + name), coil, cap("C1", "VIN", "10uF"), cap("C2", out, "22uF"))
+    assert at(got, "C2") == {"L1.2"}
+    assert at(got, "C1") == {"U2.1"}
+
+
+def test_each_coil_of_one_converter_has_the_capacitor_of_its_own_rail():
+    both = chip("U2", "VIN", "GND", "SW1", "VOUT1", "SW2", "VOUT2", footprint="QFN-32")
+    coils = two("L1", "SW1", "VOUT1", "4.7uH"), two("L2", "SW2", "VOUT2", "4.7uH")
+    got = links(both, *coils, cap("C1", "VOUT1", "22uF"), cap("C2", "VOUT2", "22uF"))
+    assert (at(got, "C1"), at(got, "C2")) == ({"L1.2"}, {"L2.2"})
+
+
+def test_a_boost_converters_input_is_still_its_input():
+    """The coil starts at the chip's own supply."""
+    boost = chip("U2", "VBAT", "GND", "SW", "FB", footprint="SOT-23-5")
+    coil = two("L1", "SW", "VBAT", "4.7uH")
+    got = links(boost, coil, cap("C1", "VBAT", "10uF"))
+    assert at(got, "C1") == {"U2.1"}
+
+
+def test_a_supply_pin_that_is_typed_as_one_measures_nothing():
+    got = links(buck("VOUT:power_in"), COIL, cap("C2", "VOUT", "22uF"))
+    assert at(got, "C2") == {"U2.4"}
+
+
+def test_a_chip_with_no_other_supply_does_not_sense_its_output():
+    """A boost converter run from a net another one calls its output."""
+    boost = chip("U2", "VOUT", "GND", "SW", "FB", footprint="SOT-23-5")
+    got = links(boost, two("L1", "SW", "VOUT", "4.7uH"), cap("C1", "VOUT", "10uF"))
+    assert at(got, "C1") == {"U2.1"}
+
+
+def test_the_input_of_a_second_converter_is_no_sense_pin_whatever_its_rail_is_called():
+    """Its own coil ends on another rail. Its enable pin is at the input of the first one."""
+    first = chip("U1", "VIN:power_in:VIN", "GND", "SW1:output:SW", "FB", footprint="SOT-23-5")
+    second = chip("U2", "VOUT", "GND", "SW2", "3V3", "VIN", footprint="QFN-32")
+    coils = two("L1", "SW1", "VOUT", "4.7uH"), two("L2", "SW2", "3V3", "4.7uH")
+    got = links(first, second, *coils, cap("C2", "VOUT", "10uF"), cap("C3", "VOUT", "22uF"))
+    assert (at(got, "C2"), at(got, "C3")) == ({"U2.1"}, {"L1.2"})
+
+
+def test_a_boost_converter_run_from_a_net_called_an_output_keeps_the_bulk_at_its_pin():
+    plug = chip("J1", "VOUT_5V", "GND", footprint="Screw")
+    boost = chip("U1", "VOUT_5V", "GND", "SW", "12V", footprint="SOT-23-5")
+    caps = cap("C1", "VOUT_5V", "22uF"), cap("C2", "VOUT_5V", "10uF")
+    got = links(plug, boost, two("L1", "SW", "VOUT_5V", "4.7uH"), *caps)
+    assert (at(got, "C1"), at(got, "C2")) == ({"J1.1"}, {"U1.1"})
+
+
+@pytest.mark.parametrize("ref", ["FB9", "F9", "D9"])
+def test_the_output_pin_of_a_synchronous_boost_keeps_its_capacitor(ref):
+    """What is behind it, or a diode from another supply, does not make its rail."""
+    boost = chip("U1", "VBAT", "GND", "SW", "VOUT", "FB", footprint="QFN-32")
+    beside = two(ref, "VOUT", "5V")
+    got = links(boost, two("L1", "VBAT", "SW", "2.2uH"), beside, cap("C2", "VOUT", "22uF"))
+    assert at(got, "C2") == {"U1.4"}
+
+
+def test_a_switch_node_on_many_pins_of_one_chip_is_one():
+    wide = chip("U2", "VIN", "GND", *["SW"] * 14, footprint="CFP-44")
+    parts = wide, COIL, cap("C2", "VOUT", "47uF")
+    assert switch_nodes(Netlist(board(*parts))) == ["SW"]
+    assert at(links(*parts), "C2") == {"L1.2"}
+
+
+@pytest.mark.parametrize("net", ["CORE", "DC_IN"])
+def test_another_net_on_many_pins_is_no_switch_node(net):
+    """The core supply of a large processor, or an input with a filter coil."""
+    big = chip("U1", *[net] * 14, "GND", footprint="BGA")
+    assert switch_nodes(Netlist(board(big, two("L1", "SW", net, "1uH")))) == []
+
+
+def test_the_only_bulk_is_at_the_regulator_that_makes_the_rail():
+    got = links(LDO, MCU, cap("C1", "3V3", "10uF"), cap("C2", "3V3", "100nF"))
+    assert at(got, "C1") == {"U3.3"} and at(got, "C2") == {"U1.1"}
+
+
+def test_the_largest_is_at_the_regulator_and_the_smaller_one_at_the_chip_it_feeds():
+    got = links(LDO, MCU, cap("C1", "3V3", "4.7uF"), cap("C2", "3V3", "22uF"))
+    assert at(got, "C2") == {"U3.3"} and at(got, "C1") == {"U1.1"}
+
+
+def test_a_regulator_behind_another_has_the_largest_of_the_small_ones():
+    """10 uF at the first one's output; 1 uF and not 100 nF at the second one's input."""
+    caps = cap("C1", "3V3", "10uF"), cap("C2", "3V3", "100nF"), cap("C3", "3V3", "1uF")
+    got = links(LDO, SECOND, MCU, CORE, *caps)
+    assert [at(got, c) for c in ("C1", "C2", "C3")] == [{"U3.3"}, {"U1.1"}, {"U4.1"}]
+
+
+def test_a_regulator_served_that_way_gets_no_second_one_before_a_processors_next_pin():
+    big = chip("U1", "3V3:power_in:VDD", "3V3:power_in:VDDA", "GND:power_in:VSS", "SDA")
+    small = [cap(f"C{n}", "3V3", "100nF") for n in (2, 3)]
+    got = links(LDO, SECOND, big, CORE, cap("C1", "3V3", "10uF"), *small, cap("C4", "3V3", "1uF"))
+    assert at(got, "C4") == {"U4.1"} and at(got, "C2") | at(got, "C3") == {"U1.1", "U1.2"}
+
+
+def test_too_few_small_ones_for_all_chips_are_handed_out_as_before():
+    other = chip("U5", "3V3:power_in:VDD", "GND:power_in:VSS", "A", "B")
+    caps = cap("C2", "3V3", "100nF"), cap("C3", "3V3", "1uF")
+    got = links(LDO, MCU, other, SECOND, CORE, cap("C1", "3V3", "10uF"), *caps)
+    assert at(got, "C2") | at(got, "C3") == {"U1.1", "U5.1"}
+
+
+EFUSE = chip("U1", "12V:power_in:IN", "GND:power_in:GND", "VM:power_out:OUT", "EN")
+
+
+def test_the_large_capacitors_are_at_the_modem_and_not_all_at_the_switch_before_it():
+    modem = chip("U2", "VM:power_in:VBAT", "GND:power_in:GND", "TX", "RX")
+    caps = [cap("C1", "VM", "10uF"), cap("C2", "VM", "100uF"), cap("C3", "VM", "100uF")]
+    got = links(EFUSE, modem, *caps)
+    assert at(got, "C2") | at(got, "C3") == {"U1.3", "U2.1"}
+
+
+def test_the_only_large_one_is_at_the_motor_driver_and_not_at_the_efuse_before_it():
+    """An eFuse makes no voltage and needs no capacitor to be stable."""
+    driver = chip("U2", "VM:power_in:VS", "GND:power_in:GND", "5VO:power_out:5VOUT", "STEP")
+    got = links(EFUSE, driver, cap("C1", "VM", "100uF"), cap("C2", "VM", "100nF"))
+    assert at(got, "C1") == {"U2.1"}
+
+
+def test_a_load_switch_on_a_rail_named_by_its_voltage_regulates_nothing():
+    switch = chip("U1", "5V:power_in:IN", "GND:power_in:GND", "5V_SW2:power_out:OUT", "EN")
+    driver = chip("U2", "5V_SW2:power_in:VS", "GND:power_in:GND", "A1:power_out", "STEP")
+    got = links(switch, driver, cap("C1", "5V_SW2", "100uF"), cap("C2", "5V_SW2", "100nF"))
+    assert at(got, "C1") == {"U2.1"}
+
+
+def test_a_linear_regulator_leaves_the_larger_of_the_rest_to_the_load():
+    caps = cap("C1", "3V3", "10uF"), cap("C2", "3V3", "22uF"), cap("C3", "3V3", "47uF")
+    got = links(LDO, MCU, *caps)
+    assert (at(got, "C3"), at(got, "C2")) == ({"U3.3"}, {"U1.1"})
+
+
+def test_a_buck_boost_converter_keeps_its_two_large_ones():
+    converter = chip(
+        "U2",
+        "VBAT:power_in:VIN",
+        "GND:power_in:GND",
+        "LX1::L1",
+        "LX2::L2",
+        "3V3:power_out:VOUT",
+        footprint="QFN-32",
+    )
+    coil = two("L1", "LX1", "LX2", "2.2uH")
+    caps = [cap("C5", "3V3", "22uF"), cap("C6", "3V3", "22uF"), cap("C8", "3V3", "4.7uF")]
+    got = links(converter, coil, MCU, *caps)
+    assert at(got, "C5") == at(got, "C6") == {"U2.5"} and at(got, "C8") == {"U1.1"}
+
+
+def test_an_output_that_the_spec_gave_its_capacitor_takes_no_second():
+    caps = cap("C2", "3V3", "22uF"), cap("C3", "3V3", "10uF")
+    got = links(LDO, SECOND, MCU, *caps, declared={"C2": "U3.3"})
+    assert at(got, "C2") == {"U3.3"} and at(got, "C3") == {"U4.1"}
+
+
+def test_the_only_small_one_is_the_processors_and_not_a_second_regulators():
+    got = links(LDO, SECOND, MCU, CORE, cap("C1", "3V3", "10uF"), cap("C2", "3V3", "100nF"))
+    assert at(got, "C1") == {"U3.3"} and at(got, "C2") == {"U1.1"}
+
+
+def test_a_chip_with_its_regulator_pin_tied_to_the_rail_does_not_make_it():
+    """A CH340 run from 3.3 V: its V3 pin is typed as an output."""
+    usb = chip("U0", "3V3:power_in:VCC", "GND:power_in:GND", "3V3:power_out:V3", "DP", "DM")
+    caps = cap("C1", "3V3", "10uF"), cap("C2", "3V3", "100nF"), cap("C3", "3V3", "100nF")
+    got = links(usb, LDO, MCU, *caps)
+    assert at(got, "C1") == {"U3.3"} and at(got, "C2") | at(got, "C3") == {"U0.1", "U1.1"}
+
+
+def test_a_transceiver_with_an_output_for_itself_is_no_regulator():
+    can = chip("U0", "5V:power_in:VCC", "GND:power_in:GND", "SPLIT:power_out:SPLIT", "TXD")
+    user = chip("U5", "3V3:power_in:VDD", "GND:power_in:VSS", "A", "B")
+    got = links(can, LDO, user, cap("C1", "5V", "1uF"), cap("C2", "5V", "100nF"))
+    assert at(got, "C1") == {"U3.1"} and at(got, "C2") == {"U0.1"}
+
+
+def test_a_switching_converter_has_the_larger_of_two_small_ones_before_a_linear_one():
+    boost = chip("U4", "5V:power_in:VIN", "GND:power_in:GND", "SW:output:SW", "FB")
+    coil = two("L1", "SW", "5V", "4.7uH")
+    user = chip("U5", "3V3:power_in:VDD", "GND:power_in:VSS", "A", "B")
+    got = links(LDO, boost, coil, user, cap("C1", "5V", "1uF"), cap("C2", "5V", "100nF"))
+    assert at(got, "C1") == {"U4.1"} and at(got, "C2") == {"U3.1"}
+
+
+def test_a_hub_that_makes_its_own_supply_has_the_bulk_at_the_output_pin():
+    """FE1.1s: 5 V in, 3.3 V out at one pin, and in again at another."""
+    hub = chip(
+        "U1", "3V3:power_in:VD33", "5V:power_in:VDD5", "GND:power_in", "3V3:power_out:VD33_O"
+    )
+    assert at(links(hub, cap("C6", "3V3", "10uF")), "C6") == {"U1.4"}

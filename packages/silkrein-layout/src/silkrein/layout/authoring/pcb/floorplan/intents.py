@@ -28,6 +28,7 @@ import re
 from dataclasses import dataclass
 from itertools import pairwise
 
+from silkrein.analysis.analysis.rail_names import infer_rail_voltage
 from silkrein.core.component_values import parse_value
 
 from .problem import Problem, _natural, dist, is_ground, rail_name
@@ -40,8 +41,9 @@ _CRYSTAL_BODY = re.compile(r"(?i)crystal|xtal|resonator|oscillator")
 _CLOCK = re.compile(r"(?i)(?:clk|sck|sclk|mclk|bclk|clock)")
 _CONTROL = re.compile(r"(?i)(?:^|[/_~{])(?:n?rst|n?reset|en|run|shdn|boot\d?|enable|chip_?pu)")
 _GATE = re.compile(r"(?i)^(?:g|b|gate|base)_?\d?$")
-#: A net that is called an output, where the pins on it have no name to go by.
-_OUTPUT_NET = re.compile(r"(?i)^v?out(?:_?\w+)?$")
+#: A net that is called an input, where the pins on it have no name to go by.
+_INPUT_NET = re.compile(r"(?i)(?:^|[\W_\d])[apv]*in(?:$|[\W_\d])|[v+]bat|vbus|vsys")
+_NO_NAME = re.compile(r"(?i)^(?:~|pin_\w+)?$")
 _MEASURES = re.compile(r"(?i)^(?:vos|v?out|v?fb|v?sense|v?sns)\w*$")
 #: Grounds of one supply that are kept apart as nets and joined at one point or inside a chip.
 _SAME_GROUND = re.compile(r"(?i)^/?(?:[adps]_?gnd|gnd_?[adps]|gnd)$")
@@ -103,7 +105,7 @@ class Netlist:
         self.ground = {n for n in self.nets if is_ground(n)}
         self.feedback = {n for n in self.nets if self._feeds_back(n)}
         #: ``3V3_FB`` and ``5V_SW`` are named after a rail and are none
-        no_rail = self.feedback | {n for n in self.nets if self._is_switched(n)} | self.ground
+        no_rail = self.feedback | {n for n in self.nets if self.is_switched(n)} | self.ground
         self.supply = {
             n for n in self.nets if n not in no_rail and (rail_name(n) or self._driven_as_power(n))
         }
@@ -125,7 +127,7 @@ class Netlist:
         kinds = {self.part(at).prefix for at in self.nets[net]}
         return bool(named) and len(pins) == 1 and "R" in kinds and len(self.nets[net]) <= 6
 
-    def _is_switched(self, net: str) -> bool:
+    def is_switched(self, net: str) -> bool:
         """An inductor at a pin called SW, LX or PH, or on a net called so."""
         nodes = self.nets[net]
         if net in self.ground or not any(self.part(at).prefix == "L" for at in nodes):
@@ -184,7 +186,7 @@ def switch_nodes(nl: Netlist) -> list[str]:
             and net not in nl.supply
             and "L" in kinds
             and kinds & {"U", "IC", "Q", "D"}
-            and len({at[0] for at in nodes}) <= 12  # parts: a converter has many pins on it
+            and (len(nodes) <= 12 or nl.is_switched(net))
         ):
             out.append(net)
     return out
@@ -396,16 +398,20 @@ def _makes_a_rail(nl: Netlist, rail: str) -> set[str]:
 
 
 def _senses_its_output(nl: Netlist, at) -> bool:
-    """Whether a converter's pin with no name is the one that measures what it makes: the net is
-    called an output, and the chip has another supply. By its wiring alone a buck converter is a
-    boost converter the other way round."""
-    pad = nl.pad(at)
-    if (pad.name and not pad.name.startswith("Pin_")) or pad.kind in ("power_in", "power_out"):
+    """Whether a converter's pin with no name is the one that measures what it makes: its own coil
+    ends there and nothing else makes the rail. By its wiring alone a buck converter is a boost
+    converter the other way round, so another supply of the chip has to be called an input."""
+    pad, rail = nl.pad(at), nl.pad(at).net
+    if not _NO_NAME.match(pad.name or "") or pad.kind in ("power_in", "power_out"):
         return False
-    return bool(_OUTPUT_NET.match(pad.net)) and any(
-        q.net in nl.supply and q.net not in nl.ground | {pad.net} and not _OUTPUT_NET.match(q.net)
-        for q in nl.part(at).pads
-    )
+    others = {q.net for q in nl.part(at).pads if q.net in nl.supply} - nl.ground - {rail}
+    if _INPUT_NET.search(rail) or not any(_INPUT_NET.search(n) for n in others):
+        return False
+    coils = {q[0] for q in nl.nets[rail] if nl.part(q).prefix == "L"}
+    ends = [{q[0] for q in nl.nets[n]} for n in switch_nodes(nl)]
+    makers = [refs for refs in ends if refs & coils]
+    alone = all(at[0] in refs for refs in makers)
+    return bool(makers) and alone and all(nl.pad(q).kind != "power_out" for q in nl.nets[rail])
 
 
 def _supply_pins(nl: Netlist, rail: str) -> tuple[list, list, list]:
@@ -439,6 +445,33 @@ def _supply_pins(nl: Netlist, rail: str) -> tuple[list, list, list]:
     return loads + bridges, sources, entries
 
 
+def _regulates(nl: Netlist, at, switchers: set[str]) -> bool:
+    """Whether a chip makes the voltage of the rail it drives, and so needs a capacitor there to
+    be stable. A load switch, an eFuse or a charger's power path only passes one on."""
+    part, rail = nl.part(at), nl.pad(at).net
+    if part.prefix not in ACTIVE:
+        return False
+    if part.ref in switchers or part.symbol.startswith("Regulator_"):
+        return True
+    fed = {p.net for p in part.pads if p.kind == "power_in" and p.net} - nl.ground - {rail}
+    volts = infer_rail_voltage(rail)
+    return bool(fed) and volts is not None and volts not in map(infer_rail_voltage, fed)
+
+
+def _supplies_others(nl: Netlist, ref: str, rail: str) -> bool:
+    """Whether a chip on ``rail`` makes another rail for the rest of the board. A transceiver's
+    charge pump and a processor's core regulator make one for themselves."""
+    return any(
+        p.kind == "power_out"
+        and p.net in nl.supply - nl.ground - {rail}
+        and any(
+            q[0] != ref and (is_chip(nl.part(q)) or nl.part(q).prefix in CONNECTORS)
+            for q in nl.nets[p.net]
+        )
+        for p in nl.problem.by_ref[ref].pads
+    )
+
+
 def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]:
     """``{capacitor: the pin it serves}`` for one rail, ``caps`` smallest first.
 
@@ -448,6 +481,10 @@ def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]
     are enough for the regulators without it. Small ones go to a supply pin each, first to those
     that have no bulk."""
     loads, sources, entries = _supply_pins(nl, rail)
+    # a chip that takes the rail in as well makes it only where nothing else does
+    fed = {at[0] for at in loads}
+    sources = [at for at in sources if at[0] not in fed] or sources
+    unserved = [at for at in sources if at not in taken]
     pins = _in_turn(loads)
     free = [at for at in pins if at not in taken]
     bulk = [c[0].ref for c in caps if size[c[0].ref] >= BULK_FARADS]
@@ -459,16 +496,14 @@ def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]
     chopped = [
         at
         for at in one_each
-        if at[0] in switchers
-        and not _from_its_output(nl, at)
-        and not (sources and _senses_its_output(nl, at))
+        if at[0] in switchers and not _from_its_output(nl, at) and not _senses_its_output(nl, at)
     ]
     hungry = [at for at in one_each if at[0] in regulators - switchers]
     others = [at for at in one_each if at not in chopped and at not in hungry]
     # a coil that only filters the rail makes nothing: its capacitor is for the chip behind it
     made = sources and nl.part(sources[0]).prefix in (*ACTIVE, "PS", "VR", "L")
     made = made and not _filters(nl, sources[0])
-    if made and not bulk and len(small) > len(hungry) + len(chopped):
+    if made and unserved == sources and not bulk and len(small) > len(hungry) + len(chopped):
         # a small regulator's output capacitor is the largest there is, whatever its size
         out[small.pop()] = sources[0]
     # a linear regulator is content with a small one, if one is left over from the other chips
@@ -477,38 +512,44 @@ def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]
         out[bulk.pop()] = entries[0]
     out.update(zip(bulk[: len(chopped)], chopped, strict=False))
     bulk = bulk[len(chopped) :]
-    # a chip that makes the rail needs its output capacitor more than any chip it feeds
-    chip_made = bool(sources) and nl.part(sources[0]).prefix in ACTIVE
-    if chip_made and bulk:
-        out[bulk.pop()] = sources[0]
+    regulated = bool(sources) and _regulates(nl, sources[0], switchers)
+    if regulated and unserved and bulk:
+        # its output capacitor comes before the input of a second regulator behind it
+        out[bulk.pop()] = unserved.pop(0)
     for at in hungry:
         if bulk:
             out[bulk.pop(0)] = at
-    for at in sources[1 if chip_made else 0 :]:
+    for at in unserved:
         if bulk:
             out[bulk.pop()] = at
-    if others and (not sources or chip_made):
-        # the largest, or behind a chip that makes the rail the smallest, handed out in the order
-        # of their names: equal ones go to equal chips
+    if others and (not sources or nl.part(sources[0]).prefix in ACTIVE):
+        # the largest, handed out in the order of their names: equal ones go to equal chips. A
+        # switching converter keeps the largest itself: they are its output filter
         k = len(others)
-        most = sorted(bulk[:k] if chip_made else bulk[-k:], key=_natural)
-        bulk = bulk[k:] if chip_made else bulk[:-k]
+        paired = regulated and sources[0][0] in switchers
+        most = sorted(bulk[:k] if paired else bulk[-k:], key=_natural)
+        bulk = bulk[k:] if paired else bulk[:-k]
         out.update(zip(most, others, strict=False))
     rest = sources or entries or pins
     for n, ref in enumerate(bulk):
         if rest:
             out[ref] = rest[n % len(rest)]
-    # a regulator left without bulk has the largest of the small ones at its input; a processor
-    # with a regulator in it has several supply pins, and no more need of it at one than another
+    # a converter left without bulk has the largest of the small ones at its input, and a linear
+    # regulator the next. Where they are too few for all chips, a linear regulator is the last
     waiting = [at for at in one_each if at not in out.values()]
-    for at in [at for at in hungry if sum(p[0] == at[0] for p in pins) == 1]:
-        if at in waiting and len(small) >= len(waiting) and size[small[-1]] > size[small[0]]:
+    linear = [at for at in hungry if at in waiting and _supplies_others(nl, at[0], rail)]
+    short = len(small) < len(waiting)
+    for at in [at for at in chopped if at in waiting] + linear:
+        if not short and size[small[-1]] > size[small[0]]:
             out[small.pop()] = at
-            waiting.remove(at)
             free.remove(at)
     # every chip gets one before any gets a second, and those without bulk come first
     free.sort(
-        key=lambda at: (sum(p[0] == at[0] for p in pins[: pins.index(at)]), at in out.values())
+        key=lambda at: (
+            sum(p[0] == at[0] for p in pins[: pins.index(at)]),
+            at in out.values(),
+            short and at in linear,
+        )
     )
     for n, ref in enumerate(small):
         among = free or pins or sources or entries
