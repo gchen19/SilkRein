@@ -1,5 +1,10 @@
 """#916 — a spec that names sheets but is drawn as ONE flat sheet has no cross-sheet nets.
 
+Since #767 a spec with some parts on no sheet is a hierarchy; only one that also spreads a
+part's units over two named sheets is drawn flat. The specs here are simpler than that, so
+the ``flat`` fixture takes the generated sheet away and leaves the engine's reading of a flat
+page, which is what this file is about.
+
 The search engine draws one page. It used to read ``PartSpec.sheet`` anyway, so on a flat
 page a rail that touches parts of two named sheets was drawn as a port: a local ``GND``
 label on every pin, no ground symbol, and the net renamed ``/GND``.
@@ -22,12 +27,20 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+from silkrein.authoring.authoring import project_builder, project_builder_stages
 
 from kicad_mcp.authoring import build_project
 
 _CROSS = Path(__file__).resolve().parent / "datasets" / "cross_sheet"
 
 pytestmark = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="needs kicad-cli")
+
+
+@pytest.fixture
+def flat(monkeypatch):
+    """A mixed spec is planned flat, as it was before #767."""
+    for module in (project_builder, project_builder_stages):
+        monkeypatch.setattr(module, "seat_root_parts", lambda circuit, _name=None: circuit)
 
 
 def _spec(name: str, rootless: tuple[str, ...] | None = ()) -> dict:
@@ -58,7 +71,7 @@ def _drawn(text: str) -> tuple[Counter, Counter, int]:
     return _labels(text), _power(text), text.count("(wire")
 
 
-def test_a_rail_across_named_sheets_is_power_symbols_on_a_flat_sheet(tmp_path):
+def test_a_rail_across_named_sheets_is_power_symbols_on_a_flat_sheet(tmp_path, flat):
     spec = _spec("multi_sheet_power_rail", ("U1",))
     assert [p.get("sheet") for p in spec["parts"]] == [None, "sheet_bb", "sheet_cc"]
 
@@ -73,7 +86,7 @@ def test_a_rail_across_named_sheets_is_power_symbols_on_a_flat_sheet(tmp_path):
     assert result["netlist_partition"]["renamed"] == []
 
 
-def test_the_sheet_names_do_not_change_a_flat_drawing(tmp_path):
+def test_the_sheet_names_do_not_change_a_flat_drawing(tmp_path, flat):
     """Signal nets too: SIG_AB runs between the two named sheets."""
     _, mixed = _build(_spec("mixed_local_and_global", ("R1",)), tmp_path / "mixed")
     _, plain = _build(_spec("mixed_local_and_global", None), tmp_path / "plain")
