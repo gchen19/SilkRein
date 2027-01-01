@@ -20,7 +20,7 @@ board is right.
   power map ([#719](https://github.com/gchen19/SilkRein/issues/719)).
 - **Antennas from limits:** `plan_antenna` names the candidates for a board and its bands,
   `construct_antenna` draws and tunes one, and `compare_ceramic_antennas` solves catalogue parts
-  on your own ground ([#1085](https://github.com/gchen19/SilkRein/issues/1085),
+  on your own ground: efficiency, bandwidth and the best place along the edge ([#1085](https://github.com/gchen19/SilkRein/issues/1085),
   [#1086](https://github.com/gchen19/SilkRein/issues/1086)).
 - **Antenna matching with parts you can buy:** `compare_antenna_match` sets ideal parts, parts in
   stock at JLCPCB or DigiKey and your own side by side
@@ -55,8 +55,9 @@ board is right.
 
 - **Path arguments have one name per kind, in 28 tools:** a board is `pcb_path` (was `pcb`,
   `pcb_in` or `routed_pcb`), a board to write `out_pcb` (was `out_path` or `pcb_out`), a gerber
-  folder `gerber_dir` (was `directory`), and `export_fab_package` takes `project_path` (was
-  `project`). The older names are still accepted
+  folder `gerber_dir` (was `directory`). `export_fab_package` takes `project_path` (was
+  `project`), and `grade_route_layout` takes `baseline_pcb_path` (was `baseline_routed_pcb`).
+  The older names are still accepted
   ([#874](https://github.com/gchen19/SilkRein/issues/874)).
 - **Connector pin waivers name a person:** `{"J1.A5": {"by": …, "reason": …}}`, and
   `pins=reason | by name` in the `ESD_Waiver` property. The older forms are refused
