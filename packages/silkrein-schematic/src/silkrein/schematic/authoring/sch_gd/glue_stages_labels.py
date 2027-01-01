@@ -1181,13 +1181,15 @@ def _stage_port_labels(
     # on pin text (instrumentation_amp's V+, 2.27 mm² label_over_pin_text) no
     # longer reads as cost-free. Guard-only: the 0-vs-180 choice cost is
     # untouched (see the pass docstring).
+    from .layer1_geometry.label_side import part_leads
     from .layer1_geometry.port_label import pin_text_zones_by_pad as _ptz_by_pad
     try:
         _horiz_pin_text_zones = list(_ptz_by_pad(parts, catalog).values())
     except Exception:
         _horiz_pin_text_zones = []
     n_horiz = _horizontalize_net_labels(geometry, ref_bboxes, diag=diag,
-                                        pin_text_zones=_horiz_pin_text_zones)
+                                        pin_text_zones=_horiz_pin_text_zones,
+                                        leads=part_leads(parts, catalog))
     if n_horiz and diag is not None:
         diag.record(component="wire_hygiene", subject="(sheet)",
                     decision="horizontalized", rule="net_label_horizontal",

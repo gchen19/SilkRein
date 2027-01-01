@@ -53,6 +53,7 @@ from ..occupancy import rotation_for_outward as _rotation_for_outward
 from . import flag_riders as _riders
 from . import glyph_face_pin_fallback as _face_pin
 from .glyph_contacts import pin_tips_by_net
+from .label_side import part_leads
 from .port_label import pin_text_zones_by_pad
 from .wire_label import _horizontalize_net_labels
 
@@ -302,9 +303,9 @@ def refine_power_glyphs(
         if not improved:
             break
 
-    zones = list(pin_text_zones_by_pad(parts, catalog).values())
+    zones, leads = list(pin_text_zones_by_pad(parts, catalog).values()), part_leads(parts, catalog)
     _level_again(level, scorer.build_pool, lambda lab: _horizontalize_net_labels(
-        geometry, ref_bboxes or {}, diag, zones, only=[lab]), diag)
+        geometry, ref_bboxes or {}, diag, zones, only=[lab], leads=leads), diag)
     end = scorer.frame()
     lexf, costf, objf = end.lex, end.cost, end.obj
     return {
