@@ -90,6 +90,10 @@ nested at ``kicad_mcp/kicad_mcp`` -> dotted ``kicad_mcp.*``; tests live at
       hierarchy through ``build_project`` and import none of the four modules,
       so the import-needle pass never selected them; a hierarchical golden
       change maps to its ``<fixture>`` (the stem before ``__``) like a flat one.
+  * a module the COMPOSER draws with changed (#1311) — anything below
+      ``authoring/block_sheets/`` or ``authoring/rule_layout/`` (``COMPOSER_TREES``)
+      -> every test file that calls ``check_sheets`` or ``compose_sheets``. Those
+      reach most of the two packages through the composer's own imports only.
   * ANY product or test ``.py`` changed (SR-3124) -> additionally, every test
       file that CARRIES A PINNED DIGEST (``sha256`` / ``hexdigest`` / a stored
       hex literal — ``ci_pinned.carries_pinned_digest``) and reaches the changed
@@ -294,6 +298,20 @@ HIER_GATE_NEEDLES = (
     'datasets" / "cross_sheet"',
     "datasets/cross_sheet",
 )
+
+# #1311: the COMPOSER. ``compose_sheets`` draws a project with every module of
+# ``block_sheets``, and each block with ``rule_layout``. Its tests import the front
+# of the package and a few submodules, so 21 of 33 modules of the one and 87 of 95
+# of the other did not select ``test_block_sheets_719.py``, and #1230 merged without
+# it. Whole directories and not an import closure: every module in them is there to
+# be drawn with, and a new one is covered the day it is written.
+COMPOSER_TREES = (
+    "kicad_mcp/kicad_mcp/authoring/block_sheets/",
+    "kicad_mcp/kicad_mcp/authoring/rule_layout/",
+)
+# How a test runs the composer. Grep forms, not imports: the call, so a file that
+# only names the tool in a docstring is not one.
+COMPOSER_GATE_NEEDLES = ("check_sheets(", "compose_sheets(")
 
 # Changing any of these invalidates per-file selection -> run the whole suite.
 BROAD = {
@@ -604,6 +622,17 @@ def pinned_digest_reach(files: list[str]) -> set[str]:
     return set(pinned_reach(ROOT, files))
 
 
+def composer_gates(files: list[str]) -> set[str]:
+    """``tests/…`` paths of the tests that run the composer, when the diff changes
+    a module it draws with (#1311); empty for any other diff."""
+    if not any(f.endswith(".py") and _legacy_path(f).startswith(COMPOSER_TREES)
+               for f in files):
+        return set()
+    return {f"tests/{tf.name}" for tf in TESTS_DIR.glob("test_*.py")
+            if any(n in tf.read_text(encoding="utf-8", errors="ignore")
+                   for n in COMPOSER_GATE_NEEDLES)}
+
+
 # --- SR-1357: cost-aware smoke selection ---------------------------------------
 # `ci_affected` answers a DEPENDENCY question ("what imports this?"). The smoke
 # tier needs a SCHEDULING answer, and the two differ: a low-risk change to a
@@ -736,6 +765,11 @@ def main() -> int:
             if any(n in text for n in HIER_GATE_NEEDLES):
                 selected.add(f"tests/{tf.name}")
                 direct.add(f"tests/{tf.name}")
+
+    # #1311: DIRECT for the same reason: these are the composer's own tests.
+    composed = composer_gates(files)
+    selected |= composed
+    direct |= composed
 
     if prod_needles or facade_needles:
         # We run from kicad_mcp/, so tests live at ./tests
