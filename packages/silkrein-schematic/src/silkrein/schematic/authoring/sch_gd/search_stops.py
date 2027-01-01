@@ -24,12 +24,15 @@ from contextvars import ContextVar
 _OPEN: ContextVar[tuple[dict, ...]] = ContextVar("sch_gd_search_stops", default=())
 #: the candidate the notes are about (:func:`about`)
 _ABOUT: ContextVar[str | None] = ContextVar("sch_gd_search_stops_about", default=None)
+#: the reason of a sheet the last guard's readers could not measure (``ship_guard``)
+NOT_MEASURED = "shipped_sheet_not_measured"
 
 
 def note(stage: str, reason: str, *, count: int | None = None, limit: int | None = None,
          unit: str = "", detail: str = "", whole_build: bool = False) -> None:
     """``stage`` left work untried because of ``reason``. One row per (stage, reason):
-    the last note stands. ``whole_build``: the build stopped, whatever candidate it was on."""
+    the last note stands (:func:`_slot` has the exception). ``whole_build``: the build
+    stopped, whatever candidate it was on."""
     row = {"stage": stage, "reason": reason}
     row.update({k: v for k, v in (("count", count), ("limit", limit)) if v is not None})
     row.update({k: v for k, v in (("unit", unit), ("detail", detail)) if v})
@@ -47,10 +50,20 @@ def at_limit(stage: str, spent: int, limit: int, unit: str) -> bool:
     return True
 
 
+def _slot(row: dict) -> tuple:
+    """What a later row replaces. A sheet that could not be measured keeps its own, per
+    lens: one of them may be the guard's baseline, and its row says why the guard was off."""
+    slot = (row["stage"], row["reason"])
+    if row["reason"] != NOT_MEASURED:
+        return slot
+    lens = row.get("detail", "").partition(":")[0]
+    return (*slot, row.get("candidate"), lens)
+
+
 def replay(rows: Iterable[dict]) -> None:
     for row in rows:
         for got in _OPEN.get():
-            got[row["stage"], row["reason"]] = dict(row)
+            got[_slot(row)] = dict(row)
 
 
 @contextmanager

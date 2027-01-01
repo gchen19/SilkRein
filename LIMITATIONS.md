@@ -2634,7 +2634,7 @@ We adopted the direct-emit path. Much cleaner surface.
   `lever_selection.stopped_early` names the searches that ended on their own trial limit
   (lane shifts, combs, fallback checks), a lane search that did not run, and
   candidates that failed to build, and sheets the last guard could not finish or measure
-  (`finished_sheet_not_measured`, `shipped_sheet_not_measured`). A row of a lane search names the lever combo it searched
+  (`finished_sheet_not_measured`, `shipped_sheet_not_measured`, one row per lever combo and lens). A row of a lane search names the lever combo it searched
   (`candidate`), which need not be the one that shipped. It does not cover the small fixed trial counts
   inside one build's repair passes (a caption walk, a label re-pose, a trunk de-strike):
   what those leave is scored like any other defect.
