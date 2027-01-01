@@ -11,9 +11,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from silkrein.core.kicad_files import read_project
+from silkrein.core.netclass_patterns import NetClasses
 
 from ..intent import NetClassIntent
-from .route_verdict import _class_of
 
 #: Used only where neither the caller nor the board's project names a figure.
 FALLBACK_TRACK_MM = 0.2
@@ -71,7 +71,7 @@ def _largest(given: float | None, classes: list[dict], key: str,
 
 def _intent_class(name: str, cls: dict, nets: list[str], track_mm: float | None,
                   clearance_mm: float | None) -> NetClassIntent:
-    """The board class ``name`` for ``nets``, with the figures the caller named."""
+    """What the board's class ``name`` gives ``nets``, with the figures the caller named."""
     return NetClassIntent(
         name=f"routeGuide_{name}", nets=tuple(nets),
         track_width_mm=track_mm if track_mm is not None else _number(cls, "track_width"),
@@ -86,25 +86,20 @@ def guide_rules(pcb_path: Path | str, nets, *, track_mm: float | None = None,
         if value is not None and float(value) <= 0:
             msg = f"{label} must be positive"
             raise ValueError(msg)
-    settings = _project_settings(pcb_path)
-    classes = {c["name"]: c for c in settings.get("classes") or []
-               if isinstance(c, dict) and c.get("name")}
-    patterns = [(str(p["pattern"]), str(p["netclass"]))
-                for p in settings.get("netclass_patterns") or []
-                if isinstance(p, dict) and p.get("pattern") and p.get("netclass")]
-    assigned = settings.get("netclass_assignments")
-    assigned = assigned if isinstance(assigned, dict) else {}
+    classes = NetClasses(_project_settings(pcb_path))
     names = _board_spelling(pcb_path, nets)
     members: dict[str, list[str]] = {}
     for net in dict.fromkeys(names):
-        members.setdefault(_class_of(net, patterns, assigned), []).append(net)
-    default = classes.get("Default", {})
-    used = [classes.get(name, default) for name in members] or [default]
+        own = [name for name in classes.names(net) if name != "Default"]
+        members.setdefault("_".join(own) or "Default", []).append(net)
+    default = classes.figures(None)
+    used = [classes.figures(group[0]) for group in members.values()] or [default]
     track, track_from = _largest(track_mm, used, "track_width", FALLBACK_TRACK_MM)
     clearance, clearance_from = _largest(clearance_mm, used, "clearance", FALLBACK_CLEARANCE_MM)
     named = track_mm is not None or clearance_mm is not None
     return GuideRules(
         track, clearance, max(clearance, _number(default, "clearance") or 0.0), names,
-        tuple(_intent_class(name, classes.get(name, default), group, track_mm, clearance_mm)
-              for name, group in members.items()) if named else (),
+        tuple(_intent_class(name, cls, group, track_mm, clearance_mm)
+              for (name, group), cls in zip(members.items(), used, strict=True))
+        if named and members else (),
         {"track_mm": track_from, "clearance_mm": clearance_from})

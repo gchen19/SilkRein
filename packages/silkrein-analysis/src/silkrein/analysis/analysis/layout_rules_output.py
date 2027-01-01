@@ -4,12 +4,14 @@ Split out of :mod:`layout_rules` (SR-1682); re-exported there.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 from pathlib import Path
 
 from silkrein.core.kicad_files import read_project
 from silkrein.core.netclass_floors import clamp_netclass_to_floors
 from silkrein.core.netclass_floors import project_netclass_floors as _project_netclass_floors
+from silkrein.core.netclass_patterns import board_nets, exact_patterns
 
 from .layout_rules_classes import netclass_clamp_warnings
 from .layout_rules_derive import (
@@ -31,7 +33,8 @@ def apply_layout_rules_to_pro(
     Reads the existing project JSON, replaces the ``net_settings.classes``
     list with the patch's classes (preserving the ``Default`` class's schema
     even when the patch overrides its fields), and replaces
-    ``netclass_patterns`` with one literal-name entry per assignment.
+    ``netclass_patterns`` with one literal-name entry per assignment, written so that it
+    holds that net alone among those of the board beside the project (#1309).
 
     When ``dry_run=True`` the file is not modified — the return dict still
     contains ``before`` and ``after`` so callers can preview the change.
@@ -62,6 +65,9 @@ def apply_layout_rules_to_pro(
         {"pattern": a.pattern, "netclass": a.netclass}
         for a in patch.assignments
     ]
+    with contextlib.suppress(OSError):
+        new_net_settings = exact_patterns(
+            new_net_settings, board_nets(pro.with_suffix(".kicad_pcb")))
     # KiCad writes `null` here when no explicit assignments exist; leave the
     # existing value alone unless the caller already populated it.
     new_net_settings.setdefault("netclass_assignments", None)

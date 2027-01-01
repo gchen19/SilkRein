@@ -46,7 +46,7 @@ from silkrein.core.copper_geometry import _pts as _outline_pts
 # core's since SR-3089, so the router's fanout catches it without importing layout.
 from silkrein.core.escape_plan import BoardUnreadable
 from silkrein.core.kicad_files import read_project
-from silkrein.core.netclass_patterns import holds_net
+from silkrein.core.netclass_patterns import NetClasses
 from silkrein.core.pad_copper import file_pad_box
 from silkrein.core.pad_rect import pad_shape_offset
 from silkrein.parts.authoring.pcb.pad_offsets import local_shape_offset
@@ -270,7 +270,7 @@ class PlacedBoard:
     pours: list[dict]                     # [{"net", "layers": [...]}]
     copper_layers: list[str]
     classes: dict[str, dict]              # name -> {track_width, clearance, via_*}
-    patterns: list[tuple[str, str]]       # (net pattern, class name)
+    net_classes: NetClasses               # which of them a net is in, as KiCad resolves it
     min_clearance_mm: float
     edge_clearance_mm: float
     rules_source: str                     # "project" | "default"
@@ -291,10 +291,13 @@ class PlacedBoard:
         return [p for part in self.parts.values() for p in part.pads]
 
     def net_class(self, net: str) -> dict:
-        for pattern, cname in self.patterns:
-            if cname in self.classes and holds_net(pattern, net):
-                return self.classes[cname]
-        return self.classes["Default"]
+        """What ``net`` is drawn with, each figure from its first class that states it;
+        ``name`` is its first class."""
+        said = self.net_classes.figures(net)
+        usual = self.classes["Default"]
+        return {**usual, **{k: float(said[k]) for k in usual
+                            if k != "name" and said.get(k) is not None},
+                "name": next(c for c in self.net_classes.names(net) if c in self.classes)}
 
     def poured_nets(self) -> set[str]:
         """Nets a pour carries — they make no lateral routing demand. With no
@@ -312,10 +315,9 @@ class PlacedBoard:
         """Nets the project files under a power/ground class, plus poured nets."""
         out = set(self.poured_nets())
         names = {p.net for p in self.pads if p.net}
-        for pattern, cname in self.patterns:
-            if re.search(r"power|ground|current|wide", cname, re.IGNORECASE):
-                out |= {n for n in names if holds_net(pattern, n)}
-        return out
+        return out | {n for n in names if any(
+            re.search(r"power|ground|current|wide", c, re.IGNORECASE)
+            for c in self.net_classes.names(n))}
 
 
 def _bbox(points) -> Rect:
@@ -795,8 +797,8 @@ def _art_shapes(node, tag: str) -> list[list[tuple[float, float]]]:
     return [_strip(a, b, half) for path in shapes for a, b in pairwise(path)]
 
 
-def _read_rules(pcb: Path) -> tuple[dict, list, float, float, str]:
-    """Net classes + patterns + (min clearance, edge clearance) from the sibling
+def _read_rules(pcb: Path) -> tuple[dict, NetClasses, float, float, str]:
+    """Net classes + who is in them + (min clearance, edge clearance) from the sibling
     ``.kicad_pro``; KiCad-like defaults, and ``rules_source: "default"``, when
     there is none."""
     classes = {"Default": dict(_FALLBACK_CLASS)}
@@ -804,7 +806,7 @@ def _read_rules(pcb: Path) -> tuple[dict, list, float, float, str]:
     try:
         data = read_project(pro)
     except (OSError, ValueError):
-        return classes, [], 0.2, KICAD_DEFAULT_EDGE_CLEARANCE_MM, "default"
+        return classes, NetClasses(None), 0.2, KICAD_DEFAULT_EDGE_CLEARANCE_MM, "default"
     ns = data.get("net_settings") or {}
     for cls in ns.get("classes") or []:
         name = cls.get("name")
@@ -812,10 +814,8 @@ def _read_rules(pcb: Path) -> tuple[dict, list, float, float, str]:
             classes[name] = {k: float(cls.get(k, _FALLBACK_CLASS[k]))
                              for k in ("track_width", "clearance", "via_diameter", "via_drill")}
             classes[name]["name"] = name
-    patterns = [(str(p.get("pattern")), str(p.get("netclass")))
-                for p in ns.get("netclass_patterns") or [] if p.get("pattern")]
     rules = ((data.get("board") or {}).get("design_settings") or {}).get("rules") or {}
-    return (classes, patterns,
+    return (classes, NetClasses(ns),
             float(rules.get("min_clearance", classes["Default"]["clearance"])),
             float(rules.get("min_copper_edge_clearance", KICAD_DEFAULT_EDGE_CLEARANCE_MM)),
             "project")
@@ -874,11 +874,11 @@ def read_placed_board_doc(pcb_path: Path | str) -> tuple[PlacedBoard, list]:
     outline, polygon, cutouts = _read_edges(root)
     copper = [str(ly[1]).strip('"') for ly in (sexpr.first(root, "layers") or [])[1:]
               if isinstance(ly, list) and len(ly) >= 3 and str(ly[1]).strip('"').endswith(".Cu")]
-    classes, patterns, min_clr, edge_clr, source = _read_rules(pcb)
+    classes, net_classes, min_clr, edge_clr, source = _read_rules(pcb)
     return PlacedBoard(
         path=pcb, parts=parts, outline=outline, outline_polygon=polygon,
         pours=_read_pours(root, net_names, name_to_id), copper_layers=copper,
-        classes=classes, patterns=patterns, min_clearance_mm=min_clr,
+        classes=classes, net_classes=net_classes, min_clearance_mm=min_clr,
         edge_clearance_mm=edge_clr, rules_source=source,
         keepouts=_read_keepouts(root), cutouts=cutouts, namesakes=namesakes,
         margin=[*_read_margin(root), *loose_edges(root)], copper_art=_read_copper_art(root)), doc

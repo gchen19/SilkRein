@@ -469,6 +469,4 @@ def read_view(pcb: Path | str) -> View:
     _no_less_than_the_board(view)
     _unseen_planes(view, pcb.read_text(errors="replace"))
     view.flood = _floods(zones, names, placed.copper_layers, view.board_area)
-    # The channel and escape reports look classes up by pattern only: give them each net's own.
-    placed.patterns = [(n, view.class_name(n)) for n in {p.net for p in placed.pads if p.net}]
     return view

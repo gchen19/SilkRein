@@ -31,6 +31,8 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, field
 
+from silkrein.core.netclass_patterns import exact_patterns, named_net
+
 from .intent import RoutingIntent, ignored
 
 TARGET = "kicad_pro"
@@ -96,7 +98,8 @@ def compile_intent_kicad_pro(intent: RoutingIntent, pro: dict, *,
     new dict (the input is not mutated). ``reader`` (``freerouting`` |
     ``trouting`` | ``krt`` | ``kicad``) names the engine that will read it, for
     the fields that land in the file but that engine does not use.
-    ``board_nets``, when given, flags intent nets that are not on the board."""
+    ``board_nets``, when given, flags intent nets that are not on the board, and a net name
+    among the patterns is written so that it holds that net alone of them (#1309)."""
     out: list[dict] = []
     new = copy.deepcopy(pro) if pro else {}
     if intent.is_empty():
@@ -146,7 +149,13 @@ def compile_intent_kicad_pro(intent: RoutingIntent, pro: dict, *,
                 patterns.append(row)
             applied["patterns"].append(row)
     ns["netclass_patterns"] = patterns
+    new["net_settings"] = exact_patterns(ns, board_nets or ())
     return KiCadProIntent(new, applied), out
+
+
+def _name(row: dict) -> str:
+    """The net a row names, or its pattern."""
+    return named_net(str(row.get("pattern") or ""))
 
 
 def _base_class(classes: list[dict], patterns: list[dict], members: list[str],
@@ -154,11 +163,11 @@ def _base_class(classes: list[dict], patterns: list[dict], members: list[str],
     """The class to fill a new intent class's unset fields from: the board class
     every member is already assigned to by an exact pattern, else Default."""
     owners = {row.get("netclass") for m in members for row in patterns
-              if row.get("pattern") == m}
+              if _name(row) == m}
     if len(owners) == 1:
         (owner,) = owners
         found = next((c for c in classes if c.get("name") == owner), None)
-        if found is not None and all(any(row.get("pattern") == m for row in patterns)
+        if found is not None and all(any(_name(row) == m for row in patterns)
                                      for m in members):
             return found
     return default
@@ -169,7 +178,7 @@ def _drop_exact_patterns(patterns: list[dict], members: list[str], name: str,
     """Remove a board pattern that names a member exactly but another class."""
     kept = []
     for row in patterns:
-        if row.get("pattern") in members and row.get("netclass") != name:
+        if _name(row) in members and row.get("netclass") != name:
             applied["replaced_patterns"].append(dict(row))
         else:
             kept.append(row)

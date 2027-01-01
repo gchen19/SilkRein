@@ -27,7 +27,7 @@ import re
 from pathlib import Path
 
 from ..kicad_files import read_project
-from ..netclass_patterns import holds_net
+from ..netclass_patterns import NetClasses
 from ..sexpr_strings import dru_literal, read_dru_literal
 
 #: The gap may move this far from the solved one: 20 %, which moves Zdiff 3-7 %
@@ -208,17 +208,12 @@ def nets_by_pair_class(pcb_path: Path | str, net_names: list[str]) -> dict[str, 
         ns = doc.get("net_settings") or {}
         classes = {str(c["name"]): c for c in ns.get("classes") or ()
                    if c.get("diff_pair_gap") and c.get("name") != "Default"}
-        patterns = [(str(p["pattern"]), str(p["netclass"]))
-                    for p in ns.get("netclass_patterns") or ()]
-        assigned = dict(ns.get("netclass_assignments") or {})
+        of = NetClasses(ns)
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {}
     out: dict[str, dict] = {}
     for net in sorted({n for n in net_names if n}):
-        given = assigned.get(net)
-        named = ([given] if isinstance(given, str) else list(given or ())) + [
-            cls for pat, cls in patterns if holds_net(pat, net)]
-        cls = next((c for c in named if c in classes), None)
+        cls = next((c for c in of.names(net) if c in classes), None)
         if cls is not None:
             out.setdefault(cls, {"class": classes[cls], "nets": []})["nets"].append(net)
     return out

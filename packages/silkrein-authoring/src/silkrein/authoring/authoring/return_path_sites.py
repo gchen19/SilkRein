@@ -66,7 +66,7 @@ from silkrein.core.authoring.pad_holes import PadHole, drill_sizes
 from silkrein.core.copper_geometry import read_board_copper
 from silkrein.core.copper_raster import arc_points
 from silkrein.core.kicad_files import read_project
-from silkrein.core.netclass_patterns import holds_net
+from silkrein.core.netclass_patterns import NetClasses
 from silkrein.core.pad_copper import iter_file_pad_copper
 from silkrein.core.pad_rect import parse_at
 
@@ -89,8 +89,7 @@ class SiteRules:
     edge_clearance_mm: float
     default_class_clearance_mm: float = _DEFAULT_CLEARANCE_MM
     class_clearance_mm: dict = field(default_factory=dict)     # class → mm
-    patterns: tuple = ()                                        # (pattern, class)
-    assignments: dict = field(default_factory=dict)             # net → [class]
+    net_classes: NetClasses = field(default_factory=lambda: NetClasses(None))
     source: str = "default"
     #: the build's ``pad_hole_to_track``, 0.0 where the file has none (#885)
     pad_hole_to_track_mm: float = 0.0
@@ -100,13 +99,9 @@ class SiteRules:
         return max(self.hole_clearance_mm, self.pad_hole_to_track_mm if component_pad else 0.0)
 
     def net_clearance(self, net: str | None) -> float:
-        """The netclass clearance of ``net`` (max over every class it is in)."""
-        classes = set(self.assignments.get(net or "", ()))
-        for pattern, cname in self.patterns:
-            if net and holds_net(pattern, net):
-                classes.add(cname)
-        vals = [self.class_clearance_mm[c] for c in classes if c in self.class_clearance_mm]
-        return max(vals) if vals else self.default_class_clearance_mm
+        """The netclass clearance of ``net``: from the first of its classes to state one."""
+        return next((self.class_clearance_mm[c] for c in self.net_classes.names(net)
+                     if c in self.class_clearance_mm), self.default_class_clearance_mm)
 
     def pair_clearance(self, a: str | None, b: str | None) -> float:
         return max(self.clearance_mm, self.net_clearance(a), self.net_clearance(b))
@@ -129,14 +124,6 @@ def _pro_rules(pro: Path) -> tuple[dict, dict] | None:
     return rules, data.get("net_settings") or {}
 
 
-def _assignments(ns: dict) -> dict[str, list[str]]:
-    raw = ns.get("netclass_assignments") or {}
-    if not isinstance(raw, dict):
-        return {}
-    return {str(k): ([str(v)] if isinstance(v, str) else [str(x) for x in v or []])
-            for k, v in raw.items()}
-
-
 def read_site_rules(pcb_path: Path | str) -> SiteRules:
     """The clearance / hole / edge floors from the ``.kicad_pro`` and
     ``.kicad_dru`` beside ``pcb_path``; KiCad's defaults where there are none."""
@@ -156,10 +143,9 @@ def read_site_rules(pcb_path: Path | str) -> SiteRules:
         base = float(v) if isinstance(v, (int, float)) and v >= 0 else default
         return max(base, dru.get(dru_kind, 0.0))
 
-    classes = {str(c.get("name")): float(c.get("clearance", _DEFAULT_CLEARANCE_MM))
-               for c in ns.get("classes") or [] if c.get("name")}
-    patterns = tuple((str(p.get("pattern")), str(p.get("netclass")))
-                     for p in ns.get("netclass_patterns") or [] if p.get("pattern"))
+    net_classes = NetClasses(ns)
+    classes = {name: float(c["clearance"]) for name, c in net_classes.classes.items()
+               if c.get("clearance") is not None}
     min_clr = rules.get("min_clearance")
     return SiteRules(
         clearance_mm=max(float(min_clr) if isinstance(min_clr, (int, float)) else 0.0,
@@ -170,7 +156,7 @@ def read_site_rules(pcb_path: Path | str) -> SiteRules:
         edge_clearance_mm=floor("min_copper_edge_clearance", _DEFAULT_EDGE_CLEARANCE_MM,
                                 "edge_clearance"),
         default_class_clearance_mm=classes.get("Default", _DEFAULT_CLEARANCE_MM),
-        class_clearance_mm=classes, patterns=patterns, assignments=_assignments(ns),
+        class_clearance_mm=classes, net_classes=net_classes,
         source=source, pad_hole_to_track_mm=pad_track)
 
 

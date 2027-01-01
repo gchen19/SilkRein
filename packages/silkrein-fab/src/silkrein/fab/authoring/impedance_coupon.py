@@ -56,7 +56,7 @@ from silkrein.core.analysis.mask_material import mask_warning_keys, mask_warning
 from silkrein.core.authoring.impedance_width import dru_layer_clause
 from silkrein.core.board_load_check import with_board_load
 from silkrein.core.kicad_files import read_project
-from silkrein.core.netclass_patterns import board_nets, holds_net
+from silkrein.core.netclass_patterns import NetClasses, board_nets, named_net
 from silkrein.core.unrun_check import check_error_warnings, mark
 from silkrein.fab.authoring.panel_project import copy_rules_file
 
@@ -192,16 +192,27 @@ def _class_layer(cname: str, nets: list[str], recorded: dict[str, str],
                      "is ASSUMED F.Cu — pass classes=[{…, 'layer': …}] to state it")]
 
 
-def _nets_on_board(pcb: Path, patterns: list[str]) -> list[str]:
-    """The nets of ``pcb`` its class holds through ``patterns``, in the patterns' order (#1266);
-    the patterns themselves when the board file cannot be read."""
+def _named_for(ns: dict) -> dict[str, list[str]]:
+    """``{class: what the project names for it}``: net names and patterns, then the nets of
+    ``netclass_assignments`` (#1309)."""
+    out: dict[str, list[str]] = {}
+    for pat in ns.get("netclass_patterns") or []:
+        out.setdefault(str(pat.get("netclass")), []).append(named_net(str(pat.get("pattern"))))
+    for net, classes in (ns.get("netclass_assignments") or {}).items():
+        for cname in [classes] if isinstance(classes, str) else classes or ():
+            out.setdefault(str(cname), []).append(net)
+    return out
+
+
+def _nets_on_board(pcb: Path, named: list[str], drawn_by) -> list[str]:
+    """The nets of ``pcb`` whose lines ``drawn_by`` says the class draws, those it names
+    first (#1266); ``named`` itself when the board file cannot be read."""
     try:
-        nets = sorted(board_nets(pcb))
+        nets = board_nets(pcb)
     except OSError:
-        return patterns
-    return list(dict.fromkeys(
-        net for pattern in patterns
-        for net in ([pattern, *nets] if pattern in nets else nets) if holds_net(pattern, net)))
+        return named
+    return [net for net in dict.fromkeys([*(n for n in named if n in nets), *sorted(nets)])
+            if drawn_by(net)]
 
 
 def declared_impedance_classes(pcb: Path | str) -> dict:
@@ -223,9 +234,7 @@ def declared_impedance_classes(pcb: Path | str) -> dict:
         ns = read_project(pro).get("net_settings") or {}
     except (OSError, ValueError) as exc:
         return {"classes": [], "project": str(pro), "notes": [f"unreadable project: {exc}"]}
-    by_class: dict[str, list[str]] = {}
-    for pat in ns.get("netclass_patterns") or []:
-        by_class.setdefault(str(pat.get("netclass")), []).append(str(pat.get("pattern")))
+    by_class, of = _named_for(ns), NetClasses(ns)
     routed = _routed_layers(pcb)
     from silkrein.core.authoring.diff_pair_impedance import diff_targets_from_dru
     dru = pcb.with_suffix(".kicad_dru")
@@ -234,13 +243,15 @@ def declared_impedance_classes(pcb: Path | str) -> dict:
     out: list[CouponClass] = []
     for cls in ns.get("classes") or []:
         cname = str(cls.get("name", ""))
-        patterns = by_class.get(cname, [])
-        if cname == "Default" or not patterns:
+        named = by_class.get(cname, [])
+        if cname == "Default" or not named:
             continue
-        nets = _nets_on_board(pcb, patterns)
+        # a net of two classes has its lines from the first of them in KiCad's order
+        figure = "diff_pair_gap" if cls.get("diff_pair_gap") else "track_width"
+        nets = _nets_on_board(pcb, named, lambda net, c=cname, f=figure: of.stated_by(net, f) == c)
         layer, lnote = _class_layer(cname, nets, recorded, routed, dru.name)
         z0 = None
-        for net in patterns:               # the build names the class after the net it wrote
+        for net in named:                  # the build names the class after the net it wrote
             tail = "_" + _safe(net)
             if cname.startswith("Z") and cname.endswith(tail):
                 try:

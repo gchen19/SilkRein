@@ -111,6 +111,11 @@ def _renamed(pcb: Path):
     return json.loads(text.encode()), done
 
 
+def _placement_rules(pcb: Path):
+    classes, net_classes, *rest = placement_board._read_rules(pcb)
+    return classes, vars(net_classes), rest
+
+
 #: reader -> what it makes of the board
 READERS = {
     "netclass_patterns": lambda p: netclass_patterns._settings(_pro(p)),
@@ -128,9 +133,9 @@ READERS = {
     "rf_ground_via": rf_frontend_ground.via_rule,
     "composed_sheets": _sheets_kept,
     "pour_clearance": export_geometry._netclass_clearance_mm,
-    "class_clearances": export_geometry._net_class_clearances,
+    "class_clearances": lambda p: vars(export_geometry._net_classes(p)),
     "ifa_edge": ifa_geometry.board_edge_clearance_mm,
-    "thieving_classes": copper_thieving_board._project_classes,
+    "thieving_classes": lambda p: vars(copper_thieving_board._project_classes(p)),
     "declared_impedance": lambda p: impedance_coupon.declared_impedance_classes(p)["classes"],
     "coupon_project": lambda p: impedance_coupon.coupon_project(p, [], "c"),
     "coupon_clearance": impedance_coupon.default_clearance,
@@ -146,7 +151,7 @@ READERS = {
     "bga_floors": bga_escape._board_floors,
     "clearance_rules": lambda p: clearance_rules.from_project(_pro(p)),
     "router_brief": lambda p: view.read_view(p).project,
-    "placement_rules": placement_board._read_rules,
+    "placement_rules": _placement_rules,
     "renamed_nets": _renamed,
     "router_guide": guide_rules._project_settings,
 }

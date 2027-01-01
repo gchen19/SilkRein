@@ -11,6 +11,8 @@ import math
 import re
 from pathlib import Path
 
+from silkrein.core.netclass_patterns import NetClasses, holds_net
+
 from .mask_bridges import is_drawn
 from .rule_view import KICAD_CLASS, board_minimums, class_patterns
 
@@ -65,7 +67,7 @@ def board_rules(pcb: Path | str) -> dict:
         "min_annular": rules.get("min_via_annular_width", 0.0),
         "min_hole": rules.get("min_through_hole_diameter", 0.0),
         "min_track": rules.get("min_track_width", 0.0),
-        "classes": [{"name": c["name"], "priority": c.get("priority", 0),
+        "classes": [{"name": c["name"], "priority": c.get("priority"),
                      **{k: c.get(k) for k in KICAD_CLASS}}
                     for c in settings.get("classes") or [] if c.get("name")],
         "assignments": {net: [c] if isinstance(c, str) else list(c or ()) for net, c in
@@ -153,26 +155,13 @@ def _ceil(x: float) -> float:
     return math.ceil(x * 100 - 1e-9) / 100
 
 
-def _matches(pattern: str, net: str) -> bool:
-    """As KiCad matches a net-class pattern: the name itself, a wildcard with only ``*`` and
-    ``?``, or a regular expression, each against the whole name."""
-    glob = re.escape(pattern).replace(r"\*", ".*").replace(r"\?", ".")
-    if pattern == net or re.fullmatch(glob, net):
-        return True
-    try:
-        return re.fullmatch(pattern, net) is not None
-    except re.error:
-        return False
-
-
 def classes_of(net: str, rules: dict) -> list[str]:
     """The net classes of ``net``, the one that wins first (KiCad writes the highest priority
     as the lowest number), ``Default`` last."""
-    rank = {c["name"]: c.get("priority", 0) for c in rules["classes"]}
-    named = [*(rules.get("assignments") or {}).get(net, ()),
-             *(p["netclass"] for p in rules["patterns"] if _matches(p["pattern"], net))]
-    own = {c for c in named if c in rank and c != "Default"}
-    return [*sorted(own, key=lambda c: (rank[c], c)), "Default"]
+    classes = NetClasses({"classes": rules["classes"], "netclass_patterns": rules["patterns"],
+                          "netclass_assignments": rules.get("assignments")})
+    return [*(c for c in classes.names(net) if c in classes.classes and c != "Default"),
+            "Default"]
 
 
 def class_values(names: list[str], rules: dict) -> dict:
@@ -185,7 +174,7 @@ def class_values(names: list[str], rules: dict) -> dict:
 def _holders(held: list[dict], nets: list[str]) -> dict[str, dict]:
     """``{net: the class of the intent it is in}``."""
     return {n: c for c in reversed(held) for n in nets
-            if n in (c.get("nets") or ()) or any(_matches(p, n) for p in c.get("patterns") or ())}
+            if n in (c.get("nets") or ()) or any(holds_net(p, n) for p in c.get("patterns") or ())}
 
 
 def rule_fix_intent(rules: dict, only: set[str] | None = None,

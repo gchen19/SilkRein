@@ -69,6 +69,7 @@ from silkrein.core.authoring.netlist_partition import (
 from silkrein.core.authoring.pad_hole_rule import note_pad_holes
 from silkrein.core.authoring.pcb.cluster_spec import board_subsystems_restored
 from silkrein.core.authoring.via_hole_rule import via_hole_clearance_mm
+from silkrein.core.netclass_patterns import exact_patterns
 from silkrein.layout.authoring import pcb_writer
 from silkrein.layout.authoring.declared_net_rules import declared_net_warnings, needs_dru
 from silkrein.layout.authoring.net_settings import (
@@ -863,7 +864,9 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     length_match = opts.length_match
     bus_groups = opts.bus_groups
     pcb_path, pro_path = rules.pcb_path, rules.pro_path
-    board_net_settings, _hdi_design_rules = rules.board_net_settings, rules.design_rules
+    board_net_settings = exact_patterns(      # #1309: VBAT+ as a pattern holds VBAT too
+        rules.board_net_settings, (n.name for n in circuit.nets))
+    _hdi_design_rules = rules.design_rules
     _board_cfg, _iso_ruleset = rules.board_cfg, iso_ruleset
     recipe_report = recipes.report
     pro_result = build_pro_with_flag_straps(      # SR-3262: the ERC pin matrix for a strap

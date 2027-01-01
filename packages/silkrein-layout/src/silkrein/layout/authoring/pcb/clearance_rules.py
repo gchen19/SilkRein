@@ -10,9 +10,9 @@ parts with pads of two nets 0.1 mm apart, ``clearance 0.1500 mm; actual
 
 What KiCad does with them, and what is done here:
 
-* a net's class is the first ``netclass_patterns`` entry that matches it
-  (literal name or a pattern as KiCad reads one — the emitter writes literal names),
-  else ``Default``; a pad in no net is ``Default`` too;
+* a net has the clearance of the first of its classes, by KiCad's priority, that states
+  one (:class:`~silkrein.core.netclass_patterns.NetClasses`), else ``Default``'s; a pad in no
+  net is ``Default`` too;
 * two items of two nets (or of none) must be ``max(clearance of the one's
   class, of the other's)`` apart — and at least the board's
   ``design_settings.rules.min_clearance`` (KiCad's default for that is 0);
@@ -31,7 +31,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from silkrein.core.kicad_files import read_project
-from silkrein.core.netclass_patterns import holds_net
+from silkrein.core.netclass_patterns import NetClasses, exact_patterns
 
 # KiCad's built-in ``Default`` net class clearance — what DRC uses when the
 # project declares no net classes (or there is no project file).
@@ -44,13 +44,14 @@ KICAD_DEFAULT_EDGE_MM = 0.5
 @dataclass(frozen=True)
 class ClearanceRules:
     """``classes`` maps a net-class name to its clearance (mm); ``patterns`` is
-    ``((net pattern, class name), ...)`` in file order; ``min_clearance`` the
-    board-wide floor. ``source`` says where the numbers came from:
+    ``((net pattern, class name), ...)`` in file order, ``net_classes`` says which class a
+    net is in; ``min_clearance`` the board-wide floor. ``source`` says where the numbers came from:
     ``"project"`` (a ``.kicad_pro`` on disk), ``"build"`` (the net settings the
     build is about to write) or ``"kicad_default"``. ``hole``: what copper of
     others keeps from a hole; ``edge``: from a slot without a plating (#1207)."""
     classes: dict = field(default_factory=lambda: {"Default": KICAD_DEFAULT_CLEARANCE_MM})
     patterns: tuple = ()
+    net_classes: NetClasses = field(default_factory=lambda: NetClasses(None), compare=False)
     min_clearance: float = 0.0
     source: str = "kicad_default"
     hole: float = KICAD_DEFAULT_HOLE_MM
@@ -59,11 +60,8 @@ class ClearanceRules:
     def for_net(self, net: str | None) -> float:
         """The clearance of ``net``'s class (``None`` — a pad in no net — is
         ``Default``)."""
-        if net is not None:
-            for pattern, cname in self.patterns:
-                if cname in self.classes and holds_net(pattern, net):
-                    return self.classes[cname]
-        return self.classes.get("Default", KICAD_DEFAULT_CLEARANCE_MM)
+        return next((self.classes[name] for name in self.net_classes.names(net)
+                     if name in self.classes), KICAD_DEFAULT_CLEARANCE_MM)
 
     def between(self, net_a: str | None, net_b: str | None) -> float:
         """What two copper items of ``net_a`` / ``net_b`` (different nets, or
@@ -92,6 +90,7 @@ def from_net_settings(net_settings: dict | None, design_rules: dict | None = Non
     said = design_rules or {}
     min_clr = float(said.get("min_clearance") or 0.0)
     return ClearanceRules(classes=classes, patterns=tuple(patterns),
+                          net_classes=NetClasses(ns),
                           min_clearance=min_clr,
                           source=source if net_settings or design_rules else "kicad_default",
                           hole=_mm(said, "min_hole_clearance", KICAD_DEFAULT_HOLE_MM),
@@ -117,7 +116,8 @@ def hole_mm(board) -> float:
 def from_circuit(circuit) -> ClearanceRules:
     """The rules of the board a build of ``circuit`` is about to write."""
     from ..net_settings import _board_net_settings
-    rules = from_net_settings(_board_net_settings(circuit), source="build")
+    settings = exact_patterns(_board_net_settings(circuit), (n.name for n in circuit.nets))
+    rules = from_net_settings(settings, source="build")
     return replace(rules, hole=hole_mm(getattr(circuit, "board", None)))
 
 

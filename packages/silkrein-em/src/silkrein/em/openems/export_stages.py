@@ -18,7 +18,7 @@ from typing import Any, Optional
 from silkrein.analysis.analysis.pdn import _parse_pcb, zone_copper_polygons
 from silkrein.core.analysis.board_stackup import safe_resolve_board_stackup
 from silkrein.core.board_outline import board_outline_bbox
-from silkrein.core.netclass_patterns import holds_net
+from silkrein.core.netclass_patterns import NetClasses
 from silkrein.core.pad_outline import copper_polygons
 
 from .clearance_cuts import Cut
@@ -39,7 +39,7 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _covering_copper,
     _crop_stitch_points,
     _disc_inside_polygon,
-    _net_class_clearances,
+    _net_classes,
     _netclass_clearance_mm,
     _rect_inside_polygon,
     _resolve_loss_tangent,
@@ -302,23 +302,13 @@ class _ClearanceResolver:
     """The per-net pour-clearance fallback: the track's net class's clearance when it has one,
     else the project's Default netclass, else the 0.5 mm UI default (issue SR-288 suspect 4)."""
     net_names: dict
-    cls_clear: dict
-    cls_assign: dict
-    cls_patterns: list
+    classes: NetClasses
     fallback_clearance_mm: float
 
     def __call__(self, net_id) -> float:
-        net_names, fallback_clearance_mm = self.net_names, self.fallback_clearance_mm
-        _cls_clear, _cls_assign, _cls_patterns = self.cls_clear, self.cls_assign, self.cls_patterns
-        name = net_names.get(net_id, "")
-        cls = _cls_assign.get(name)
-        if cls is None:
-            for pat, pcls in _cls_patterns:
-                if holds_net(pat, name):
-                    cls = pcls
-                    break
-        c = _cls_clear.get(cls) if cls else None
-        return c if c else fallback_clearance_mm
+        said = self.classes.value(self.net_names.get(net_id), "clearance")
+        return (float(said) if isinstance(said, (int, float)) and said > 0
+                else self.fallback_clearance_mm)
 
 
 @dataclass(frozen=True)
@@ -405,9 +395,8 @@ def _export_inputs(pcb_path, *, region_mm, margin_mm, pour_geometry,
                               else "0.5 mm UI default")
     # Per-net class assignments (kickoff lane D): a track on an assigned
     # class falls back to ITS class clearance, not Default's.
-    _cls_clear, _cls_assign, _cls_patterns = _net_class_clearances(pcb_path)
     net_fallback_clearance_mm = _ClearanceResolver(
-        net_names, _cls_clear, _cls_assign, _cls_patterns, fallback_clearance_mm)
+        net_names, _net_classes(pcb_path), fallback_clearance_mm)
     layer_z, dielectrics, total_h = _build_z_stack(stackup, copper_layers, warnings)
 
     bbox_source = "region"

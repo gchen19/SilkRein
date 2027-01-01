@@ -633,7 +633,7 @@ def _rules(**kw) -> dict:
     ("D[0]", "D[0]", True), ("D[0]", "D0", True), ("D[*", "D[7]", True), ("D[0", "D0", False),
     ("/usb/D?", "/usb/DP", True), ("(VCC|VDD).*", "VDD_3V3", True), ("VCC", "VCC2", False)])
 def test_a_class_pattern_matches_as_kicad_matches_it(pattern, net, yes):
-    assert ee._matches(pattern, net) is yes
+    assert ee.holds_net(pattern, net) is yes
 
 
 def test_a_clearance_patch_never_lowers_what_the_board_gives():
