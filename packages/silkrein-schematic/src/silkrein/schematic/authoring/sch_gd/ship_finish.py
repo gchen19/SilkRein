@@ -24,7 +24,8 @@ refused pick's when it loses, else those of the replacements that lost to it. Un
 build deadline a sheet is finished only while there is room for it beside the last repair and
 the written builds (``build_deadline.no_room_to_ship``, as for every comparison of sheets
 as they ship). Without room the search ends there, the sheet is on record as not measured
-and the refused pick stays.
+and the refused pick stays. It ships with the lanes already found for it
+(``open_lanes._found_in_time``, #1326).
 """
 from __future__ import annotations
 
