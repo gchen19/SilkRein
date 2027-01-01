@@ -375,3 +375,29 @@ def test_a_chip_that_makes_the_rail_it_uses_waits_for_the_next_with_its_second()
     usb = chip("U0", "3V3:power_in:VCC", "GND:power_in:GND", "3V3:power_out:V3", "DP", "DM")
     got = links(usb, MCU, cap("C1", "3V3", "10uF"), cap("C2", "3V3", "100nF"))
     assert at(got, "C1") == {"U0.3"} and at(got, "C2") == {"U1.1"}
+
+
+def test_a_boost_converter_behind_a_buck_does_not_make_the_rail_it_runs_from():
+    """Both their coils end on it, and the enable pin of the boost converter is at VIN."""
+    buck_pins = "VIN:power_in:VIN", "GND:power_in:GND", "SW1:output:SW", "FB:input:FB"
+    boost = chip("U2", "5V", "GND", "SW2", "FB2", "VIN", footprint="SOT-23-5")
+    coils = two("L2", "SW2", "5V", "4.7uH"), two("L1", "SW1", "5V", "10uH")
+    got = links(chip("U1", *buck_pins), boost, *coils, cap("C1", "5V", "22uF"))
+    assert at(got, "C1") == {"U2.1"}
+    got = links(
+        chip("U1", *buck_pins), boost, *coils, cap("C1", "5V", "22uF"), cap("C2", "5V", "10uF")
+    )
+    assert at(got, "C1") == {"L1.2"} and at(got, "C2") == {"U2.1"}
+
+
+def test_the_only_one_on_the_rail_is_the_regulators_if_it_is_1_uf():
+    can = chip("U0", "5V:power_in:VCC", "GND:power_in:GND", "TXD", "RXD")
+    assert at(links(can, LDO, MCU, cap("C1", "5V", "1uF")), "C1") == {"U3.1"}
+    assert at(links(can, LDO, MCU, cap("C1", "5V", "100nF")), "C1") == {"U0.1"}
+
+
+def test_a_regulator_inside_a_chip_that_feeds_its_own_capacitor_is_no_regulator_for_others():
+    phy = chip("U0", "3V3:power_in:VDD", "GND:power_in:GND", "1V2:power_out:VDDCR", "TXP")
+    caps = cap("C1", "3V3", "1uF"), cap("C2", "3V3", "100nF"), cap("C3", "1V2", "1uF")
+    got = links(phy, SECOND, CORE, *caps)
+    assert at(got, "C1") == {"U4.1"} and at(got, "C2") == {"U0.1"}

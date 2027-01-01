@@ -418,7 +418,7 @@ def _senses_its_output(nl: Netlist, at) -> bool:
     ends = [{q[0] for q in nl.nets[n]} for n in switch_nodes(nl)]
     makers = [refs for refs in ends if refs & coils]
     alone = all(at[0] in refs for refs in makers)
-    return bool(makers) and alone and all(nl.pad(q).kind != "power_out" for q in nl.nets[rail])
+    return alone and all(nl.pad(q).kind != "power_out" for q in nl.nets[rail])
 
 
 def _supply_pins(nl: Netlist, rail: str) -> tuple[list, list, list]:
@@ -461,7 +461,7 @@ def _regulates(nl: Netlist, at, switchers: set[str]) -> bool:
         # one beside the plug is an input filter, whatever clamp or transistor is there too
         ends = {q[0] for p in part.pads if p.net != rail for q in nl.nets.get(p.net, ())}
         plug = any(nl.problem.by_ref[r].prefix in CONNECTORS for r in ends)
-        return part.ref in _makes_a_rail(nl, rail) and not plug and not _filters(nl, at)
+        return part.ref in _makes_a_rail(nl, rail) and not plug
     if part.prefix == "D":
         return any(p.net in switch_nodes(nl) for p in part.pads)
     if part.prefix not in (*ACTIVE, "PS", "VR"):
