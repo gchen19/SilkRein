@@ -24,7 +24,7 @@ PARTS = sorted(live.PACKAGES)
 STACKED = {
     "MCP73831T-2ACI-MC": {"4"},             # VBAT, with pin 3
     "TPS546D24ARVFR": {"9", "10", "11", "12"},      # SW, with pin 8
-    "TPS61088RHLR": {"15", "16"},           # VOUT, with pin 14
+    "TPS61088RHLR": {"5", "6", "7", "15", "16"},    # SW, with pin 4; VOUT, with pin 14
     "TPS62130RGTR": {"2", "3"},             # SW, with pin 1
     "TPS7A4700RGWR": {"20"},                # OUT, with pin 1
 }
@@ -64,10 +64,11 @@ def test_the_symbol_has_every_pin_with_the_datasheets_type(part, tmp_path):
     assert {got[n] for n in differs} <= {"passive"}
 
 
-#: The buck converters of the set, and pins that take an external part and have no
-#: name rule of their own (BOOT, COMP and SS have one: ``test_support_pins_743``).
-BUCKS = ("LMR33630ADDAR", "TPS54331DDAR", "TPS54331DR", "TPS546D24ARVFR", "TPS563201DDCR",
-         "TPS62130RGTR")
+#: The switching converters of the set (all bucks but TPS61088, a boost: #811), and pins
+#: that take an external part and have no name rule of their own (BOOT, COMP and SS have
+#: one: ``test_support_pins_743``).
+CONVERTERS = ("LMR33630ADDAR", "TPS54331DDAR", "TPS54331DR", "TPS546D24ARVFR", "TPS563201DDCR",
+              "TPS61088RHLR", "TPS62130RGTR")
 EXTERNAL_PART = {"DRV8825PWPR": {"CP1", "CP2", "VCP", "ISENA", "ISENB"},
                  "TAS5731MPHPR": {"PLL_FLTM", "PLL_FLTP", "OSC_RES"},
                  "TPS61088RHLR": {"FSW", "ILIM"}}
@@ -75,12 +76,12 @@ EXTERNAL_PART = {"DRV8825PWPR": {"CP1", "CP2", "VCP", "ISENA", "ISENB"},
 
 def test_pins_the_datasheets_label_differently_follow_one_rule():
     """#794: the I/O columns disagree on these, so the key does not copy them."""
-    switch = [p for part in BUCKS for p in live.load_truth(part)["pins"]
+    switch = [p for part in CONVERTERS for p in live.load_truth(part)["pins"]
               if p["name"] in ("SW", "PH")]
-    assert len(switch) == 12
+    assert len(switch) == 16
     assert {p["type"] for p in switch} == {"power_out"}
     labels = {p.get("datasheet_type", p["type"]) for p in switch}
-    assert labels == {"power_out", "output", "bidirectional"}
+    assert labels == {"power_out", "output", "bidirectional", "input"}
     for part, names in EXTERNAL_PART.items():
         pins = [p for p in live.load_truth(part)["pins"] if p["name"] in names]
         assert {p["name"] for p in pins} == names
