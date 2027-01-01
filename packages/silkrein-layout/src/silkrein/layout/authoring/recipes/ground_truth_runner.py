@@ -192,7 +192,10 @@ def pad_world_poly(fp, pad):
     the pad's position, in the pad's frame (SR-3503). A trapezoid is its own
     four corners, laid round that shape centre (SR-3531). A custom pad is the
     box round its copper (#311): this returns four corners, and the readers
-    that can take the shape use :func:`pad_area` / :func:`pad_holds`."""
+    that can take the shape use :func:`pad_area` / :func:`pad_holds` /
+    :func:`courtyard_bbox`. Left on the box is :func:`_cap_ground_pad_world`, a
+    capacitor's pad centre that vias are counted within 1.5 mm of: on the
+    VQFN-HR-10 comb the box's centre is 0.18 mm from the copper's (#383)."""
     if pad.get("copper") is not None:
         return copper_box(pad["copper"]).corners()
     rect = file_pad_rect((*fp["at"], fp["rot"]), (*pad["at"], pad["rot"]),
@@ -247,9 +250,11 @@ def pad_holds(fp, pad, pt, margin):
 def courtyard_bbox(fp, clearance=0.25):
     xs, ys = [], []
     for pad in fp["pads"]:
-        for x, y in pad_world_poly(fp, pad):
-            xs.append(x)
-            ys.append(y)
+        # a turned custom pad's box reaches past its copper (#383)
+        polys = (copper_polygons(pad["copper"]) if pad.get("copper") is not None
+                 else [pad_world_poly(fp, pad)])
+        xs += [x for poly in polys for x, _y in poly]
+        ys += [y for poly in polys for _x, y in poly]
     if not xs:
         fx, fy = fp["at"]
         return (fx, fy, fx, fy)
