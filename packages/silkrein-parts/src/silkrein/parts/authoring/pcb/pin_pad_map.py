@@ -95,6 +95,19 @@ def bind_pins(footprint: str, pins: set[str], pads: set[str],
             **{pin: pad for pin, pad in mapping.items() if pad in pads}}
 
 
+def pad_of_pin(part, pin: str, pads: set[str] | None = None) -> str | None:
+    """The pad ``pin`` of ``part`` lands on, by the rule the board's nodes are bound with;
+    ``None`` when it reaches none, or the footprint is unknown. Of a pin in stacked notation
+    (``[1,2]``) it is the first pad there is (#1269). ``pads``: those of the part on a saved
+    board, else its footprint's."""
+    pads = (footprint_pad_names(part) or set()) if pads is None else pads
+    for name in dict.fromkeys((str(pin), *expand_pin_number(str(pin)))):
+        pad = bind_pins(part.footprint or "", {name}, pads, getattr(part, "pin_map", None))
+        if name in pad:
+            return pad[name]
+    return None
+
+
 def package_pin_numbers(part, symbol_pins) -> dict[str, str]:
     """``{symbol pin → pad}`` for every pin of ``part``'s symbol that its footprint
     does not number, by the SAME rule :func:`resolve_pin_pads` binds the board's
