@@ -111,6 +111,34 @@ def test_connectors_the_planner_seats_face_out():
         assert _turned(_MOUTH[fp][0], placed.rotations[ref]) == _OUT[edges[ref]], ref
 
 
+_IFA = "RF_Antenna:Texas_SWRA117D_2.4GHz_Right"
+
+
+@pytest.mark.parametrize("authored", [0, 90])
+def test_an_antenna_the_planner_seats_keeps_its_turn(authored):
+    """#1336: nothing mates with one, so its pads name no side to turn outward."""
+    spec = _spec(_USB, _MOUTH[_USB][1], role="connector")
+    spec["board"]["size_mm"] = [60, 30]
+    spec["parts"] += [
+        {"ref": "J2", "value": "J", "footprint": _JST, "role": "connector"},
+        {"ref": "AE1", "value": "IFA", "footprint": _IFA, "role": "connector",
+         "rotation_deg": authored}]
+    placed = place_board(parse_spec(spec))
+    assert "AE1" in placed.report["connector_arrangement"]["edges"]
+    assert placed.rotations["AE1"] == authored
+    edges = placed.report["connector_arrangement"]["edges"]
+    assert _turned(_MOUTH[_USB][0], placed.rotations["J1"]) == _OUT[edges["J1"]]
+
+
+@pytest.mark.parametrize("edge", _OUT)
+@pytest.mark.parametrize("fp", [_IFA, "RF_Antenna:Johanson_2450AT43F0100"])
+def test_untangling_pins_does_not_turn_an_antenna(fp, edge):
+    """The pads of a chip antenna are at its two ends, so they show no side at all."""
+    ant = _part(fp, role="connector")
+    cand = connector_edges._candidates([ant], 0.25)["J1"][edge]
+    assert cand.rot == 0.0 and connector_edges.one_way_round(ant, edge, cand.rot, 0.25)
+
+
 @pytest.mark.parametrize("edge", _OUT)
 def test_mounting_tabs_do_not_hide_the_mouth(edge):
     """The two tabs of a two-pin JST SH balance its two contacts: the centre of
