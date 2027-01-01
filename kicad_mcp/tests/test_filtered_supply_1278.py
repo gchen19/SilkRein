@@ -77,3 +77,40 @@ def test_what_the_spec_says_of_the_bead_goes_first():
     parts = MCU, PLUG, two("FB1", "5V", "AVCC"), two("C2", "AVCC", "GND", "100nF")
     got = links(*parts, declared={"FB1": "U1.1"})
     assert {(at, kind) for ref, at, kind in got if ref == "FB1"} == {("U1.1", "decoupling")}
+
+
+def coil(got, ref):
+    return [at for part, at, kind in got if part == ref and kind == "filter"]
+
+
+@pytest.mark.parametrize("ref", ["FB1", "L1"])
+def test_a_plugs_bead_is_not_pulled_to_the_regulator_behind_it(ref):
+    """Noise from the cable is stopped where the cable comes in."""
+    usb = chip("J1", "VBUS", "GND", footprint="USB_C")
+    ldo = chip("U3", "5V:power_in:VIN", "GND:power_in:GND", "3V3:power_out:VOUT", "EN")
+    got = links(usb, ldo, two(ref, "VBUS", "5V"), two("C1", "5V", "GND", "10uF"))
+    assert not coil(got, ref)
+
+
+@pytest.mark.parametrize("kind", ["power_out", "output"])
+def test_a_converters_coil_on_a_net_named_like_a_supply_is_not_pulled_to_the_load(kind):
+    sw = chip("U1", "12V:power_in:VIN", f"5V_SW:{kind}:OUT", "5V:input:FB", "GND:power_in:GND")
+    load = chip("U2", "5V:power_in:VDD", "GND:power_in:GND", "SDA", "SCL")
+    snubber = two("R9", "5V_SW", "SNUB", "10"), two("C8", "5V_SW", "BST", "10nF")
+    parts = chip("J1", "12V", "GND"), sw, load, two("L1", "5V_SW", "5V", "68uH")
+    got = links(*parts, two("C2", "5V", "GND", "220uF"), two("D1", "5V_SW", "GND"), *snubber)
+    assert set(coil(got, "L1")) <= {"U1.2"}  # its own switch pin, if any
+
+
+def test_a_bead_between_two_chips_is_pulled_to_neither_when_no_source_is_known():
+    one = chip("U1", "3V3:power_in:VDD", "GND:power_in:GND", "SDA", "SCL")
+    other = chip("U2", "3V3A:power_in:VDD", "GND:power_in:GND", "SDA", "SCL")
+    caps = [two(f"C{n}", "3V3A", "GND", "100nF") for n in (2, 3, 4)]
+    got = links(one, other, two("FB1", "3V3", "3V3A"), two("C1", "3V3", "GND", "100nF"), *caps)
+    assert not coil(got, "FB1")
+
+
+def test_a_chip_behind_a_bead_on_a_shared_rail_has_the_bead():
+    pll = chip("U2", "5VA:power_in:VDD", "GND:power_in:GND", "SDA", "SCL")
+    got = links(MCU, PLUG, pll, two("FB1", "5V", "5VA"), two("C2", "5VA", "GND", "100nF"))
+    assert coil(got, "FB1") == ["U2.1"]

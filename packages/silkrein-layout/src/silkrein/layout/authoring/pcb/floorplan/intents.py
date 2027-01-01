@@ -442,10 +442,8 @@ def _seats(nl: Netlist, rail, caps, size, taken, regulators) -> dict[str, tuple]
     hungry = [at for at in one_each if at[0] in regulators - switchers]
     others = [at for at in one_each if at not in chopped and at not in hungry]
     # a coil that only filters the rail makes nothing: its capacitor is for the chip behind it
-    made = sources and (
-        nl.part(sources[0]).prefix in (*ACTIVE, "PS", "VR")
-        or sources[0][0] in _makes_a_rail(nl, rail)
-    )
+    made = sources and nl.part(sources[0]).prefix in (*ACTIVE, "PS", "VR", "L")
+    made = made and not _filters(nl, sources[0])
     if made and not bulk and len(small) > len(hungry) + len(chopped):
         # a small regulator's output capacitor is the largest there is, whatever its size
         out[small.pop()] = sources[0]
@@ -511,6 +509,20 @@ def capacitor_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
     return out
 
 
+def _filters(nl: Netlist, at) -> bool:
+    """Whether this pad of a bead or coil is the quiet side of a supply that chips use unfiltered
+    as well. With none on the other side it is a plug's bead or a converter's coil instead."""
+    part = nl.part(at)
+    ends = _two_ended(part) if part.prefix in ("FB", "L") else None
+    if not ends or at[1] not in ends:
+        return False
+    far = part.pads[sum(ends) - at[1]].net
+    return far in nl.supply and any(
+        is_chip(nl.part(q)) and nl.pad(q).kind not in ("output", "power_out")
+        for q in _supply_pins(nl, far)[0]
+    )
+
+
 def filter_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
     """The bead or coil a chip's own supply comes through, to the pin it serves. It is the only way
     into that rail and one chip is behind it: one that feeds several belongs to none of them."""
@@ -520,16 +532,14 @@ def filter_links(nl: Netlist, declared: dict[str, str]) -> list[Link]:
         if entries or len(sources) != 1 or len({at[0] for at in loads}) != 1:
             continue
         at = sources[0]
-        if at[0] in declared or nl.part(at).prefix not in ("FB", "L"):
-            continue
-        if at[0] in _makes_a_rail(nl, rail):
-            continue
-        found.setdefault(at[0], []).append((len(nl.nets[rail]), at, loads[0]))
+        if at[0] not in declared and _filters(nl, at) and at[0] not in _makes_a_rail(nl, rail):
+            found.setdefault(at[0], []).append((len(nl.nets[rail]), at, loads[0]))
     out = []
     for ways in found.values():
-        # where nothing says which of its two rails is the filtered one, the smaller is
+        # where nothing says which of a chip's two rails is the filtered one, the smaller is;
+        # between two chips there is no telling
         size, at, pin = min(ways)
-        if [w[0] for w in ways].count(size) == 1:
+        if [w[0] for w in ways].count(size) == 1 and len({w[2][0] for w in ways}) == 1:
             out.append(Link(at, pin, 1.5, "filter", 6.0))
     return out
 
