@@ -317,6 +317,100 @@ def test_stitch_grid_follows_where_two_pours_overlap(cli: KiCadCli, tmp_path: Pa
     assert _dangling(cli, pcb, tmp_path) == 0
 
 
+# --- #1337: of several grounds, the one that has the pour is stitched -----------
+
+
+def _two_ground_spec(first: str, second: str, layers: int) -> dict:
+    spec = _spec(layers=layers)
+    ground = spec["nets"].pop()
+    spec["nets"] += [{"name": first, "nodes": ground["nodes"][:1]},
+                     {"name": second, "nodes": ground["nodes"][1:]}]
+    return spec
+
+
+def _via_nets(text: str) -> set[str]:
+    names = dict(re.findall(r'^\t\(net (\d+) "([^"]*)"\)', text, re.MULTILINE))
+    return {names[nid] for nid in re.findall(r"\t\(via\n(?:\t\t[^\n]*\n)*?\t\t\(net (\d+)\)", text)}
+
+
+def _fill_mm2(text: str) -> dict[tuple[str, str], float]:
+    """``{(net, layer): filled area}`` of a refilled board."""
+    out: dict[tuple[str, str], float] = {}
+    for after in re.split(r"\n\t\(zone\n", text)[1:]:
+        zone = after.split("\n\t)\n")[0]
+        net = re.search(r'\(net(?:_name)? "([^"]+)"\)', zone).group(1)
+        layer = re.search(r'\(layers? "([^"]+)"', zone).group(1)
+        area = 0.0
+        for poly in zone.split("(filled_polygon")[1:]:
+            p = [(float(x), float(y)) for x, y in
+                 re.findall(r"\(xy (-?[\d.]+) (-?[\d.]+)\)", poly)]
+            area += abs(sum(p[i - 1][0] * p[i][1] - p[i][0] * p[i - 1][1]
+                            for i in range(len(p)))) / 2
+        out[net, layer] = area
+    return out
+
+
+@pytest.mark.parametrize("style", ["grid", "targeted"])
+@pytest.mark.parametrize("analog_island", [False, True])
+def test_the_ground_with_the_plane_stack_is_stitched(tmp_path: Path, style, analog_island):
+    """AGND comes first in the alphabet and has no pour, or an island on one layer."""
+    pours = [{"net": "PGND", "layers": ["In1.Cu", "B.Cu"]}]
+    if analog_island:
+        pours.append({"net": "AGND", "layers": ["F.Cu"], "shape": "island"})
+    pcb = tmp_path / "stack.kicad_pcb"
+    res = build_pcb(parse_spec(_two_ground_spec("AGND", "PGND", 4)), pcb,
+                    generate_stitching=True, stitch_style=style, pour_specs=pours)
+    st = res["stitching"]
+    assert (st["net"], st["pour_layers"]) == ("PGND", ["B.Cu", "In1.Cu"])
+    assert st["vias"] == len(_vias(pcb.read_text())) >= 10
+    assert _via_nets(pcb.read_text()) == {"PGND"}
+    assert "filled_by_another_ground" not in st
+
+
+def test_a_ground_plane_is_stitched_before_an_island_of_another(tmp_path: Path):
+    pcb = tmp_path / "island.kicad_pcb"
+    res = build_pcb(parse_spec(_two_ground_spec("AGND", "PGND", 4)), pcb,
+                    generate_stitching=True, pour_specs=[
+                        {"net": "AGND", "layers": ["F.Cu", "In2.Cu"], "shape": "island"},
+                        {"net": "PGND", "layers": ["In1.Cu", "B.Cu"]}])
+    assert res["stitching"]["net"] == "PGND"
+    assert res["stitching"]["vias"] >= 10
+
+
+@pytest.mark.parametrize(("first", "second", "filled"), [
+    ("GND", "GNDA", "GNDA"), ("AGND", "PGND", "AGND")])
+def test_of_two_equal_ground_planes_the_filled_one_is_stitched(
+        cli: KiCadCli, tmp_path: Path, first, second, filled):
+    """``generate_stitching`` pours every ground on the same layers with one outline, and
+    KiCad fills one. The rule that says which is KiCad's own, so the refill is the judge."""
+    pcb = tmp_path / "two.kicad_pcb"
+    res = build_pcb(parse_spec(_two_ground_spec(first, second, 2)), pcb,
+                    generate_stitching=True, emit_project=True)
+    assert res["stitching"]["net"] == filled
+    assert res["stitching"]["vias"] >= 10
+    assert _via_nets(pcb.read_text()) == {filled}
+    cli.refill_zones(pcb)
+    area = _fill_mm2(pcb.read_text())
+    other = second if filled == first else first
+    for layer in ("F.Cu", "B.Cu"):
+        assert area[filled, layer] > 1000 > 20 > area[other, layer]
+
+
+def test_two_grounds_filled_on_one_layer_each_get_no_stitch_grid(cli: KiCadCli, tmp_path: Path):
+    """GND is filled on the front and PGND on the back: no via would join two fills."""
+    pcb = tmp_path / "split.kicad_pcb"
+    res = build_pcb(parse_spec(_two_ground_spec("GND", "PGND", 2)), pcb,
+                    generate_stitching=True, emit_project=True)
+    st = res["stitching"]
+    assert (st["net"], st["pour_layers"], st["vias"]) == ("GND", ["F.Cu"], 0)
+    assert st["filled_by_another_ground"] == {"B.Cu": "PGND"}
+    assert any("GND is poured on only one copper layer (F.Cu)" in w for w in res["warnings"])
+    assert _vias(pcb.read_text()) == []
+    cli.refill_zones(pcb)
+    area = _fill_mm2(pcb.read_text())
+    assert area["GND", "F.Cu"] > 1000 and area["PGND", "B.Cu"] > 1000
+
+
 def test_no_stitch_request_keeps_result_shape(tmp_path: Path):
     res = build_pcb(parse_spec(_spec()), tmp_path / "n.kicad_pcb",
                     generate_pours=True)
