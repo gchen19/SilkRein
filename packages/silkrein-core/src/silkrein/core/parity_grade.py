@@ -18,7 +18,8 @@ like one and are findings:
 
 * the name the board uses is another net's in the schematic (``SWDIO`` and ``SWCLK`` exchanged
   over the whole board). The same pads are joined, but every rule, class and limit given
-  to one net by name is then applied to the other, and a probe on ``SWDIO`` reads ``SWCLK``;
+  to one net by name is then applied to the other, and a probe on ``SWDIO`` reads ``SWCLK``.
+  The sheet path KiCad puts before a local label is no part of that name (``/SWDIO``);
 * a net that is renamed and has one pad more or less than in the schematic: the pad is a
   finding, the rest of the net is not.
 
@@ -134,6 +135,11 @@ def _plain(name: str) -> str:
     return name.replace("{slash}", "/")
 
 
+def _last(name: str) -> str:
+    """A net name without the sheet path before it (``/IO/SDA``)."""
+    return _plain(name.rpartition("/")[2])
+
+
 class _Nets:
     """Which pads are joined, on the board and in the schematic.
 
@@ -160,6 +166,7 @@ class _Nets:
         self.with_pin = {i for found in self.in_sheet.values() for i in found}
         self.pins_on = Counter(pins.values())
         self.sheet_names = {_plain(name) for name in self.pins_on}
+        self.labels = {_last(name) for name in self.pins_on}
 
     @classmethod
     def read(cls, pcb: Path | str | None, sch: Path | str | None) -> _Nets:
@@ -211,7 +218,8 @@ class _Nets:
         pin = self.pins.get((ref, number))
         if pin is None:             # no such pin: a finding when the pad is joined to another
             return len(self.on_board[net]) == 1 if net else True
-        if net and _plain(net) != _plain(pin) and _plain(net) in self.sheet_names:
+        if net and ((_plain(net) != _plain(pin) and _plain(net) in self.sheet_names)
+                    or (_last(net) != _last(pin) and _last(net) in self.labels)):
             return False            # the schematic has given that name to other pins
         here = self.on_board[net] & self.with_pin if net else {pad}
         there = self.in_sheet[pin]

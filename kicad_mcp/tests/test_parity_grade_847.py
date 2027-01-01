@@ -97,6 +97,16 @@ def test_two_names_exchanged_over_the_whole_board_are_a_finding(monkeypatch):
     assert _graded(monkeypatch, board, SHEET) == (list(SHEET), 0)
 
 
+@pytest.mark.parametrize("path", ["/", "/IO/"])
+def test_two_names_exchanged_are_a_finding_without_their_sheet_path(monkeypatch, path):
+    """Local labels: the schematic has ``/SDA``, the board ``SDA`` and ``SCL`` exchanged."""
+    sheet = {pin: net.replace("/", path) for pin, net in SHEET.items()}
+    other = {"/SDA": "SCL", "/SCL": "SDA"}
+    board = [(pin, other[net]) for pin, net in SHEET.items()]
+    assert _graded(monkeypatch, board, sheet) == (list(SHEET), 0)
+    assert _graded(monkeypatch, RENAMED, sheet) == ([], 6)
+
+
 def test_a_rename_onto_a_name_the_schematic_gives_to_another_net_is_a_finding(monkeypatch):
     sheet = {**SHEET, "U1.3": "SDA", "J1.3": "SDA"}         # SDA is a net of its own there
     board = [*RENAMED, ("U1.3", "X"), ("J1.3", "X")]
@@ -326,6 +336,16 @@ def test_a_board_that_is_only_renamed_stays_clean_and_says_how_many(tmp_path, pc
 
 def test_the_clean_boards_are_all_there():
     assert len(CLEAN) == 8 and all(c[1].is_file() for c in CLEAN)
+
+
+@needs_kicad
+def test_two_nets_crossed_on_a_renamed_board_are_a_finding(tmp_path):
+    """Its schematic says ``/VIN`` and ``/VOUT``, so no name is the same on both sides."""
+    lpf = _stage(CLEAN[-1][1], tmp_path / "p")
+    lpf.write_text(_exchange("VIN", "VOUT")(lpf.read_text()))
+    row = dr._drc(dr.Review(sch=lpf.with_suffix(".kicad_sch"), pcb=lpf, cli=KiCadCli()))
+    assert row["status"] == "findings"
+    assert (row["parity_findings"], row["parity_renamed"]) == (3, 3)      # STAGE1 is a rename
 
 
 @needs_kicad

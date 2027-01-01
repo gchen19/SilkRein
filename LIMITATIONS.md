@@ -3793,7 +3793,7 @@ linking requirement → check → evidence. What it cannot do:
   (`parity_renamed`) and is none. That is decided from which pads are joined. Where a rename is
   not harmless, it is a finding: the board's name is one the schematic gives to other pins, so a
   net class or a rule would hold for the wrong net, as with two names exchanged over the whole
-  board. Also counted only: a part whose symbol names no footprint, and a symbol field the
+  board (a label's sheet path is left out: `SDA` on the pins of `/SCL` is one). Also counted only: a part whose symbol names no footprint, and a symbol field the
   board lacks. A finding although the copper is right: the same footprint under another library
   name, a DNP or BOM flag that differs, and a footprint with no symbol that is not marked
   "not in schematic" (a mounting hole of a build before #1163, a drawn antenna `AE1`). KiCad's
