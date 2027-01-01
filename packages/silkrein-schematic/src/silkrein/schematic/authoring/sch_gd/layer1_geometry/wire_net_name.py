@@ -40,7 +40,8 @@ wire. Three forms stay clear of it, and are tried in this order over all the wir
 the net: level text that starts at an upright wire; level text raised above a level
 wire (``LabelGlyph.raised``); upright text that starts at a level wire. A name that
 ships as a flag (``hex_label_nets``) is never raised: KiCad leaves its outline on the
-wire. A place where a wire crosses the text is taken only when no other is free.
+wire. A raised name that becomes the net's one flag after the solve is stood upright then
+(``one_global_label``). A place where a wire crosses the text is taken only when no other is free.
 
 PLACEMENT IS REFUSAL-FIRST. Every candidate anchor is measured with the
 scorer-faithful label footprint (``_port_label_bbox``, the same geometry

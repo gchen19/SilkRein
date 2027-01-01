@@ -286,8 +286,10 @@ def _stands_alone(name: str, added: bool, best: tuple, cur: tuple, guarded: bool
     costs. Not when the work bound cut the search short (SR-3114: a free place may be
     among the candidates never scored), and not when kicad-cli could not read the
     sheet (``guarded`` false): the board follows the netlist's name, and with no
-    netlist there is no name to follow. Files ``unflagged_auto_named``."""
-    if not (UNFLAG_AUTO_NAMED and added and guarded and best[0] > cur):
+    netlist there is no name to follow. Nor a net whose plain label stays: KiCad would put
+    the sheet path before that name. Files ``unflagged_auto_named``."""
+    if not (UNFLAG_AUTO_NAMED and added and guarded and best[0] > cur) \
+            or name in report["kept_labels"]:
         return False
     if not _AUTO_NAME.match(name):
         return False
@@ -591,19 +593,34 @@ def _may_turn(text: str, at: tuple, reads: tuple, tips: list) -> bool:
     return True
 
 
+def _raised_mid_wire(text: str, label: re.Match) -> bool:
+    """#1166: is ``label`` text raised above the middle of a level wire, as the lever
+    ``wire_net_names`` writes it? As a flag it would lie on that wire. A bus member's raised
+    label stands on the end of its stub and is not meant."""
+    if not label.group(0).split("(uuid", 1)[0].rstrip().endswith("bottom))"):
+        return False
+    at = (float(label.group(2)), float(label.group(3)))
+    ends = (tuple(map(float, m.groups())) for m in _WIRE.finditer(text))
+    return any(abs(y0 - y1) < _EPS and abs(at[1] - y0) < _EPS
+               and min(x0, x1) + _EPS < at[0] < max(x0, x1) - _EPS for x0, y0, x1, y1 in ends)
+
+
 def _promotions(text: str, name: str, shape: str, tips: list | None = None) -> list[str]:
     """``text`` with each existing label of ``name`` turned global, one variant apiece —
     then (:data:`TURNED_PROMOTIONS`, with the net's pin ``tips``) each one that
     :func:`_may_turn` again pointing the other way. The turned ones come last, so
-    :func:`_cheapest` reaches them only when no label is free as it stands."""
+    :func:`_cheapest` reaches them only when no label is free as it stands. A label
+    :func:`_raised_mid_wire` stands upright as a flag, up or down, before it lies level."""
     out, turned = [], []
     for m in _LABEL.finditer(text):
         if _unescape(m.group(1)) != name:
             continue
         at, pose = (float(m.group(2)), float(m.group(3))), (int(m.group(4)), m.group(5))
-        block = emit_global_label(name, at, m.group(6), shape=shape,
-                                  rotation_deg=pose[0], justify=pose[1]) + "\n"
-        out.append(text[:m.start()] + block + text[m.end():])
+        poses = [(90, "left"), (90, "right")] if _raised_mid_wire(text, m) else []
+        for rot, justify in (*poses, pose):
+            block = emit_global_label(name, at, m.group(6), shape=shape,
+                                      rotation_deg=rot, justify=justify) + "\n"
+            out.append(text[:m.start()] + block + text[m.end():])
         other = _turned(*pose)
         if TURNED_PROMOTIONS and tips and _may_turn(text, at, _reads(*other), tips):
             block = emit_global_label(name, at, m.group(6), shape=shape,
@@ -671,10 +688,13 @@ def _new_flag_if_cheaper(best: tuple, text: str, name: str, shape: str, net, par
                          report: dict) -> tuple[tuple, bool]:
     """SR-2249: every promotion of ``name`` costs (``best`` is the cheapest). Offer a NEW
     flag at the net's clear places and take it when it is FREE — the lex does not rise —
-    the plain labels staying. ``(best, added)``."""
+    the plain labels staying. A name :func:`_raised_mid_wire` stays one for a flag that
+    only costs less than itself would (#1166). ``(best, added)``."""
     extra = _new_flag_variants(text, name, shape, net, parts, catalog, shift, scratch, report)
     alt = _cheapest(extra, cur, scratch, score_kw) if extra else None
-    if alt is None or alt[0] > cur:
+    raised = any(_unescape(m.group(1)) == name and _raised_mid_wire(text, m)
+                 for m in _LABEL.finditer(text))
+    if alt is None or (alt[0] >= best[0] if raised else alt[0] > cur):
         return best, False
     report["kept_labels"].append(name)
     return alt, True
