@@ -133,6 +133,8 @@ def test_a_supplier_s_link_is_judged_by_its_host_too(lib, probe_passes, monkeypa
     ("https://example.org/www.ti.com/a.lib", "unverified"),
     ("https://e2e.ti.com/cfs-file/a.lib", "unverified"),        # a forum: anyone attaches files
     ("https://community.infineon.com/a.lib", "unverified"),
+    ("https://e2echina.ti.com/cfs-file/a.lib", "unverified"),
+    ("https://ezchina.analog.com/a.lib", "unverified"),
     ("https://www.mouser.com/a.lib", "unverified"),
     ("file:///tmp/ti.com/a.lib", "unverified"),
     ("http://[ti.com/a.lib", "unverified"),

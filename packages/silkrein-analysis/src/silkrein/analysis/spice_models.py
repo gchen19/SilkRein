@@ -171,7 +171,7 @@ VENDOR_HOSTS: frozenset[str] = frozenset({
     "we-online.com", "wolfspeed.com",
 })
 #: First labels of a vendor's forum hosts (``e2e.ti.com``), where anyone attaches files.
-_FORUM_LABELS = frozenset({"e2e", "ez", "community", "forum", "forums"})
+_FORUM_LABELS = frozenset({"e2e", "e2echina", "ez", "ezchina", "community", "forum", "forums"})
 
 # Markers that identify an encrypted / protected model before we waste a
 # probe on it. (marker substring, human-readable reason).
