@@ -224,7 +224,7 @@ def test_a_switching_converter_has_the_larger_of_two_small_ones_before_a_linear_
 def test_a_hub_that_makes_its_own_supply_has_the_bulk_at_the_output_pin():
     """FE1.1s: 5 V in, 3.3 V out at one pin, and in again at another."""
     hub = chip(
-        "U1", "3V3:power_in:VD33", "5V:power_in:VDD5", "GND:power_in", "3V3:power_out:VD33_O"
+        "U1", "3V3:power_in:VD33", "VBUS_F:power_in:VDD5", "GND:power_in", "3V3:power_out:VD33_O"
     )
     assert at(links(hub, cap("C6", "3V3", "10uF")), "C6") == {"U1.4"}
 
@@ -286,3 +286,59 @@ def test_a_regulator_is_one_whatever_its_reference_is():
     ps = chip("PS1", "VIN:power_in:VI", "GND", "3V3:power_out:VO", symbol="Regulator_Linear:X")
     mcu = chip("U1", "3V3:power_in:VDD", "GND:power_in:VSS", "VCAP:power_out:VCAP", "SDA")
     assert at(links(ps, mcu, cap("C1", "3V3", "22uF")), "C1") == {"PS1.3"}
+
+
+@pytest.mark.parametrize("pin", ["3V3", "3V3::VIN", "VBAT"])
+def test_a_boost_converter_enabled_from_the_input_keeps_its_own_supply_pin(pin):
+    """Its enable pin is at VIN, and behind a regulator its rail is made by that."""
+    rail = pin.split(":")[0]
+    boost = chip("U2", pin, "GND", "SW", "FB", "VIN", footprint="SOT-23-5")
+    makes = chip("U3", "VIN:power_in:VIN", "GND:power_in:GND", "3V3:power_out:VOUT")
+    caps = cap("C1", rail, "22uF"), cap("C2", rail, "10uF")
+    got = links(boost, makes, two("L1", "SW", rail, "4.7uH"), *caps)
+    both = at(got, "C1") | at(got, "C2")
+    assert "U2.1" in both and "L1.2" not in both
+
+
+@pytest.mark.parametrize("pin", ["3V3:power_in", "3V3::VIN"])
+def test_a_pin_typed_or_named_as_a_supply_is_one(pin):
+    boost = chip("U2", pin, "GND", "SW", "FB", "VIN", footprint="SOT-23-5")
+    caps = cap("C1", "3V3", "22uF"), cap("C2", "3V3", "10uF")
+    got = links(boost, two("L1", "SW", "3V3", "4.7uH"), *caps)
+    assert at(got, "C1") == at(got, "C2") == {"U2.1"}
+
+
+def test_the_only_output_capacitor_of_a_boost_converter_is_at_its_diode():
+    boost = chip("U2", "5V:power_in:VIN", "GND:power_in:GND", "SW:output:SW", "FB:input:FB")
+    around = two("L1", "5V", "SW", "22uH"), two("D1", "12V", "SW")
+    driver = chip("U4", "12V:power_in:VS", "GND:power_in:GND", "5VO:power_out:5VOUT", "STEP")
+    assert at(links(boost, *around, driver, cap("C1", "12V", "22uF")), "C1") == {"D1.1"}
+
+
+def test_a_processors_own_core_supply_does_not_make_it_a_regulator_for_others():
+    """RP2040: VREG_VOUT to its own DVDD pins."""
+    core = "1V1:power_out:VREG_VOUT", "1V1:power_in:DVDD"
+    big = chip("U0", "3V3:power_in:IOVDD", "GND:power_in:GND", *core)
+    plug = chip("J1", "3V3", "GND", footprint="PinHeader")
+    got = links(big, SECOND, CORE, plug, cap("C1", "3V3", "1uF"), cap("C2", "3V3", "100nF"))
+    assert at(got, "C1") == {"U4.1"} and at(got, "C2") == {"U0.1"}
+
+
+def test_nor_does_an_output_on_the_rail_it_takes_in():
+    usb = chip("U0", "3V3:power_in:VCC", "GND:power_in:GND", "3V3:power_out:V3", "DP", "DM")
+    got = links(usb, SECOND, CORE, cap("C1", "3V3", "1uF"), cap("C2", "3V3", "100nF"))
+    assert at(got, "C1") == {"U4.1"} and at(got, "C2") == {"U0.1"}
+
+
+def test_a_switching_converter_with_bulk_leaves_the_larger_small_one_to_a_linear_one():
+    boost = chip("U4", "5V:power_in:VIN", "GND:power_in:GND", "SW:output:SW", "FB")
+    coil = two("L1", "SW", "5V", "4.7uH")
+    caps = [cap("C1", "5V", "10uF"), cap("C2", "5V", "1uF"), cap("C3", "5V", "100nF")]
+    got = links(LDO, boost, coil, MCU, *caps)
+    assert at(got, "C1") == {"U4.1"} and at(got, "C2") == {"U3.1"}
+
+
+def test_a_small_output_capacitor_from_the_spec_is_not_doubled():
+    caps = cap("C1", "3V3", "1uF"), cap("C2", "3V3", "100nF")
+    got = links(LDO, MCU, *caps, declared={"C1": "U3.3"})
+    assert at(got, "C2") == {"U1.1"}
