@@ -123,11 +123,13 @@ def route_in_corridor(
     the routed copper from the real ``.kicad_pcb``: the full width of every track
     and via of ``nets`` must lie in the corridor. A track the router laid thinner
     than its class is named in ``warnings`` and ``netclass_floor_check``.
+    ``return_path_check`` reports whether each transition via of ``nets`` has a
+    GND stitching via within 5.08 mm (200 mil, TI SPRAAR7J) and any reference
+    plane split crossings — geometry only, no field solve.
     """
     from silkrein.core.board_outline import board_outline_bbox
     from silkrein.route.autorouter.guide_rules import guide_rules
     from silkrein.route.autorouter.hard_corridor import (
-        check_corridor_compliance,
         compile_hard_corridor,
         min_hard_width_mm,
         pad_fit_width_mm,
@@ -197,16 +199,37 @@ def route_in_corridor(
         timeout_s=timeout_s, verify=verify, cooperative=False,
         route_nets=list(nets))
     res["hard_corridor"] = guide_report
-    routed = res.get("pcb_out") or res.get("out_pcb") or out_pcb
+    _stamp_route_checks(
+        res, res.get("pcb_out") or res.get("out_pcb") or out_pcb,
+        corridor_polys, nets)
+    return res
+
+
+def _stamp_route_checks(res: dict, routed, corridor_polys, nets) -> None:
+    """Attach ``corridor_check`` and ``return_path_check`` to the routed result."""
+    from silkrein.route.autorouter.hard_corridor import check_corridor_compliance
+    from silkrein.route.autorouter.return_path import check_return_path
+
     if routed and Path(routed).is_file():
         res["corridor_check"] = check_corridor_compliance(
             routed, corridor_polys, nets)
-    elif routed:
-        res["corridor_check"] = {
-            "status": "not_checked", "checked": 0,
-            "reason": f"routed board not found at {routed}"}
-    else:
-        res["corridor_check"] = {
-            "status": "not_checked", "checked": 0,
-            "reason": "no routed board to inspect"}
-    return res
+        try:
+            try:
+                from silkrein.analysis.analysis.pdn_reference_plane import (
+                    find_reference_plane_crossings,
+                )
+                grader = find_reference_plane_crossings
+            except ImportError:
+                grader = None
+            res["return_path_check"] = check_return_path(
+                routed, nets, plane_grader=grader)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            res["return_path_check"] = {
+                "status": "not_checked", "checked": 0,
+                "not_checked": [{"why": f"could not read routed board: {exc}"}]}
+        return
+    why = f"routed board not found at {routed}" if routed else "no routed board to inspect"
+    res["corridor_check"] = {"status": "not_checked", "checked": 0, "reason": why}
+    res["return_path_check"] = {
+        "status": "not_checked", "checked": 0,
+        "not_checked": [{"why": why}]}
