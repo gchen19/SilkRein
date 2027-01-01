@@ -303,6 +303,8 @@ def test_a_header_on_a_bus_that_was_moved_by_hand_stays_there(tmp_path, ref, dx,
                                                  "HEN", "IBIS", "JAY", "KEA", "LYNX", "MOLE",
                                                  "NEWT")))]}
     spec = nobody_named(spec, [n["name"] for n in spec["nets"][2:]], "J3")
+    for part in spec["parts"]:      # one sheet: a spec that names a sheet on some parts only
+        part.pop("sheet", None)     # is drawn as a hierarchy since #767
     _build(copy.deepcopy(spec), tmp_path)
     sch = tmp_path / "p.kicad_sch"
     assert sch.read_text().count("(bus_entry") == 42
