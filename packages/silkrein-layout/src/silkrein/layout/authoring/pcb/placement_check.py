@@ -175,7 +175,8 @@ def _held(part: BoardPart) -> list[list[tuple[float, float]]]:
         drilled = pad.hole is not None and pad.hole.a == pad.hole.b
         circle = pad.radius > 0 and pad.core[:2] == pad.core[2:]
         if drilled and circle and abs((x1 - x0) - (y1 - y0)) < _TOL_MM:
-            return [_round_poly(pad.at, pad.at, (x1 - x0) / 2)]
+            centre = part.to_world((x0 + x1) / 2, (y0 + y1) / 2)
+            return [_round_poly(centre, centre, (x1 - x0) / 2)]
     return part.framed_courtyard_pieces
 
 
@@ -260,8 +261,11 @@ def _pth_in_courtyard(board: PlacedBoard) -> list[dict]:
             for pad in other.pads:
                 if not pad.through:
                     continue
-                hole = _round_poly(pad.hole.a, pad.hole.b, pad.hole.r)
-                if _rect_gap(_bbox_of(hole), rect) < 0 and _pieces_depth([hole], pieces)[0] > 0:
+                (ax, ay), (bx, by), r = pad.hole.a, pad.hole.b, pad.hole.r
+                box = (min(ax, bx) - r, min(ay, by) - r, max(ax, bx) + r, max(ay, by) + r)
+                if _rect_gap(box, rect) >= 0:
+                    continue
+                if _pieces_depth([_round_poly(pad.hole.a, pad.hole.b, r)], pieces)[0] > 0:
                     out.append({"pad": pad.name, "in_courtyard_of": part.ref,
                                 "at": [_r(pad.at[0]), _r(pad.at[1])],
                                 "method": part.courtyard_method})

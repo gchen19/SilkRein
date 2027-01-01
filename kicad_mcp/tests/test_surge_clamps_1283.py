@@ -404,3 +404,25 @@ def test_the_gate_may_have_a_zener_to_the_source_and_not_a_test_point():
     down = two("R1", "GATE", "GND", "100k")
     assert behind(down, two("Z1", "GATE", "12V"))
     assert not behind(down, two("TP1", "GATE", "GND"))
+
+
+def test_the_resistor_is_the_one_from_the_plug_and_not_a_comparators_feedback():
+    amp = chip("U3", "VP", "REF", "CMP_OUT:output", "GND:power_in", "3V3:power_in", "NC")
+    got = links(
+        HEADER,
+        chip("J1", "VS", "GND"),
+        chip("J2", "CMP_OUT", "GND"),
+        amp,
+        two("R1", "VP", "CMP_OUT", "1M"),
+        two("R2", "VS", "VP", "10k"),
+        dual("D1", "VP"),
+    )
+    assert at(got, "D1") == {("R2.2", "local"), ("U3.1", "local")}
+    assert at(got, "R2") == {("J1.1", "local")}
+    assert not at(got, "R1")
+
+
+def test_two_clamps_on_one_signal_pull_its_resistor_once():
+    parts = HEADER, AMP, INPUTS, two("R1", "RAW1", "IN1", "1k"), dual("D1", "IN1")
+    nl = Netlist(board(*parts, dual("D2", "IN1"), two("D0", "IN1", "GND")))
+    assert len([ln for ln in all_links(nl) if (ln.a[0], ln.b[0]) == ("R1", "J6")]) == 1

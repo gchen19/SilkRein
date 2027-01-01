@@ -78,3 +78,10 @@ def test_kicad_says_the_same_of_holes_near_the_edge(tmp_path, drill):
         said.append((ours, kicad(tmp_path / f"toy{n}.kicad_pcb")))
     assert all(a == b for a, b in said), said
     assert {a for a, _ in said} == {True, False}
+
+
+def test_copper_that_is_off_its_hole_is_held_where_the_copper_is(tmp_path):
+    """A 6 mm round pad 2 mm to the right of its hole reaches 5 mm out on that side."""
+    pad = hole(10, 10, drill="1 (offset 2 0)", size=(6, 6))
+    assert rows(tmp_path, pad, chip("R1", 15.3, 10))[1] == [["MH1", "R1"]]
+    assert rows(tmp_path, pad, chip("R1", 4.7, 10))[1] == []

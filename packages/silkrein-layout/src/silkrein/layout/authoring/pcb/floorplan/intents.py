@@ -736,7 +736,7 @@ def connector_links(nl: Netlist) -> list[Link]:
                 b = next(i for i, p in enumerate(plug.pads) if p.net == net)
                 share = weight / min(len(met), 4)
                 out.append(Link((part.ref, a), (ref, b), share, kind, limit))
-    return out
+    return list(dict.fromkeys(out))  # two clamps on one signal name the same resistor
 
 
 def _fuse_at_the_plug(nl: Netlist, part) -> list[Link]:
@@ -757,21 +757,37 @@ def _clamp_on_its_signal(nl: Netlist, part, own: set[str]) -> list[Link]:
 
     The links are of a kind that ties no channels together: the same clamp of the next channel is
     at another pin of the chip."""
-    held = nl.ground | nl.supply
     i = next(k for k, q in enumerate(part.pads) if q.net in own)
     nodes = nl.nets[part.pads[i].net]
     chips = [at for at in nodes if is_chip(nl.part(at))][:1]
     series = [at for at in nodes if nl.part(at).prefix == "R"]
-    # not the one that pulls the signal to a supply or to ground
-    series.sort(key=lambda at: not {q.net for q in nl.part(at).pads}.isdisjoint(held))
+    plug_of = {at: _plug_behind(nl, at) for at in series}
+    series.sort(key=lambda at: (not plug_of[at], _pulls(nl, at)))
     out = [Link((part.ref, i), at, 0.3 if series else 1.0, "local", 8.0) for at in chips]
     for at in series[:1]:
         out.append(Link((part.ref, i), at, 1.0, "local", 8.0))
-        for k, pad in enumerate(nl.part(at).pads):
-            far = nl.nets[pad.net] if pad.net and pad.net not in held | {part.pads[i].net} else ()
-            plugs = [q for q in far if nl.part(q).prefix in CONNECTORS]
-            out += [Link((at[0], k), q, 0.5, "local", 8.0) for q in plugs[:1]]
+        if plug_of[at]:
+            out.append(Link(*plug_of[at], 0.5, "local", 8.0))
     return out
+
+
+def _pulls(nl: Netlist, at) -> bool:
+    """A resistor from a signal to a supply or to ground."""
+    return not {q.net for q in nl.part(at).pads}.isdisjoint(nl.ground | nl.supply)
+
+
+def _plug_behind(nl: Netlist, at) -> tuple | None:
+    """``(resistor pin, plug pin)`` of a resistor a signal comes in by from a connector. One whose
+    other end a chip has as well is none: what it brings back may be the chip's own output."""
+    near = nl.pad(at).net
+    for k, pad in enumerate(nl.part(at).pads):
+        if not pad.net or pad.net == near or pad.net in nl.ground | nl.supply:
+            continue
+        far = nl.nets[pad.net]
+        plugs = [q for q in far if nl.part(q).prefix in CONNECTORS]
+        if plugs and not any(is_chip(nl.part(q)) for q in far):
+            return (at[0], k), plugs[0]
+    return None
 
 
 def _others(nl: Netlist, net: str, part) -> set[str]:
