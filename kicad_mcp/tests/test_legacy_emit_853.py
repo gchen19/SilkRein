@@ -6,7 +6,8 @@ which ``3V3_EN`` was a power net, ``VSS`` no ground and ``P3V3`` a signal.
 ``fixtures/legacy_emit_853/main.json`` is :func:`snapshot`: the net class of each net, the pairs
 of a class, the pour nets and the power flow of every spec under ``tests/datasets``, the net
 names a rule-drawn sheet writes for the board, and the order of a generated symbol's pins. It was
-recorded on main at 6c20cfcc and again with that decision, which moved four specs and no sheet.
+recorded on main at 6c20cfcc, again with that decision, which moved four specs and no sheet, and
+with #1337, after which ``VFB1`` and a ``VCC_SENSE`` net are no supplies (two specs).
 Re-record it when the rules of ``rail_names`` or the pairs of #852 move on purpose:
 ``python -c "import kicad_mcp; from tests.test_legacy_emit_853 import record; record()"`` from
 ``kicad_mcp/``, and read the diff.
