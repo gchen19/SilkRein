@@ -1668,8 +1668,8 @@ The real entry is `placer_cascade.py:place_board` (l.1347). It runs these steps 
       (`placer_companions.py`, 1,143 lines) and backside parts.
    5. `legalize` pins the hard anchors, runs `placer_legalize._legalize` (push-apart), and seats
       crystals and oscillators at their IC pin pair (`crystal_seat.seat_oscillators` and
-      `legalize_with_preseat`, SR-2848). It then snaps to grid with courtyard repair
-      (`_snap_to_grid_keeping_courtyards`).
+      `legalize_with_preseat`, SR-2848; a crystal that gets closer may cost 2 % of HPWL, #42). It
+      then snaps to grid with courtyard repair (`_snap_to_grid_keeping_courtyards`).
    6. `outline_refine` fits the outline and runs the opt-in Pass G hill-climb
       (`placer_refine._refine`). The climb takes moves only when `BoardScore.lex_tuple` decreases
       and never trades up a tier.
