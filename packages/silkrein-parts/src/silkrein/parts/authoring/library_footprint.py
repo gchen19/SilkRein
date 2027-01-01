@@ -42,6 +42,7 @@ from silkrein.core.pad_rect import trapezoid_bound
 from silkrein.parts.authoring.pcb import back_side as _back_side
 from silkrein.parts.authoring.pcb import board_frame as _board_frame
 from silkrein.parts.authoring.pcb import text_angle as _text_angle
+from silkrein.parts.authoring.pcb.hole_keepout import keepout_node
 from silkrein.parts.authoring.pcb.pad_offsets import entry_pads, shape_offsets
 from silkrein.parts.footprints.parse import Footprint, parse_kicad_mod
 
@@ -681,6 +682,8 @@ def emit_library_footprint(part, cat: dict, pad_net_assignments: dict,
     children = list(root[2:])
     kept = [c for c in children
             if not (isinstance(c, list) and sexpr.tag_of(c) in _DROP_FP_LEVEL)]
+    if (area := keepout_node(part)) is not None:            # #1302, moved with the others
+        kept.append(area)
 
     # SR-491 / SR-3506: library footprints are stored front-side; a part on the back
     # gets KiCad's flip. First, so the pad angles below are the flipped ones

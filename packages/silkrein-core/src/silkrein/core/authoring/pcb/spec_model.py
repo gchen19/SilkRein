@@ -135,6 +135,10 @@ class PartSpec:
     ``power_role`` (#1298) says which way the supply goes at a connector, a battery or a test
     point, where names and parts do not show it: ``"input"`` or ``"load"``
     (:data:`POWER_ROLE_ENUM`). The power map of ``compose_sheets`` and the spec check read it.
+
+    ``keepout_diameter_mm`` (#1302) is for a part that is a mounting hole: the circle a screw
+    head covers, as ``board.mounting_holes[].keepout_diameter_mm`` is for a hole of the board
+    block. No other part, track, via or pour may be in it, on either side.
     """
     ref: str
     value: str
@@ -194,6 +198,7 @@ class PartSpec:
     no_connect: dict[str, str] = field(default_factory=dict)
     unwired: str | None = None
     power_role: str | None = None
+    keepout_diameter_mm: float | None = None
     # Where the footprint goes on the board. ``at_mm`` / ``rotation_deg`` pose the
     # symbol on the schematic sheet, and changing either can redraw the schematic;
     # these two never change it. ``None`` ⇒ the board uses ``at_mm`` /

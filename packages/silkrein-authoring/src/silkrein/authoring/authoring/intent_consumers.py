@@ -172,6 +172,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'PartSpec.unwired': ['other'],
     # #1298: read by the spec check, and off the raw spec by the power map (block_sheets).
     'PartSpec.power_role': ['other', 'sch'],
+    # #1302: a rule area in the part's footprint, and the placer's obstacle for it.
+    'PartSpec.keepout_diameter_mm': ['pcb', 'place'],
     'PartSpec.placement_hint': ['other', 'sch'],
     'PartSpec.properties': ['analysis', 'other', 'pcb', 'sch'],
     'PartSpec.purpose': ['other', 'pcb', 'sch'],

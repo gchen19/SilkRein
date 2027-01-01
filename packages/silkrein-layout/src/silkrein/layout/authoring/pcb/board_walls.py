@@ -12,30 +12,21 @@ it off these. Pure geometry here: no placer, no board file.
 """
 from __future__ import annotations
 
-import math
 from itertools import pairwise
+
+from silkrein.parts.authoring.pcb.hole_keepout import circle_outline
 
 Pt = tuple[float, float]
 Rect = tuple[float, float, float, float]
 
 OUTLINE_NAME = "board outline"
 _EPS = 1e-6
-_HOLE_SIDES = 16
 
 
 def hole_outline(hole) -> list[Pt]:
     """A mounting hole as a polygon AROUND its circle: the drill, the annular pad
     of a plated one, or the ``keepout_diameter_mm`` the screw head needs."""
     return circle_outline(hole.at_mm, hole.blocked_diameter_mm)
-
-
-def circle_outline(at: Pt, diameter_mm: float) -> list[Pt]:
-    """A regular polygon AROUND the circle: every point of the circle is in it."""
-    half = math.pi / _HOLE_SIDES
-    r = diameter_mm / 2.0 / math.cos(half)
-    x, y = at
-    return [(x + r * math.cos((2 * i + 1) * half), y + r * math.sin((2 * i + 1) * half))
-            for i in range(_HOLE_SIDES)]
 
 
 def hole_name(index: int, hole) -> str:

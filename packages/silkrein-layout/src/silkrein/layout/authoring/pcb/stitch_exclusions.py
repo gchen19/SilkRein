@@ -9,6 +9,9 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from silkrein.core.authoring.board_spec import get_fab_profile, resolve_design_rules
+from silkrein.parts.authoring.pcb.hole_keepout import hole_of_part
+
+from .emit_geom import _effective_pose
 
 Disc = tuple[float, float, float]
 
@@ -43,6 +46,15 @@ def _fiducial_discs(fiducials: Iterable | None, board, *, via_r: float,
     ring = max(profile.fiducial_copper_clearance_mm, clearance_mm)
     return [(float(f.at_mm[0]), float(f.at_mm[1]),
              via_r + max(f.mask_dia_mm, f.copper_dia_mm) / 2.0 + ring) for f in sites]
+
+
+def part_hole_discs(parts: Iterable, board, *, via_r: float, clearance_mm: float) -> list[Disc]:
+    """The same of the holes that are parts and ask for room for a screw head (#1302)."""
+    holes = []
+    for part in parts:
+        x, y, rot = _effective_pose(part)
+        holes.append(hole_of_part(part, (x, y), rot))
+    return _mounting_hole_discs(filter(None, holes), board, via_r=via_r, clearance_mm=clearance_mm)
 
 
 def board_feature_discs(holes: Iterable | None, fiducials: Iterable | None, board, *,

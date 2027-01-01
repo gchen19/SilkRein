@@ -47,6 +47,7 @@ from silkrein.parts.authoring.pcb.footprint_registry import (
     UnregisteredFootprintError,
     catalog_entry,
 )
+from silkrein.parts.authoring.pcb.hole_keepout import check_wired_holes, parse_keepout
 from silkrein.parts.authoring.pcb.part_declarations import (
     check_unwired,
     parse_power_role,
@@ -300,6 +301,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
     _check_no_connect(parts, pad_owner)                                # #854
     if not allow_pad_conflicts:                # ``check_spec`` has a finding for it
         check_unwired(parts, nets)                                     # #1301
+    check_wired_holes(parts, nets)                                     # #1302
 
     metadata, annotations, junctions = _parse_sheet_extras(
         obj=obj
@@ -796,6 +798,8 @@ def _parse_part_entry(
         no_connect=_parse_no_connect(p.get("no_connect"), i),
         unwired=parse_unwired(p.get("unwired"), i),                    # #1301
         power_role=parse_power_role(p.get("power_role"), i),           # #1298
+        keepout_diameter_mm=parse_keepout(                             # #1302
+            p.get("keepout_diameter_mm"), i, p["footprint"]),
         isolation_domain=(str(iso_domain_val)
                           if iso_domain_val is not None else None),
         isolation_rating=iso_rating_val,
