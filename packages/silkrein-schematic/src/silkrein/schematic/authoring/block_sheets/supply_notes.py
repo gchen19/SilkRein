@@ -191,9 +191,10 @@ def _made(circuit, net, rails) -> tuple[str, str] | None:
 def _may_be_made(circuit, net, over="") -> bool:
     """Is there a part on the net that could give the supply, though its symbol does not say so: a
     battery, a transistor, a chip whose pin is only called passive? Not ``over``, which only
-    passes it on."""
+    passes it on, nor one that the spec calls a load."""
     types = circuit.supply_pins()
     return any(r != over and circuit.kind.get(r) not in _GIVES_NOTHING and not circuit.is_guard(r)
+               and circuit.power_role.get(r) != "load"
                and types.get((r, p)) in _UNTOLD for r, p in circuit.on[net])  # fmt: skip
 
 
@@ -227,7 +228,8 @@ def _comes_from(circuit, net, far, rails, over="") -> bool | None:
 
 
 def _has_battery(circuit, net) -> bool:
-    return any(circuit.symbol.get(r, "").startswith("Device:Battery") for r, _p in circuit.on[net])
+    return any(circuit.symbol.get(r, "").startswith("Device:Battery")
+               and circuit.power_role.get(r) != "load" for r, _p in circuit.on[net])  # fmt: skip
 
 
 def _over_switches(circuit, net, rails) -> tuple[str, str] | None:

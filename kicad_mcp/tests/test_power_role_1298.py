@@ -6,7 +6,9 @@ from __future__ import annotations
 import re
 
 import pytest
+from silkrein.authoring.authoring.flagged_nets import flag_rows
 from silkrein.authoring.authoring.spec_check import check_spec
+from silkrein.authoring.authoring.spec_check_supply import SymbolPins
 from silkrein.parts.authoring.stock_symbols import stock_index
 from silkrein.schematic.authoring.block_sheets import Circuit
 from silkrein.schematic.authoring.block_sheets.supply_notes import power_map
@@ -92,6 +94,19 @@ def test_a_load_is_never_the_source():
     assert _map(parts, nets, J1="load", J3="load")["+5V"] == ""
 
 
+@pytest.mark.parametrize("which", ["fuse", *PASSES])
+def test_a_battery_that_is_a_load_feeds_nothing(which):
+    """A cell that is charged from J1. Without the mark the map takes the cell for the source."""
+    parts, nets, ref = _between(which)
+    parts = parts.replace("J3 | other | x3", "BT1 | 3.7V | Device:Battery_Cell | "
+                          "Battery:BatteryHolder_Keystone_1042_1x18650")
+    nets = nets.replace("J3.1", "BT1.1").replace(" J3.2", "").replace("J3.3", "BT1.2")
+    assert _map(parts, nets)["VBUS"] == ref
+    from_j1 = {"VBUS": "J1", "+5V": ref, "+3V3": "U1"}
+    assert _map(parts, nets, BT1="load") == from_j1
+    assert _map(parts, nets, BT1="load", J1="input") == from_j1
+
+
 def test_an_input_beside_a_diode_is_named_with_it():
     """+5V comes over D2 from J1, or straight in at J3; a pin of the input on a supply that a
     regulator makes is no source of that one."""
@@ -154,3 +169,13 @@ GND: J1.2 U1.2 U2.2 C1.2 C2.2 J3.2
     assert not _found(_spec(parts, nets, {"J3": "input"}), rule)
     (row,) = _found(_spec(parts, nets, {"J3": "load"}), rule)
     assert row["nets"] == ["+5V"] and "J3" in row["message"]
+
+
+def test_a_load_is_no_entry_of_a_supply_but_the_ground_returns_over_it():
+    """``pwr_flags`` of a build: ``external_pin`` says where a net comes onto the board."""
+    parts = f"J1 | one | x2{_LDO}"
+    nets = "+5V: J1.1 U1.1 U1.3 C1.1\n+3V3: U1.5 C2.1\nGND: J1.2 U1.2 C1.2 C2.2"
+    for role, supply in ((None, "J1.1"), ("input", "J1.1"), ("load", None)):
+        circuit = parse_spec(_spec(parts, nets, {"J1": role} if role else {}))
+        rows = flag_rows(["+5V", "GND"], circuit, SymbolPins(circuit, None))
+        assert [r["external_pin"] for r in rows] == [supply, "J1.2"], role

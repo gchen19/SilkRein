@@ -208,9 +208,15 @@ def _feeds(sym: SymbolPins, ref: str, pin: str, fed: set[str], ground: bool) -> 
     return not (typed in _PORTS and ref in fed)
 
 
+def is_return(sym: SymbolPins, nodes: list[tuple[str, str]]) -> bool:
+    """A net whose power inputs are all ground pins. It also returns over a load (#1298)."""
+    takes = [n for n in nodes if sym.type_of(*n) == "power_in"]
+    return bool(takes) and all(sym.is_ground(*n) for n in takes)
+
+
 def _is_dead(sym: SymbolPins, nodes: list[tuple[str, str]]) -> bool:
     fed = {r for r, p in nodes if sym.type_of(r, p) == "power_in"}
-    ground = all(sym.is_ground(r, p) for r, p in nodes if sym.type_of(r, p) == "power_in")
+    ground = is_return(sym, nodes)
     return bool(fed) and not any(_feeds(sym, r, p, fed, ground) for r, p in nodes)
 
 
