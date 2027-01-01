@@ -951,16 +951,21 @@ def test_a_rule_area_is_held_against_the_opening_of_a_shield_too(board, clear, t
 @pytest.mark.parametrize(
     "part, at, layer, owner",
     [
-        ("Chip", (20, 15), "F.Cu", ""),  # in the keepout of the board
-        ("Shield", (20, 15), "F.Cu", ""),  # round it
+        ("Chip", (20, 15), "F.Cu", "k"),  # in the keepout of the board
+        ("Shield", (20, 15), "F.Cu", "k"),  # round it
         ("Chip", (20, 15), "B.Cu", None),  # the other side is free
         ("Can", (15, 10), "F.Cu", None),  # only the box round it is in
         ("Chip", (8, 15), "F.Cu", "U9"),  # in the keepout of the radio
         ("Chip", (8, 11.9), "F.Cu", None),
+        ("Pegged", (20, 9), "F.Cu", None),  # a hole in front of its courtyard is
+        ("Dot", (20, 15), "F.Cu", None),  # it draws no courtyard
+        ("Chip", (33, 18), "F.Cu", "MH1"),  # in the room of the screw
+        ("Chip", (33, 20.2), "B.Cu", None),
     ],
 )
 def test_the_plan_names_a_part_in_a_keepout(part, at, layer, owner, brief, tmp_path):
     board = {"keepouts": [{**KEEPOUT, "rect_mm": [19, 14, 21, 16], "layers": ["F.Cu"]}]}
+    board["mounting_holes"] = [{"at_mm": [33, 15], **SCREW_HEAD}]
     raw = spec({"U9": "Radio", "C1": part}, {"A": "U9.1", "B": "C1.1"}, {}, board=board)
     if not brief:
         raw.pop("placement")
@@ -971,7 +976,10 @@ def test_the_plan_names_a_part_in_a_keepout(part, at, layer, owner, brief, tmp_p
     plan["parts"]["C1"].update(x_mm=at[0], y_mm=at[1], rotation_deg=0, layer=layer)
     again = check_placement_plan(raw, plan, out)
     rows = again["rules"]["keepouts"]["rows"]
-    named = [(r["ref"], r["keepout_of"] or "") for r in rows]
+    named = [(r["ref"], r["keepout_of"] or r["keepout"].split()[0]) for r in rows]
+    if owner == "MH1" and brief:
+        rows = again["rules"]["mounting_holes"]["rows"]
+        named = [(r["ref"], r["hole"]) for r in rows]
     assert named == [("C1", owner)] * (owner is not None)
     assert again["ok"] is (owner is None), again["rules"]
     build_pcb(apply_placement_plan(raw, plan)[0], out)

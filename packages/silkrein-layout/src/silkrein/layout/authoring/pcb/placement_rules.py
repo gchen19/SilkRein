@@ -15,8 +15,9 @@ bound it was held to — and a severity:
 * ``mounting_holes`` (error) — a part on a mounting hole of the board, nearer to
   it than the board's clearance of a hole, or in its keep-out (a plan made from
   a ``placement`` block only, #1207);
-* ``keepouts`` (error) — a part in a rule area that bars footprints on its side,
-  of the board (``board.keepouts``) or of another part, by its drawn shape;
+* ``keepouts`` (error) — a part whose drawn courtyard is in a rule area that bars
+  footprints on its side, as KiCad's DRC has it: of the board (``board.keepouts``),
+  of another part, or round a mounting hole where there is no rule for those;
 * ``off_outline`` (error for a pad, warning for a courtyard) — parts past a
   REQUESTED outline;
 * ``constraints`` (error) — a ``.constraints.json`` pose, edge or region the
@@ -33,19 +34,18 @@ bound it was held to — and a severity:
 * ``keep_together`` (warning) — a ``placement_prefs.keep_together`` group with
   a member farther than :data:`KEEP_TOGETHER_MM` from every other member.
 
-The verdict is the PLACER's (spacing envelope: pads + drawn courtyard, grown
+But for ``keepouts`` the verdict is the PLACER's (spacing envelope: pads + drawn courtyard, grown
 0.25 mm a side), stricter than KiCad's drawn courtyard. ``check_placement`` on
 the emitted board stays the authority on legality.
 """
 from __future__ import annotations
 
 import math
-from dataclasses import replace
 
 from . import footprint_geom as geom
 from .decap_distance import DECOUPLER_FAR_MM, decoupler_distance_rows
 from .emit_geom import _effective_pose
-from .keepout_field import AREA, KeepoutField
+from .keepout_field import KeepoutField
 from .stacked_guard import find_stacks, touching
 
 #: a crystal's longer pad-to-pin leg past this is a warning. Calibrated on the
@@ -154,18 +154,16 @@ def _overlaps(parts, nets, positions, rotations, clearance, shapes=None):
     return collisions, spacing
 
 
-def _in_keepouts(circuit, parts, positions, rotations, shapes=None) -> list[dict]:
-    """The parts in a rule area that bars footprints, as rows of
-    :meth:`.KeepoutField.intrusions`. Mounting holes and the outline have rules of their own."""
-    areas = KeepoutField(parts, circuit.board)
-    areas.fixed = tuple(ob for ob in areas.fixed if ob.kind == AREA)
+def _in_keepouts(circuit, parts, positions, rotations, holes) -> list[dict]:
+    """The parts whose courtyard is in a rule area that bars footprints, as rows of
+    :meth:`.KeepoutField.intrusions`; ``holes``: mounting holes whose keep-out is one."""
+    areas = KeepoutField(parts, circuit.board).rule_areas(holes)
     if not areas:
         return []
-    known = [p for p in parts if _rect(p, positions, rotations) is not None]
-    if shapes is None:
-        from .floorplan.verdict import Placed
-        shapes = Placed(replace(circuit, parts=known), positions, rotations)
-    return areas.intrusions({p.ref: p for p in known}, positions, rotations, shapes=shapes)
+    from .floorplan.verdict import Courtyards
+    known = {p.ref: p for p in parts if _rect(p, positions, rotations) is not None}
+    drawn = Courtyards(known.values(), positions, rotations)
+    return areas.intrusions(known, positions, rotations, shapes=drawn)
 
 
 def _off_outline(parts, outline_bbox, outline_polygon, cutouts=(),
@@ -445,7 +443,9 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     rules["spacing"] = _rule("warning", spacing)
     if shapes is not None:
         rules["mounting_holes"] = _rule("error", shapes.at_holes())
-    rules["keepouts"] = _rule("error", _in_keepouts(circuit, parts, positions, rotations, shapes))
+    # the keep-out of a hole is in the rule above, where there is one
+    holes = getattr(circuit.board, "mounting_holes", None) or () if shapes is None else ()
+    rules["keepouts"] = _rule("error", _in_keepouts(circuit, parts, positions, rotations, holes))
     if outline_requested:
         off_err, off_warn = _off_outline(
             parts, outline_bbox, outline_polygon,
@@ -469,6 +469,7 @@ def check_plan_rules(circuit, *, outline_bbox, outline_polygon=None,
     return {"ok": errors == 0, "errors": errors, "warnings": warnings,
             "verdict_basis": ("placer spacing envelope (pads + drawn courtyard + 0.25 mm); "
                               if shapes is None else "courtyards, holes and copper as drawn; ")
+                             + "keepouts: drawn courtyards; "
                              + "check_placement on the emitted board is the legality authority",
             "rules": rules,
             "measured": {"decouplers": decaps, "crystals": xtal, "companions": comp,
