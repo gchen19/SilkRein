@@ -4047,6 +4047,24 @@ clauses shape the code:
 
 Method: `design/footprint_symbol_methodology_570.md`.
 
+**Files that are already there (#59)**
+- `generate_part`, `generate_connector`, `generate_footprint_*` and `fetch_footprint` note each
+  `.kicad_sym`, `.kicad_mod` and 3D model they write in `<name>.provenance.json` beside it:
+  its SHA-256 and its part. They replace a file only when that note fits it. Any other file
+  is kept, the result goes beside it as `<name>_silkrein` (`_silkrein2`, ...), and a warning
+  names the kept file. Use the paths in the result; the symbol names the footprint that was
+  written.
+- Kept are: somebody else's file, one of ours that was edited, the same name for another part
+  or another maker, a link, a read-only file. `attach_3d_model` counts as an edit.
+- **Output from before these notes is kept too**, because it cannot be told from the user's,
+  unless a generator draws exactly the same again. The first rerun into an old `out_dir` gives
+  `_silkrein` files. Move the old ones away to get the first names back. Deleting
+  the `.provenance.json` files has the same effect.
+- KiCad's own symbol keeps the link to KiCad's own footprint, as before. A file of an
+  installed KiCad library is never written, and may have no copy beside it (SR-3077).
+- The shared `<library_dir>/<namespace>.kicad_sym` holds many parts, so it has no such note:
+  a different symbol of the same name in it is replaced, with a warning (SR-3081).
+
 **Verification**
 - `verification: confirmed` means the lands agree with a KiCad footprint of the part
   number or the package, that the footprint's own pin-1 or cathode mark is at the right

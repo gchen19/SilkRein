@@ -21,8 +21,8 @@ explicitly. This keeps the ``.pretty`` write reproducible under test.
 """
 from __future__ import annotations
 
+import contextlib
 import json
-import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -35,6 +35,7 @@ from silkrein.parts.footprints.adopted import (
     settle_adopted_symbol,
 )
 from silkrein.parts.footprints.backends import FootprintArtifact, FootprintBackend, FootprintQuery
+from silkrein.parts.footprints.owned import SCHEMA, place_copy, record, why_kept
 
 # --- registry --------------------------------------------------------------
 #
@@ -213,14 +214,14 @@ def write_provenance(
     URL — whatever the backend filled in), and the timestamp (see
     :func:`_provenance_timestamp` for the no-live-clock contract).
 
-    ``kept`` names the files that were there already and are not ours; what
-    ``files`` names and ``kept`` does not is what a later fetch may overwrite.
+    ``kept`` names the files that were there already and are not ours. ``written``, what
+    a later call may replace (:mod:`.owned`), is carried over from an earlier sidecar.
     """
     pretty_dir = Path(pretty_dir)
     pretty_dir.mkdir(parents=True, exist_ok=True)
     stem = _safe_stem(part_number)
     payload = {
-        "schema": "kicad_mcp.footprint_provenance.v1",
+        "schema": SCHEMA,
         "part_number": part_number,
         "manufacturer": manufacturer,
         "source_backend": backend,
@@ -235,6 +236,8 @@ def write_provenance(
         **({"kept": sorted(kept)} if kept else {}),
     }
     out = pretty_dir / f"{stem}.provenance.json"
+    with contextlib.suppress(OSError, ValueError, KeyError, TypeError):
+        payload["written"] = json.loads(out.read_text())["written"]
     out.write_text(json.dumps(payload, indent=2, sort_keys=True))
     return out
 
@@ -257,10 +260,10 @@ def adopt_artifact(
     + the provenance sidecar.
 
     Idempotent w.r.t. filenames: re-adopting the same part overwrites in place
-    — except a file of the local bundle the part came from, and any file the
-    part's sidecar does not say an earlier fetch wrote (SR-3077). Those are kept;
-    the result names a kept file only when it is what would have been written
-    (or the bundle's, SR-3071).
+    — except a file of the local bundle the part came from, and any file that is not
+    ours as we left it (SR-3077, :mod:`.owned`). Those are kept; the result names a
+    kept file when it is what would have been written (or the bundle's, SR-3071), else
+    the file that was written beside it (#59).
 
     The adopted footprint is then repaired like ``generate_part``'s
     (:func:`~.adopted.settle_adopted`), and a vendor's symbol gets pin types and
@@ -272,21 +275,21 @@ def adopt_artifact(
     originals = bundle_inodes((artifact.raw_metadata or {}).get("ul_bundle"))
     warnings: list[str] = []
 
-    ours = _written_before(pretty_dir, stem)
+    whose = {"part": part_number, "manufacturer": manufacturer}
     kept: list[str] = []
 
     def place(src: Any, suffix: str) -> Path | None:
         if not src or not Path(src).is_file():
             return None
         return _place(Path(src), pretty_dir / f"{stem}{suffix}",
-                      originals, ours, kept, warnings)
+                      originals, kept, warnings, whose)
 
     kicad_mod_dst = place(artifact.kicad_mod_path, ".kicad_mod")
     symbol_dst = place(artifact.symbol_path, ".kicad_sym")
     step_dst = place(artifact.step_path, ".step")
 
-    mod_kept = f"{stem}.kicad_mod" in kept
-    if kicad_mod_dst is None and not mod_kept:
+    mod_kept = kicad_mod_dst is not None and kicad_mod_dst.name in kept
+    if kicad_mod_dst is None:
         warnings.append(f"no footprint: {artifact.reason or 'the backend gave no file'}")
     warnings += settle_adopted(
         replace(artifact, kicad_mod_path=kicad_mod_dst), mod_path=kicad_mod_dst,
@@ -296,7 +299,7 @@ def adopt_artifact(
     # KiCad's own symbols keep their types and their link; a kept file is not ours.
     if symbol_dst and backend != "kicad_builtin" and symbol_dst.name not in kept:
         warnings += settle_adopted_symbol(
-            symbol_dst, f"{pretty_dir.stem}:{stem}" if kicad_mod_dst else None)
+            symbol_dst, f"{pretty_dir.stem}:{kicad_mod_dst.stem}" if kicad_mod_dst else None)
 
     # Re-point a copy of the artifact at the adopted paths so the provenance
     # sidecar's ``files`` block names the owned files, not the scratch ones.
@@ -314,6 +317,9 @@ def adopt_artifact(
         artifact=adopted, manufacturer=manufacturer, timestamp=timestamp,
         kept=kept,
     )
+    for path in (kicad_mod_dst, symbol_dst, step_dst):
+        if path and path.name not in kept:
+            record(path, **whose)
     return FetchResult(
         ok=True,
         backend=backend,
@@ -439,46 +445,28 @@ def _safe_stem(part_number: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "_", part_number).strip("_") or "part"
 
 
-def _written_before(pretty_dir: Path, stem: str) -> set[str]:
-    """Names of the files the part's sidecar says an earlier fetch wrote here.
-    A link is not among them, whatever the sidecar says: we write plain files,
-    and through a link the bytes lost would be another file's."""
-    try:
-        data = json.loads((pretty_dir / f"{stem}.provenance.json").read_text())
-        names = {n for n in data["files"].values() if n} - set(data.get("kept") or ())
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        return set()
-    paths = [p for p in (pretty_dir / n for n in names) if p.is_file()]
-    return {p.name for p in paths if not p.is_symlink() and p.stat().st_nlink == 1}
-
-
 def _place(
-    src: Path, dst: Path, originals: set[tuple[int, int]], ours: set[str],
-    kept: list[str], warnings: list[str],
-) -> Path | None:
-    """Copy ``src`` to ``dst`` unless a file we did not write is there. The path
-    the result names: ``None`` when what was kept is something else (a bundle's
-    own file is named all the same, SR-3071)."""
+    src: Path, dst: Path, originals: set[tuple[int, int]],
+    kept: list[str], warnings: list[str], whose: dict[str, Any],
+) -> Path:
+    """Copy ``src`` to ``dst``, or beside it when a file that is not ours to replace is
+    there; ``kept`` gets that file's name. The path the result names, which is the kept
+    file when it holds the same, or is a file of the bundle (SR-3071)."""
     of_bundle = is_original(dst, originals)
     if not of_bundle:
         if dst.exists() and dst.samefile(src):
             return dst  # the backend put it here itself
-        if not dst.exists() or dst.name in ours:
-            shutil.copyfile(src, dst)
-            return dst
+        if why_kept(dst, **whose) is None:
+            return place_copy(src, dst, notes=warnings, **whose)
     kept.append(dst.name)
-    if dst.read_bytes() == src.read_bytes():
+    if dst.is_file() and dst.read_bytes() == src.read_bytes():
         return dst
     if of_bundle:
         warnings.append(
             f"{dst} is a file of the bundle and was not overwritten; it is what "
             f"this result names — choose a pretty_dir outside the bundle")
         return dst
-    warnings.append(
-        f"{dst} was not overwritten: it is not the output of an earlier fetch of "
-        f"this part (no {dst.stem}.provenance.json says so); this result names no "
-        f"{dst.suffix} file — move it away or choose another pretty_dir")
-    return None
+    return place_copy(src, dst, notes=warnings, **whose)
 
 
 def _name_or_none(p: Optional[Path]) -> Optional[str]:

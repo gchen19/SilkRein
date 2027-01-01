@@ -61,8 +61,7 @@ def _attach_3d_to_result(
             footprint_lib_namespace, bundle_meta)
         return
 
-    import shutil
-
+    from silkrein.parts.footprints.owned import place_copy
     from silkrein.parts.threed import (
         PATH_STYLE_KICAD_3D,
         PATH_STYLE_KIPRJMOD,
@@ -85,9 +84,8 @@ def _attach_3d_to_result(
     # Path A: artifact ships its own STEP — DigiKey UL bundle.
     if artifact_step_path is not None and Path(artifact_step_path).is_file():
         src = Path(artifact_step_path)
-        dest = target_dir / src.name
-        if src.resolve() != dest.resolve():
-            shutil.copyfile(src, dest)
+        dest = place_copy(src, target_dir / src.name, part=result.part_number,
+                          notes=result.warnings, reuse=True)
         _attach_and_validate(
             mod_path=mod_path, step_path=dest,
             result=result, source_label="ul_inline",
@@ -137,10 +135,9 @@ def _attach_3d_to_result(
         )
         return
 
-    dest = target_dir / r.entry.path.name
     try:
-        if r.entry.path.resolve() != dest.resolve():
-            shutil.copyfile(r.entry.path, dest)
+        dest = place_copy(r.entry.path, target_dir / r.entry.path.name,
+                          part=result.part_number, notes=result.warnings, reuse=True)
     except OSError as exc:
         result.warnings.append(f"3d: copy failed: {exc}")
         return
@@ -197,11 +194,13 @@ def _attach_and_validate(
     validate_aabb,
 ) -> None:
     """Inner-loop helper used by both attachment paths."""
-    ar = attach_model(
-        mod_path, step_path,
-        path_style=path_style,
-        project_root=project_root,
-    )
+    from silkrein.parts.footprints.owned import editing
+    with editing(mod_path):
+        ar = attach_model(
+            mod_path, step_path,
+            path_style=path_style,
+            project_root=project_root,
+        )
     if not ar.ok:
         result.warnings.append(f"3d: attach failed: {ar.error}")
         return
@@ -225,28 +224,26 @@ def _mirror_to_library_3dshapes(
 ) -> None:
     """Copy the chosen STEP into ``<library_dir>/<namespace>.3dshapes/`` and
     rewrite the library-side .kicad_mod to use ``${KICAD10_3DMODEL_DIR}/…``."""
-    import shutil
-
     from silkrein.parts.footprints.adopted import is_bundle_original
+    from silkrein.parts.footprints.owned import editing, place_copy
     from silkrein.parts.threed import PATH_STYLE_KICAD_3D
 
     shared_3d = library_dir / f"{footprint_lib_namespace}.3dshapes"
     shared_3d.mkdir(parents=True, exist_ok=True)
     shared_dest = shared_3d / step_path.name
-    if (step_path.resolve() != shared_dest.resolve()
-            and not is_bundle_original(shared_dest, bundle_meta)):
-        shutil.copyfile(step_path, shared_dest)
+    if not is_bundle_original(shared_dest, bundle_meta):
+        shared_dest = place_copy(step_path, shared_dest, part=result.part_number,
+                                 notes=result.warnings, reuse=True)
 
     # The shared-library copy of the .kicad_mod lives under
     # <library_dir>/<namespace>.pretty/. Rewrite its (model …) to use the
     # env-var path; this is what KiCad's HTTP library resolves against.
-    shared_pretty = library_dir / f"{footprint_lib_namespace}.pretty"
-    if result.kicad_mod_path is not None:
-        shared_mod = shared_pretty / Path(result.kicad_mod_path).name
-        if shared_mod.is_file() and not is_bundle_original(shared_mod, bundle_meta):
+    shared_mod = result.library_mod_path
+    if shared_mod is not None and shared_mod.is_file():
+        with editing(shared_mod):
             ar = attach_model(
                 shared_mod, shared_dest,
                 path_style=PATH_STYLE_KICAD_3D,
                 library_subdir=f"{footprint_lib_namespace}.3dshapes",
             )
-            result.warnings.extend(f"3d: library copy: {w}" for w in ar.warnings)
+        result.warnings.extend(f"3d: library copy: {w}" for w in ar.warnings)
