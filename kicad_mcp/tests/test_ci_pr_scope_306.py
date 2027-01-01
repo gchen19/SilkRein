@@ -81,6 +81,22 @@ def test_the_live_routing_job_is_wired_up(shards):
     assert "routing-pr" in jobs["pytest"]["needs"]
 
 
+def test_the_default_jobs_have_ngspice():
+    """#1291: without it every SPICE test skips, and the run is green."""
+    yaml = pytest.importorskip("yaml")
+    jobs = yaml.safe_load((GITHUB / "workflows" / "ci.yml").read_text())["jobs"]
+    [env] = [s for s in jobs["test"]["steps"] if s.get("uses") == "./.github/actions/hosted-env"]
+    assert env["with"]["ngspice"] == "true"
+    action = yaml.safe_load((GITHUB / "actions" / "hosted-env" / "action.yml").read_text())
+    assert "ngspice" in action["inputs"]
+    steps = action["runs"]["steps"]
+    [install] = [s for s in steps if "inputs.ngspice == 'true'" in s.get("if", "")]
+    assert "apt-get install" in install["run"] and "ngspice" in install["run"]
+    # the package index is refreshed by the KiCad step
+    update = next(s for s in steps if "apt-get update" in s.get("run", ""))
+    assert steps.index(update) < steps.index(install)
+
+
 @pytest.mark.parametrize("path", [
     SCH + "sch_gd/trunk_destrike.py",        # broke test_schematic_edit_1537, no import
     SCH + "sch/gd_bridge.py",
