@@ -164,9 +164,9 @@ RULES: dict[str, Rule] = {
     "route_diff_pairs": Rule(
         wrong=("diff_pairs.failed>0", "warnings~^impedance: .* target is not met"),
         open=("impedance_model.source=none", "erc_delta=null & warnings~ERC")),
-    "route_length_matched": Rule(wrong=("warnings~^impedance: .* target is not met",
-                                        "warnings~pin_delay_ps"),
-                                 open=("impedance_model.source=none",)),
+    "route_length_matched": Rule(wrong=("warnings~^impedance: .* target is not met",),
+                                 open=("impedance_model.source=none",
+                                       "warnings~pin_delay_ps")),
     "route_through_waypoints": Rule(wrong=("waypoints[].steered=false", "regressed=true"),
                                     open=("skipped>0",)),
     "fanout": Rule(wrong=("drc_errors_added_by_type>0", "parts[].ok=false")),
