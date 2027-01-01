@@ -113,7 +113,9 @@ def test_fresh_emit_of_a_former_carrier_has_no_point_wire(fx):
     flags = _flag_anchors(shipped)
     added = [w for w in _wires(shipped) if w not in set(_wires(raw))]
     assert [w for w in added if not flags & set(w)] == []
-    assert set(_junctions(shipped)) <= set(_junctions(raw))
+    # ... and no dot, save the one where such a stub, or such a flag, joins its net (#1239).
+    joints = flags.union(*added)
+    assert _junctions(shipped) - _junctions(raw) - joints == set()
 
 
 def test_scoring_frames_carry_no_point_wire():
