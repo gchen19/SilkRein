@@ -15,7 +15,8 @@ refuse a build (an open supply pin is refused before it, :mod:`.supply_pin_gate`
   (:mod:`.spec_check`, #366) on the spec as it was given. The motif forecast, its
   slowest part, is left out; it reports ``info`` findings only. A ``schematic=False``
   build leaves out the rules about the sheets too. ``pins_not_in_spec`` in it lists the
-  pins the sheet marks no-connect although the spec does not mention them (#854).
+  pins the sheet marks no-connect although the spec does not mention them (#854). A spec that
+  leaves parts or pins open on purpose also has its ``verdict`` and ``waivers`` here (#1301).
 * ``pwr_flags`` — every net that got a PWR_FLAG, which keeps ERC from asking what feeds it
   (:mod:`.flagged_nets`, #854); absent on a ``schematic=False`` build.
 """
@@ -152,7 +153,8 @@ def spec_check_report(spec, extra_lib_symbols: dict | None = None, *,
             warnings.simplefilter("ignore")
             got = check_spec(spec, extra_lib_symbols=extra_lib_symbols, forecast=False,
                              schematic=schematic)
-        return {"checked": True, "counts": got["counts"],
+        waived = {k: got[k] for k in ("verdict", "waivers")} if got["waivers"] else {}
+        return {"checked": True, **waived, "counts": got["counts"],
                 "findings": [f for f in got["findings"] if f["severity"] != "info"],
                 "pins_not_in_spec": got.get("pins_not_in_spec") or {}}
     except Exception as exc:

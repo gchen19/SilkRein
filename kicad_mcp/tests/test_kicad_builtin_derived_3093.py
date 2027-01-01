@@ -215,13 +215,17 @@ def test_the_librarys_own_file_is_kept_and_not_named(stock, tmp_path):
     assert before.items() <= _snapshot(tmp_path / "libs").items()
 
 
-def test_our_own_earlier_output_is_overwritten(stock, tmp_path):
+def test_an_earlier_output_without_a_note_is_kept(stock, tmp_path):
+    """It cannot be told from the user's own file (#59); the whole symbol goes beside it."""
     old = tmp_path / "o" / "KID3093.kicad_sym"
     old.parent.mkdir()
     old.write_text(_lib(KID))  # what a fetch used to write
-    art = _fetch("KID3093", tmp_path / "o")
-    assert art.symbol_path == old and "extends" not in old.read_text()
-    assert "warnings" not in art.raw_metadata
+    for _ in range(2):
+        art = _fetch("KID3093", tmp_path / "o")
+        assert art.symbol_path == old.with_name("KID3093_silkrein.kicad_sym")
+        assert old.read_text() == _lib(KID)
+        assert "extends" not in art.symbol_path.read_text()
+        assert str(old) in art.raw_metadata["warnings"][0]
 
 
 # --- refused -------------------------------------------------------------------

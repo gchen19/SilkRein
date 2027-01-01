@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 
 from silkrein.authoring.authoring.open_supplies import open_supplies
 from silkrein.core import sexpr
+from silkrein.parts.authoring.pcb.part_declarations import unwired_reasons
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 from silkrein.schematic.authoring.rule_layout.net_use import FLAG_CLASH
 
@@ -43,6 +44,7 @@ class SpecPins:
     drawn: Mapping[tuple[str, str], str]
     symbols: Mapping[str, str]      # {reference: net} of the supply and ground symbols we added
     bare: Mapping[str, str] = field(default_factory=dict)   # {reference: what supply it lacks}
+    unwired: frozenset[str] = frozenset()   # the spec says why these are in no net (#1301)
 
     def on(self, net: str) -> list[tuple[str, str]]:
         return [at for at, name in self.nets.items() if name == net]
@@ -75,7 +77,8 @@ def spec_pins(circuit, spec: Mapping, drawing, symbols: Mapping[str, str]) -> Sp
         for pad, (kind, at) in _drawn_pins(cat, part.symbol).items():
             types[part.ref, pad], places[part.ref, pad] = kind, (part.ref, *at)
     drawn = {(drawing.parts[r].ref, q.num): q.type for r in drawing.parts for q in drawing.pins(r)}
-    return SpecPins(nets, types, places, drawn, symbols, open_supplies(circuit, cat, drawing))
+    return SpecPins(nets, types, places, drawn, symbols, open_supplies(circuit, cat, drawing),
+                    frozenset(unwired_reasons(circuit.parts)))
 
 
 def _drawn_pins(cat: SymbolCatalog, symbol: str | None) -> dict[str, tuple]:

@@ -97,7 +97,8 @@ def generate_part(
 
     Returns ``ok``, ``source``, ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
     ``family_canonical``, ``ref_prefix``, ``tokens``, ``estimated_cost_usd``, ``banks``,
-    ``pin_renames``, ``warnings``, ``error``.
+    ``pin_renames``, ``warnings``, ``error``. Use the paths returned: a file that
+    SilkRein did not write, or one edited since, is kept, and the part is ``<name>_silkrein``.
     """
     from silkrein.parts.extraction import generate_part as _generate_part
     result = _generate_part(
@@ -1090,7 +1091,9 @@ def generate_connector(
 
     Returns ``{ok, family, pincount, kicad_mod_path, kicad_sym_path,
     symbol_name, warnings, error}``. Add the .pretty and .kicad_sym to the
-    library tables to use them; ref prefix is ``J``.
+    library tables to use them; ref prefix is ``J``. A file of that name that
+    SilkRein did not write, or that was edited since, is kept: the result is then
+    ``<name>_silkrein`` beside it, with a warning.
     """
     from silkrein.parts.connectors import generate_connector as _generate_connector
     kwargs: dict = {}

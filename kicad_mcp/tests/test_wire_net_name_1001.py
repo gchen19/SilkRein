@@ -393,3 +393,132 @@ def test_accepted_label_grows_the_running_cluster_box():
     _grow_cluster(clusters, near, (12.0, 5.0), (11.0, 4.0, 15.0, 6.0))
     assert clusters["a"] == (0.0, 0.0, 15.0, 10.0)
     assert clusters["b"] == (20.0, 0.0, 30.0, 10.0)
+
+
+# --- #1166: no name lies along its own wire ----------------------------------
+
+
+def _named(wires, *, flag=False):
+    """The label ``name_wired_nets`` puts on the net SIG drawn as ``wires``."""
+    from kicad_mcp.authoring.sch_gd.ir import Geometry, WireSeg
+    g = Geometry(wires=[WireSeg(a, b, net) for a, b, net in wires])
+    if flag:
+        g.hex_label_nets = frozenset({"SIG"})
+    circuit = type("C", (), {"nets": [type("N", (), {"name": "SIG"})()]})()
+    name_wired_nets(g, circuit, ref_bboxes={})
+    return [(lab.at, lab.rotation, lab.raised, lab.justify) for lab in g.labels]
+
+
+_LEVEL = ((0.0, 50.8), (40.64, 50.8), "SIG")
+_UPRIGHT = ((20.32, 0.0), (20.32, 40.64), "SIG")
+
+
+def test_1166_a_name_on_a_level_wire_is_raised_above_it():
+    assert _named([_LEVEL]) == [((20.32, 50.8), 0.0, True, "left")]
+
+
+def test_1166_a_name_on_an_upright_wire_reads_level_from_it():
+    assert _named([_UPRIGHT]) == [((20.32, 20.32), 0.0, False, "left")]
+
+
+def test_1166_the_upright_wire_is_taken_before_a_longer_level_one():
+    level = ((20.32, 40.64), (76.2, 40.64), "SIG")
+    assert _named([level, _UPRIGHT]) == [((20.32, 20.32), 0.0, False, "left")]
+
+
+def test_1166_a_flag_on_a_level_wire_stands_upright():
+    """KiCad lifts a flag's text and leaves its outline on the wire, so it is not raised."""
+    assert _named([_LEVEL], flag=True) == [((20.32, 50.8), 90.0, False, "left")]
+
+
+def test_1166_a_place_with_no_wire_across_the_text_comes_first():
+    """Another net's wire runs where the name would read from the middle of the wire."""
+    beside = ((22.86, 0.0), (22.86, 40.64), "OTHER")
+    assert _named([_UPRIGHT, beside]) == [((20.32, 20.32), 0.0, False, "right")]
+
+
+_TWO_RESISTORS = {
+    "parts": [
+        {"ref": "J1", "value": "IN", "symbol": "Connector_Generic:Conn_01x02", "footprint": "0603"},
+        {"ref": "R1", "value": "10k", "symbol": "Device:R", "footprint": "0603"},
+        {"ref": "R2", "value": "10k", "symbol": "Device:R", "footprint": "0603"},
+        {"ref": "C1", "value": "100nF", "symbol": "Device:C", "footprint": "0603"},
+        {"ref": "J2", "value": "OUT", "symbol": "Connector_Generic:Conn_01x02",
+         "footprint": "0603"}],
+    "nets": [{"name": "SIG_IN", "nodes": [["J1", "1"], ["R1", "1"]]},
+             {"name": "SIG_MID", "nodes": [["R1", "2"], ["R2", "1"], ["C1", "1"]]},
+             {"name": "SIG_OUT", "nodes": [["R2", "2"], ["J2", "1"]]},
+             {"name": "GND", "nodes": [["J1", "2"], ["C1", "2"], ["J2", "2"]]}]}
+
+
+@pytest.mark.parametrize("flags", [True, False])
+def test_1166_no_name_of_a_build_is_struck_by_its_own_wire(tmp_path: Path, flags: bool):
+    from kicad_mcp.authoring.sch.boundary_score import score_schematic
+    more = {} if flags else _LEVER_ONLY
+    res = build_project(_TWO_RESISTORS, tmp_path, project_name="two", engine="sch_gd",
+                        place_board=False, sch_gd_levers={"wire_net_names": True}, **more)
+    sch = _sch(res, tmp_path)
+    assert {"SIG_IN", "SIG_MID", "SIG_OUT"} <= _labels(sch)
+    score = score_schematic(sch, detect_label_struck_by_own_wire=True)
+    assert not [v.description for v in score.hard if v.kind.value == "label_struck_by_own_wire"]
+
+
+# A default build turns one label per net into a flag after the solve (SR-1797), and the
+# flag of a raised name lay on the wire again (Net-(D1-A) of b1_buck).
+
+
+def _raised_name(at: tuple, name: str = "SIG") -> str:
+    """A sheet with a level wire from x = 20.32 to 60.96 and ``name`` raised at ``at``."""
+    from kicad_mcp.authoring.sch.emit import emit_label, emit_wire_segment
+    uid = "00000000-0000-4000-8000-{:012d}".format
+    label = emit_label(name, at, uid(2), justify="left", rotation_deg=0)
+    assert "(justify left))" in label
+    return "".join(["(kicad_sch\n", emit_wire_segment((20.32, 50.8), (60.96, 50.8), uid(1)), "\n",
+                    label.replace("(justify left))", "(justify left bottom))"), "\n)\n"])
+
+
+def _flag_poses(texts) -> list[tuple]:
+    pose = re.compile(r"\(global_label .*?\(at ([-\d.]+) [-\d.]+ (\d+)\).*?\(justify (\w+)\)",
+                      re.DOTALL)
+    return [(float(m[1]), int(m[2]), m[3]) for m in map(pose.search, texts)]
+
+
+def test_1166_the_flag_of_a_raised_name_stands_upright(tmp_path: Path, monkeypatch):
+    from kicad_mcp.authoring.sch import one_global_label as ogl
+    from kicad_mcp.authoring.sch.boundary_score import score_schematic
+    monkeypatch.setattr(ogl, "_netlist", lambda _sch: None)
+    sch = tmp_path / "s.kicad_sch"
+    sch.write_text(_raised_name((35.56, 50.8)))
+    got = ogl.promote_one_label_per_net(sch, {"SIG": "bidirectional"})
+    assert got["promoted"] == ["SIG"] and got["costly"] == []
+    assert _flag_poses([sch.read_text()]) == [(35.56, 90, "left")]
+    score = score_schematic(sch, detect_label_struck_by_own_wire=True)
+    assert not [v for v in score.hard if v.kind.value == "label_struck_by_own_wire"]
+
+
+def test_1166_a_raised_label_on_the_end_of_a_wire_is_promoted_as_before():
+    """A bus member's: no build without the lever changes."""
+    from kicad_mcp.authoring.sch import one_global_label as ogl
+    end = ogl._promotions(_raised_name((60.96, 50.8)), "SIG", "bidirectional")
+    assert _flag_poses(end) == [(60.96, 0, "left")]
+
+
+@pytest.mark.parametrize("raised", [True, False])
+def test_1166_a_raised_name_with_no_room_for_its_flag_keeps_its_place(
+        tmp_path: Path, monkeypatch, raised: bool):
+    """The flag goes where it costs less, and an auto-named net gets one too: the name that
+    stays is a plain label, and KiCad puts the sheet's path before it."""
+    from kicad_mcp.authoring.sch import one_global_label as ogl
+    name = "Net-(D1-A)"
+    text = _raised_name((35.56, 50.8), name)
+    if not raised:
+        text = text.replace("left bottom", "left")
+    monkeypatch.setattr(ogl, "_new_flag_variants", lambda *_a: ["elsewhere"])
+    monkeypatch.setattr(ogl, "_lex", lambda *_a: (0, 0, 1, 0))
+    best, cur = ((0, 1, 0, 0), "on the wire"), (0, 0, 0, 0)
+    report = {"kept_labels": [], "unflagged_auto_named": []}
+    got = ogl._new_flag_if_cheaper(best, text, name, "bidirectional", None, None, None, (0, 0),
+                                   tmp_path / "x", (), cur, report)
+    assert got == ((((0, 0, 1, 0), "elsewhere"), True) if raised else (best, False))
+    if raised:
+        assert not ogl._stands_alone(name, got[1], got[0], cur, True, report)

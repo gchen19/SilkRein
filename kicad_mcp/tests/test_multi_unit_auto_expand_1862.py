@@ -102,15 +102,11 @@ def test_a_declared_unit_is_kept_and_only_the_lowest_entry_keeps_its_position():
     assert ["at_mm" in p for p in u1] == [True, False, False]
 
 
-def test_a_part_decoupled_without_a_pin_is_left_for_the_gate():
-    """``parse_spec`` refuses a ``decouples`` that names a part in per-unit form and no pin of
-    it, so expanding would only trade one refusal for a less helpful one. With the pin the
-    part is expanded like any other (#1176)."""
+@pytest.mark.parametrize("target", ["U1.8", "U1"])
+def test_a_decoupled_part_is_expanded_like_any_other(target):
+    """With a pin (#1176) and without one (#1303)."""
     spec = _dual()
-    spec["parts"][3]["decouples"] = "U1"
-    new, warnings = expand_single_entry_multi_unit(spec)
-    assert new is spec and warnings == []
-    spec["parts"][3]["decouples"] = "U1.8"
+    spec["parts"][3]["decouples"] = target
     new, warnings = expand_single_entry_multi_unit(spec)
     assert [p["unit"] for p in new["parts"] if p["ref"] == "U1"] and len(warnings) == 1
     parse_spec(new)

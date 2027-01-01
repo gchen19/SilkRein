@@ -5,6 +5,7 @@ and never over a file of the caller's own bundle (SR-3071).
 from __future__ import annotations
 
 import shutil
+import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -52,25 +53,59 @@ def _we_wrote(sym: Path) -> bool:
     return f'(generator "{GENERATOR_NAME}")' in head
 
 
+def footprint_place(
+    res: GeneratePartResult, mod_path: Path, shared_pretty: Path, meta: dict | None,
+    manufacturer: str | None,
+) -> Path:
+    """Where in the shared ``.pretty`` the part's footprint goes (:mod:`..footprints.owned`)."""
+    from silkrein.parts.footprints.adopted import is_bundle_original
+    from silkrein.parts.footprints.owned import choose
+    dest = shared_pretty / mod_path.name
+    if is_bundle_original(dest, meta):
+        return dest
+    return choose(dest, part=_whose(res, mod_path), notes=res.warnings,
+                  manufacturer=manufacturer)
+
+
+def _whose(res: GeneratePartResult, mod_path: Path) -> str:
+    """The part the footprint is of: two order codes of one package share the file."""
+    from silkrein.parts.footprints.owned import part_of
+    return part_of(mod_path) or res.part_number
+
+
 def copy_footprint_to_library(
-    res: GeneratePartResult, mod_path: Path | str, shared_pretty: Path,
-    meta: dict | None = None,
+    res: GeneratePartResult, mod_path: Path, dest: Path, meta: dict | None,
+    manufacturer: str | None,
 ) -> None:
-    """Copy a part's footprint into the shared ``.pretty``, upgraded if it can
+    """Copy a part's footprint to ``dest`` in the shared ``.pretty``, upgraded if it can
     be; when it stays legacy, say so about this copy too (the note on the
     part's own file names only that file's directory)."""
     from silkrein.parts.footprints.adopted import modernize
-    dest = shared_pretty / Path(mod_path).name
+    from silkrein.parts.footprints.owned import record
     if _is_callers(res, dest, meta):
         return
     shutil.copyfile(mod_path, dest)
     res.warnings.extend(f"library copy {dest}: {note}" for note in modernize(dest))
+    record(dest, part=_whose(res, mod_path), manufacturer=manufacturer)
+    res.library_mod_path = dest
 
 
 def merge_symbol_into_library(
     res: GeneratePartResult, symbol_path: Path, shared_sym: Path, meta: dict | None,
+    *, footprint_id: str | None = None,
 ) -> None:
-    """:func:`~..symbols.merge_library_files`, except into the caller's file."""
+    """:func:`~..symbols.merge_library_files`, except into the caller's file. The symbol
+    names ``footprint_id``, when the footprint's copy has another name than the part's."""
+    from silkrein.parts.footprints.adopted import with_footprint_id
     from silkrein.parts.symbols import merge_library_files
-    if not _is_callers(res, shared_sym, meta):
+    if _is_callers(res, shared_sym, meta):
+        return
+    if footprint_id is None:
         merge_library_files(shared_sym, symbol_path, notes=res.warnings)
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / symbol_path.name
+        copy.write_text(
+            with_footprint_id(symbol_path.read_text(encoding="utf-8"), footprint_id),
+            encoding="utf-8")
+        merge_library_files(shared_sym, copy, notes=res.warnings)

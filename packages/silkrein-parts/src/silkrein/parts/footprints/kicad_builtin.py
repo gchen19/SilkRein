@@ -47,7 +47,6 @@ from __future__ import annotations
 
 import os
 import re
-import shutil
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -66,6 +65,7 @@ from silkrein.parts.footprints.mpn_match import (
     rank,
 )
 from silkrein.parts.footprints.mpn_match import norm as _norm
+from silkrein.parts.footprints.owned import choose, place_copy, record
 from silkrein.parts.package_family import family_classes
 from silkrein.parts.symbols.derived import DerivedSymbolError, flatten_symbol
 from silkrein.parts.symbols.generators import _extract_symbol_blocks
@@ -358,7 +358,7 @@ class KicadBuiltinBackend:
         fp_id = _read_footprint_property(flat or src_text, match.name)
         sym_path = self._place_symbol(
             match, src_text, flat, out_dir / f"{stem}.kicad_sym", warnings,
-            keep_footprint=found.how.proven)
+            query=query, keep_footprint=found.how.proven)
 
         # --- footprint: pair iff the symbol names a resolvable one, and the
         # match proves the package ----------------------------------------
@@ -376,7 +376,7 @@ class KicadBuiltinBackend:
             mod_src = self._resolve_footprint(fp_id)
             if mod_src is not None:
                 mod_path, in_place = self._place_footprint(
-                    mod_src, out_dir / f"{stem}.pretty", warnings)
+                    mod_src, out_dir / f"{stem}.pretty", warnings, query)
             else:
                 fp_reason = f"symbol names footprint {fp_id!r} but it wasn't found in stock libs"
         else:
@@ -410,33 +410,23 @@ class KicadBuiltinBackend:
         """Every root, symbol or footprint, whose files are never written."""
         return [Path(r) for r in (*self._symbol_roots, *self._footprint_roots)]
 
-    def _why_kept(self, dst: Path) -> str | None:
-        """Why ``dst`` must not be written, or ``None``. The libraries are only
-        listed when there is a file to ask about. A ``.kicad_sym`` that is not
-        one symbol is kept wherever it is: replacing it would lose the others."""
-        if not dst.is_file():
-            return None
-        if is_original(dst, library_inodes(self.library_roots())):
-            return "is a file of a KiCad library"
-        if dst.suffix == ".kicad_sym":
-            names = symbol_names(dst)
-            if names is None:
-                return "is not a symbol library that can be read"
-            if len(names) > 1:
-                return f"is a library of {len(names)} symbols"
-        return None
+    def _of_a_library(self, dst: Path) -> bool:
+        """Is ``dst`` a file of a KiCad library? They are only listed when there is
+        a file to ask about."""
+        return dst.is_file() and is_original(dst, library_inodes(self.library_roots()))
 
     def _place_symbol(
         self, match: _SymEntry, src_text: str, flat: str | None, dst: Path,
-        warnings: list[str], *, keep_footprint: bool = True,
+        warnings: list[str], *, query: FootprintQuery, keep_footprint: bool = True,
     ) -> Path | None:
         """Write the matched symbol, ``flat`` when it is a derived one, to
         ``dst``; the file that holds it. Without ``keep_footprint`` the copy
         names no footprint: the symbol's own is for another package.
 
-        When ``dst`` is kept, that is ``dst`` if it is what we would have
-        written, else the library file if it holds this symbol alone and whole,
-        else none: a consumer reads a part's symbol file as that one symbol."""
+        When ``dst`` is a library's own file, that is ``dst`` if it is what we would
+        have written, else the library file if it holds this symbol alone and whole,
+        else none: a consumer reads a part's symbol file as that one symbol. Any other
+        file that is not ours is kept too, and ours goes beside it (#59)."""
         src = Path(match.path)
         if flat is not None:
             data = flat.encode()
@@ -448,9 +438,11 @@ class KicadBuiltinBackend:
         if not keep_footprint:
             data = re.sub(
                 rb'(\(property\s+"Footprint"\s+)"[^"]*"', rb'\1""', data, count=1)
-        why = self._why_kept(dst)
-        if why is None:
+        if not self._of_a_library(dst):
+            dst = choose(dst, part=query.part_number, manufacturer=query.manufacturer,
+                         notes=warnings)
             dst.write_bytes(data)
+            record(dst, part=query.part_number, manufacturer=query.manufacturer)
             return dst
         named: Path | None = None
         if dst.read_bytes() == data:
@@ -458,27 +450,25 @@ class KicadBuiltinBackend:
         elif flat is None and symbol_names(src) == [match.name]:
             named = src
         warnings.append(
-            f"symbol: {dst} {why} and was not written; this result names "
+            f"symbol: {dst} is a file of a KiCad library and was not written; this result names "
             + (str(named) if named else
                f"no symbol file (the symbol is '{match.lib}:{match.name}', in {src})")
             + "; choose an out_dir outside the library to get a copy")
         return named
 
     def _place_footprint(
-        self, src: Path, pretty: Path, warnings: list[str],
+        self, src: Path, pretty: Path, warnings: list[str], query: FootprintQuery,
     ) -> tuple[Path, bool]:
         """Copy ``src`` into ``pretty``: the footprint to name, and whether it
         is a library's own file. When the output path is one, that is the file
         there if it is the same footprint, else ``src`` itself."""
         dst = pretty / f"{src.stem}.kicad_mod"
-        why = self._why_kept(dst)
-        if why is None:
-            pretty.mkdir(exist_ok=True)
-            shutil.copyfile(src, dst)
-            return dst, False
+        if not self._of_a_library(dst):
+            return place_copy(src, dst, part=query.part_number,
+                              manufacturer=query.manufacturer, notes=warnings), False
         named = dst if dst.read_bytes() == src.read_bytes() else src
         warnings.append(
-            f"footprint: {dst} {why} and was not written; this result names "
+            f"footprint: {dst} is a file of a KiCad library and was not written; this result names "
             f"{named}; choose an out_dir outside the library to get a copy")
         return named, True
 

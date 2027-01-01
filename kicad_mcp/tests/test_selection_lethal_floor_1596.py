@@ -44,6 +44,7 @@ from __future__ import annotations
 import copy
 import inspect
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -329,7 +330,7 @@ def _rescue(monkeypatch, *, rungs, incumbent, lens, pinned=None):
 
     rebind_everywhere(monkeypatch, reg, "_try_rescue_rung", _rung)
     spec = gh.load_spec(_WIRING_FX)
-    combo, _res = reg.rescue_levers(spec, dict(incumbent), object(),
+    combo, _res = reg.rescue_levers(spec, dict(incumbent), SimpleNamespace(parts={}),
                                     pinned_refs=pinned)
     return combo
 

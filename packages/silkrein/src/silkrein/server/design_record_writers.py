@@ -156,11 +156,12 @@ class _Reports:
 
     def entry(self, project: dr.Project, record: str, graded: list[Path], tool: str, *,
               parity: bool = True, waivers: list[dict] | None = None,
-              place: Path | None = None) -> list[dict]:
+              place: Path | None = None, gap: str | None = None) -> list[dict]:
         """The entry for the report on ``graded[0]`` when the tool wrote one, else ``[]``.
         A report older than a file it graded grades something else by now: it is left as
         the drift it is. ``waivers``: those given to a review, not on record before it.
-        ``place``: where the report is, when not beside the design."""
+        ``place``: where the report is, when not beside the design. ``gap``: why the run
+        compared the board with no schematic; the report itself does not say so."""
         report = (place or graded[0].with_suffix(f".{record}.json")).resolve()
         now = self._stamps().get(report)
         if now is None or now == self.was.get(report):
@@ -173,7 +174,8 @@ class _Reports:
             report = _kept(project, report)
         doc = json.loads(report.read_text(encoding="utf-8"))
         return [dr.entry(project, record, path=report, written_by=tool,
-                         outcome=_outcome(record, doc, graded[0], parity=parity, waivers=waivers),
+                         outcome=_outcome(record, doc, graded[0], parity=parity, waivers=waivers,
+                                          gap=gap),
                          computed_from={"design": design})]
 
 
@@ -188,15 +190,20 @@ def _kept(project: dr.Project, report: Path) -> Path:
 
 
 def _outcome(record: str, doc: dict, design: Path, *, parity: bool,
-             waivers: list[dict] | None = None) -> dict:
+             waivers: list[dict] | None = None, gap: str | None = None) -> dict:
     if record == "erc":
         from silkrein.core.erc_severity import erc_completeness
         return _erc_outcome(erc_completeness(doc, design, waivers))
 
     class _Drc:
         report = doc
-    out = _drc_outcome(_Drc, design, waivers)
-    return out if parity else {**out, "parity": None}      # not run: no count, not zero
+    if not parity:                              # not run: no count, not zero
+        return _drc_outcome(_Drc, design, waivers)
+    from silkrein.core.parity_grade import grade, not_compared
+    from silkrein.core.schematic import origin_schematic
+    sch = origin_schematic(design)
+    return _drc_outcome(_Drc, design, waivers,
+                        grade(doc, design, sch, gap=not_compared(None, sch, gap)))
 
 
 # --- a routing step's board ---------------------------------------------------------
@@ -368,8 +375,10 @@ def _design_review(call: dict, tool: str) -> Finish | None:
             rows += reports.entry(project, "erc", [sch], tool, place=places["erc"],
                                   waivers=check_waivers(call["waivers"], "erc"))
         if pcb:
+            drc = result["checks"].get("drc") or {}
             rows += reports.entry(project, "drc", graded, tool, place=places["drc"],
-                                  waivers=check_waivers(call["waivers"], "drc"))
+                                  waivers=check_waivers(call["waivers"], "drc"),
+                                  gap=drc.get("reason") if drc.get("parity", 0) is None else None)
         return rows
     return _into(project, tool, entries)
 

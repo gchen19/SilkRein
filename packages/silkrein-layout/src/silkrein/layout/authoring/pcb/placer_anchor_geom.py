@@ -11,6 +11,8 @@ import warnings
 from dataclasses import dataclass, replace
 from typing import Optional
 
+from silkrein.core.supply_pins import GROUND_NET_RE as _GROUND_NET_RE
+
 from . import footprint_geom as geom
 from .pad_apertures import lead_positions
 from .placer_constraints import _part_center_half, _part_reach
@@ -205,9 +207,6 @@ def _orient_min_trace(comp, pos, base_rot: float, conns, *, role=None) -> float:
     best_primary = min(c[1] for c in cands)
     near = [c for c in cands if c[1] <= best_primary + _ORIENT_BALANCE_TIE_MM]
     return min(near, key=lambda c: c[2])[0]
-
-
-_GROUND_NET_RE = re.compile(r"(?i)(?:^|[/_])(?:a|p|d)?gnd\b|ground|^vss")
 
 
 _SWITCH_NET_RE = re.compile(r"^(SW|LX|PH|SWH|SWL|BOOT|BST)\d*$", re.IGNORECASE)

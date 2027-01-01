@@ -17,7 +17,9 @@ Each row is ``{status, findings?, reason?, worst?, tool}``:
   ``not_assessed``, for sub-checks) lists it. ERC and DRC are this when the project
   set a check to ignore, lowered one from error to warning, or has a custom rule that does
   either (``core.ignored_checks`` has the three lists); DRC is it too when the board was
-  compared with no schematic (``parity`` is then null, never 0). Never a pass either;
+  compared with no schematic (``parity`` is then null, never 0). Never a pass either.
+  ``core.parity_grade`` says which differences from the schematic are findings: a net that
+  is only named otherwise is counted (``parity_renamed``) and is none;
 * ``waived`` — one of the two above, and a named person accepted that; for ERC and DRC,
   accepted each weakened check by its name, on record until it is weakened another way
   (``design_review_table``); the top-level ``waived`` says who and why;
@@ -42,6 +44,7 @@ from collections.abc import Callable
 
 from silkrein.core.check_waivers import WaiverRefusedError
 from silkrein.core.kicad_files import nothing_placed
+from silkrein.core.parity_grade import Parity, grade, not_compared, said
 from silkrein.core.report_folder import report_path
 from silkrein.core.run_report import require_report
 from silkrein.server import design_review_rows as rows_
@@ -73,12 +76,12 @@ from silkrein.server.design_review_table import short as _short
 __all__ = ["CHECKS", "WORST_ROWS", "Review", "refusal", "run"]
 
 
-def _by_type(violations: list[dict]) -> list[dict]:
+def _by_type(violations: list[dict], text=lambda v: v.get("description")) -> list[dict]:
     """One row per violation type, most frequent first, with one example."""
     seen: dict[str, dict] = {}
     for v in violations:
         row = seen.setdefault(str(v.get("type")), {"type": v.get("type"), "count": 0,
-                                                   "example": _short(v.get("description"))})
+                                                   "example": _short(text(v))})
         row["count"] += 1
     return sorted(seen.values(), key=lambda r: -r["count"])
 
@@ -124,29 +127,16 @@ def _erc(r: Review) -> dict:
                         check_waivers(r.waivers, "erc"))
 
 
-def _parity_gap(r: Review, res, cannot: str | None) -> str | None:
-    """Why the DRC run ``res`` compared the board with no schematic; None when it did.
-    kicad-cli then writes an empty parity list and ends with exit code 0, the same as for a
-    board that matches; only its text output says so (#847)."""
-    if r.sch is None:
-        return f"no schematic found (put {r.pcb.stem}.kicad_sch beside the board)"
-    if why := cannot or getattr(res, "parity_skipped", None):
-        return why
-    said = f"{getattr(res, 'stdout', '')}{getattr(res, 'stderr', '')}"
-    if "Schematic parity tests require" in said or "Failed to fetch schematic netlist" in said:
-        return "kicad-cli could not read a fully annotated schematic"
-    return None
-
-
 def _drc(r: Review) -> dict:
     from silkrein.core.drc import DetachedBoardError, UnreadableProjectError
     from silkrein.core.schematic import parity_schematic
     if not r.pcb:
         return _na("no PCB found")
+    report = report_path(r.pcb, "drc")      # first: a sheet of its own name hides its origin
     try:
         # a routed board has no sheet of its own name, the only one kicad-cli reads (#194)
         with parity_schematic(r.pcb) as cannot:
-            res = r.cli.drc(r.pcb, report_path=report_path(r.pcb, "drc"), rules_from=r.pcb)
+            res = r.cli.drc(r.pcb, report_path=report, rules_from=r.pcb)
     except UnreadableProjectError as exc:
         return _na(_short(str(exc)))
     except DetachedBoardError:
@@ -155,30 +145,27 @@ def _drc(r: Review) -> dict:
     rep = require_report(res)
     errors = [v for v in rep.get("violations") or () if v.get("severity") == "error"]
     unconnected = len(rep.get("unconnected_items") or ())
-    # --schematic-parity: only KiCad's errors are findings, but every item is counted
-    parity = rep.get("schematic_parity") or []
-    graded = [v for v in parity if v.get("severity") == "error"]
-    gap = _parity_gap(r, res, cannot)
-    rows = _by_type(errors + graded)
+    parity = grade(rep, r.pcb, r.sch, gap=not_compared(res, r.sch, cannot, r.pcb))
+    rows = sorted(_by_type(errors) + _by_type(parity.findings, said), key=lambda v: -v["count"])
     if unconnected:
         rows.insert(0, {"type": "unconnected_items", "count": unconnected})
-    if not rows and nothing_placed(r.pcb):
+    if not (errors or unconnected) and nothing_placed(r.pcb):   # every part is missing
         return _na("the board has no footprint, track, via or zone")
-    ungraded = {} if gap else {"parity_warnings": len(parity) - len(graded)}
-    out = with_ignored(_row(len(errors) + len(graded) + unconnected, rows,
+    out = with_ignored(_row(len(errors) + len(parity.findings) + unconnected, rows,
                             errors=len(errors), unconnected=unconnected,
-                            parity=None if gap else len(parity), **ungraded,
-                            **_full_report(res)), rep, r.pcb,
+                            **parity.fields(), **_full_report(res)), rep, r.pcb,
                        check_waivers(r.waivers, "drc"))
-    return _not_compared(out, gap) if gap else out
+    return _with_parity(out, parity)
 
 
-def _not_compared(out: dict, gap: str) -> dict:
-    """The DRC row ``out`` of a board that was compared with no schematic: never a pass."""
-    why = "; ".join(filter(None, (
-        out.get("reason"), f"the board was not compared with a schematic: {gap}")))
-    held = PARTLY if out["status"] in (PASS, WAIVED) else out["status"]
-    return {**out, "status": held, "reason": why}
+def _with_parity(out: dict, parity: Parity) -> dict:
+    """The DRC row ``out`` with what the schematic says. A board that was not compared with
+    one, or only in part, is never a pass."""
+    wrong = ("the board does not match its schematic: sync_board_to_schematic lists and can "
+             "correct most differences" if parity.findings else None)
+    why = "; ".join(filter(None, (out.get("reason"), wrong, parity.open)))
+    held = PARTLY if parity.open and out["status"] in (PASS, WAIVED) else out["status"]
+    return {**out, "status": held, **({"reason": why} if why else {})}
 
 
 def _bring_up(r: Review) -> dict:
