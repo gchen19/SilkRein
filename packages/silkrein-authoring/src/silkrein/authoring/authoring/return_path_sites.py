@@ -44,7 +44,6 @@ in integer nanometres and the emitted coordinates are rounded to 0.1 µm.
 """
 from __future__ import annotations
 
-import json
 import math
 import re
 from collections import Counter
@@ -66,6 +65,7 @@ from silkrein.core.authoring.hole_room import dru_minima, takes_a_lead
 from silkrein.core.authoring.pad_holes import PadHole, drill_sizes
 from silkrein.core.copper_geometry import read_board_copper
 from silkrein.core.copper_raster import arc_points
+from silkrein.core.kicad_files import read_project
 from silkrein.core.netclass_patterns import holds_net
 from silkrein.core.pad_copper import iter_file_pad_copper
 from silkrein.core.pad_rect import parse_at
@@ -122,7 +122,7 @@ class SiteRules:
 
 def _pro_rules(pro: Path) -> tuple[dict, dict] | None:
     try:
-        data = json.loads(pro.read_text())
+        data = read_project(pro)
     except (OSError, ValueError):
         return None
     rules = ((data.get("board") or {}).get("design_settings") or {}).get("rules") or {}

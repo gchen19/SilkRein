@@ -6,7 +6,6 @@ patterns, and a repeated reference keeps all its footprints.
 """
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -18,6 +17,7 @@ from silkrein.core import sexpr
 from silkrein.core.analysis.pdn_graphics import joined_ring, outline_points
 from silkrein.core.analysis.pdn_parse import _net_tables, _parse_zones, copper_layers_on
 from silkrein.core.diff_pair_names import find_diff_pairs
+from silkrein.core.kicad_files import read_project
 from silkrein.core.pad_rect import pad_rect_delta, trapezoid_bound
 from silkrein.route.autorouter.plane_layers import (
     MIN_PLANE_COVERAGE,
@@ -455,7 +455,7 @@ def read_view(pcb: Path | str) -> View:
     names, ids = _net_tables(doc)
     zones = [z for z in _parse_zones(doc, ids, placed.copper_layers) if not z.teardrop]
     pro = pcb.with_suffix(".kicad_pro")
-    project = json.loads(pro.read_text()) if pro.is_file() else None
+    project = read_project(pro) if pro.is_file() else None
     found = detect_plane_layers(pcb)
     lines = drawn_lines(doc, "Margin") + ([] if closed else drawn_lines(doc, "Edge.Cuts"))
     view = View(pcb=pcb, placed=placed, doc=doc,

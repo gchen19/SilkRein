@@ -45,6 +45,10 @@ EXTERNAL = {"pcbnew", "CSXCAD", "openEMS", "emerge", "kicad_parser", "trouting"}
 #: Module-level imports of an extra: debug overlays that nothing else imports.
 DEBUG_ONLY = {"silkrein-schematic": {"pillow"}}
 
+#: What the bundle brings for a package below it, where it is an extra: a plain install of
+#: ``silkrein`` crops its renders (#1295, the owner's decision on #1004).
+BROUGHT = {"silkrein": {"pillow"}}
+
 
 def _project(path) -> dict:
     return tomllib.loads((path / "pyproject.toml").read_text(encoding="utf-8"))["project"]
@@ -98,7 +102,16 @@ def test_a_package_declares_what_it_imports(package):
     assert anywhere - required - optional == set()
     # and nothing it does not import
     declared = {r for r in required | optional if not r.startswith("silkrein")}
-    assert declared - anywhere == set()
+    assert declared - anywhere == BROUGHT.get(package.name, set())
+
+
+def test_a_plain_install_can_crop_a_render():
+    """``silkrein`` alone brings Pillow, with the bound of the package that imports it."""
+    core = _project(REPO / "packages/silkrein-core")["optional-dependencies"]["plot"]
+    assert set(core) <= set(_project(REPO / "packages/silkrein")["dependencies"])
+    lock = tomllib.loads((REPO / "uv.lock").read_text(encoding="utf-8"))
+    [bundle] = [p for p in lock["package"] if p["name"] == "silkrein"]
+    assert "pillow" in {d["name"] for d in bundle["dependencies"]}
 
 
 def test_the_bundle_offers_every_package_extra():

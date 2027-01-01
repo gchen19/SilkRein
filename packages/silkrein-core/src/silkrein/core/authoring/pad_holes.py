@@ -17,13 +17,13 @@ How far a via stays away is :mod:`.hole_room`'s to say; :func:`via_misfit` and
 """
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 from .. import sexpr
+from ..kicad_files import read_project
 from ..pad_copper import PadCopper, iter_file_pad_copper
 from ..pad_rect import _unit, parse_at
 from .hole_room import HoleRoom, dru_minima, hole_room, pad_hole_need, read_hole_room
@@ -177,7 +177,7 @@ def read_hole_floors(pcb: Path | str) -> dict:
     """What the ``.kicad_pro`` and ``.kicad_dru`` beside ``pcb`` ask of a new via's hole."""
     pcb = Path(pcb)
     try:
-        data = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+        data = read_project(pcb.with_suffix(".kicad_pro"))
         rules = ((data.get("board") or {}).get("design_settings") or {}).get("rules") or {}
     except (OSError, ValueError, AttributeError):
         rules = {}

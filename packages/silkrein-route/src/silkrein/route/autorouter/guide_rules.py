@@ -7,9 +7,10 @@ of the routing intent.
 """
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from silkrein.core.kicad_files import read_project
 
 from ..intent import NetClassIntent
 from .route_verdict import _class_of
@@ -42,7 +43,7 @@ def _number(cls: dict, key: str) -> float | None:
 
 def _project_settings(pcb_path: Path | str) -> dict:
     try:
-        doc = json.loads(Path(pcb_path).with_suffix(".kicad_pro").read_text(encoding="utf-8"))
+        doc = read_project(Path(pcb_path).with_suffix(".kicad_pro"))
         settings = doc["net_settings"]
     except (OSError, ValueError, KeyError, TypeError):
         return {}

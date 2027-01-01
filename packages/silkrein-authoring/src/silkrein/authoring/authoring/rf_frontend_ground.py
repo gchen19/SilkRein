@@ -12,12 +12,12 @@ beside it instead.
 """
 from __future__ import annotations
 
-import json
 import math
 from itertools import pairwise
 from pathlib import Path
 
 from silkrein.core.authoring.pad_holes import BoardHoles
+from silkrein.core.kicad_files import read_project
 
 #: KiCad's own default via, for a board whose project states none.
 _VIA_MM, _DRILL_MM, _CLEARANCE_MM = 0.6, 0.3, 0.15
@@ -38,7 +38,7 @@ def via_rule(pcb_path: Path) -> tuple[float, float, float]:
     """``(diameter, drill, clearance)`` of the board's Default net class."""
     pro = pcb_path.with_suffix(".kicad_pro")
     try:
-        classes = json.loads(pro.read_text(encoding="utf-8"))["net_settings"]["classes"]
+        classes = read_project(pro)["net_settings"]["classes"]
         row = next(c for c in classes if c.get("name") == "Default")
         return (float(row["via_diameter"]), float(row["via_drill"]), float(row["clearance"]))
     except (OSError, ValueError, KeyError, TypeError, StopIteration):

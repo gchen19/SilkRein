@@ -23,7 +23,6 @@ Geometry conventions (the file's own):
 """
 from __future__ import annotations
 
-import json
 import math
 import re
 from dataclasses import dataclass, field
@@ -46,6 +45,7 @@ from silkrein.core.copper_geometry import _pts as _outline_pts
 # BoardUnreadable (the board gave the placement tools nothing to check) is
 # core's since SR-3089, so the router's fanout catches it without importing layout.
 from silkrein.core.escape_plan import BoardUnreadable
+from silkrein.core.kicad_files import read_project
 from silkrein.core.netclass_patterns import holds_net
 from silkrein.core.pad_copper import file_pad_box
 from silkrein.core.pad_rect import pad_shape_offset
@@ -802,7 +802,7 @@ def _read_rules(pcb: Path) -> tuple[dict, list, float, float, str]:
     classes = {"Default": dict(_FALLBACK_CLASS)}
     pro = pcb.with_suffix(".kicad_pro")
     try:
-        data = json.loads(pro.read_text())
+        data = read_project(pro)
     except (OSError, ValueError):
         return classes, [], 0.2, KICAD_DEFAULT_EDGE_CLEARANCE_MM, "default"
     ns = data.get("net_settings") or {}

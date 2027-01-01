@@ -14,12 +14,12 @@ the net of exactly that name: letter case and ``{slash}`` count, and ``*`` is no
 """
 from __future__ import annotations
 
-import json
 import re
 from functools import lru_cache
 from pathlib import Path
 
 from .analysis.net_lookup import suggest_nets
+from .kicad_files import read_project
 
 _NET = re.compile(r'\(net\s+(?:(?:\d+\s+)?"((?:[^"\\]|\\.)*)"|\d+\s+([^\s()"]+))\s*\)')
 _NOT_READ = re.compile(r"\{(?!slash\})|\(\?|\[\[?:")
@@ -80,7 +80,7 @@ def _settings(pro: Path) -> dict:
     """The project's net settings, ``{}`` when there are none to read: the DRC beside this
     check refuses such a board itself."""
     try:
-        settings = json.loads(pro.read_text(encoding="utf-8")).get("net_settings")
+        settings = read_project(pro).get("net_settings")
     except (OSError, ValueError, AttributeError):
         return {}
     return settings if isinstance(settings, dict) else {}

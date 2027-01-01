@@ -649,14 +649,14 @@ now it still holds the tests and the `dev` extra.
 
 Each package declares what it imports in its own `pyproject.toml`; the `silkrein`
 bundle adds `mcp` (capped `<2`: the server is built on FastMCP, which mcp 2.x
-removed) and `anyio`.
+removed), `anyio`, `pydantic`, and `Pillow` for cropped renders.
 
 Optional extras:
 
 | Extra | Pulls in | Enables |
 |---|---|---|
 | `ipc` | `kicad-python` (kipy) | live-board mutation + query tools |
-| `plot` (packages only) | `matplotlib`, `Pillow` | plots, gerber PNGs, cropped renders |
+| `plot` (packages only) | `matplotlib` | plots, gerber PNGs |
 | `dev` (`kicad_mcp` only) | `pytest`, `pytest-xdist`, `reportlab`, `matplotlib`, `Pillow`, `scipy`, `ruff`, `mypy`, and the packages of `gerber`, `extract`, `lcsc` and `ipc` | test suite (xdist is required by the gate train and CI), PDF generation, lint ratchet |
 | `gerber` | `gerbonara` | gerber/Excellon inspection (`inspect_gerbers`) |
 | `extract` | `anthropic`, `pypdf` | datasheet → footprint/symbol/circuit |

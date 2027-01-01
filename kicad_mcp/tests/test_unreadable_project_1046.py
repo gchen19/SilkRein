@@ -175,6 +175,35 @@ def test_an_export_is_not_ok_there_and_strict_refuses_the_drc(board, tmp_path):
     assert "usb_uart.kicad_pro is damaged" in said
 
 
+@needs_cli
+@pytest.mark.parametrize("strict", [True, False])
+def test_a_strict_export_refuses_a_board_with_no_project_too(board, tmp_path, strict):
+    """#1293, the owner's decision on #1046: under ``strict_drc`` a missing project is the
+    error an unreadable one is. Without it both stay a warning."""
+    from silkrein.fab.manufacturing import export_fab_package
+    board.with_suffix(".kicad_pro").unlink()
+    pkg = export_fab_package(board, tmp_path / "out", strict_drc=strict, include_3d=False)
+    assert (pkg.drc["verdict"], pkg.drc["error"]) == ("unchecked", "detached_board")
+    errors = [e for e in pkg.errors if e.startswith("DRC: ")]
+    assert len(errors) == strict
+    assert all("could not be checked" in e and "(strict_drc=True)" in e for e in errors)
+    assert any(w.startswith("DRC: ") for w in pkg.warnings) is not strict
+    assert pkg.ok is not strict
+
+
+def test_a_strict_export_without_kicad_still_only_warns(board, tmp_path, monkeypatch):
+    """A tool that is missing is no fault of the design."""
+    from types import SimpleNamespace
+
+    from silkrein.fab import fab_drc, manufacturing
+    monkeypatch.setattr(fab_drc, "board_drc_record", lambda *a, **k: {
+        "checked": False, "verdict": "unchecked", "reason": "kicad-cli not found"})
+    pkg = SimpleNamespace(errors=[], warnings=[], drc=None, files=[])
+    manufacturing._export_drc_record(pkg, None, board, None, tmp_path, strict=True)
+    assert pkg.errors == []
+    assert any("could not be checked" in w for w in pkg.warnings)
+
+
 # --- what the spec declared about its nets ----------------------------------------------
 
 def _declare(pcb: Path, rows: dict) -> Path:

@@ -21,13 +21,13 @@
 """
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from silkrein.core import sexpr
 from silkrein.core.copper_geometry import Shape, _expand_copper, _layers_of, _pts, _Reader, _s
+from silkrein.core.kicad_files import read_project
 from silkrein.core.netclass_patterns import holds_net
 
 #: A net class whose name says it is impedance-controlled or RF. ``Z<ohm>_<net>`` is
@@ -93,7 +93,7 @@ def _net_name(node: list, id_to_name: dict[int, str]) -> str:
 def _project_classes(pcb: Path) -> tuple[list[dict], list[tuple[str, str]], dict]:
     pro = pcb.with_suffix(".kicad_pro")
     try:
-        ns = json.loads(pro.read_text()).get("net_settings") or {}
+        ns = read_project(pro).get("net_settings") or {}
     except (OSError, ValueError):
         return [], [], {}
     pats = [(str(p.get("pattern", "")), str(p.get("netclass", "")))

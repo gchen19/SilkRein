@@ -1380,7 +1380,9 @@ is brittle, and what to revisit.
 - **`model_fidelity` is the caller's word (#1005).** A model passed by `lib_path` is
   `user_supplied` unless its entry has `fidelity: vendor | from_datasheet | generic`,
   and nothing checks that word against the file. A model from a `url` or a supplier's
-  link is still reported as `vendor`, whoever runs the site. `overall` is one word only
+  link is `vendor` when the host is on a list of part makers' sites (`VENDOR_HOSTS` in
+  `spice_models.py`; not their forums) and `unverified` from any other (#1294): a maker that is
+  not on the list reads `unverified` until the entry says `vendor`. `overall` is one word only
   when every model has it, else `mixed`. `spice_compare_candidates` takes the same key in
   a candidate's `model` and reports the same words (#1050).
 - **Comparing two models (A/B) in SPICE (#586) — what it does not cover.**
@@ -1687,7 +1689,7 @@ is brittle, and what to revisit.
   1 by more than 0.2 % is refused, and one within that reads as 1.
 - **Order.** Rows are ranked within one fidelity, figures within 2 % (or within 0.001 % of
   the output voltage, or 1 ns) tie, and
-  generic figures are not ranked at all; nor are those of `user_supplied` models, until
+  generic figures are not ranked at all; nor are those of `user_supplied` or `unverified` models, until
   `model.fidelity` says what they are. One bench is one operating point: a
   part that loses here can win at another input, output or load.
 

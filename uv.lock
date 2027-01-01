@@ -1685,6 +1685,7 @@ dependencies = [
     { name = "networkx", version = "3.7", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pillow" },
     { name = "pypdfium2" },
     { name = "pyyaml" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -1757,6 +1758,7 @@ requires-dist = [
     { name = "networkx", specifier = ">=3.0" },
     { name = "numpy", specifier = ">=1.24" },
     { name = "openpyxl", marker = "extra == 'dev'", specifier = ">=3.1" },
+    { name = "pillow", specifier = ">=10.0" },
     { name = "pillow", marker = "extra == 'dev'", specifier = ">=10.0" },
     { name = "pydantic", marker = "extra == 'dev'", specifier = ">=2.0" },
     { name = "pydantic", marker = "extra == 'extract'", specifier = ">=2.0" },
@@ -4220,6 +4222,7 @@ source = { editable = "packages/silkrein" }
 dependencies = [
     { name = "anyio" },
     { name = "mcp" },
+    { name = "pillow" },
     { name = "pydantic" },
     { name = "silkrein-analysis" },
     { name = "silkrein-authoring" },
@@ -4263,6 +4266,7 @@ solids = [
 requires-dist = [
     { name = "anyio", specifier = ">=4.0" },
     { name = "mcp", specifier = ">=1.22.0,<2" },
+    { name = "pillow", specifier = ">=10.0" },
     { name = "pydantic", specifier = ">=2.0" },
     { name = "silkrein-analysis", editable = "packages/silkrein-analysis" },
     { name = "silkrein-analysis", extras = ["plot"], marker = "extra == 'plot'", editable = "packages/silkrein-analysis" },
