@@ -9,7 +9,8 @@
 
 These are the runs with a fault of the test files put right after the results were seen (a missing list of pairs). As planned
 beforehand: x 0.85 [0.60, 1.21] and x 1.22 [0.82, 1.84], also not shown. The corrected runs met a loaded machine, all
-groups about alike; the planned ones did not.
+groups about alike; the planned ones did not. Three more fields that the text explains (which layers are for signals, the nets of
+planes, the role of a net) were missing in both sets of runs, for all agents alike; the effect was not measured.
 
 - A file has to hold **all** rules. Whether they stand on each object or once in a table made no visible difference to agents
   that write a new router.

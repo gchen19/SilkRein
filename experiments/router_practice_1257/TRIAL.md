@@ -87,12 +87,20 @@ not what was planned, but it is the better answer; neither column says yes.
 load (1.36 to 1.49), since the runs went board by board. On the loaded runs open connections and errors for each connection were
 as before (0.0226 against 0.0222). Still, a part of the difference between the two columns may come from load and not from the list.
 
+**Three more fields were explained and missing, in both sets of runs.** `layers[].signals_allowed`, `layers[].plane_nets` and
+`nets[].role` are in the file that `export_router_brief` writes; `kit.py` of #1054's pilot takes them out, and `fields` still
+explains them. So the plan is wrong to say that `ready` is that file. They were missing from both forms, on all boards. `figures.json`
+names the plane layers and their nets (`sets.planes`). But 17 of the 24 routers look for the layer fields in the problem file, and only
+7 of those read `sets.planes` too. What the routers do with the fields there was not tried.
+
 ## Leads, not results
 
 - **Agents make their own practice boards.** 23 of 24, with one board or four, wrote altered or made-up boards (other layer
   counts, twice the size, existing copper, open outlines) to try their router on. That may be why three more boards added nothing.
 - **Boards joined completely:** 64 of 144 runs with four boards, 42 of 144 with one (p 0.04; 0.018 as planned). Not the named
   figure, and one of many comparisons. The share of open connections does not fall (p 0.49).
+- **Pairs kept, the other way:** the share is 0.06 lower with four boards (p 0.04). As planned it was 0.13 higher (p 0.21). Also one
+  of many comparisons.
 - **Rules where KiCad keeps them were read correctly.** Errors for each connection, mean of the runs, 0.011 against 0.008 (p 0.35), and one router (`y12`) made 274 of the
   `spread` errors on two boards. The large gain of `causes/` was for routers written without these facts; here both forms had
   them all. What counts is that the rules are complete, not where they stand.
@@ -123,6 +131,7 @@ These are the agents' reports. They were not checked here.
 
 ## Departures from the plan
 
-- The missing list, and the second set of runs, as above.
+- The missing list and the three missing fields, and the second set of runs, as above.
+- `spread` can write a key `rules.mask_margin_of_vias` that its text does not explain. No board of the trial has it.
 - A few agents had two processes of their own router running for a short time, or put files of their own in the system's temporary folder.
   No agent opened the grader, the repository or another agent's folder (from their logs, which are not stored here).

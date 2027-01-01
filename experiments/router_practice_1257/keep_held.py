@@ -43,6 +43,7 @@ def one(job: tuple[str, int]) -> str:
 
 if __name__ == "__main__":
     with ProcessPoolExecutor(4) as pool:
-        for line in pool.map(one, [(n, k) for n in sys.argv[1:] for k in range(0, 250, FEW)]):
-            if " of 0 " not in line:
+        jobs = [(n, k) for n in sys.argv[1:] for k in range(0, 250, FEW)]
+        for (_, start), line in zip(jobs, pool.map(one, jobs), strict=True):
+            if start == 0 or line.count("0 errors of 0") < 2:  # a board without a probe is still named
                 print(line, flush=True)
