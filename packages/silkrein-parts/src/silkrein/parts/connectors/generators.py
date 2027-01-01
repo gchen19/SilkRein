@@ -7,7 +7,7 @@ deterministic dimension-in / Footprint-out, no LLM, no fetching.
 Coverage (V1):
   - :func:`pin_header` — through-hole pin headers (1×N / 2×N at 2.54 mm)
   - :func:`pin_header_smt` — surface-mount pin headers
-  - :func:`jst` — JST PH / SH / GH / ZH / XH top-entry SMT
+  - :func:`jst` — JST PH / SH / GH / ZH top-entry SMT
   - :func:`screw_terminal` — through-hole 5.08 mm screw terminals
   - :func:`ffc_fpc` — SMT FFC / FPC ribbon connectors
   - :func:`usb_c_receptacle_usb2_16p` / :func:`usb_c_receptacle_usb3_24p`
@@ -21,6 +21,7 @@ from __future__ import annotations
 from typing import Optional
 
 from silkrein.parts.connectors.jst_series import JST_SERIES as _JST_SERIES
+from silkrein.parts.connectors.jst_series import xh_refusal
 from silkrein.parts.footprints.generators import (
     CRTYD_CLEARANCE,
     CRTYD_WIDTH,
@@ -202,8 +203,7 @@ def jst(
     tags: str = "",
     polarized: bool = CONNECTOR_POLARIZED_DEFAULT,
 ) -> Footprint:
-    """JST top-entry SMT header (PH / SH / GH / ZH; XH unverified, see
-    :class:`.jst_series.UnverifiedLand`).
+    """JST top-entry SMT header (PH / SH / GH / ZH). XH has no such part and is refused.
 
     The land is the part's named in :data:`.jst_series.JST_SERIES`. An override
     of ``pitch_mm`` / ``pad_length_mm`` / ``pad_width_mm`` keeps every other
@@ -212,11 +212,13 @@ def jst(
     :func:`.jst_series.jst_land_warnings` says so.
 
     The solder tabs at both ends are numbered ``MP``, as in KiCad's stock
-    footprints (one pad net; XH's are unnumbered). ``include_mount_tabs=False``
+    footprints (one pad net). ``include_mount_tabs=False``
     drops them.
 
     Pin 1 is at -X with the pins at +Y.
     """
+    if series == "XH":
+        raise ValueError(xh_refusal(pincount))
     if series not in _JST_SERIES:
         raise ValueError(
             f"jst series must be one of {sorted(_JST_SERIES)}, got {series!r}"

@@ -35,7 +35,7 @@ from silkrein.parts.connectors.generators import (
     usb_c_receptacle_usb2_16p,
     usb_c_receptacle_usb3_24p,
 )
-from silkrein.parts.connectors.jst_series import jst_land_warnings
+from silkrein.parts.connectors.jst_series import jst_land_warnings, xh_refusal
 from silkrein.parts.footprints import check_kicad_mod, run_drc, save_current_format
 from silkrein.parts.footprints.parse import parse_kicad_mod
 from silkrein.parts.symbols import (
@@ -57,7 +57,6 @@ _FAMILY_DISPATCH: dict[str, tuple[Any, dict[str, Any]]] = {
     "JST_SH": (jst, {"series": "SH"}),
     "JST_GH": (jst, {"series": "GH"}),
     "JST_ZH": (jst, {"series": "ZH"}),
-    "JST_XH": (jst, {"series": "XH"}),
     "SCREW_TERMINAL": (screw_terminal, {}),
     # FFC / FPC ribbon connectors — pincount + pitch_mm required from caller.
     "FFC": (ffc_fpc, {}),
@@ -220,6 +219,9 @@ def generate_connector(
     side of the body — the connector convention, not the IC one.
     """
     family = family.upper()
+    if family == "JST_XH":
+        return ConnectorBuildResult(ok=False, family=family, pincount=pincount,
+                                    error=xh_refusal(pincount))
     if family not in _FAMILY_DISPATCH:
         return ConnectorBuildResult(
             ok=False, family=family,
@@ -236,7 +238,7 @@ def generate_connector(
 
     # JST generator wants pincount=; pin_header / screw_terminal take cols
     # / pincount differently. Map per-family.
-    if family in {"JST_PH", "JST_SH", "JST_GH", "JST_ZH", "JST_XH"}:
+    if family in {"JST_PH", "JST_SH", "JST_GH", "JST_ZH"}:
         merged_kwargs.setdefault("pincount", pincount)
     elif family in {"PIN_HEADER", "PIN_HEADER_SMT"}:
         merged_kwargs.setdefault("cols", pincount)

@@ -7,7 +7,7 @@ part; its lands fit no JST part (pins 1.7-2.5 mm short on ZH / PH, tabs up to
 * JST's drawing — a table of the drawing's own numbers, below;
 * KiCad's stock footprint, at every pin count stock has.
 
-XH has no such part (SR-3073): its land is frozen and the tool warns.
+XH has no such part: the family is refused, and KiCad's own footprints are named (#57).
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ import pytest
 from kicad_mcp import sexpr
 from kicad_mcp.authoring import library_footprint
 from kicad_mcp.authoring.pcb_writer import build_pcb
-from kicad_mcp.connectors import generate_connector
+from kicad_mcp.connectors import generate_connector, supported_families
 from kicad_mcp.connectors import generators as C
 from kicad_mcp.footprints import save_to_pretty
 from kicad_mcp.footprints.parse import parse_kicad_mod
@@ -168,18 +168,34 @@ def test_a_pitch_override_moves_the_pins_and_keeps_the_tab_gap(tmp_path):
     assert max(p.position_mm[0] for p in pads) == pytest.approx(3.75 + 2.4)
 
 
-def test_xh_is_unchanged_and_warns(tmp_path):
-    res = generate_connector("JST_XH", 4, out_dir=tmp_path, run_kicad_drc=False)
-    assert res.ok
-    assert len(res.warnings) == 1
-    for word in ("no verified source", "side entry", "stock footprint"):
-        assert word in res.warnings[0]
-    smd = ("smd", ("F.Cu", "F.Mask", "F.Paste"))
-    _assert_pads(_pads(res.kicad_mod_path), sorted(
-        [(str(i + 1), 2.5 * i - 3.75, 3.0, 1.5, 3.4, *smd) for i in range(4)]
-        + [("", sx * 6.1, -1.0, 2.0, 2.0, *smd) for sx in (-1, 1)]))
-    node = sexpr.load(res.kicad_mod_path)
-    assert _bbox(_layer_pts(node, "F.Fab")) == pytest.approx((-5.0, -4.7, 5.0, 4.7))
+# --- XH: no such part (#57) -------------------------------------------------------------
+
+def _stock_xh() -> set[str]:
+    return {f"Connector_JST:{p.stem}" for p in _stock_pretty().glob("JST_XH_*.kicad_mod")}
+
+
+@pytest.mark.parametrize("n", [*range(2, 17), 20])
+def test_xh_is_refused_and_kicads_own_footprints_are_named(n, tmp_path):
+    res = generate_connector("jst_xh", n, out_dir=tmp_path / "out", run_kicad_drc=False)
+    assert not res.ok and res.kicad_mod_path is None and res.kicad_sym_path is None
+    assert not (tmp_path / "out").exists()
+    assert "JST makes no top-entry SMT XH" in res.error
+    named = re.findall(r"Connector_JST:\w[\w.-]+", res.error)
+    assert f"Connector_JST:JST_XH_B{n}B-XH-A_1x{n:02d}_P2.50mm_Vertical" in named
+    assert any("SM4-TB" in name for name in named) == (n in (3, 4, 6))
+    assert set(named) <= _stock_xh()
+
+
+@pytest.mark.parametrize("n", [1, 17, 24])
+def test_xh_with_a_pin_count_jst_does_not_make_says_which_it_makes(n):
+    error = generate_connector("JST_XH", n).error
+    assert "2 to 16 and 20" in error and "Connector_JST:" in error
+
+
+def test_the_generator_itself_refuses_xh_too():
+    assert "JST_XH" not in supported_families()
+    with pytest.raises(ValueError, match="no top-entry SMT XH.*B4B-XH-A"):
+        C.jst(name="j", series="XH", pincount=4)
 
 
 @needs_cli
