@@ -47,6 +47,7 @@ from silkrein.parts.authoring.pcb.footprint_registry import (
     UnregisteredFootprintError,
     catalog_entry,
 )
+from silkrein.parts.authoring.pcb.part_declarations import check_unwired, parse_unwired
 from silkrein.parts.authoring.pcb.sheets_block_parse import parse_sheets_block
 
 # --- spec parsing / describe_circuit ---
@@ -293,6 +294,8 @@ def parse_spec(obj: dict, *, strict: bool = True,
         )
 
     _check_no_connect(parts, pad_owner)                                # #854
+    if not allow_pad_conflicts:                # ``check_spec`` has a finding for it
+        check_unwired(parts, nets)                                     # #1301
 
     metadata, annotations, junctions = _parse_sheet_extras(
         obj=obj
@@ -787,6 +790,7 @@ def _parse_part_entry(
         pin_labels=pin_labels_val,
         pin_map=pin_map_val,
         no_connect=_parse_no_connect(p.get("no_connect"), i),
+        unwired=parse_unwired(p.get("unwired"), i),                    # #1301
         isolation_domain=(str(iso_domain_val)
                           if iso_domain_val is not None else None),
         isolation_rating=iso_rating_val,

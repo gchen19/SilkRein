@@ -168,6 +168,8 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'PartSpec.pin_map': ['pcb'],
     # #854: read by the spec check (spec_check_supply); nothing is drawn from it.
     'PartSpec.no_connect': ['other'],
+    # #1301: the same, of a whole part.
+    'PartSpec.unwired': ['other'],
     'PartSpec.placement_hint': ['other', 'sch'],
     'PartSpec.properties': ['analysis', 'other', 'pcb', 'sch'],
     'PartSpec.purpose': ['other', 'pcb', 'sch'],

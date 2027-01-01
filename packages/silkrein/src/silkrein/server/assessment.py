@@ -10,7 +10,8 @@ result therefore carries one more key, and no other field changes::
 two cannot drift apart, with one thing added: ``clean`` needs something that was judged.
 
 * ``clean``: nothing wrong in what was judged. ``not_judged`` says what it does not cover.
-* ``pass_with_waivers``: clean but for checks a named person accepted.
+* ``pass_with_waivers``: clean but for checks a named person accepted, or for parts and pins
+  the spec leaves open on purpose (``check_spec``).
 * ``findings``: something is wrong.
 * ``incomplete``: nothing wrong was found, and this is no pass. ``why`` says what is open.
 * ``not_assessed``: there was nothing to judge, or the tool could not.

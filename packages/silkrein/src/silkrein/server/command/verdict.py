@@ -415,6 +415,16 @@ def _built(r: dict) -> Verdict:
     return said
 
 
+def _spec_read(r: dict) -> Verdict:
+    """``check_spec``: what the spec leaves open on purpose is waived, and is no plain pass
+    (#1301)."""
+    if r.get("verdict") != PASS_WITH_WAIVERS:
+        return _general("check_spec", {k: v for k, v in r.items() if k != "verdict"})
+    rows = [w["ref"] + (f".{w['pin']}" if w["pin"] else "")
+            + f" ({w['reason'] or 'no reason given'})" for w in r["waivers"]]
+    return WITH_WAIVERS, f"WAIVED in the spec: {_names(rows)}", CLEAN
+
+
 def _designed(r: dict) -> Verdict:
     """``synthesize_design``: ``ok`` says that a design came out; ``mask_check`` simulated it."""
     word, why, code = _general("synthesize_design", r)
@@ -489,6 +499,7 @@ _OWN: dict[str, Callable[[dict], Verdict]] = {
     "analyze_ibis_link_tool": _edges,
     "diagnose_routability": _probed,
     "build_project": _built,
+    "check_spec": _spec_read,
     "synthesize_design": _designed,
     "safety_spacing_report": _spaced,
 }

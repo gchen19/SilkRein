@@ -204,6 +204,9 @@ SEEDED = {
               or _net(s, "GND")["nodes"].append(["R9", "2"]))),
     "structure.part_in_no_net": (
         _with(_flat(), lambda s: s["parts"].append(_r("R9"))), _flat()),
+    "structure.unwired_part_in_net": (                                          # #1301
+        _with(_flat(), lambda s: _part(s, "R1").update(unwired="a spare")),
+        _with(_flat(), lambda s: s["parts"].append({**_r("R9"), "unwired": "a spare"}))),
     "sheets.mixed_sheet_assignment": (
         _with(_chain(), lambda s: _part(s, "R4").pop("sheet")), _chain()),
     "sheets.tiny_sheet": (

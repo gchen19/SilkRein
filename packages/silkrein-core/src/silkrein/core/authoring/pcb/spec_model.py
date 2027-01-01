@@ -127,6 +127,10 @@ class PartSpec:
     ``no_connect`` (#854) says which pins are left open on purpose: ``{pin: reason}``
     (a plain list of pins is read with empty reasons). The sheet marks every pin in no net
     as a no-connect either way; the spec check names the supply pins that are not listed.
+
+    ``unwired`` (#1301) says why the whole part is in no net on purpose. With a reason its
+    "in no net" and "has no supply" warnings become a waiver the spec check lists; ``""``
+    (declared without a reason) waives nothing. A part that is in a net cannot have it.
     """
     ref: str
     value: str
@@ -184,6 +188,7 @@ class PartSpec:
     decouples: Optional[str] = None
     spice: Optional[dict] = None
     no_connect: dict[str, str] = field(default_factory=dict)
+    unwired: str | None = None
     # Where the footprint goes on the board. ``at_mm`` / ``rotation_deg`` pose the
     # symbol on the schematic sheet, and changing either can redraw the schematic;
     # these two never change it. ``None`` ⇒ the board uses ``at_mm`` /

@@ -175,7 +175,7 @@ RULES: dict[str, Rule] = {
     "build_project": Rule(
         wrong=("lethal_visual_short.total>0", "lethal_wire_on_body.total>0",
                "lethal_other.total>0", _SPEC, "antenna.rules_ok=false"),
-        open=_BUILD),
+        open=_BUILD, note=("spec_check.waivers>0",)),
     "compose_sheets": Rule(wrong=("erc.errors>0",),
                            open=("erc.checked=false", "sheets[].not_rendered~.")),
     "build_pcb": Rule(open=_BOARD),
