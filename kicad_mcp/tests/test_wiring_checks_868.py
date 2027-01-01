@@ -697,6 +697,58 @@ def test_a_pinmux_check_that_judged_no_pin_is_not_clean(tmp_path):
     assert (row["pins_checked"], row["not_named"]) == (4, 3)
 
 
+# --- check_pinmux and the far parts (#1315) -----------------------------------------------
+
+NRF_UART = Path(__file__).parent / "datasets/pin_map_2585/nrf52832_uart_i2c.kicad_sch"
+
+
+@needs_kicad
+def test_pinmux_gives_the_verdict_of_the_bus_lines_too(tmp_path):
+    """Every pin of the MCU can carry what its net asks for, and the sensor is crossed."""
+    from silkrein.server.tools.analysis import enhanced_erc_report
+    from silkrein.server.tools.firmware import check_pinmux
+
+    sch = _review("mk_sch").make(_planted("i2c_swapped_at_sensor"), tmp_path, "p",
+                                 symdir=str(STOCK))
+    got = check_pinmux(str(sch), ref="U1")
+    assert (got["verdict"], got["violations"]) == ("violations", [])
+    (found,) = got["bus_lines"]["violations"]
+    assert found["kind"] == "i2c_lines_exchanged"
+    assert got["bus_lines"] == enhanced_erc_report(str(sch))["bus_lines"]
+    _word, why, code = verdict.judge("check_pinmux", got)
+    assert code == verdict.FINDINGS and "bus lines violations: 1" in why
+
+
+def test_a_bus_line_nobody_settles_is_no_clean_pinmux(monkeypatch):
+    """``clean`` becomes ``incomplete``; the other verdicts stay."""
+    from silkrein.analysis import analysis
+    from silkrein.server import mcp_app
+    from silkrein.server.tools.firmware import _with_bus_lines
+
+    monkeypatch.setattr(mcp_app, "describe_project", lambda _p: _described({}, {}))
+    lines = {"violations": [], "not_assessed": [{"bus": "i2c"}]}
+    monkeypatch.setattr(analysis, "check_bus_lines", lambda *_a: lines)
+
+    def said(before):
+        return _with_bus_lines({"source": "none.kicad_sch", "mcus": [],
+                                "verdict": before})["verdict"]
+    assert [said(v) for v in ("clean", "not_assessed", "violations")] == [
+        "incomplete", "not_assessed", "violations"]
+    lines["not_assessed"] = []
+    assert said("clean") == "clean"
+
+
+@needs_kicad
+def test_a_uart_pin_that_pinmux_settled_is_not_asked_again():
+    """A pin of an nRF says nothing by itself; its direction was read from the bridge's pin."""
+    from silkrein.server.tools.analysis import enhanced_erc_report
+    from silkrein.server.tools.firmware import check_pinmux
+
+    (left,) = enhanced_erc_report(str(NRF_UART))["bus_lines"]["not_assessed"]
+    assert (left["ref"], left["net"]) == ("U2", "UART0_RX")
+    assert check_pinmux(str(NRF_UART))["bus_lines"]["not_assessed"] == []
+
+
 @needs_kicad
 def test_a_rated_current_of_a_spec_part_is_held():
     """``ratings.current_a`` and the symbol field it would be drawn with (#1286)."""

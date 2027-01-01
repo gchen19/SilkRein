@@ -36,14 +36,6 @@ FINDINGS, NOT_ASSESSED, REFUSED, FALSE_ALARM, MISSED = (
     "findings", "not_assessed", "refused", "false_alarm", "missed")
 
 
-#: The open issue each kind of miss is tracked in (#1290).
-#: check_pinmux takes the line an MCU pin carries from the net's name and looks at no other
-#: part, so it misses an exchange at the far part, and any exchange when the names say nothing.
-PINMUX_READS_NAMES = "#1315"
-#: design_review does not pass on a custom rule that matches no net of the board.
-REVIEW_UNMATCHED_RULE = "#1316"
-
-
 @dataclass(frozen=True)
 class Row:
     fault: str                          # the test's id: what is wrong, in words
@@ -109,7 +101,8 @@ _i2c = _on("enhanced_erc_report", "i2c_pullups.findings",
 _support = _on("enhanced_erc_report", "support_pins.violations")
 _budget = _on("analyze_power_tree", "rail_budget.findings", BUDGET,
               gap=("rail_budget.not_assessed", '"check": "feedback", "ref": "U1"'))
-_pinmux = _on("check_pinmux", "violations")
+_pinmux = _on("check_pinmux", "violations", gap=("bus_lines.not_assessed", '"uart" & "U4"'))
+_pinmux_bus = _on("check_pinmux", "bus_lines.violations")
 _bus = _on("enhanced_erc_report", "bus_lines.violations")
 _clamp = _on("check_connector_protection", "clamp_returns")
 _erc = _on("verify", "erc.report.sheets.violations")
@@ -206,15 +199,13 @@ CIRCUIT_ROWS = [
     _i2c("I2C pull-ups to ground", "node", "I2C1_SDA: no pull-up", ("move", "R4.1", "GND"),
          ("move", "R5.1", "GND"), touches=("R4", "R5"), neutral=NOT_ASSESSED),
     _pinmux("UART TX and RX exchanged", "node", '"8" & "function_unavailable"',
-            ("swap", "U4.2", "U4.3"), touches=("U4",), review="SCH-12",
-            neutral=MISSED, issue=PINMUX_READS_NAMES),
-    _pinmux("SDA and SCL exchanged at the MCU", "node", '"17" & "function_unavailable"',
-            ("swap", "U1.17", "U1.18"), touches=("U1",), review="SCH-12",
-            neutral=MISSED, issue=PINMUX_READS_NAMES),
-    _pinmux("SDA and SCL exchanged at the sensor", "node", '"U3', ("swap", "U3.3", "U3.4"),
-            touches=("U3",), review="SCH-13", expect=MISSED, issue=PINMUX_READS_NAMES),
-    _pinmux("D+ and D- exchanged at the USB bridge", "node", '"U4', ("swap", "U4.5", "U4.6"),
-            touches=("U4",), review="SCH-13", expect=MISSED, issue=PINMUX_READS_NAMES),
+            ("swap", "U4.2", "U4.3"), touches=("U4",), review="SCH-12", neutral=NOT_ASSESSED),
+    _pinmux_bus("SDA and SCL exchanged at the MCU", "node", '"U3" & "i2c_lines_exchanged"',
+                ("swap", "U1.17", "U1.18"), touches=("U1",), review="SCH-12"),
+    _pinmux_bus("SDA and SCL exchanged at the sensor", "node", '"U3" & "i2c_lines_exchanged"',
+                ("swap", "U3.3", "U3.4"), touches=("U3",), review="SCH-13"),
+    _pinmux_bus("D+ and D- exchanged at the USB bridge", "node", '"U4" & "usb_lines_exchanged"',
+                ("swap", "U4.5", "U4.6"), touches=("U4",), review="SCH-13"),
     _bus("SDA and SCL exchanged at the MCU", "node", '"U3" & "i2c_lines_exchanged"',
          ("swap", "U1.17", "U1.18"), touches=("U1",), review="SCH-12"),
     _bus("SDA and SCL exchanged at the sensor", "node", '"U3" & "i2c_lines_exchanged"',
@@ -388,8 +379,8 @@ BOARD_ROWS = [
     Row("custom rule for a net that is not on the board", "mcu", "verify",
         "drc.design_rules.dru_unmatched", "SWDI0", *NO_SUCH_NET, {"project_path": "$pcb"},
         review="BF-03"),
-    Row("custom rule for a net that is not on the board", "mcu", "design_review", "checks.drc",
-        "SWDI0", *NO_SUCH_NET, DIR, expect=MISSED, issue=REVIEW_UNMATCHED_RULE, review="BF-03"),
+    Row("custom rule for a net that is not on the board", "mcu", "design_review",
+        "checks.drc.dru_warnings", "SWDI0", *NO_SUCH_NET, DIR, review="BF-03"),
     # what is made of the board
     Row("ground pour never filled, plotted as stored", "mcu", "export_fab_package", "errors",
         r"6 unconnected item\(s\) on 1 net\(s\) \[GND\]", b.on_item("zone GND", no_fill),

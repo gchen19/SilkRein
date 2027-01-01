@@ -4,6 +4,8 @@ Importing this module REGISTERS its tools on the shared ``mcp`` instance.
 """
 from __future__ import annotations
 
+import re
+
 from silkrein.firmware.firmware import pin_map as _pin_map
 from silkrein.firmware.firmware import pinmux as _pinmux
 from silkrein.server import design_record_writers as records
@@ -63,6 +65,35 @@ def export_pin_map(project_path: str, format: str = "json",
                                    placeholders=placeholders)
 
 
+_UART_SIGNAL = re.compile(r"(?:LP)?US?ART\d*_(?:TX|RX)")
+
+
+def _with_bus_lines(got: dict) -> dict:
+    """``got`` with what the far parts say (#1315): the ``bus_lines`` of ``enhanced_erc_report``
+    on the same schematic. The pin check reads net names and the MCU's own pins, so SDA on SCL at
+    a sensor passes it. An exchange makes the verdict ``violations``; a line that no pin settles
+    makes a clean one ``incomplete``."""
+    from silkrein.analysis.analysis import check_bus_lines
+    from silkrein.authoring.authoring.wiring_checks import schematic_pin_functions
+    from silkrein.server.mcp_app import NetGraph, annotate, describe_project
+    graph = NetGraph.from_describe(describe_project(got["source"]))
+    annotate(graph)
+    functions = schematic_pin_functions(got["source"], graph)
+    for mcu in got["mcus"]:
+        for pin in mcu["pins"]:
+            # a UART's direction was read from the far pin, also where the MCU's pin says nothing
+            if pin["status"] == "ok" and _UART_SIGNAL.fullmatch(pin.get("required", "")):
+                key = (mcu["ref"], pin["pin"])
+                functions[key] = [*functions.get(key, ()), pin["required"]]
+    lines = check_bus_lines(graph, functions)
+    verdict = got["verdict"]
+    if lines["violations"]:
+        verdict = "violations"
+    elif lines["not_assessed"] and verdict == "clean":
+        verdict = "incomplete"
+    return {**got, "verdict": verdict, "bus_lines": lines}
+
+
 # Decisions behind it: SR-2586, SR-2617, SR-2668
 @mcp.tool()
 def check_pinmux(project_path: str, ref: str | None = None,
@@ -70,8 +101,8 @@ def check_pinmux(project_path: str, ref: str | None = None,
                  datasheets: dict[str, str] | None = None,
                  cache_dir: str | None = None,
                  allow_datasheet_extraction: bool = True) -> dict:
-    """Check that each MCU pin can carry the function its net needs. Read-only; pins, nets as
-    ``export_pin_map``.
+    """Check that each MCU pin can carry the function its net needs, and that no bus lines
+    are exchanged. Read-only.
 
     ``project_path``: ``.kicad_pro``, root ``.kicad_sch`` or project dir.
     ``ref``: one MCU; omitted = all. No MCU on the sheet is REFUSED.
@@ -80,34 +111,36 @@ def check_pinmux(project_path: str, ref: str | None = None,
     (``kind``, ``origin``, ``detail``) names it:
     1. ``pin_data={"U1": path}`` — a vendor file: ST ``STM32_open_pin_data``
     ``mcu/*.xml``, a Zephyr ``*-pinctrl.dtsi``, or a
-    ``kicad_mcp.pin_functions/1`` JSON; one for another part is refused.
+    ``kicad_mcp.pin_functions/1`` JSON.
     2. the symbol's ``(alternate …)`` lists in the schematic — stock KiCad
-    ``MCU_ST_STM32*`` symbols carry ST's table (vendor-derived).
+    ``MCU_ST_STM32*`` carry ST's (vendor-derived).
     3. RP2040: built-in table (SPI RX/TX = MISO/MOSI as controller). ESP32,
-    -S3, -C3: GPIO-matrix limits. Nordic: serial on any GPIO; AINn/NFC/XL/reset
-    pins, nRF52 instances checked.
+    -S3, -C3: GPIO-matrix limits. Nordic: serial on any GPIO; AINn and nRF52
+    instances checked.
     4. ``datasheets={"U1": pdf}``: LLM pass, ON unless
     ``allow_datasheet_extraction=False``. Never ``ok``,
     only undetermined, until its ``cache_dir`` JSON says ``"reviewed": true``.
-    An MCU with none is in ``unchecked`` with the reason, never passed.
+    An MCU with none is in ``unchecked``, never passed.
 
     A net's required function is read from its NAME (``USART1_TX``,
-    ``SENSOR_I2C_SCL``, ``TIM1_CH2``, ``AIN3``, ``MOTOR_PWM``); UART
+    ``SENSOR_I2C_SCL``, ``TIM1_CH2``, ``MOTOR_PWM``); UART
     direction from the far-end pin. ``mcus[*].pins[*].status``: ok | violation |
-    undetermined (peripheral named but not checkable, e.g. whose TX;
-    NOT a pass) | not_named (no peripheral in the name; nothing checked).
+    undetermined (named but not checkable, e.g. whose TX;
+    NOT a pass) | not_named (nothing checked).
     ``resolved``: the function the pin must use.
 
     ``violations`` rows: ``ref``, ``pin``, ``name``, ``net``, ``detail``,
     ``kind`` = function_unavailable | signal_conflict (two pins claim one
     signal) | bus_split (a bus's pins share no instance) |
     shared_instance (nRF). ``advisories`` (nRF; ESP32 flash,
-    strapping, USB pins) never fail. ``verdict``:
-    violations | incomplete (unchecked or undetermined remain) | clean |
-    not_assessed (every pin not_named).
+    strapping, USB pins) never fail.
+    ``bus_lines``: SDA on SCL, D+ on D-, TX on TX at any part, also with
+    ``ref``: pin against pin, as in ``enhanced_erc_report``. ``verdict``:
+    violations (here or there) | incomplete (unchecked, undetermined or
+    ``bus_lines.not_assessed`` remain) | clean | not_assessed (all not_named).
 
     NOT checked: AF numbers, clocks, electrical limits.
     """
-    return _pinmux.check_pinmux(project_path, ref=ref, pin_data=pin_data,
-                                datasheets=datasheets, cache_dir=cache_dir,
-                                allow_datasheet_extraction=allow_datasheet_extraction)
+    return _with_bus_lines(_pinmux.check_pinmux(
+        project_path, ref=ref, pin_data=pin_data, datasheets=datasheets, cache_dir=cache_dir,
+        allow_datasheet_extraction=allow_datasheet_extraction))

@@ -9,6 +9,12 @@
    ".assessment.unit": "string",
    ".assessment.verdict": "string",
    ".assessment.why": "string",
+   ".bus_lines": "object",
+   ".bus_lines.bus_pins": "number",
+   ".bus_lines.compared": "number",
+   ".bus_lines.not_assessed": "list",
+   ".bus_lines.violation_count": "number",
+   ".bus_lines.violations": "list",
    ".mcus": "list",
    ".mcus[]": "object",
    ".mcus[].advisories": "list",
@@ -64,6 +70,8 @@
   },
   "verdicts": {
    ".assessment.verdict": "not_assessed",
+   ".bus_lines.not_assessed#": 0,
+   ".bus_lines.violations#": 0,
    ".mcus[].checked": {
     "true": 1
    },

@@ -2366,7 +2366,7 @@ Imports: analysis (`pdn._parse_pcb`, impedance, antenna_rules), core (stackup, b
 This package is the hardware-to-firmware handoff. It reads which MCU pin does what from KiCad's own netlist of the saved schematic. It checks that each pin can carry the function its net name asks for, and it writes a Zephyr board skeleton in which every line is either read from the schematic or vendor files, or marked `TODO`.
 
 #### Entry points
-- `firmware/pin_map.py:export_pin_map` (line 387) and `firmware/pinmux.py:check_pinmux` (line 647). The MCP wrappers are `server/tools/firmware.py` (2 tools, both pass straight through).
+- `firmware/pin_map.py:export_pin_map` (line 387) and `firmware/pinmux.py:check_pinmux` (line 647). The MCP wrappers are `server/tools/firmware.py` (2 tools; `check_pinmux` adds the `bus_lines` of `enhanced_erc_report`, #1315, `export_pin_map` passes straight through).
 - `firmware/zephyr.py:zephyr_skeleton` and `zephyr_board.py:board_skeleton`.
 - `extraction/pin_function_bench.py`, the extraction bench.
 
