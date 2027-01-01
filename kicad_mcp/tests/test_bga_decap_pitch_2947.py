@@ -26,6 +26,7 @@ import random
 import warnings
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 import pytest
 
@@ -63,7 +64,9 @@ def _spec(name: str, plan: str | None = "pitch_first") -> dict:
 
 
 def _build(name: str, out: Path, plan: str | None = "pitch_first", **kw) -> dict:
-    with warnings.catch_warnings():
+    """With the placer's own pairing: the schematic's (#1305) takes the bulk capacitors of +3V3 to
+    the regulator, and the plan under test is about what stands under the array."""
+    with warnings.catch_warnings(), mock.patch.object(pb, "paired", lambda s, _libs: (s, [])):
         warnings.simplefilter("ignore")
         res = pb.build_project(_spec(name, plan), out, project_name=name, schematic=False, **kw)
     assert res["ok"], res.get("error")

@@ -23,7 +23,7 @@ from .board_score import score_board
 from .companion_infer import companion_report
 from .connector_edges import seat_connectors, settle_against_connectors
 from .crystal_seat import legalize_with_preseat, seat_oscillators
-from .decap_supply import guessed_pairs, on_pads, unresolved, with_supply_pins, without_pad
+from .decap_supply import guess_report, on_pads, unresolved, with_supply_pins, without_pad
 from .edge_seats import resolve_anchors, with_edge_connectors
 from .enclosure_side_first import SideFirst
 from .enclosure_side_first import as_placed as _as_placed
@@ -572,7 +572,8 @@ class _CascadePass:
         parts = list(circuit.parts)
         decouples_inferred: dict[str, str] = {}
         if cfg.infer_decouples:
-            decouples_inferred = _infer_decouples(parts, circuit.nets, constraints)
+            decouples_inferred = _infer_decouples(parts, circuit.nets, constraints,
+                                                  circuit.decoupling)
             if decouples_inferred:
                 parts = [replace(p, decouples=decouples_inferred[p.ref])
                          if p.ref in decouples_inferred else p for p in parts]
@@ -1252,7 +1253,7 @@ class _CascadePass:
             "decouples_inferred": dict(sorted(decouples_inferred.items())),   # SR-1230
             "decouples_resolved": dict(sorted(self.decouples_resolved.items())),   # #1011
             "decouples_unresolved": unresolved(parts, self.decouples_resolved),
-            "decouples_guessed": guessed_pairs(decouples_inferred, parts, circuit.nets),
+            **guess_report(decouples_inferred, circuit),
             "orphans_pulled_to_ic": sorted(orphan_moved),
             "relative_anchors_placed": sorted(rel_moved),
             "relative_anchors": {ref: {"to": t[0], "pin": t[1], "max_dist_mm": t[2]}

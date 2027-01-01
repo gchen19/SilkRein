@@ -217,6 +217,8 @@ class Problem:
     stuck: frozenset[str] = frozenset()
     #: ``(x, y, radius)`` of the board's own mounting holes, which are among the keepouts.
     screws: list[tuple[float, float, float]] = field(default_factory=list)
+    #: ``{capacitor: "U3.5"}`` where the schematic draws those the spec says nothing of (#1305).
+    drawn: dict[str, str] = field(default_factory=dict)
 
     def __post_init__(self):
         self.by_ref = {p.ref: p for p in self.parts}

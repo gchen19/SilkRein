@@ -101,6 +101,7 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     # #365: folded into each member's subsystem/sheet at parse (sch grouping, sheet
     # planner); ``board_subsystems`` read by the board tail; ``motif`` by the Stage-1 check.
     'CircuitSpec.clusters': ['other', 'pcb', 'sch'],
+    'CircuitSpec.decoupling': ['other', 'pcb', 'place'],
     'CircuitSpec.isolation': ['mcp', 'other', 'pcb', 'proj', 'quote', 'route'],
     'CircuitSpec.junctions': ['other', 'sch'],
     'CircuitSpec.metadata': ['other', 'sch'],
