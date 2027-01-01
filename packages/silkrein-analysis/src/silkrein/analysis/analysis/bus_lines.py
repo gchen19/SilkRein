@@ -17,8 +17,11 @@ What a pin can say:
 
 A UART is crossed on purpose, so there only two outputs on one line are a finding: a pin named
 ``TXD`` that drives. The library's pin type decides that, because the ``TXD`` of a CAN
-transceiver or of a modem is an input. RS-485's ``A`` and ``B`` are compared between two parts of
-one type only: makers do not agree which of the two is the positive one.
+transceiver or of a modem is an input. Such a part is not crossed: its ``RXD`` drives the line
+that the MCU, and as a rule the net, call RX too, so there the net's name settles it. At a part
+with CAN's bus pins the MCU's pin has to be the RX of its CAN controller. RS-485's ``A`` and
+``B`` are compared between two parts of one type only: makers do not agree which of the two is
+the positive one.
 
 ``not_assessed`` lists the pins whose line has another chip on it that does not say its role. A
 net name that agrees with the pin settles it; one that says the other line is told there. A line
@@ -59,6 +62,12 @@ _PAD = re.compile(r"P[A-K]\d+|P\d+[._]\d+|(?:GP|GPIO|IO)[A-Z]*_?\d+|MIO.*", re.I
 _UART = re.compile(r"(?P<head>(?:U|(?:LP)?US?ART)?\d*_?)(?P<role>TX|RX)D?(?P<tail>\d*)",
                    re.IGNORECASE)
 _UART_FUNCTION = re.compile(r"(?:LP)?US?ART\d*_(TX|RX)", re.IGNORECASE)
+_CAN_FUNCTION = re.compile(r"(?:(?:FD)?CAN|TWAI)\d*_?(TX|RX)D?", re.IGNORECASE)
+#: One word of a net's name that says whose turn it is: ``RX``, ``RXD1``, ``CANRX``.
+_UART_WORD = re.compile(r"(?:(?:FD)?CAN|TWAI|LIN|IR|IRDA|U|(?:LP)?US?ART)?\d*(TX|RX)D?\d*")
+#: The pins on the far side of a transceiver, which a UART or a CAN controller does not have.
+_CAN_SIDE = re.compile(r"CAN\d*_?(?:H|L|HIGH|LOW|[+-])", re.IGNORECASE)
+_LINE_SIDE = re.compile(r"LIN\d*|LBUS|IRED.*", re.IGNORECASE)
 #: An Ethernet PHY's ``TXD0`` is a data line of its MII, not a UART.
 _MII = re.compile(r"MDIO|MDC|TX_?EN|REF_?CLK|CRS", re.IGNORECASE)
 _DRIVEN = {"output", "tri_state"}
@@ -180,6 +189,15 @@ class _Board:
             return {line for n in names if (line := _usb_line(n))}
         return set()
 
+    def has(self, ref: str, pattern: re.Pattern[str]) -> bool:
+        return any(pattern.fullmatch(s) for p in self.pins[ref] for s in _segments(p.name))
+
+    def transceiver(self, ref: str) -> bool:
+        """A CAN, LIN, RS-485 or infrared part: its ``TXD`` listens and its ``RXD`` sends."""
+        return (self.has(ref, _CAN_SIDE) or self.has(ref, _LINE_SIDE)
+                or ({"A", "B"} <= {p.name for p in self.pins[ref]}
+                    and any(_RS485_CONTROL.fullmatch(p.name) for p in self.pins[ref])))
+
     def net_says(self, net: str, bus: str) -> str | None:
         """The line of ``bus`` the net's own name names. KiCad's automatic name repeats a pin."""
         said = set()
@@ -193,6 +211,16 @@ class _Board:
             elif self.net_line.get(n, ("", ""))[0] == bus:
                 said.add(self.net_line[n][1])
         return said.pop() if len(said) == 1 else None
+
+
+def uart_word(net: str) -> str | None:
+    """``TX`` or ``RX`` when the net's own name says one of the two."""
+    leaf = net.rsplit("/", 1)[-1]
+    if leaf.startswith(("Net-(", "unconnected-(")):
+        return None
+    said = {m.group(1) for t in re.split(r"[^A-Z0-9]+", leaf.upper())
+            if (m := _UART_WORD.fullmatch(t))}
+    return said.pop() if len(said) == 1 else None
 
 
 def _usb_line(name: str) -> str | None:
@@ -391,24 +419,26 @@ def _uart_pins(board: _Board) -> dict[str, dict[str, list[_Pin]]]:
     return out
 
 
-def _sends(role: str, pin: _Pin) -> bool | None:
+def _sends(board: _Board, role: str, pin: _Pin) -> bool | None:
     """Does the pin drive its line? None when its type does not say."""
     if pin.type in _DRIVEN:
         return True
     if pin.type == "input":
         return False
-    return role == "TX" if pin.type == "bidirectional" else None
+    if pin.type != "bidirectional":
+        return None
+    return role == ("RX" if board.transceiver(pin.ref) else "TX")
 
 
 def _check_uart(board: _Board, report: _Report) -> None:
     named = _uart_pins(board)
-    sends = {(p.ref, p.pad): _sends(role, p) for by in named.values()
+    sends = {(p.ref, p.pad): _sends(board, role, p) for by in named.values()
              for role, pins in by.items() for p in pins}
     report.seen |= set(sends)
     clash: dict[frozenset[str], list[tuple[_Pin, _Pin]]] = {}
     both_listen: set[frozenset[str]] = set()
     for by in named.values():
-        for p in (p for pins in by.values() for p in pins):
+        for role, p in ((role, p) for role, pins in by.items() for p in pins):
             mine = sends[p.ref, p.pad]
             if mine is None:
                 continue
@@ -421,7 +451,7 @@ def _check_uart(board: _Board, report: _Report) -> None:
                 elif not mine:
                     both_listen.add(frozenset((p.ref, q.ref)))
             if not known:
-                _ask_far_end(board, p, report, sends=mine)
+                _ask_far_end(board, p, report, sends=mine, role=role)
     for refs, rows in clash.items():
         for p, q in rows:
             report.compared |= {(p.ref, p.pad), (q.ref, q.pad)}
@@ -433,18 +463,27 @@ def _check_uart(board: _Board, report: _Report) -> None:
                            "be an input: check that they do not drive against each other")
 
 
-def _ask_far_end(board: _Board, pin: _Pin, report: _Report, *, sends: bool) -> None:
+def _ask_far_end(board: _Board, pin: _Pin, report: _Report, *, sends: bool, role: str) -> None:
     """A UART pin whose far end is a chip pin with no UART name: an MCU's, that may say what it
     can carry. Only the sending side is asked about, so one line gives one row."""
-    want = "RX" if sends else "TX"
+    want, can = "RX" if sends else "TX", board.has(pin.ref, _CAN_SIDE)
     for q in board.should_say(pin):
-        roles = board.can_carry(q, _UART_FUNCTION)
+        # a pin with CAN's TX and a UART's RX is the wrong one for a CAN transceiver's RXD
+        roles = ((can and board.can_carry(q, _CAN_FUNCTION))
+                 or board.can_carry(q, _UART_FUNCTION))
         if want in roles or (sends and q.type == "input"):
             report.compared.add((pin.ref, pin.pad))
         elif sends:
-            can = "can carry a UART's TX and not its RX" if roles else \
-                "does not say whether it is an RX"
-            report.ask("uart", pin, f"this pin sends, and {q} {can}: check the far end")
+            # An RXD that sends is named from the MCU's side, as the net is.
+            said = {w for n in board.line(pin.net) if role == want and (w := uart_word(n))}
+            if roles:
+                why = f"can carry {'CAN' if can else 'a UART'}'s TX and not its RX"
+            elif said == {want}:
+                return
+            else:
+                why = "does not say whether it is an RX" + (
+                    ", and the net's name says TX" if said == {"TX"} else "")
+            report.ask("uart", pin, f"this pin sends, and {q} {why}: check the far end")
         return
 
 
@@ -487,4 +526,4 @@ def check_bus_lines(graph: NetGraph,
             "compared": len(report.compared)}
 
 
-__all__ = ["LINES", "check_bus_lines"]
+__all__ = ["LINES", "check_bus_lines", "uart_word"]
