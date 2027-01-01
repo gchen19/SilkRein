@@ -700,7 +700,7 @@ def connector_links(nl: Netlist) -> list[Link]:
         clamp = part.prefix in ("D", "TVS", "Z") and bool(nets & nl.ground)
         # with no pin on a supply it is an indicator, a catch diode or a clamp to a rail not known
         dual = clamp and len(part.numbers) == SMALL_PINS and nets & nl.supply
-        own = nets & signal if dual else set()
+        own = {n for n in nets & signal if _others(nl, n, part)} if dual else set()
         if own and not any(own & {q.net for q in p.pads} for p in plugs):
             out += _clamp_on_its_signal(nl, part, own)
             continue
@@ -763,45 +763,59 @@ def _clamp_on_its_signal(nl: Netlist, part, own: set[str]) -> list[Link]:
         series = [at for at in nodes if nl.part(at).prefix == "R"]
         # not the one that pulls the signal to a supply or to ground
         series.sort(key=lambda at: not {q.net for q in nl.part(at).pads}.isdisjoint(held))
-        to = chip + series[:1]
-        out += [Link((part.ref, i), at, 2.0 / len(to), "local", 8.0) for at in to]
+        # the pull to the chip is the weaker: round its pins its capacitors come first
+        weak, strong = (0.5, 1.0) if chip and series else (2.0, 2.0)
+        out += [Link((part.ref, i), at, weak, "local", 8.0) for at in chip]
+        out += [Link((part.ref, i), at, strong, "local", 8.0) for at in series[:1]]
         break
     return out
 
 
+def _others(nl: Netlist, net: str, part) -> set[str]:
+    """The other parts on a net. A pin that is not used has none, and a net of its own all the same
+    on a board that KiCad has saved."""
+    return {at[0] for at in nl.nets[net]} - {part.ref}
+
+
 def _only_power(nl: Netlist, plug) -> bool:
-    """A connector with one net besides ground: where a supply comes in, or a battery is."""
-    return len({q.net for q in plug.pads if q.net} - nl.ground) == 1
+    """A connector with one net in use besides ground: where a supply comes in, or a battery is."""
+    return len({q.net for q in plug.pads if q.net and _others(nl, q.net, plug)} - nl.ground) == 1
+
+
+def _clamps(nl: Netlist, net: str) -> set[str]:
+    """The diodes from a net to ground."""
+    return {
+        at[0]
+        for at in nl.nets[net]
+        if nl.part(at).prefix in ("D", "TVS", "Z")
+        and (ends := _two_ended(nl.part(at)))
+        and not {nl.part(at).pads[i].net for i in ends}.isdisjoint(nl.ground)
+    }
 
 
 def _clamp_past_the_fuse(nl: Netlist, part) -> list[Link]:
     """A clamp on a rail that comes from a supply plug by a fuse: at the fuse, and not at some other
-    plug the rail goes out by. Of several such clamps the first; the others are for those plugs.
+    plug the rail goes out by. Of several such clamps the first; the others are for those plugs, and
+    so are all of them when there is one before the fuse already.
 
     The circuit is the same when the rail comes in by a plug with signals, such as USB, and goes
-    out by the fuse to a port. What tells them apart is the order: the way in is numbered first."""
+    out by the fuse to a port. What tells them apart is the order: the way in is numbered first.
+    Between a J1 and a BT1 there is no order, and the clamp stays at the plug on its rail."""
     for i in _two_ended(part) or ():
         net = part.pads[i].net
-        nodes = nl.nets[net]
-        if net in nl.ground or any(
-            nl.part(at).prefix in CONNECTORS and _only_power(nl, nl.part(at)) for at in nodes
-        ):
+        if net in nl.ground or part.ref != min(_clamps(nl, net), key=_natural):
             continue
         _, sources, entries = _supply_pins(nl, net)
-        if sources or not entries:
+        out = {at[0] for at in entries}
+        if sources or not out or any(_only_power(nl, nl.problem.by_ref[r]) for r in out):
             continue
-        first = min((_natural(at[0]) for at in entries))
-        clamps = {at[0] for at in nodes if nl.part(at).prefix == part.prefix} & {
-            at[0] for g in nl.ground for at in nl.nets.get(g, ())
-        }
-        if part.ref != min(clamps, key=_natural):
-            continue
-        for at in nodes:
+        for at in nl.nets[net]:
             for ln in _fuse_at_the_plug(nl, nl.part(at)) if nl.part(at).prefix == "F" else ():
-                plug = nl.part(ln.b)
-                if nl.pad(ln.b).net == net or not _only_power(nl, plug):
+                plug, before = nl.part(ln.b), nl.pad(ln.b).net
+                if before == net or not _only_power(nl, plug) or _clamps(nl, before):
                     continue
-                if _natural(plug.ref) < first:
+                alike = {nl.problem.by_ref[r].prefix for r in out} == {plug.prefix}
+                if alike and plug.ref == min({plug.ref, *out}, key=_natural):
                     return [Link((part.ref, i), at, 2.0, "protection", 8.0)]
     return []
 
@@ -837,22 +851,29 @@ def _ways_in(nl: Netlist, rail: str, seen: tuple) -> dict[str, tuple[str, int]]:
         else:
             continue
         for net in sorted(far - nl.ground - {rail, *seen}):
-            plugs = {q[0]: q for q in nl.nets[net] if nl.part(q).prefix in CONNECTORS}
+            # the first pin of each, where its fuse goes as well
+            plugs = {q[0]: q for q in reversed(nl.nets[net]) if nl.part(q).prefix in CONNECTORS}
             out |= plugs or _ways_in(nl, net, (*seen, rail))
     return out
 
 
 def _always_on(nl: Netlist, part) -> bool:
-    """A transistor whose gate only resistors, capacitors and diodes hold: nothing drives it, and
-    no resistor leads from it to something that could."""
+    """A transistor whose gate a resistor holds at ground, as against a reversed supply. Nothing
+    else drives it: what is on its gate leads to ground or to the transistor itself. One with the
+    resistor at its input is a switch that something pulls down, or regulates as a follower."""
     through = _carries(part)
     gates = {q.net for i, q in enumerate(part.pads) if q.net and i not in through}
-    others = {nl.part(at).prefix for g in gates for at in nl.nets[g] if at[0] != part.ref}
     own = nl.ground | {q.net for q in part.pads}
-    for at in (at for g in gates for at in nl.nets[g] if nl.part(at).prefix == "R"):
-        if not {q.net for q in nl.part(at).pads if q.net} <= own:
+    held = False
+    for at in (at for g in gates for at in nl.nets[g] if at[0] != part.ref):
+        nets = {q.net for q in nl.part(at).pads if q.net}
+        to_ground = not nets.isdisjoint(nl.ground)
+        if nl.part(at).prefix not in ("R", "C", "D", "Z") or not nets <= own:
             return False
-    return bool(gates) and "R" in others and others <= {"R", "C", "D", "Z"}
+        if nl.part(at).prefix in ("D", "Z") and to_ground:
+            return False
+        held |= nl.part(at).prefix == "R" and to_ground
+    return held
 
 
 def _on_a_plug_pin(nl: Netlist, part) -> list[Link]:

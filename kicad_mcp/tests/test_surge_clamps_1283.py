@@ -58,7 +58,10 @@ def test_a_led_with_four_pins_is_no_clamp_of_its_signal():
 
 
 POWER = chip("J2", "VIN", "GND", footprint="Screw")
-LOADS = [chip(f"J{n}", "VLOAD", f"OUT{n}", "GND", footprint="Screw") for n in (3, 4)]
+LOADS = [
+    *(chip(f"J{n}", "VLOAD", f"OUT{n}", "GND", footprint="Screw") for n in (3, 4)),
+    chip("U2", "IN3", "IN4", "GND:power_in", "OUT3:output", "OUT4:output", "EN"),
+]
 FUSE = two("F1", "VIN", "VLOAD")
 
 
@@ -75,9 +78,10 @@ def test_a_second_clamp_on_that_rail_is_for_a_plug_it_goes_out_by():
 
 
 def test_a_clamp_on_the_supply_is_not_at_the_fuse_of_a_port_it_feeds():
-    """The plug the rail comes in by is on the rail itself: the fuse is another port's."""
-    parts = chip("J1", "5V", "GND"), chip("J2", "VBUS_OUT", "GND"), two("F1", "5V", "VBUS_OUT")
-    assert at(links(*parts, two("D1", "5V", "GND")), "D1") == {("J1.1", "protection")}
+    """The plug the rail comes in by is on the rail itself: the fuse is another port's, also when
+    that port is numbered first."""
+    parts = chip("J2", "5V", "GND"), chip("J1", "VBUS_OUT", "GND"), two("F1", "5V", "VBUS_OUT")
+    assert at(links(*parts, two("D1", "5V", "GND")), "D1") == {("J2.1", "protection")}
 
 
 def transistor(gate, one, other):
@@ -184,11 +188,13 @@ def test_the_clamp_of_an_input_with_signals_is_not_at_the_fuse_of_an_output():
         assert at(links(*port(*pins)), "D1") == {("J1.1", "protection")}
 
 
-def test_the_clamp_of_a_rail_made_on_the_board_is_where_it_is_made():
+def test_the_clamp_of_a_rail_made_on_the_board_is_not_at_the_fuse_of_an_output():
     ldo = chip("U2", "12V:power_in", "GND:power_in", "5V:power_out", "EN")
-    plug = chip("J1", "12V", "GND", footprint="Screw")
-    fused = two("F1", "5V", "5V_OUT"), chip("J2", "5V_OUT", "GND", footprint="Screw")
-    assert at(links(plug, ldo, *fused, two("D1", "5V", "GND")), "D1") == {("U2.3", "protection")}
+    fused = two("F1", "5V", "5V_OUT"), chip("J1", "5V_OUT", "GND", footprint="Screw")
+    parts = ldo, *fused, two("D1", "5V", "GND")
+    assert at(links(*parts), "D1") == {("U2.3", "protection")}
+    header = chip("J2", "5V", "GND", "SDA", footprint="PinHeader")
+    assert at(links(*parts, header), "D1") == {("J2.1", "protection")}
 
 
 def test_a_gate_resistor_to_something_that_drives_it_makes_a_switch():
@@ -227,3 +233,100 @@ def test_fused_outputs_behind_the_reverse_polarity_transistor_do_not_get_the_inp
         SUPPLIED,
     )
     assert at(got, "D1") == {("J1.1", "protection")}
+
+
+def test_an_unused_pin_is_no_signal():
+    """A zener in SOT-23 on a board that KiCad has saved, and a jack with a contact not used."""
+    zener = chip("D1", "GND", "unconnected-(D1-NC-Pad2)", "5V", footprint="SOT-23")
+    plug = chip("J1", "5V", "GND")
+    assert at(links(plug, zener, HEADER, AMP), "D1") == {("J1.1", "protection")}
+    jack = chip("J2", "VIN", "GND", "unconnected-(J2-Pad3)", footprint="BarrelJack")
+    got = links(jack, FUSE, *LOADS, two("D9", "VLOAD", "GND"))
+    assert at(got, "D9") == {("F1.2", "protection")}
+
+
+def test_with_a_clamp_before_the_fuse_the_one_past_it_is_for_the_plug_there():
+    got = links(POWER, FUSE, *LOADS, two("D1", "VIN", "GND"), two("D9", "VLOAD", "GND"))
+    assert at(got, "D1") == {("J2.1", "protection")}
+    assert at(got, "D9") == {("J3.1", "protection")}
+
+
+def test_a_battery_or_a_plug_of_another_kind_is_not_taken_for_the_way_in():
+    field = chip("J1", "VBAT", "GND", "CANH", "CANL")
+    for ref in ("BT1", "CN2"):
+        plug = chip(ref, "CELL", "GND", footprint="Holder")
+        got = links(plug, two("F1", "CELL", "VBAT"), field, two("D1", "VBAT", "GND"))
+        assert at(got, "D1") == {("J1.1", "protection")}
+
+
+def test_a_dual_diode_or_a_led_on_the_rail_is_not_its_first_clamp():
+    led = chip("D1", "VLOAD", "OUT3", "GND", "X", footprint="LED_WS2812B")
+    got = links(POWER, FUSE, *LOADS, led, two("D9", "VLOAD", "GND"))
+    assert at(got, "D9") == {("F1.2", "protection")}
+
+
+def test_the_first_clamp_is_found_among_all_kinds_of_them():
+    got = links(POWER, FUSE, *LOADS, two("D9", "VLOAD", "GND"), two("TVS1", "VLOAD", "GND"))
+    assert at(got, "D9") == {("F1.2", "protection")}
+    assert at(got, "TVS1") == {("J3.1", "protection")}
+
+
+def behind(*gate, pins=("GATE", "12V", "VIN")):
+    got = links(
+        chip("J1", "VIN", "GND"),
+        transistor(*pins),
+        *gate,
+        two("D2", "12V", "GND"),
+        SUPPLIED,
+    )
+    return at(got, "D2")
+
+
+def test_what_else_is_on_the_gate_of_a_transistor_that_is_always_on():
+    down = two("R1", "GATE", "GND", "100k")
+    assert behind(down, two("D1", "12V", "GATE"), two("C9", "GATE", "12V")) == {
+        ("J1.1", "protection")
+    }
+    for drives in (two("D5", "MOT_EN", "GATE"), two("C9", "PUMP", "GATE"), two("SW1", "GATE", "X")):
+        assert not behind(down, drives)
+
+
+def test_a_follower_makes_a_rail_of_its_own():
+    """Its base is held by a resistor from the input and a zener or a capacitor to ground."""
+    up = two("R1", "VIN", "GATE", "4k7")
+    for low in (two("D3", "GATE", "GND"), two("C4", "GATE", "GND")):
+        assert not behind(up, low)
+    assert not behind(up, two("R2", "GATE", "GND", "10k"), two("D3", "GATE", "GND"))
+
+
+def test_by_a_bead_and_to_the_first_pin_of_the_plug():
+    got = links(
+        chip("J1", "VIN", "GND", "A", "B", "GND", "VIN", footprint="Screw"),
+        two("FB1", "VIN", "VF"),
+        transistor("GATE", "12V", "VF"),
+        two("R1", "GATE", "GND", "100k"),
+        two("D2", "12V", "GND"),
+        SUPPLIED,
+    )
+    assert at(got, "D2") == {("J1.1", "protection")}
+
+
+def test_two_plugs_that_could_be_the_way_in_are_none():
+    got = links(
+        chip("J1", "VA", "GND"),
+        chip("J2", "VB", "GND"),
+        chip("Q1", "GA", "12V", "VA", footprint="SOT-23"),
+        chip("Q2", "GB", "12V", "VB", footprint="SOT-23"),
+        two("R1", "GA", "GND", "100k"),
+        two("R2", "GB", "GND", "100k"),
+        two("D2", "12V", "GND"),
+        SUPPLIED,
+    )
+    assert not at(got, "D2")
+
+
+def test_a_pull_up_is_not_the_resistor_either():
+    got = links(
+        HEADER, AMP, INPUTS, two("R1", "3V3", "IN1"), two("R2", "RAW1", "IN1"), dual("D1", "IN1")
+    )
+    assert at(got, "D1") == {("R2.2", "local"), ("U6.3", "local")}
