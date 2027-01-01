@@ -280,7 +280,7 @@ The nine sheets as redrawn after the third look: 8 accept, 1 small edits (lock05
 Our reading, not the owner's words:
 
 - Two capacitors belong together where one supply wire leads to both, where one chip has both (the input and the output of a
-  regulator), or where they are on one supply and no chip is known for either. A supply that leads to one chip only has the
+  regulator), or where no chip is known for either (on one supply only, until the fifth look). A supply that leads to one chip only has the
   capacitors of that chip. A third capacitor between two others joins them.
 - Which chip a capacitor serves is partly a guess (`m.serves`). The guess places it and keeps its wires apart. The note beside
   it still says only what is known.
@@ -290,3 +290,32 @@ Our reading, not the owner's words:
   either side will do. It takes no wire to the supply of the chip next door.
 - On a sheet that goes by name the ground wire of a chip with its capacitor leads to no pin of another chip either. On a
   smaller sheet the drawn ground still runs under all of them (O2).
+
+### The fifth look (2026-12-31, #1217)
+
+The 25 sheets that #1190 changed: 21 accept, 4 small edits.
+
+| the owner's words | the rule |
+|---|---|
+| "C7 should be the decap for U3", "R5 should be horizontal like before" (dev_17_timer_amp) | The smallest capacitor of an amplifier lies at its supply pin with its own ground also where the sheet draws that supply, positive or negative, as a wire (`graph.py`). It was a loose part beside the amplifier there |
+| "C5 having a different ground is find and more preferred" (the same sheet) | Kept as it is |
+| "if V_BATT is and output, the net label should be placed outward of the voltage follower" (big018) | The name at the open end of an output stands behind the part that gives it; anywhere else costs more than a crossing (`cost.py`). A sheet that is found with it elsewhere is searched on from there at that price (`search.py`) |
+| "feedback of 5V is preferred, though this could be acceptable" (big012) | A feedback pin watches its supply and is no load of it: it may share the wire of the capacitors there (`own_ground.py`), and no long wire to it is cut (`long_rails.py`). Where no wire fits, the symbol stays |
+| "both are extremely awkward placement (for both) - C59,C61,C71 could be a separate decap structure" (dev148) | Capacitors that no wire joins to anything stand close together as one group: one symbol for each supply, one ground, no wire to the other circuits (`paint.py`, `own_ground.py`). Each block of the spec has its own group |
+
+Our reading, not the owner's words:
+
+- A bar that lay low for the sake of a group further off comes up to its own parts once the wire between the two is cut
+  (`long_rails.py`). It was the other awkward thing on dev148: the ground of C24 hung ten steps below it.
+  It stays 0.6 mm off the numbers of the pins, and off the next level wire of its own net.
+- The symbol that a cut leaves on a piece goes first to a place with room: not at the cross of an open pin, not inside a
+  bracket of its own wire, no name against another wire. The nearest place is taken where the sheet gets worse with that one.
+- Power comes in on the left (O14): a connector with only supply parts behind it, a regulator for instance, stands left of the
+  main circuit (`layout.py`). With C7 at U3 the amplifier was the largest group on dev_17_timer_amp, and the 5 V input went
+  behind its output.
+- Beside an amplifier with a capacitor at its supply pin no other part hangs more than 12 steps from the raised symbol
+  (`rails.py`); it has a symbol of its own.
+- On dev132 the owner asked whether C23 belongs to U2C. Nothing in the circuit says so. The layout gives each chip on a supply
+  one of its small capacitors, in order (`serves.py`), and so C23 went to U2. `decouples` in the spec settles it.
+- None of the four is a check that a sheet can fail: a miss would hand the sheet to the older layout, and the owner calls one of
+  them acceptable.

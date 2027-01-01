@@ -11,10 +11,12 @@ A wire lying inside a longer one is a different thing and is not held here.
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 
 import pytest
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
+from silkrein.schematic.authoring.sch_gd import serialize_emit
 from silkrein.schematic.authoring.sch_gd.ir import Geometry, LabelGlyph, PowerSym, WireSeg
 from silkrein.schematic.authoring.sch_gd.layer1_geometry.wire_tail import repose_on_stub
 from silkrein.schematic.authoring.sch_gd.serialize import serialize
@@ -98,6 +100,17 @@ def test_only_the_leg_the_wire_draws_is_left_out():
 def test_a_flag_lead_along_a_routed_wire_is_that_wire():
     sheet = _sheet(sym_at=_TIP, stub=[_TIP], flag_at=_CORNER, flag_stub=[_TIP, _CORNER])
     assert sheet == {_key(_TOP, _CORNER): 1, _key(_CORNER, _TIP): 1}
+
+
+def test_a_moved_flags_lead_that_is_left_out_keeps_its_dot(monkeypatch):
+    """#1239's dot where the flag's wire joins does not depend on who writes that wire."""
+    monkeypatch.setattr(serialize_emit, "place_flag", lambda *a, **kw: (_TIP, 0, [_CORNER, _TIP]))
+    geo = Geometry(wires=[WireSeg(a=_TOP, b=_CORNER, net="GND"),
+                          WireSeg(a=_CORNER, b=_TIP, net="GND")],
+                   power_symbols=[PowerSym(at=_CORNER, net="GND", sym_at=_CORNER)])
+    text = serialize(geo, {}, SymbolCatalog(), paper="A4", turn_stacked_flags=True)
+    assert _wires(text) == {_key(_TOP, _CORNER): 1, _key(_CORNER, _TIP): 1}
+    assert re.findall(r"\(junction\s+\(at (\S+) (\S+?)\)", text) == [("116.8400", "137.1600")]
 
 
 def test_a_lead_over_another_nets_wire_is_still_written():
