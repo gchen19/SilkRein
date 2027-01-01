@@ -73,8 +73,8 @@ _CHILD = r"""
 import json, os, sys
 from kicad_mcp.tools import authoring
 case = json.load(open(sys.argv[1]))
-res = authoring.build_project(case["spec"], sys.argv[2], sheet_layout="search",
-                              placement=sys.argv[3], **case["kwargs"])   # #366, #1277
+kwargs = {"placement": sys.argv[3], **case["kwargs"]}     # #1277; a case's own one wins (#1356)
+res = authoring.build_project(case["spec"], sys.argv[2], sheet_layout="search", **kwargs)  # #366
 t = os.times()
 stages = (res.get("work_bound") or {}).get("stages") or {}
 print("RESULT " + json.dumps({
