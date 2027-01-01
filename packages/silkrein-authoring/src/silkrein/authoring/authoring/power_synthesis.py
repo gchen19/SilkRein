@@ -37,8 +37,8 @@ and ``matching_network``, which take the same plain-dict requests): a
 describes what a candidate part *needs* before any board exists.
 
 Naming contract with the extractor: every generated rail name must be
-legible to ``core.legacy_emit`` — ``legacy_emit_classify_net(name) == "power"`` and,
-for positive rails, ``legacy_emit_rail_voltage(name)`` must equal the derived
+legible to ``analysis.rail_names`` — ``classify_net(name) == "power"`` and,
+for positive rails, ``infer_rail_voltage(name)`` must equal the derived
 target (asserted at synthesis time). Negative rails are named ``VEE*``
 (power-classified but voltage-opaque to name inference, which cannot express
 negative rails); the verifier enriches their ``voltage_nominal_v`` from the

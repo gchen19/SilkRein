@@ -216,6 +216,51 @@ def test_a_board_whose_rails_are_all_known_stays_clean():
     assert _row(d, "voltage_mismatches")["status"] == "no_findings"
 
 
+def _two_supplies(unknown_pin: str) -> dict:
+    """The MCU on VBUS, like the UART chip, and with a second supply on a rail ``VDD``."""
+    nets = {**NODE, "+3V3": "U3.8.VDD.power_in U2.5.VOUT.power_out",
+            "VBUS": NODE["VBUS"] + " U1.5.VBAT.power_in",
+            "VDD": f"U1.16.{unknown_pin}.power_in"}
+    return _described(nets)
+
+
+@pytest.mark.parametrize("pin", ["VDDIO", "IOVDD", "VCCIO", "VDDIO2", "VDRIVE"])
+def test_an_unknown_io_supply_is_listed_though_another_supply_is_known(pin):
+    """The owner's decision of 2027-01-01: 5 V against the MCU's 5 V supply said nothing about
+    its I/O pins, and read as no finding."""
+    d = _two_supplies(pin)
+    rep = check_voltage_mismatch(_graph(d))
+    assert rep["violation_count"] == 0
+    assert rep["not_assessed"] == [{
+        "ref": "U1", "rail": "VDD", "nets": ["USART1_RX", "USART1_TX"],
+        "needs": ["rail_voltages.VDD"], "io_supply_pins": ["16"],
+        "compared_by": {"VBUS": 5.0}}]
+    row = _row(d, "voltage_mismatches")
+    assert row["status"] == "partly_assessed" and row["not_compared_parts"] == ["U1"]
+    assert "I/O supply 'VDD' (U1)" in row["reason"]
+    assert 'rail_voltages={"VDD": <volts>}' in row["reason"]
+    # what it asks for settles it
+    assert check_voltage_mismatch(_graph(d, {"VDD": 3.3}))["violation_count"] == 2
+    settled = check_voltage_mismatch(_graph(d, {"VDD": 5.0}))
+    assert settled["violation_count"] == 0 and settled["not_assessed"] == []
+
+
+@pytest.mark.parametrize("pin", ["VDDA", "VDD", "VCAP", "VSSIO"])
+def test_an_unknown_supply_of_another_name_is_not_listed(pin):
+    d = _two_supplies(pin)
+    assert check_voltage_mismatch(_graph(d))["not_assessed"] == []
+    assert _row(d, "voltage_mismatches")["status"] == "no_findings"
+
+
+def test_a_finding_by_the_known_supply_is_kept_beside_the_open_question():
+    """The known supply is a 1.1 V core: what it finds stands, and the I/O supply is asked for."""
+    nets = {**NODE, "+1V1": "U1.5.DVDD.power_in", "VDD": "U1.16.IOVDD.power_in",
+            "+3V3": "U3.8.VDD.power_in U2.5.VOUT.power_out"}
+    rep = check_voltage_mismatch(_graph(_described(nets)))
+    assert rep["violation_count"] == 2
+    assert [r["compared_by"] for r in rep["not_assessed"]] == [{"+1V1": 1.1}]
+
+
 # --- the reference board ------------------------------------------------------------
 
 def test_solar_charger_net_kinds_are_what_they_were():

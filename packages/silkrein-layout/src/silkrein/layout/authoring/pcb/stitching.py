@@ -851,7 +851,7 @@ def _detect_switcher_keepouts(
     own. Reads the netlist only; no part position is used."""
     from dataclasses import replace as _dc_replace
 
-    from silkrein.analysis.analysis.annotate import legacy_emit_annotate
+    from silkrein.analysis.analysis.annotate import annotate
     from silkrein.analysis.analysis.layout_rules import (
         _KEEPOUT_RADIUS_MM,
         SwitcherKeepout,
@@ -860,7 +860,7 @@ def _detect_switcher_keepouts(
     )
     from silkrein.analysis.authoring.circuit_to_netgraph import circuit_to_netgraph
     graph = circuit_to_netgraph(circuit)
-    legacy_emit_annotate(graph)
+    annotate(graph)
     # Pin-function detection (extractor specs) + name-based (authored specs,
     # which carry no pin functions), deduped by switch net.
     keepouts = list(derive_switcher_keepouts(graph))
