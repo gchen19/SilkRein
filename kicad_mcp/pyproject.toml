@@ -50,6 +50,8 @@ dependencies = [
     # The Doorstop reader (SR-2674) parses requirement items with PyYAML
     # (`yaml.safe_load` only, SR-2735).
     "PyYAML>=6.0",
+    # Crops a schematic or board picture, as in the `silkrein` bundle (#1295).
+    "Pillow>=10.0",
 ]
 
 [project.optional-dependencies]
