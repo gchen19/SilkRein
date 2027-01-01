@@ -2577,15 +2577,14 @@ We adopted the direct-emit path. Much cleaner surface.
   through `build_project` with zero errors —
   tests/test_build_project_multiunit.py. Both sheet engines place the units
   one by one, also on a sheet of a hierarchy; units of one part on different
-  sheets are refused. A `decouples` on such a part has to name the supply pin
-  (`"U1.8"`, #1176): the bare `"U1"` is refused, by `check_spec` too, except by
-  a board-only build of a part listed once. The board and both sheet
-  engines put the capacitor at the chip it names, at the unit that has the pin
-  (#1255). Human
-  edits to a multi-unit instance's position are lock-stable but cannot be
-  re-detected from the sheet (all instances carry the same Reference, so
-  `extract_part_positions` is ambiguous). Reference/Value text anchors use
-  the whole-symbol bbox (not per-unit) — cosmetic on tall banked units.
+  sheets are refused. A `decouples` on such a part may name a pin (`"U1.8"`,
+  #1176) or only the part: the bare `"U1"` means its supply pin, as on a part of
+  one unit (#1303). The board and both sheet engines put the capacitor at the
+  chip it names, at the unit that has the pin (#1255). Human edits to a
+  multi-unit instance's position are lock-stable but cannot be re-detected from
+  the sheet (all instances carry the same Reference, so `extract_part_positions`
+  is ambiguous). Reference/Value text anchors use the whole-symbol bbox (not
+  per-unit) — cosmetic on tall banked units.
 - **The real-estate sheet planner decides with the legacy `Cluster.pack`
   dims, not sch_gd's layout (SR-2407).** `cluster_sheet_planner.plan_sheet_assignments`
   runs after the subsystem partitioner on every build and splits a sheet when

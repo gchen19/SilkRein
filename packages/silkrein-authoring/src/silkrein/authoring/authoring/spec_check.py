@@ -60,7 +60,6 @@ RULES: dict[str, str] = {
     "structure.pad_on_two_nets": "error",
     "structure.no_connect_pin": "error",
     "structure.multi_unit_sheet_conflict": "error",
-    "structure.multi_unit_decouples_no_pin": "error",
     "structure.empty_net": "error",
     "structure.single_node_net": "warning",
     "structure.part_in_no_net": "warning",
@@ -118,8 +117,7 @@ SHEET_ONLY_RULES = frozenset(
     - {"netplan.rail_without_source", "netplan.rail_source_unknown",      # #854: the circuit's
        "netplan.rail_spelled_twice", "netplan.names_differ_by_case"}
     | {"parts.symbol_not_found", "structure.multi_unit_sheet_conflict",
-       "structure.multi_unit_decouples_no_pin", "poses.body_overlap",
-       "poses.symbol_unresolved", *SYMBOL_RULES})
+       "poses.body_overlap", "poses.symbol_unresolved", *SYMBOL_RULES})
 
 
 def _finding(rule: str, message: str, *, refs=(), nets=(), sheet=None, **refusal) -> dict:
@@ -200,17 +198,13 @@ def _no_connect_pins(circuit, lib_symbols: dict) -> list[dict]:
             for row in no_connect_pin_rows(circuit, lib_symbols)]
 
 
-def _multi_unit_conflicts(circuit, lib_symbols: dict) -> list[dict]:
-    from silkrein.authoring.authoring.multi_unit_gate import bare_target_refusals
+def _multi_unit_conflicts(circuit) -> list[dict]:
     from silkrein.schematic.authoring.sch.multi_unit_sheets import multi_unit_sheet_conflicts
     return [_finding("structure.multi_unit_sheet_conflict",
                      f"multi-unit part {ref} has units on sheets {sheets}; every unit of one "
                      "part must sit on one sheet — give them all the same \"sheet\".",
                      refs=[ref])
-            for ref, sheets in sorted(multi_unit_sheet_conflicts(circuit.parts).items())] + [
-        _finding("structure.multi_unit_decouples_no_pin",       # #1176
-                 f"{ref}: {why}. The build refuses this.", refs=[ref])
-        for ref, why in bare_target_refusals(circuit, lib_symbols)]
+            for ref, sheets in sorted(multi_unit_sheet_conflicts(circuit.parts).items())]
 
 
 # --- sheets ------------------------------------------------------------------
@@ -591,7 +585,7 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
                                  f"parse_spec refuses the spec: {exc}"))
         return _result(findings, t0)
     findings += (_structure(circuit) + _no_connect_pins(circuit, lib_symbols)
-                 + _multi_unit_conflicts(circuit, lib_symbols))
+                 + _multi_unit_conflicts(circuit))
     symbols = SymbolPins(circuit, lib_symbols)
     supply, left_out = supply_rows(circuit, symbols)
     findings += [_finding(**row) for row in (*supply, *buildable_rows(circuit, symbols))]

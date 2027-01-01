@@ -9,13 +9,13 @@ would have been refused for as a warning and builds the board.
 SR-1862 already rewrites the commonest refusable spec — a dict that lists a
 multi-unit IC once — into the per-unit form before the gate, so the issue's
 literal repro builds on ``main``. Three shapes still reached a sheet-only
-refusal with ``schematic=False``, and are pinned here:
+refusal with ``schematic=False``, and are pinned here (the second is refused nowhere
+since #1303):
 
 * a ``CircuitSpec`` input (nothing to rewrite — and a board-only build is the
   ONLY build that accepts one, SR-1729);
 * a dict whose multi-unit part is some other part's bare ``decouples`` target
-  (SR-1862 leaves it alone; the per-unit form is refused by ``parse_spec``, so
-  the caller had no spelling that built);
+  (now rewritten like any other: the target means the supply pin);
 * a multi-unit part whose units span sheets (``_plan_sheets``' SR-229-v1 limit,
   narrowed to the spanning ref by SR-2433).
 
@@ -33,7 +33,6 @@ import pytest
 
 import kicad_mcp.tools.authoring as tools_authoring
 from kicad_mcp.authoring import build_project
-from kicad_mcp.authoring.multi_unit_gate import MultiUnitEmissionError
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.project_builder_options import (
     _SHEET_ONLY_PREFIX,
@@ -117,7 +116,8 @@ def test_a_decoupled_multi_unit_part_builds_board_only(tmp_path):
     spec = _decoupled()
     r = build_project(spec, tmp_path / "b", project_name="m", schematic=False)
     assert r["ok"] is True
-    assert len(_sheet_warnings(r)) == 1
+    assert _sheet_warnings(r) == []                      # #1303: a full build draws it too
+    assert r["placement"]["decouples_resolved"] == {"C1": "U1.4"}
     pcb = (tmp_path / "b" / "m.kicad_pcb").read_text()
     assert pcb.count('(property "Reference" "U1"') == 1  # one footprint per ref
     for net in ("IN1", "FB2", "OUT3", "OUT4", "+3V3", "GND"):
@@ -143,11 +143,14 @@ def test_multi_unit_on_a_multi_sheet_spec_builds_board_only(tmp_path):
 
 # --- a full build is unchanged -------------------------------------------------
 
-def test_a_full_build_of_the_decoupled_spec_is_still_refused_before_any_file(tmp_path):
-    with pytest.raises(MultiUnitEmissionError) as exc:
-        build_project(_decoupled(), tmp_path, project_name="m")
-    assert exc.value.refs == ["U1"]
-    assert not list(tmp_path.glob("m.*"))
+def test_a_full_build_of_the_decoupled_spec_has_the_same_board(tmp_path):
+    """#1303: it was refused; the bare target means the supply pin."""
+    full = build_project(_decoupled(), tmp_path / "full", project_name="m", sheet_layout="search",
+                         sch_gd_levers={"wire_net_names": True})     # one layout, no search
+    assert full["ok"] is True and full["netlist_partition"]["ok"] is True
+    build_project(_decoupled(), tmp_path / "board", project_name="m", schematic=False)
+    assert (tmp_path / "full" / "m.kicad_pcb").read_bytes() == \
+        (tmp_path / "board" / "m.kicad_pcb").read_bytes()
 
 
 def test_a_full_build_of_a_multi_sheet_multi_unit_spec_is_still_refused(tmp_path):
@@ -186,9 +189,7 @@ def test_an_unregistered_footprint_is_still_refused_board_only(tmp_path):
 def test_the_mcp_build_project_tool_builds_it_board_only(tmp_path):
     r = _mcp_build_project(_decoupled(), str(tmp_path / "mcp"), project_name="m",
                            schematic=False)
-    assert r["ok"] is True and len(_sheet_warnings(r)) == 1
-    with pytest.raises(MultiUnitEmissionError):
-        _mcp_build_project(_decoupled(), str(tmp_path / "mcp_full"), project_name="m")
+    assert r["ok"] is True and _sheet_warnings(r) == []
 
 
 def test_the_mcp_build_pcb_tool_never_ran_the_sheet_gate(tmp_path):

@@ -151,18 +151,6 @@ def _mcu_net(pin: str) -> dict:
         or _net(s, "SIG")["nodes"].append(["U1", pin]))
 
 
-def _dual_amp(target: str) -> dict:
-    """Both halves of a dual op-amp listed once, its capacitor for ``target``."""
-    return {"parts": [{"ref": "U1", "value": "LM358", "symbol": "Amplifier_Operational:LM358",
-                       "footprint": "SOIC-8"},
-                      {"ref": "C1", "value": "100nF", "symbol": "Device:C", "footprint": "0402",
-                       "decouples": target}],
-            "nets": [{"name": "+5V", "nodes": [["U1", "8"], ["C1", "1"]]},
-                     {"name": "GND", "nodes": [["U1", "4"], ["C1", "2"]]},
-                     {"name": "A", "nodes": [["U1", "1"], ["U1", "2"], ["U1", "5"]]},
-                     {"name": "B", "nodes": [["U1", "7"], ["U1", "6"]]}]}
-
-
 SEEDED = {
     "structure.parse_error": (
         _with(_flat(), lambda s: s["nets"].append({"name": "N1", "nodes": [["R1", "9"]]})),
@@ -191,7 +179,6 @@ SEEDED = {
              "footprint": "SOIC-8", "unit": 2, "sheet": "a"}])
               or _net(s, "N1")["nodes"].append(["U1", "1"])
               or _net(s, "N2")["nodes"].append(["U1", "7"]))),
-    "structure.multi_unit_decouples_no_pin": (_dual_amp("U1"), _dual_amp("U1.8")),
     "structure.empty_net": (
         _with(_flat(), lambda s: s["nets"].append({"name": "SPARE", "nodes": []})), _flat()),
     "structure.single_node_net": (

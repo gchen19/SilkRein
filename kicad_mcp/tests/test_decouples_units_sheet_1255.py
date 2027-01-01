@@ -14,7 +14,7 @@ from silkrein.schematic.authoring.sch.obstacle_pool_parser import build_pool_fro
 from kicad_mcp.authoring.pcb_writer import parse_spec
 from kicad_mcp.authoring.project_builder import build_project
 from kicad_mcp.authoring.sch.symbol_catalog import SymbolCatalog
-from tests.test_decouples_multi_unit_1176 import LISTED, WANT, _spec
+from tests.test_decouples_multi_unit_1176 import LISTED, NAMED, WANT, _spec
 
 needs_cli = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not installed")
 
@@ -34,19 +34,21 @@ def _nearest_supply_pin(sch: Path) -> dict[str, str]:
 
 @needs_cli
 @LISTED
-def test_each_capacitor_is_drawn_at_the_op_amp_it_names(tmp_path, units):
-    res = build_project(_spec(units), tmp_path, project_name="p", sheet_layout="search",
+@NAMED
+def test_each_capacitor_is_drawn_at_the_op_amp_it_names(tmp_path, units, pin):
+    res = build_project(_spec(units, pin), tmp_path, project_name="p", sheet_layout="search",
                         sch_gd_levers={"wire_net_names": True})      # one layout, no search
     assert res["sheet_layout"]["drawn_by"] == "search" and res["netlist_partition"]["ok"]
     sch = tmp_path / "p.kicad_sch"
     assert _nearest_supply_pin(sch) == WANT
     text = sch.read_text()      # the field keeps the words of the spec
-    assert '"MCP_Decouples" "U2.8"' in text and '"MCP_Decouples" "U1.8"' in text
+    assert all(f'"MCP_Decouples" "{u}{pin}"' in text for u in WANT.values())
     assert "#u" not in text
 
 
 def test_the_target_is_the_unit_that_has_the_pin():
     assert _aims(_spec((1, 2, 3))) == {"C1": "U2#u3.8", "C2": "U1#u3.8"}
+    assert _aims(_spec((1, 2, 3), pin="")) == {"C1": "U2#u3", "C2": "U1#u3"}        # #1303
 
 
 def test_a_pin_off_the_rail_of_the_capacitor_still_means_the_chip():
