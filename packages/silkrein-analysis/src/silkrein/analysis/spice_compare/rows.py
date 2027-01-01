@@ -4,7 +4,7 @@ from __future__ import annotations
 from itertools import pairwise
 
 import numpy as np
-from silkrein.analysis.spice_models import USER_SUPPLIED
+from silkrein.analysis.spice_models import UNVERIFIED, USER_SUPPLIED
 
 from . import figures as fig
 from . import opamp, switchers
@@ -23,6 +23,8 @@ FIDELITY = {
                 "datasheet"),
     USER_SUPPLIED: ("a model file ran, and nothing says who made it: 'fidelity' in the candidate's "
                     "'model' does"),
+    UNVERIFIED: ("a model file from a site that is no known vendor's ran, and nothing says who "
+                 "made it: 'fidelity' in the candidate's 'model' does"),
     GENERIC: ("a behavioural model in which a number this figure hangs on was assumed; 'assumed' "
               "names it. Or a model file of which the caller says that it is generic. It says what "
               "such a part does, not what this one does"),
@@ -345,6 +347,6 @@ def with_fidelity(metrics: dict, parts: tuple[Values | str, Values]) -> tuple[di
     return out, whole
 
 
-__all__ = ["DATASHEET", "FIDELITY", "GENERIC", "USER_SUPPLIED", "VENDOR", "Failed",
+__all__ = ["DATASHEET", "FIDELITY", "GENERIC", "UNVERIFIED", "USER_SUPPLIED", "VENDOR", "Failed",
            "converter_metrics", "current_limits", "metric_units", "on_assumptions",
            "opamp_metrics", "outside", "pass_limit", "waves_of", "with_fidelity"]

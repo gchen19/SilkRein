@@ -67,7 +67,8 @@ def _sync(monkeypatch, pcb: Path, names: dict[str, str], **kw) -> list[str]:
 
 @pytest.mark.parametrize(("pattern", "dead"), [
     ("w", True), ("w*", True),                     # KiCad heeds the letter case
-    ("E", True), ("ZE", True), ("|Q", True),       # ... and matches the whole name
+    ("E", True), ("ZE", True), ("Q|E", True),      # ... and matches the whole name
+    ("|Q", False),                                 # ^|Q$ holds every net (#1266, measured)
     ("W", False), ("W*", False), ("ZED", False), ("(W|Q)", False), ("[WQ]", False),
 ])
 def test_a_class_only_a_dead_pattern_fills_is_named(board, pattern, dead):

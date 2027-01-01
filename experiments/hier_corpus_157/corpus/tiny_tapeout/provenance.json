@@ -8,6 +8,7 @@
  "licence": "Apache-2.0 (demo LICENSE.txt)",
  "redistributable": true,
  "split": "test",
+ "kicad_cli_version": "10.0.0",
  "sheet_tree": [
   {
    "path": "/",

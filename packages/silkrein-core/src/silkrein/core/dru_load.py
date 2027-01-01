@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import difflib
 import hashlib
-import json
 import re
 import tempfile
 from collections.abc import Iterator
@@ -34,6 +33,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .analysis.net_lookup import suggest_nets
+from .kicad_files import read_project
 from .netclass_patterns import holds
 from .unrun_check import TOOL_FAILURES, unrun
 
@@ -329,7 +329,7 @@ def _classes_in_use(pcb: Path, nets: set[str]) -> set[str] | None:
     """The net classes some net of the board is in, or may be in through a pattern that was
     not read; ``None`` with no project to read."""
     try:
-        doc = json.loads(pcb.with_suffix(".kicad_pro").read_text(encoding="utf-8"))
+        doc = read_project(pcb.with_suffix(".kicad_pro"))
         settings = doc.get("net_settings") or {}
         used = {"Default"}
         for row in settings.get("netclass_patterns") or ():

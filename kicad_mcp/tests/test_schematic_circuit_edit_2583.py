@@ -209,6 +209,19 @@ def test_wire_stops_at_the_first_copper_of_the_target_net_and_remove_undoes_it()
     assert C.apply_remove_part(new, "R900")["text"] == text
 
 
+@pytest.mark.parametrize("pin,to", [("J1.1", "C1.1"), ("J1.2", "C1.2")])
+def test_a_new_wire_keeps_off_outlines_and_power_symbols(tmp_path, pin, to):
+    """J1 faces away from C1. The wire from J1.1 ran along the top edge of J1 and through the
+    +3V3 arrow on C1.1 (#1259)."""
+    from tests.test_schematic_edit_1537 import _J1_BOX, _unwired, _wires_on
+    text = _unwired(tmp_path / "a.kicad_sch").read_text()
+    assert text.count("(mirror y)") == 1
+    new = C.apply_connect_pins(text.replace("(mirror y)", ""), pin, to_pin=to, mode="wire")
+    arrow, ground = (51.37, 92.8, 52.77, 95.15), (51.37, 102.97, 52.77, 105.4)
+    assert new["connected"]["how"] == "wire"
+    assert not _wires_on(new["text"], _J1_BOX, arrow, ground)
+
+
 def test_connect_by_name_copies_the_nets_own_carrier():
     added = _add((SOLAR / SHEET).read_text())["text"]
     gnd = C.apply_connect_pins(added, "R900.2", net="GND", taken_refs=set())
@@ -373,7 +386,9 @@ def test_solar_charger_add_wire_remove_round_trip(project: Path, kicad_config: s
 
     rm = C.remove_part(str(sch), ref)
     assert rm["ok"], rm.get("error")
-    assert rm["removed"]["wires"] == 6
+    # Two routes of 3 and 5: the second goes round J3, its +BATT and the note above it, all
+    # of which a route of 3 ran through (#1259).
+    assert rm["removed"]["wires"] == 8
     assert rm["erc_delta"]["after_count"] == base_erc
     assert rm["erc_delta"]["errors_after"] == base_err
     assert not rm["erc_delta"]["added"]

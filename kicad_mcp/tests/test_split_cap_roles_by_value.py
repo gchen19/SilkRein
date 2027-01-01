@@ -70,6 +70,30 @@ def test_tie_or_unparseable_falls_back_with_a_warning():
         assert any("split_cap_roles_by_value skipped" in w for w in b.warnings), b.warnings
 
 
+def test_a_rating_behind_the_value_is_no_obstacle():
+    """#1261: ``10uF 50V`` was read as no capacitance, and the rail was left unsplit."""
+    for c1, c7 in (("10uF 50V", "100nF 50V X7R"), ("10uF/25V", "100nF")):
+        got, b = _vin_bindings(_spec(c1=c1, c7=c7), split=True)
+        assert got == [("bulk", "C1"), ("decouple", "C7")] and not b.warnings
+
+
+def _three_on_vin(c1, c2, c7):
+    spec = _spec(c1=c1, c7=c7)
+    spec["parts"][3]["value"] = c2
+    spec["nets"][0]["nodes"].append(["C2", "1"])
+    del spec["nets"][1]["nodes"][1]
+    return spec
+
+
+def test_two_bulk_capacitors_of_one_value_are_no_tie():
+    got, b = _vin_bindings(_three_on_vin("10uF", "10uF", "100nF"), split=True)
+    assert got == [("bulk", "C1"), ("bulk", "C2"), ("decouple", "C7")]
+    assert not [w for w in b.warnings if "skipped" in w]
+    # nothing says which of two equal small ones belongs at the pin
+    got, b = _vin_bindings(_three_on_vin("10uF", "100nF", "100nF"), split=True)
+    assert len(got) == 6 and [w for w in b.warnings if "skipped" in w]
+
+
 #: Library recipes that deliberately enrol the flag, and why. SR-1436: this used
 #: to assert that NONE did, which was a snapshot of the state when SR-1226 landed
 #: rather than an invariant — two recipes have since been ADDED with it already
@@ -91,6 +115,10 @@ _DECLARED_OPT_INS = {
     # partitions. Declared here so the gate is honest about what is enrolled,
     # NOT because it has been adjudicated; SR-1436 carries that question.
     "TLV757P 1-A LDO (DBV / SOT-23-5)",
+    # #1261: its first VIN spec took every capacitor in the order of the refs, so the 100 uF
+    # one sat at the pin and the 220 nF one up to 16 mm away. SNVSAN3F 10.1 and Fig 10-2 put
+    # the small one (CHF) at VIN and PGND. Measured in test_recipe_on_the_board_1169.
+    "LMR33630 synchronous buck (HSOIC PowerPAD)",
 }
 
 

@@ -77,7 +77,6 @@ def test_pin_header_smt_emits_smd_pads(tmp_path: Path):
         ("SH", 4, 4),
         ("GH", 5, 5),
         ("ZH", 3, 3),
-        ("XH", 6, 6),
     ],
 )
 def test_jst_signal_pad_count(tmp_path: Path, series: str, pincount: int, expected_signal_pads: int):
@@ -86,10 +85,9 @@ def test_jst_signal_pad_count(tmp_path: Path, series: str, pincount: int, expect
     pretty = tmp_path / f"jst_{series}.pretty"
     mod = save_to_pretty(fp, pretty, filename=f"JST_{series}_{pincount}")
     text = mod.read_text()
-    # Signal pads numbered 1..N, plus 2 mount-tab pads: "MP" as stock (SR-3065);
-    # XH's stay unnumbered.
+    # Signal pads numbered 1..N, plus 2 mount-tab pads: "MP" as stock (SR-3065).
     assert text.count("(pad ") == expected_signal_pads + 2
-    assert text.count('(pad "" ' if series == "XH" else '(pad "MP" ') == 2
+    assert text.count('(pad "MP" ') == 2
 
 
 def test_jst_without_mount_tabs(tmp_path: Path):
@@ -131,7 +129,6 @@ def test_screw_terminal_pad_count(tmp_path: Path):
         ("JST_SH", {"pincount": 4}),
         ("JST_GH", {"pincount": 5}),
         ("JST_ZH", {"pincount": 3}),
-        ("JST_XH", {"pincount": 4}),
         ("SCREW_TERMINAL", {"pincount": 2}),
         ("SCREW_TERMINAL", {"pincount": 4}),
     ],
@@ -207,7 +204,6 @@ def test_supported_families_sorted(tmp_path: Path):
         "JST_SH":          (2, {}),
         "JST_GH":          (2, {}),
         "JST_ZH":          (2, {}),
-        "JST_XH":          (2, {}),
         "SCREW_TERMINAL":  (2, {}),
         "FFC":             (10, {"pitch_mm": 0.5}),
         "FPC":             (10, {"pitch_mm": 1.0}),

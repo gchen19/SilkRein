@@ -25,7 +25,7 @@ import math
 import re
 from pathlib import Path
 
-from ..kicad_files import KiCadFileError, project_error
+from ..kicad_files import KiCadFileError, project_error, read_project
 
 #: The five keys, in the order they are recorded.
 FIELDS = ("diff_pair_with", "impedance_ohm", "max_length_mm", "net_class", "voltage_v")
@@ -223,7 +223,7 @@ def project_net_constraints(path: Path | str) -> dict[str, dict]:
                "project's nets are not known")
         raise KiCadFileError(pro, why.code, msg)
     try:
-        doc = json.loads(pro.read_bytes())
+        doc = read_project(pro)
         got = json.loads(doc["text_variables"][CONSTRAINTS_VAR])
     except (OSError, ValueError, KeyError, TypeError):
         return {}

@@ -426,7 +426,8 @@ is brittle, and what to revisit.
   pads alone, not the courtyard, because the courtyard is absent from 2 of the
   6 footprints here and because `analyze_thermal` sees `.kicad_pcb` pads with
   no courtyard at all — one rule, so a board result and a pre-layout estimate
-  cannot disagree about the same part. **The JEDEC cross-check is only a valid
+  cannot disagree about the same part. It is read in the part's own frame, turned
+  pads as they lie (#383). **The JEDEC cross-check is only a valid
   gate for an exposed-pad part** (issue SR-669): backing the board out of
   published data gives 0.99x / 1.43x agreement on exposed-pad parts but
   0.84x / **4.46x** on packages without one, because there the composed
@@ -1379,7 +1380,9 @@ is brittle, and what to revisit.
 - **`model_fidelity` is the caller's word (#1005).** A model passed by `lib_path` is
   `user_supplied` unless its entry has `fidelity: vendor | from_datasheet | generic`,
   and nothing checks that word against the file. A model from a `url` or a supplier's
-  link is still reported as `vendor`, whoever runs the site. `overall` is one word only
+  link is `vendor` when the host is on a list of part makers' sites (`VENDOR_HOSTS` in
+  `spice_models.py`; not their forums) and `unverified` from any other (#1294): a maker that is
+  not on the list reads `unverified` until the entry says `vendor`. `overall` is one word only
   when every model has it, else `mixed`. `spice_compare_candidates` takes the same key in
   a candidate's `model` and reports the same words (#1050).
 - **Comparing two models (A/B) in SPICE (#586) — what it does not cover.**
@@ -1686,7 +1689,7 @@ is brittle, and what to revisit.
   1 by more than 0.2 % is refused, and one within that reads as 1.
 - **Order.** Rows are ranked within one fidelity, figures within 2 % (or within 0.001 % of
   the output voltage, or 1 ns) tie, and
-  generic figures are not ranked at all; nor are those of `user_supplied` models, until
+  generic figures are not ranked at all; nor are those of `user_supplied` or `unverified` models, until
   `model.fidelity` says what they are. One bench is one operating point: a
   part that loses here can win at another input, output or load.
 
@@ -3558,7 +3561,11 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
   judges it when the nets are named. A choke or a clamp in the line ends it. RS-485 A / B is
   judged between two parts of one type only. Pair polarity of Ethernet, PCIe and LVDS is not read.
 - LED current and diode polarity (#868, `check_part_wiring`): 30 mA and 0.05 mA are limits for an
-  indicator LED, with a forward voltage guessed from the colour word in its value. A driver
+  indicator LED, with a forward voltage guessed from the colour word in its value. They are the
+  defaults of `led_max_ma` / `led_min_ma` in `enhanced_erc_report` (#1286); `verify` and
+  `check_spec` use them as they are. An LED's own rated current is used before the upper one:
+  `ratings.current_a` in a spec, or a symbol field such as `Forward Current: 20mA`. A build does
+  not draw `ratings` into the schematic, so a check of the schematic sees only the field. A driver
   chip, a connector, a bipolar transistor or a node with several parts is `not_assessed`. A
   diode in series with the LED is taken to drop 0.2 to 1.0 V whatever its type and current
   (#1065), a second LED as much as the first. That is a diode or an LED the same way round as the
@@ -3929,18 +3936,19 @@ linking requirement → check → evidence. What it cannot do:
   requirements. The Jenkins `junit-10.xsd` allows `<properties>` on a suite
   only, so the evidence hashes are suite properties keyed by check id
   (`CHK-0001.result_sha256`, `.artifact.1.sha256` …). Validated against that
-  XSD and parsed by `junitparser` 5.0.3 in opt-in tests (`JUNIT_XSD`;
-  neither is a dependency; the XSD is MIT and is fetched, not committed, to
-  keep the repo free of vendored schemas). Other JUnit dialects (the
+  XSD in an opt-in test (`JUNIT_XSD`; the XSD is MIT and is fetched, not
+  committed, to keep the repo free of vendored schemas), and parsed by
+  `junitparser` in every test run (#330, `dev` extra). Other JUnit dialects (the
   Surefire XSD, GitLab, Azure) are not validated. `time` is 0 everywhere.
 - **XLSX (SR-2674, `formats=["xlsx"]`)** is the CSV matrix as one sheet, hand-
   written SpreadsheetML (no spreadsheet library is a dependency): text cells
   only, a frozen bold header and an autofilter, no formulas, no colours. A
   cell over Excel's 32,767-character limit is cut (ending `…[truncated]`);
   C0 control characters become U+FFFD. Read back equal to the CSV by
-  `openpyxl` 3.1.5 (opt-in). **LibreOffice was not available on the box**,
-  so the opt-in `soffice --convert-to csv` test has not run, and Excel
-  itself has not opened the file.
+  `openpyxl` in every test run (#330, `dev` extra). The opt-in LibreOffice
+  test (`soffice --convert-to csv`) was run once by hand and passed (2027-01-01,
+  LibreOffice 24.2.7.2); Excel itself has
+  not opened the file: see "Checks against other programs' readers".
 - **Doorstop input (SR-2674, `trace_requirements(doorstop_dir=…)`)** reads the
   tree as files (Doorstop is not needed; PyYAML is, a declared dependency
   since SR-2735): item uid → id, `text`, `links[0]` →
@@ -8071,6 +8079,28 @@ holes and cutouts (`pcb/edge_seats.py`). What that leaves:
   `part_heights`. A point-scan over an *assembled* board STEP mixes local
   frames with placement points — never bbox an assembly that way; import
   it with a kernel.
+
+---
+
+## Checks against other programs' readers: what CI runs, and what is run by hand (#330)
+
+Some files this project writes are checked with another program's reader. CI runs
+`openpyxl` and `junitparser` (the `dev` extra, so they are there wherever the default tests
+are). The rest are opt-in tests: they skip unless the tool is there, so a change that only
+the other program would reject can merge green. The owner decided on 2027-01-01 to record
+their runs here and not to add them to CI. Whoever runs one by hand updates its row.
+
+| check | test (`kicad_mcp/tests/`) | needs | last recorded run |
+|---|---|---|---|
+| LibreOffice converts the XLSX matrix to the same CSV | `test_requirements_trace_2674.py::test_libreoffice_converts_the_workbook_to_the_same_csv` | `soffice` on `PATH` | 2027-01-01, LibreOffice 24.2.7.2: passed (by hand) |
+| The JUnit file is valid against Jenkins' `junit-10.xsd` | the same file, `test_junit_validates_against_jenkins_junit_10_xsd` | `JUNIT_XSD`, `xmlschema` | 2026-11-15, xmlschema 4.3.2 |
+| Doorstop writes the committed tree | the same file, `test_real_doorstop_writes_the_committed_tree` | `DOORSTOP_PYTHON` | 2026-11-15, Doorstop 3.2 |
+| Generated devicetree for STM32 and nRF52 compiles with `dtc`, or builds with `west` | `test_zephyr_skeleton_2597.py`, `test_zephyr_periph_2639.py`, `test_zephyr_periph_2675.py` | `KICAD_MCP_ZEPHYR_BASE`, `dtc`, `gcc`; `west` and an SDK for the builds | Zephyr 4.4.0-rc3; date not recorded |
+| The same for RP2040 and ESP32 | `test_zephyr_rp2_esp32_465.py` | the same | 2026-12-23, Zephyr main at `25a34046` (4.5.99), `dtc` 1.7.0, SDK 1.0.1 |
+| `ibischk` agrees with the IBIS reader | `test_ibischk_crosscheck_2636.py` | `IBISCHK_BIN` | ibischk 8.0.0; date not recorded. No hosted workflow uses `.github/actions/provision-ibischk` |
+| Pin-function pages found in the real datasheets | `test_pin_function_pages_2666.py` | three ST PDFs, `KICAD_MCP_RP2040_DATASHEET` | not recorded; the PDFs may not be redistributed |
+
+An import into DOORS, Polarion or Jama cannot be run here at all.
 
 ---
 

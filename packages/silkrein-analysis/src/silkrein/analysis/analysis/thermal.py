@@ -906,6 +906,7 @@ def _heat_source(ref: str, pads: list, warnings: list[str]) -> dict | None:
         _land_of,
         classify_thermal_source,
         pad_bbox_area_mm2,
+        pad_outline_points,
     )
     by_number: dict[str, list] = {}
     for p in pads:
@@ -931,9 +932,11 @@ def _heat_source(ref: str, pads: list, warnings: list[str]) -> dict | None:
         # into a disc of summed pad metal; the same rule runs on the
         # footprint side, so a board result and a pre-layout estimate agree.
         source_pads = at = [p for n in metal_of for p in by_number[n]]
-        # the envelope of the COPPER: a pad's drill offset moves it (SR-3531)
+        # the envelope of the COPPER: a pad's drill offset moves it (SR-3531), and
+        # it is the part's, whatever angle the part has on the board (#383)
         envelope = pad_bbox_area_mm2(
-            (p.number, p.size_mm[0], p.size_mm[1], r.cx, r.cy, p.layers)
+            (p.number, *p.size_mm, r.cx, r.cy, p.layers, size(p), pad_outline_points(
+                r, shape=p.shape, copper=p.copper, part_deg=p.part_deg))
             for p, r in ((p, pad_rect_of(p)) for p in source_pads))
         metal = area
         area = max(envelope, metal)

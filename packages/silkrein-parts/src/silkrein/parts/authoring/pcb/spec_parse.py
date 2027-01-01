@@ -861,6 +861,13 @@ def _parse_part_footprint(
             missing.append(_MissingFootprint(i, ref, fp_val, unresolved))
 
 
+#: What a caller does who wants the schematic now (#909). The refusal stops both files on purpose:
+#: a build that succeeds has a whole board unless it was asked for less.
+_WITHOUT_THEM = ("The schematic does not need a footprint: pass strict_footprints=False to draw it "
+                 "with every part and leave the part(s) named here off the board "
+                 "('skipped_parts' in the result).")
+
+
 def _refuse_missing_footprints(missing: list[_MissingFootprint]) -> None:
     """Raise once for every part a strict parse found no footprint for (#1039).
 
@@ -881,7 +888,7 @@ def _refuse_missing_footprints(missing: list[_MissingFootprint]) -> None:
     unnamed = [m for m in missing if m.unresolved is None]
     if not unnamed:
         raise _library_footprint.FootprintResolutionError.for_parts(
-            missing[0].unresolved, pairs, reasons)
+            missing[0].unresolved, pairs, [*reasons, _WITHOUT_THEM])
     empty = [m.where for m in unnamed if m.is_empty]
     unknown = [m.described for m in unnamed if not m.is_empty]
     summary = (f"{len(pairs)} part(s) have a footprint that is not in catalog and could not be "
@@ -903,6 +910,7 @@ def _refuse_missing_footprints(missing: list[_MissingFootprint]) -> None:
         *([f"Empty 'footprint' field: {', '.join(empty)}."] if empty else []),
         *([f"Unknown name: {', '.join(unknown)}."] if unknown else []),
         *reasons,
+        _WITHOUT_THEM,
         remedy,
     ]
     raise UnregisteredFootprintError(pairs, message="\n".join(lines))

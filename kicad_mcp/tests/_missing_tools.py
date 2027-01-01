@@ -1,7 +1,8 @@
 """Say which tests a run left out because ngspice is not installed (#1053).
 
-A test that needs the ``ngspice`` binary skips where it is absent, and hosted CI does
-not install it. The run is then green and says nothing about SPICE. ``conftest.py``
+A test that needs the ``ngspice`` binary skips where it is absent. The run is then green
+and says nothing about SPICE. ci.yml's default test jobs install it (#1291); a contributor's
+machine, macOS, Windows and the nightly lanes may not have it. ``conftest.py``
 calls :func:`report` at the end of a run: it prints the skipped files, and on GitHub
 Actions (``GITHUB_STEP_SUMMARY`` set) it also puts the tests in the job's summary.
 """

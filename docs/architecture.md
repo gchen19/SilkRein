@@ -921,7 +921,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `spice_deck_edit` puts a new value or model name on one device line and gives each call its own run folder; `spice_deck_audit` fails a run in which ngspice ignored part of the deck (two definitions of one name, an unknown op-amp parameter).
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
 - `simulate()` fails a run that ngspice gave up before its end (`spice_netlist_parts.gave_up`): ngspice says so on stderr only, returns 0 and writes the points it has.
-- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, user-supplied, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
+- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, user-supplied, unverified, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
 - `spice_compare/result.py` shortens what `spice_simulate` and `spice_sweep_parameter` return: figures of each probe, `.meas` results, and curves (`curves.py`) that keep the lowest and highest sample of each span. The library function `simulate()` still returns every point; `design_orchestrator`, `spice_tolerance`, the IBIS analysis and the eval grader read that.
 
 **g. Traceability** (`traceability/`, 13 modules)
@@ -1326,6 +1326,9 @@ These are S-expression edits, never IPC. Each writes only after kicad-cli oracle
 
   `schematic_edit_drawing.finish_drawing` runs before that: it places the captions of the edited
   part anew when one landed on something, and names the LETHAL / HARD findings the edit adds.
+  Where no clean wire exists, `schematic_edit_places.place_fallback` puts the label or power
+  symbol at a free place round the pin; `schematic_edit_names` keeps the name of a turned
+  supply symbol off its arrow.
 - `schematic_circuit_edit.py` (691 lines, SR-2583): `add_part`, `remove_part`, `connect_pins`.
   - It uses text splicing (`schematic_splice.py`) so a brownfield file's untouched bytes survive.
   - `schematic_circuit_hier.py` resolves instance paths and `schematic_circuit_route.py` draws
@@ -1910,7 +1913,8 @@ It runs stages in this order:
    (nothing found, but the project set a check to ignore, or the board was compared with no
    schematic) or `unchecked`. `core/parity_grade.py` says which differences from the
    schematic are findings (#847); `design_review` and `verify` ask it too. The default only
-   warns; `strict_drc=True` turns findings into errors.
+   warns; `strict_drc=True` turns findings into errors, and a board whose project file is
+   missing or cannot be read (#1293).
 3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` plots the fab layers
    (`core.gerber_layers`; `extra_gerber_layers` adds others), then `_check_zone_refill`
    reports which layers' stored fill changed (SR-2309) and `fab_gerber_layers` warns about a

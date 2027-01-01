@@ -316,8 +316,8 @@ def _rect_area(points) -> float:
 @pytest.mark.parametrize("only", [None, "8"], ids=["package", "comb pad 8"])
 def test_the_heat_rectangle_of_unturned_pads_is_the_copper_s(footprints, tmp_path, only):
     """#1040: the rectangle a lead-frame heat source is spread over, drawn round the pads'
-    boxes, is the one round their copper. A comb's notches do not move it. Pads that are not
-    turned only: ``pad_bbox_area_mm2`` ignores a pad's own angle."""
+    boxes, is the one round their copper. A comb's notches do not move it. Turned pads:
+    ``test_custom_pad_shape_readers_383.py``."""
     doc = sexpr.load(tmp_path / _MODS["vqfn"])
     nodes = [p for p in sexpr.find_all(doc, "pad") if only in (None, str(p[1]))]
     rows = [r for r in thermal_geometry._iter_pads(doc) if only in (None, r[0])]

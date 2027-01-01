@@ -64,7 +64,7 @@ location. The `server_info` tool reports the KiCad version it found.
 |---|---|
 | `ipc` | reading and changing the board that is open in KiCad |
 | `gerber` | reading gerber and drill files back |
-| `plot` | plots, gerber images, cropped renders |
+| `plot` | plots, gerber images |
 | `extract` | footprints, symbols and circuits from a datasheet (needs an Anthropic API key) |
 | `lcsc` | the LCSC / EasyEDA part catalog |
 | `solids` | 3D models as real STEP bodies (a large download) |

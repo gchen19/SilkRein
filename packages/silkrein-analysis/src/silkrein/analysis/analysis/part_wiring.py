@@ -4,7 +4,7 @@
 drives them: a rail, a ground, a transistor switch or a push-pull pin of a logic part. With no
 resistor anywhere in that loop the LED is a finding. With one, the current is
 ``(V - Vf) / R``, and a finding only where the whole forward-voltage range of the LED's colour
-(1.6 V to 3.2 V when nobody says the colour) gives more than 30 mA or less than 0.05 mA. A
+(1.6 V to 3.2 V when nobody says the colour) gives more than its limit or less than 0.05 mA. A
 driver chip, a connector and a bipolar transistor may limit the current themselves, so an LED on
 one of these is ``not_assessed``, never a finding.
 
@@ -23,8 +23,11 @@ cathode is on the supply side. The other way round it shorts the switch when tha
 diode from a rail to ground with its anode on the rail is a short as well. Anode and cathode are
 read from the pin names; a diode without them in one of these two places is ``not_assessed``.
 
-The 30 mA and 0.05 mA are limits for an indicator LED, not from any one datasheet. A power or
-infrared LED is not held to the upper one.
+**The limits.** The upper one is the LED's own rated current where its part record has one
+(#1286): ``ratings.current_a`` of a spec, or a field such as ``Forward Current`` of a symbol.
+Otherwise it is the argument ``led_max_a``. Its default of 30 mA, and the 0.05 mA of
+``led_min_a``, are for an indicator LED and from no datasheet, so a power or infrared LED with no
+rated current is not held to the upper one.
 """
 from __future__ import annotations
 
@@ -45,9 +48,14 @@ from silkrein.analysis.analysis.connector_protection import (
 )
 from silkrein.analysis.analysis.graph import NetGraph
 from silkrein.analysis.analysis.supply_domains import io_domains, pin_candidates
-from silkrein.core.component_values import parse_value
+from silkrein.core.component_values import parse, parse_value
 
+#: The defaults of ``check_part_wiring``, for an indicator LED.
 LED_MAX_A, LED_MIN_A = 30e-3, 0.05e-3
+#: A symbol field that holds an LED's rated continuous current. A peak or pulse figure is not it.
+_RATED_FIELD = re.compile(
+    r"I_?F(?:_?max)?|(?:max(?:imum)?[ _.]*)?(?:continuous[ _]*|DC[ _]*)?forward[ _]*current"
+    r"(?:[ _]*\(?(?:I_?F|max)\)?)?|rated[ _]*current|current[ _]*rating", re.IGNORECASE)
 #: A supply nobody states is taken to be no higher than this when a resistor looks too large.
 _ANY_SUPPLY_V = 60.0
 _LOWEST_IO_V = 1.6
@@ -111,8 +119,10 @@ class _Report:
 
 
 class _Circuit:
-    def __init__(self, graph: NetGraph):
+    def __init__(self, graph: NetGraph, led_min_a: float = LED_MIN_A,
+                 led_max_a: float = LED_MAX_A):
         self.graph = graph
+        self.led_min_a, self.led_max_a = led_min_a, led_max_a
         self.fitted = {r: c for r, c in graph.components.items() if not _is_dnp(c)}
         #: ref -> {pad: (bare pin name, pin type, net)}
         self.pins: dict[str, dict[str, tuple[str, str, str]]] = {}
@@ -413,6 +423,21 @@ class _Loop:
         return abs(rails[0] - rails[1]) if len(rails) == 2 else max(volts, default=0.0)
 
 
+def _rated_current(comp: dict) -> tuple[float | None, str]:
+    """``(amps, where it is from)`` of the LED's own record; ``(None, "")`` when it has none and
+    ``(None, the field)`` when that cannot be read."""
+    if (declared := (comp.get("ratings") or {}).get("current_a")) is not None:
+        return float(declared), "ratings.current_a"
+    for key, text in (comp.get("properties") or {}).items():
+        if _RATED_FIELD.fullmatch(str(key).strip()) and str(text or "").strip() not in ("", "~"):
+            read = parse(str(text).strip())
+            # an "M" is a slip for "m": no LED takes megaamperes
+            if read and read.unit == "a" and read.prefix in ("", "m", "u") and read.value > 0:
+                return read.value, f"field {key}"
+            return None, f"field {key} ({text!r})"
+    return None, ""
+
+
 def _too_little(loop: _Loop, volts: float, report: _Report) -> None:
     amps = max(volts - loop.low, 0.0) / loop.ohms
     report.find("led_current_low", "warning", loop.ref, loop.nets,
@@ -429,7 +454,7 @@ def _ask_reverse(loop: _Loop, report: _Report) -> None:
 def _check_current(c: _Circuit, loop: _Loop, report: _Report) -> None:
     ref, across = loop.ref, loop.across
     if across is None:
-        if loop.ohms * LED_MIN_A > _ANY_SUPPLY_V:
+        if loop.ohms * c.led_min_a > _ANY_SUPPLY_V:
             _too_little(loop, _ANY_SUPPLY_V, report)
         else:       # whatever the board's own rails would give: a connector may bring more
             report.ask(ref, f"it has {', '.join(loop.resistors)} in series, but "
@@ -439,19 +464,34 @@ def _check_current(c: _Circuit, loop: _Loop, report: _Report) -> None:
     if most <= 0:
         report.ask(ref, f"{across:g} V is less than its forward voltage, {loop.low:g} V or more: "
                    "check that it can light")
-    elif most < LED_MIN_A:
+    elif most < c.led_min_a:
         _too_little(loop, across, report)
     elif loop.reverse:
         _ask_reverse(loop, report)
-    elif most > LED_MAX_A and not _POWER_LED.search(_text(c.comp(ref))):
-        said = (f"{max(least, 0.0) * 1e3:.3g} to {most * 1e3:.3g} mA through "
-                f"{', '.join(loop.resistors)} from {across:g} V")
-        if least > LED_MAX_A:
-            report.find("led_current_high", "warning", ref, loop.nets,
-                        f"LED {ref} gets {said}, more than an indicator LED stands",
-                        "Check the resistor's value and its unit letter.")
-        else:
-            report.ask(ref, f"its forward voltage decides whether it gets too much: {said}")
+    else:
+        _check_too_much(c, loop, (max(least, 0.0), most), report)
+
+
+def _check_too_much(c: _Circuit, loop: _Loop, amps: tuple[float, float], report: _Report) -> None:
+    """``amps``, the least and the most the LED can get, against the most it may."""
+    ref, (least, most) = loop.ref, amps
+    rated, source = _rated_current(c.comp(ref))
+    if source and rated is None:
+        report.ask(ref, f"its rated current, {source}, cannot be read: write it as 20mA")
+        return
+    limit = c.led_max_a if rated is None else rated
+    if most <= limit or (rated is None and _POWER_LED.search(_text(c.comp(ref)))):
+        return
+    said = (f"{least * 1e3:.3g} to {most * 1e3:.3g} mA through "
+            f"{', '.join(loop.resistors)} from {loop.across:g} V")
+    than = (f"the {limit * 1e3:g} mA taken for an indicator LED" if rated is None
+            else f"its rated {limit * 1e3:g} mA ({source})")
+    if least > limit:
+        report.find("led_current_high", "warning", ref, loop.nets,
+                    f"LED {ref} gets {said}, more than {than}",
+                    "Check the resistor's value and its unit letter.")
+    else:
+        report.ask(ref, f"its forward voltage decides whether it gets more than {than}: {said}")
 
 
 # --- diodes -------------------------------------------------------------------------
@@ -556,10 +596,17 @@ def _check_flyback(c: _Circuit, ref: str, load: str, ends: tuple[str, str] | Non
                     f"Put the cathode of {ref} on {supply} and its anode on {ends[1]}.")
 
 
-def check_part_wiring(graph: NetGraph) -> dict:
+def check_part_wiring(graph: NetGraph, *, led_min_a: float = LED_MIN_A,
+                      led_max_a: float = LED_MAX_A) -> dict:
     """The LEDs and load diodes of an annotated ``graph``. ``leds`` and ``load_diodes`` count
-    what was looked at: with neither, the check says nothing of the board."""
-    c, report = _Circuit(graph), _Report()
+    what was looked at: with neither, the check says nothing of the board.
+
+    ``led_min_a`` is the current below which an LED is dark. ``led_max_a`` is the most one may
+    get; a rated current on the LED's own part record is used instead of it."""
+    if not 0 < led_min_a < led_max_a < float("inf"):
+        msg = f"LED current limits must be 0 < min < max, got {led_min_a!r} A and {led_max_a!r} A"
+        raise ValueError(msg)
+    c, report = _Circuit(graph, led_min_a, led_max_a), _Report()
     for ref in sorted(c.pins):
         comp = c.fitted.get(ref)
         if comp is None:

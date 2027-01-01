@@ -8,6 +8,7 @@
  "licence": "CERN-OHL-P v2 (demo LICENSE)",
  "redistributable": true,
  "split": "test",
+ "kicad_cli_version": "10.0.9",
  "sheet_tree": [
   {
    "path": "/",
@@ -63,109 +64,67 @@
    "nets": {
     "exact": false,
     "kicad": 68,
-    "spec": 45,
-    "identical": 18,
-    "spec_shorts": 17,
-    "shorts_sample": [
-     {
-      "spec_net": "VDD",
-      "n_kicad_nets": 2,
-      "kicad_nets": [
-       "/Debugger/nRF52_VDD",
-       "VDD"
-      ]
-     },
-     {
-      "spec_net": "D-",
-      "n_kicad_nets": 2,
-      "kicad_nets": [
-       "/Debugger/D-",
-       "/Debugger/USB.VBUS"
-      ]
-     },
-     {
-      "spec_net": "Net-(D1-Pad1)",
-      "n_kicad_nets": 2,
-      "kicad_nets": [
-       "Net-(D1-A)",
-       "Net-(D1-K)"
-      ]
-     },
-     {
-      "spec_net": "Net-(D1-Pad2)",
-      "n_kicad_nets": 2,
-      "kicad_nets": [
-       "Net-(D1-A)",
-       "Net-(D1-K)"
-      ]
-     },
-     {
-      "spec_net": "Net-(D3-Pad1)",
-      "n_kicad_nets": 2,
-      "kicad_nets": [
-       "Net-(D3-GK)",
-       "VSYS"
-      ]
-     },
-     {
-      "spec_net": "SWD_TRG.SWDCLK",
-      "n_kicad_nets": 2,
-      "kicad_nets": [
-       "/Debugger/SWD_TRG.SWDCLK",
-       "/Debugger/TRG_SWDCLK_NRF52"
-      ]
-     }
-    ],
-    "spec_opens": 49,
+    "spec": 69,
+    "identical": 62,
+    "spec_shorts": 0,
+    "shorts_sample": [],
+    "spec_opens": 6,
     "opens_sample": [
      {
-      "kicad_net": "+BATT",
+      "kicad_net": "/Connectors/I2C.SCL",
       "n_spec_nets": 2,
       "pins": [
-       "C11.1",
-       "J2.1",
-       "J4.1",
-       "U2.19"
+       "J2.11",
+       "J5.4",
+       "R2.2",
+       "U1.G8"
       ]
      },
      {
-      "kicad_net": "/Connectors/ANALOG.A0",
+      "kicad_net": "/Connectors/I2C.SDA",
       "n_spec_nets": 2,
       "pins": [
-       "J1.5",
-       "U1.E9"
+       "J2.12",
+       "J5.3",
+       "R3.2",
+       "U1.B3"
       ]
      },
      {
-      "kicad_net": "/Connectors/ANALOG.A1",
+      "kicad_net": "/Connectors/SHPHLD",
       "n_spec_nets": 2,
       "pins": [
-       "J1.6",
-       "U1.F8"
+       "J1.16",
+       "U2.15"
       ]
      },
      {
-      "kicad_net": "/Connectors/ANALOG.A2",
+      "kicad_net": "/Connectors/UART.RX",
       "n_spec_nets": 2,
       "pins": [
-       "J1.7",
-       "U1.F9"
+       "J1.14",
+       "U1.A3",
+       "U6.14"
       ]
      },
      {
-      "kicad_net": "/Connectors/ANALOG.A3",
+      "kicad_net": "/Connectors/UART.TX",
       "n_spec_nets": 2,
       "pins": [
-       "J1.8",
-       "U1.G9"
+       "J1.15",
+       "U1.B2",
+       "U6.13"
       ]
      },
      {
-      "kicad_net": "/Connectors/ANALOG.A4",
+      "kicad_net": "/Debugger/SWD_TRG.~{RESET}",
       "n_spec_nets": 2,
       "pins": [
-       "J1.9",
-       "U1.B4"
+       "J1.1",
+       "SW1.2",
+       "TP2.1",
+       "U1.G2",
+       "U6.12"
       ]
      }
     ],
@@ -173,7 +132,9 @@
     "pins_missing_sample": [],
     "pins_unknown": 0,
     "pins_unknown_sample": [],
-    "pins_on_two_spec_nets": 0
+    "pins_on_two_spec_nets": 0,
+    "ambiguous_pins": 0,
+    "ambiguous": []
    }
   }
  },
@@ -203,15 +164,17 @@
    "pins_missing_sample": [],
    "pins_unknown": 0,
    "pins_unknown_sample": [],
-   "pins_on_two_spec_nets": 0
+   "pins_on_two_spec_nets": 0,
+   "ambiguous_pins": 0,
+   "ambiguous": []
   }
  },
  "missing_symbols": [],
  "symbol_conflicts": [],
  "board_build": {
   "accepted": false,
-  "seconds": 0.5,
-  "reason": "FootprintResolutionError: could not resolve library footprint 'MountingHole:MountingHole_2.5mm'. Tried: <dir>/MountingHole_2.5mm.kicad_mod (parsed but has no numbered pads) Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to the .prett"
+  "seconds": 0.2,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'LordsBoards-Symbol:LordsBoardsLogo_Small_Silk' for parts[4] (LOGO1). Tried: <dir>/LordsBoardsLogo_Small_Silk.kicad_mod could not resolve library footprint 'marbastlib-various:USB_C_Receptacle_HRO_TYPE-C-31-M-12' for parts[18] (J3). Tried"
  },
- "spec_sha256": "e2c72f9cee4f2535cf6223b4d94499c34d900c96233b066823de72a7e33698dc"
+ "spec_sha256": "e1a59c6e30426874762403cf1db5f78e77290fcc835eaa79b994ce42b786b846"
 }

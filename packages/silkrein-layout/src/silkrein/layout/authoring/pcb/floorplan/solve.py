@@ -45,6 +45,9 @@ class Solution:
     cost: float
     legal: bool
     report: dict = field(default_factory=dict)
+    #: How many whole searches it took, and whether another was called for that it might not make
+    searches: int = 1
+    unfinished: bool = False
 
 
 class Annealer:
@@ -846,12 +849,15 @@ def solve(
     warm: bool = False,
     hold=(),
     starts: int = STARTS,
+    again: bool = True,
 ) -> Solution:
     """One floorplan of ``problem`` under ``brief``. Raises :class:`BriefError` when the brief
     cannot hold. ``declared`` is ``{cap: "U3.5"}``; ``weights`` overrides :data:`cost.W` and may
     carry ``{"nets": {net: factor}}``; ``warm`` improves the poses the problem came with; ``hold``
     names parts that stay where the problem has them, taken as they are; ``starts`` is how many
-    times the search begins afresh, the best of them being kept."""
+    times the search begins afresh, the best of them being kept. Where the mounting holes do not
+    work out in the corners there is a second search as long as the first; without ``again`` there
+    is none, and the solution is the first one and ``unfinished`` (#1271)."""
     brief = brief if isinstance(brief, Brief) else Brief.from_dict(brief)
     brief.check(problem, hold)
 
@@ -882,8 +888,10 @@ def solve(
         return best[1:]
 
     best = best_start(True) if edge_parts == "connectors" and not warm else None
-    if best is None or any(best[0]):
+    searches, amiss = 1, best is not None and any(best[0])
+    if best is None or (amiss and again):
         # no hole to put there, or something does not work out with them there: as without them
+        searches = 1 if best is None else 2
         plain = best_start(False)
         best = plain if best is None or plain[0] < best[0] else best
     run = best[1]
@@ -932,4 +940,6 @@ def solve(
         round(s.total(), 2),
         not overlaps and not off and all(r["met"] for r in rules),
         report,
+        searches,
+        unfinished=amiss and not again,
     )

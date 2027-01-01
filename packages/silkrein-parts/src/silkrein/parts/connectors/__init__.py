@@ -10,8 +10,8 @@ Two surfaces:
 
 Coverage:
   - Pin headers — THT 1×N / 2×N at 2.54 mm, plus SMT variant
-  - JST PH / SH / GH / ZH — top-entry SMT, the catalogued parts' lands (XH: no
-    such part, warns)
+  - JST PH / SH / GH / ZH — top-entry SMT, the catalogued parts' lands (XH has
+    no such part and is refused)
   - Screw terminals — THT 5.08 mm pitch
   - FFC / FPC ribbon connectors — 0.5 / 0.8 / 1.0 / 1.25 mm pitch with
     auto-tuned mount-tab clearance

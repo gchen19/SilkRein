@@ -13,14 +13,17 @@ not zero. A ``decouples`` that names no pin (``"U1"``), and an INFERRED one
 (``_infer_decouples`` spreads a rail's caps over its load pins, SR-2709, so the
 named pin is one choice of several), is measured to the IC's nearest SUPPLY pad on
 the cap's net, never to a ground pad (#1011, :mod:`decap_supply`). A declared pin is
-measured to that pin.
+measured to that pin: to its pad, where the spec gives the pin's name (#1269).
 """
 from __future__ import annotations
 
 import math
+from types import SimpleNamespace
+
+from silkrein.parts.authoring.pcb.pin_pad_map import pad_of_pin
 
 from . import footprint_geom as geom
-from .decap_supply import supply_pads
+from .decap_supply import on_pads, supply_pads
 
 # A cap within this of its pin is ``snapped``; beyond it, ``far``. 3 mm is the
 # usual "within a couple of mm of the pin" guidance plus the 1.5 mm snap gap
@@ -69,6 +72,7 @@ def decoupler_distance_rows(parts, positions, rotations, nets, *,
     ``decouples`` target that can be measured. ``layer_of(ref)`` names the
     part's copper side (default: the part's own ``layer``); a ref in
     ``inferred`` is measured to its IC's nearest supply pad on the cap's net."""
+    parts = on_pads(parts)          # #1269: a pin by its name is measured at its pad
     by_ref = {p.ref: p for p in parts}
     net_of = _net_of(nets)
     rows: dict[str, dict] = {}
@@ -139,8 +143,9 @@ def board_decouplers(board, spec: dict | None, bound_mm: float = DECOUPLER_FAR_M
                 for p in (spec or {}).get("parts") or [] if p.get("decouples")]
     if not declared:
         return None
-    symbols = {str(p.get("ref")): str(p.get("symbol") or "")
-               for p in (spec or {}).get("parts") or []}
+    said = {str(p.get("ref")): SimpleNamespace(
+        symbol=str(p.get("symbol") or ""), footprint=str(p.get("footprint") or ""),
+        pin_map=p.get("pin_map")) for p in (spec or {}).get("parts") or []}
     rows, unmeasured = [], []
     for ref, dec in declared:
         ic_ref, _, pin = dec.partition(".")
@@ -149,10 +154,12 @@ def board_decouplers(board, spec: dict | None, bound_mm: float = DECOUPLER_FAR_M
             unmeasured.append(ref)
             continue
         cap_nets = {p.net for p in cap.pads if p.net}
+        chip = said.get(ic_ref) or SimpleNamespace(symbol="", footprint="", pin_map=None)
         if pin:
-            tgts = [p for p in ic.pads if p.num == pin]
+            num = pad_of_pin(chip, pin, {p.num for p in ic.pads})       # #1269
+            tgts = [p for p in ic.pads if p.num == num]
         else:
-            on = supply_pads(symbols.get(ic_ref, ""), {p.num: p.net for p in ic.pads}, cap_nets)
+            on = supply_pads(chip.symbol, {p.num: p.net for p in ic.pads}, cap_nets)
             tgts = [p for p in ic.pads if p.num in on and p.net in cap_nets]
         if not tgts:
             unmeasured.append(ref)

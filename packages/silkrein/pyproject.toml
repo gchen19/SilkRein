@@ -42,6 +42,9 @@ dependencies = [
     "anyio>=4.0",
     # The boundary rewrites its ValidationError (#871); `mcp` needs a newer one anyway.
     "pydantic>=2.0",
+    # Crops a render, for `silkrein.core`, where it is the `plot` extra (#1295): the server
+    # tells agents to look at every sheet and board.
+    "Pillow>=10.0",
 ]
 
 [project.optional-dependencies]
@@ -55,7 +58,7 @@ gerber = ["silkrein-core[gerber]", "silkrein-fab[gerber]"]
 lcsc = ["silkrein-parts[lcsc]"]
 # real STEP bodies (a large download)
 solids = ["silkrein-parts[solids]"]
-# plots, gerber PNGs, cropped renders
+# plots, gerber PNGs
 plot = [
     "silkrein-core[plot]",
     "silkrein-analysis[plot]",

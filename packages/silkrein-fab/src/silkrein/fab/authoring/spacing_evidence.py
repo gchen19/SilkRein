@@ -86,7 +86,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from silkrein.core.kicad_files import project_error
+from silkrein.core.kicad_files import project_error, read_project
 from silkrein.core.run_report import no_report_reason, read_report, require_report
 
 # How far above the requirement the probe rule is set. 3x is enough headroom
@@ -1053,7 +1053,7 @@ def _iso_netclasses(pro_path: Path) -> set[str]:
     if not pro_path.exists():
         return set()
     try:
-        doc = json.loads(pro_path.read_bytes())
+        doc = read_project(pro_path)
     except (OSError, ValueError):
         return set()
     ns = doc.get("net_settings") or {}

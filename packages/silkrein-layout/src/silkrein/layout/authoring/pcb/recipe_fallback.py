@@ -6,7 +6,8 @@ spare. :func:`place_with_recipe` then places the board again:
 
 1. with the regulator and its frozen parts moved as one body to where they fit
    (:mod:`.recipe_group`);
-2. without the recipe's seats, when they still do not fit. The result says so. Not when
+2. the same, with the parts that are seated beside them but not frozen kept clear too;
+3. without the recipe's seats, when they still do not fit. The result says so. Not when
    the caller asked for exact anchors (``layout_recipes_hard``).
 
 The first legal board is kept. When none is, it is the one with the recipe that has the
@@ -51,9 +52,11 @@ def place_with_recipe(place, circuit, constraints, recipe, *, config=None, refin
         return _Tried(got, said, _faults(got, circuit, nets, clearance))
 
     best = run(config, constraints)
-    if best.faults:
-        fitted = run(replace(config or BoardPlacerConfig(), fit_recipe_groups=True), constraints)
-        best = min(best, fitted, key=lambda t: len(t.faults))
+    for seated in (False, True):
+        if best.faults:
+            fit = replace(config or BoardPlacerConfig(), fit_recipe_groups=True,
+                          fit_seated_parts=seated)
+            best = min(best, run(fit, constraints), key=lambda t: len(t.faults))
     if best.faults and not any(c.lock for c in seats.values()):
         free = {r: c for r, c in constraints.fixed.items() if r not in seats}
         plain = run(config, Constraints(

@@ -55,6 +55,8 @@ from silkrein.core import sexpr
 from silkrein.core.analysis.mask_material import mask_warning_keys, mask_warning_messages
 from silkrein.core.authoring.impedance_width import dru_layer_clause
 from silkrein.core.board_load_check import with_board_load
+from silkrein.core.kicad_files import read_project
+from silkrein.core.netclass_patterns import board_nets, holds_net
 from silkrein.core.unrun_check import check_error_warnings, mark
 from silkrein.fab.authoring.panel_project import copy_rules_file
 
@@ -190,6 +192,18 @@ def _class_layer(cname: str, nets: list[str], recorded: dict[str, str],
                      "is ASSUMED F.Cu — pass classes=[{…, 'layer': …}] to state it")]
 
 
+def _nets_on_board(pcb: Path, patterns: list[str]) -> list[str]:
+    """The nets of ``pcb`` its class holds through ``patterns``, in the patterns' order (#1266);
+    the patterns themselves when the board file cannot be read."""
+    try:
+        nets = sorted(board_nets(pcb))
+    except OSError:
+        return patterns
+    return list(dict.fromkeys(
+        net for pattern in patterns
+        for net in ([pattern, *nets] if pattern in nets else nets) if holds_net(pattern, net)))
+
+
 def declared_impedance_classes(pcb: Path | str) -> dict:
     """The controlled-impedance classes recorded in the project beside ``pcb``.
 
@@ -206,7 +220,7 @@ def declared_impedance_classes(pcb: Path | str) -> dict:
         return {"classes": [], "project": None,
                 "notes": [f"no {pro.name} beside the board — nothing is declared"]}
     try:
-        ns = json.loads(pro.read_text()).get("net_settings") or {}
+        ns = read_project(pro).get("net_settings") or {}
     except (OSError, ValueError) as exc:
         return {"classes": [], "project": str(pro), "notes": [f"unreadable project: {exc}"]}
     by_class: dict[str, list[str]] = {}
@@ -220,12 +234,13 @@ def declared_impedance_classes(pcb: Path | str) -> dict:
     out: list[CouponClass] = []
     for cls in ns.get("classes") or []:
         cname = str(cls.get("name", ""))
-        nets = by_class.get(cname, [])
-        if cname == "Default" or not nets:
+        patterns = by_class.get(cname, [])
+        if cname == "Default" or not patterns:
             continue
+        nets = _nets_on_board(pcb, patterns)
         layer, lnote = _class_layer(cname, nets, recorded, routed, dru.name)
         z0 = None
-        for net in nets:
+        for net in patterns:               # the build names the class after the net it wrote
             tail = "_" + _safe(net)
             if cname.startswith("Z") and cname.endswith(tail):
                 try:
@@ -518,7 +533,7 @@ def coupon_project(source: Path, lanes: list[dict], name: str) -> tuple[dict, li
     notes: list[str] = []
     pro = source.with_suffix(".kicad_pro")
     try:
-        doc = json.loads(pro.read_text())
+        doc = read_project(pro)
     except (OSError, ValueError):
         doc = {}
         notes.append(f"no readable {pro.name} beside the board: the coupon is graded "
@@ -564,7 +579,7 @@ def coupon_project(source: Path, lanes: list[dict], name: str) -> tuple[dict, li
 
 def default_clearance(source: Path) -> float:
     try:
-        ns = json.loads(source.with_suffix(".kicad_pro").read_text())["net_settings"]
+        ns = read_project(source.with_suffix(".kicad_pro"))["net_settings"]
         return float(next(c for c in ns["classes"] if c.get("name") == "Default")["clearance"])
     except (OSError, ValueError, KeyError, StopIteration, TypeError):
         return 0.2
@@ -572,7 +587,7 @@ def default_clearance(source: Path) -> float:
 
 def default_diff_gap(source: Path) -> float:
     try:
-        ns = json.loads(source.with_suffix(".kicad_pro").read_text())["net_settings"]
+        ns = read_project(source.with_suffix(".kicad_pro"))["net_settings"]
         return float(next(c for c in ns["classes"]
                           if c.get("name") == "Default")["diff_pair_gap"])
     except (OSError, ValueError, KeyError, StopIteration, TypeError):

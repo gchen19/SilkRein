@@ -19,8 +19,42 @@ from dataclasses import replace
 
 from silkrein.core import supply_pins
 from silkrein.core.supply_pins import is_ground as _is_ground
+from silkrein.parts.authoring.pcb.pin_pad_map import footprint_pad_names, pad_of_pin
 
 from .decap_infer import _load_pins, _pin_info
+
+
+def on_pads(parts) -> list:
+    """``parts`` with every ``decouples`` that names a pin written as the pad that pin lands
+    on (#1269): ``"U1.VCC"`` of a ``pin_map``, ``"Q1.D"`` on a SOT-23. Everything the board
+    seats or measures a capacitor by looks the name up among the pads. A pin that reaches no
+    pad stays as it is (:func:`without_pad`). A list with no such name comes back equal."""
+    by_ref = {p.ref: p for p in parts}
+    out = []
+    for p in parts:
+        chip, pin, pad = _named_pin(p, by_ref)
+        out.append(p if pad in (None, pin) else replace(p, decouples=f"{chip.ref}.{pad}"))
+    return out
+
+
+def without_pad(parts) -> dict[str, str]:
+    """``{cap: "U1.9"}`` for a ``decouples`` whose pin has no pad on the chip's footprint."""
+    by_ref = {p.ref: p for p in parts}
+    out = {}
+    for p in parts:
+        chip, pin, pad = _named_pin(p, by_ref)
+        if pin and pad is None and footprint_pad_names(chip):
+            out[p.ref] = str(p.decouples)
+    return dict(sorted(out.items()))
+
+
+def _named_pin(part, by_ref) -> tuple:
+    """``(chip, pin, pad)`` of a ``decouples`` that names a pin of a part that is there."""
+    ref, _, pin = str(getattr(part, "decouples", None) or "").partition(".")
+    chip = by_ref.get(ref)
+    if chip is None or not pin:
+        return None, "", None
+    return chip, pin, pad_of_pin(chip, pin)
 
 
 def supply_pads(symbol: str, pad_nets: Mapping[str, str | None],
@@ -73,6 +107,11 @@ def supply_warnings(report: Mapping) -> list[str]:
     if lost:
         said.append(f"decouples_unresolved: {_arrows(lost)}: the two share no net but ground, so "
                     "there is no supply pin to place the capacitor at. Check the ref.")
+    no_pad = report.get("decouples_without_pad") or {}
+    if no_pad:
+        said.append(f"decouples_without_pad: {_arrows(no_pad)}: the chip's footprint has no pad "
+                    "for that pin, so the capacitor was not placed at it and its distance was "
+                    "not measured. Name a pin that has a pad, or give the chip a pin_map.")
     for rail, pairs in (report.get("decouples_guessed") or {}).items():
         said.append(f"decouples_guessed: {rail} feeds several chips and nothing says which one "
                     f"{', '.join(pairs)} {'is' if len(pairs) == 1 else 'are'} for; placed as "

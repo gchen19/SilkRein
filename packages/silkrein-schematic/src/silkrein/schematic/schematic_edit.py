@@ -25,7 +25,10 @@ with it and keep their drawn orientation. Then every pin is reconnected:
   its own net's included (#1168);
 * if that route is not clean, the pin gets a label on its net instead (a copy of
   the net's own label / power glyph, or a fresh local-label pair on an unnamed
-  net) and the result says so under ``label_fallbacks``.
+  net) and the result says so under ``label_fallbacks``. It goes to the first free
+  place round the pin, if need be at the end of a short wire (``stub``), once every
+  wire of the edit is drawn (``schematic_edit_places``, #1258);
+* a pin whose own stub ends in a no-connect flag takes both along: it has no net.
 
 **Captions (#1168).** A part's Reference and Value move with it. Only when the edit puts
 one of them on something are the two placed anew, by the caption pass of
@@ -33,7 +36,8 @@ one of them on something are the two placed anew, by the caption pass of
 put it. What the edit still spoils is named in ``warnings`` (``schematic_edit_drawing``).
 
 **Power symbols (SR-3222)** are editable too — a glyph drawn into its own pin is
-turned in place (its pin is its origin, so nothing re-routes) or moved and wired
+turned in place (its pin is its origin, so nothing re-routes; a quarter turn puts a
+name that would lie across the arrow past its tip, ``schematic_edit_names``) or moved and wired
 back to what it powered (no label fallback: a route that is not clean refuses).
 They are addressed by reference, the scorer's ``#PWR_<net>``, or ``ref@x,y`` —
 see :func:`_resolve_targets`; a name that fits more than one glyph is refused
@@ -94,6 +98,7 @@ from .schematic_edit_model import (
     wire_pts,
     xy_of,
 )
+from .schematic_edit_names import name_off_its_symbol, name_to_a_free_place, points_to
 from .schematic_edit_verify import dumps_kicad, verify_edit
 
 _XY = tuple[float, float]
@@ -205,18 +210,26 @@ def _transform_label(node: list, f, lin: Linear) -> None:
             set_at(p, f((float(at[1]), float(at[2]))))
 
 
+def _unmirrored(rot: float, mirror: str) -> int:
+    """The plain angle that draws a power glyph as ``(rot, mirror)`` does. A glyph is symmetric
+    about its own axis, so a mirror along that axis turns it round and one across it does
+    nothing: for an upright glyph ``x`` turns it, for a lying one ``y`` (#1258)."""
+    turns = "y" if round(rot) % 180 else "x"
+    return (round(rot) + (180 if mirror == turns else 0)) % 360
+
+
 def _transform_instance(node: list, f, lin: Linear, op: str, arg) -> None:
     """Rigid transform of a placed symbol (a part or a carried power glyph)."""
     rot0, mir0 = rot_of(node), mirror_of(node)
     rot1, mir1 = compose_instance(rot0, mir0, op, arg)
     if is_power(node) and mir1 is not None and mir0 is None:
-        # Power glyphs are symmetric about their own vertical axis, so (mirror y)
-        # is a no-op and (mirror x) is a 180° turn: write the plain rotation the
-        # emitters use instead of introducing a mirror flag on a glyph.
-        rot1, mir1 = ((rot1 + 180) % 360 if mir1 == "x" else rot1), None
+        # Write the plain rotation the emitters use, not a mirror flag on a glyph.
+        rot1, mir1 = _unmirrored(rot1, mir1), None
     set_at(node, f(xy_of(node)), rot1)
     set_mirror(node, mir1)
     _transform_fields(node, f, lin, (rot0, mir0), (rot1, mir1))
+    if is_power(node) and lin.a == 0:                 # a quarter turn lays it across the arrow
+        name_off_its_symbol(node)
 
 
 # --- the edit -------------------------------------------------------------------
@@ -456,11 +469,13 @@ def _bodies(tree: list) -> list[tuple]:
     return _drawn_boxes(tree)[0]
 
 
-def _wire_obstacles(drawn: tuple[list[tuple], list[tuple]], ends: tuple) -> list[tuple]:
+def _wire_obstacles(drawn: tuple[list[tuple], list[tuple]], ends: tuple,
+                    foreign: tuple | list = ()) -> list[tuple]:
     """What a wire between ``ends`` may not run through (#1168): each part with a margin, and
     each supply / ground symbol, the wire's own net's included. A side of a part has no margin
     where an end lies in it (a pin without a lead). A power symbol gets none at all: its box
-    starts at its pin, where a wire has to arrive."""
+    starts at its pin, where a wire has to arrive. Of the pins ``foreign`` to the net, the
+    whole lead: the maze boxes 2.54 mm of it, and some are twice as long (#1258)."""
     parts, glyphs = drawn
     out = []
     for box in parts:
@@ -471,7 +486,19 @@ def _wire_obstacles(drawn: tuple[list[tuple], list[tuple]], ends: tuple) -> list
             if not any(grown[0] < x < grown[2] and grown[1] < y < grown[3] for x, y in ends):
                 sides = grown
         out.append(tuple(sides))
-    return out + glyphs
+    return out + glyphs + [p.lead for p in foreign]
+
+
+def _maze_boxes(model: NetModel, drawn: tuple, ends: tuple, own: set) -> list[tuple]:
+    """Everything the maze keeps off on the way between ``ends``, on a net of ``own``."""
+    from .authoring.sch_gd.layer1_geometry.maze_router import maze_obstacles
+    foreign = [a for lst in model.anchors.values() for a in lst
+               if a.kind in ("pin", "glyph", "label") and model.net(a.pt) not in own
+               and q(a.pt) not in (q(ends[0]), q(ends[1]))]
+    return maze_obstacles(
+        _wire_obstacles(drawn, ends, [a.pin for a in foreign if a.pin]),
+        [a.pt for a in foreign],
+        {(round(a.pt[0], 3), round(a.pt[1], 3)): a.pin.outward for a in foreign if a.pin})
 
 
 def _relocate_carriers(items: list, pin) -> list[dict]:
@@ -496,22 +523,16 @@ def _relocate_carriers(items: list, pin) -> list[dict]:
 
 
 def _face_glyph(node: list, outward: _XY) -> None:
-    """Turn a power glyph (its pin is its origin) to point along ``outward``.
-    Ground-type glyphs hang DOWN at rotation 0, supply glyphs point UP."""
-    lid = (lib_id_of(node) or "").lower()
-    down = any(k in lid for k in ("gnd", "earth", "vss", "vee")) or ":-" in lid
-    natural = (0, 1) if down else (0, -1)
+    """Turn a power glyph (its pin is its origin) to point along ``outward``. Ground hangs
+    DOWN at rotation 0; every supply points UP, a negative one too (SR-2450)."""
     want = (int(outward[0]), int(outward[1]))
     if mirror_of(node) is not None:
-        rot0 = (round(rot_of(node)) + (180 if mirror_of(node) == "x" else 0)) % 360
-        set_at(node, xy_of(node), rot0)
+        set_at(node, xy_of(node), _unmirrored(rot_of(node), mirror_of(node)))
         set_mirror(node, None)
-    rot0 = round(rot_of(node)) % 360
-    for rot in (0, 90, 180, 270):
-        if rotation_linear(rot)(natural) == want and rot != rot0:
-            deg = (rot - rot0) % 360
-            lin, o = rotation_linear(deg), xy_of(node)
-
+    here = points_to(node)
+    for deg in (90, 180, 270):
+        lin, o = rotation_linear(deg), xy_of(node)
+        if lin(here) == want:
             def f(pt, lin=lin, o=o):
                 v = lin((pt[0] - o[0], pt[1] - o[1]))
                 return (o[0] + v[0], o[1] + v[1])
@@ -645,13 +666,13 @@ def _route_pins(sheet: Sheet, tasks: list, ref: str, *,
     a clean maze route, else a label (see :func:`_fallback_label`). A moved power
     ``glyph`` has no label fallback (its own pin IS the net's name; a copy of it
     there would leave the terminal unnamed), so an unclean route refuses."""
-    from .authoring.sch_gd.layer1_geometry.maze_router import MazeRouter, maze_obstacles
+    from .authoring.sch_gd.layer1_geometry.maze_router import MazeRouter
 
     model = NetModel(sheet)
     drawn = _drawn_boxes(sheet.tree)
     router = MazeRouter(cross_cost=60.0)   # crossings are LETHAL to the ruler: avoid hard
     segs = [(a, b, model.net(a)) for _w, a, b in model.wires]
-    new_nodes, rerouted, fallbacks = [], [], []
+    new_nodes, rerouted, unwired = [], [], []
     for pin, terminal, n_dropped in tasks:
         entry = {"pin": pin.number, "from": [fnum(pin.world[0]), fnum(pin.world[1])],
                  "dropped_wires": n_dropped}
@@ -666,13 +687,7 @@ def _route_pins(sheet: Sheet, tasks: list, ref: str, *,
             continue
         net = model.net(terminal)
         own = {net, model.net(pin.world)}
-        tips = [(a.pt, a.pin.outward if a.pin else None)
-                for lst in model.anchors.values() for a in lst
-                if a.kind in ("pin", "glyph", "label") and model.net(a.pt) not in own
-                and q(a.pt) not in (q(terminal), q(pin.world))]
-        obstacles = maze_obstacles(
-            _wire_obstacles(drawn, (pin.world, terminal)), [t for t, _o in tips],
-            {(round(t[0], 3), round(t[1], 3)): o for t, o in tips if o is not None})
+        obstacles = _maze_boxes(model, drawn, (pin.world, terminal), own)
         foreign_segs = [(a, b, net if n in own else n) for a, b, n in segs]
         r = router.route(pin.world, terminal, obstacles, foreign_segs=foreign_segs,
                          net=net, esc_a=pin.outward)
@@ -686,9 +701,7 @@ def _route_pins(sheet: Sheet, tasks: list, ref: str, *,
                    "opposite its body), or turn it in place with rotate_symbol")
             raise EditError(msg)
         if why:
-            nodes, info = _fallback_label(sheet, model, ref, pin, terminal)
-            new_nodes.extend(nodes)
-            fallbacks.append({**entry, **info, "reason": why})
+            unwired.append((entry, pin, terminal, why))
             continue
         ends = len(model.wire_ends.get(q(terminal), [])) + 1 + sum(
             1 for a in model.anchors.get(q(terminal), []) if a.kind == "pin")
@@ -708,7 +721,10 @@ def _route_pins(sheet: Sheet, tasks: list, ref: str, *,
         entry["points"] = [[fnum(x), fnum(y)] for x, y in pts]
         rerouted.append(entry)
     _insert_items(sheet.tree, new_nodes)
-    return rerouted, fallbacks
+    # Every wire is drawn before the first name is placed, so none runs over it (#1258).
+    from .schematic_edit_places import place_fallback
+    return rerouted, [{**entry, **place_fallback(sheet, ref, pin, terminal), "reason": why}
+                      for entry, pin, terminal, why in unwired]
 
 
 def _stub_terminal_carriers(model: NetModel, terminal, dropped: list) -> list | None:
@@ -723,6 +739,13 @@ def _stub_terminal_carriers(model: NetModel, terminal, dropped: list) -> list | 
     if not at_t or any(a.kind not in ("label", "glyph") for a in at_t):
         return None
     return at_t
+
+
+def _stub_to_no_connect(model: NetModel, terminal, dropped: list) -> list | None:
+    """The no-connect flag at the far end of a pin's own stub when nothing else is there: such
+    a pin has no net to go back to (#1258). ``None`` otherwise."""
+    at_t = model.anchors.get(q(terminal), []) if terminal is not None and dropped else []
+    return at_t if at_t and all(a.kind == "no_connect" for a in at_t) else None
 
 
 def _transform_wire(w: list, f) -> None:
@@ -749,7 +772,8 @@ def _classify(model: NetModel, old_pins, new_pins, moved_ids: set):
             carry.append((n, others))
             continue
         terminal, dropped = private_chain(model, o.world, own)
-        tail = _stub_terminal_carriers(model, terminal, dropped)
+        tail = (_stub_terminal_carriers(model, terminal, dropped)
+                or _stub_to_no_connect(model, terminal, dropped))
         if tail is not None:
             stubs.append((n, tail, dropped))
             continue
@@ -832,12 +856,20 @@ def apply_symbol_edit(text: str, ref: str, op: str, arg, *, unit: int | None = N
         warnings.append(f"pins off the 1.27 mm grid after the edit: {off}")
 
     carry, stubs, tasks = _classify(model, old_pins, new_pins, moved_ids)
+    bare = []
     for s in _check_landing(model, ref, f, old_pins, new_pins, moved_ids, carry, stubs,
                             tasks):
         stubs.remove(s)
-        tasks.append((s[0], s[1][0].pt, s[2]))
+        if s[1][0].kind == "no_connect":              # no net to go back to: flag the pin itself
+            bare.append(s)
+        else:
+            tasks.append((s[0], s[1][0].pt, s[2]))
 
     carried = []
+    for n, items, _dropped in bare:
+        for a in items:
+            set_at(a.node, n.world)
+        carried.append({"pin": n.number, "kind": "no_connect"})
     for n, items in carry:
         carried.extend({"pin": n.number, **c} for c in _carry(model, items, f, lin, op, arg))
     for n, items, dropped in stubs:
@@ -845,10 +877,15 @@ def apply_symbol_edit(text: str, ref: str, op: str, arg, *, unit: int | None = N
             _transform_wire(w, f)
         carried.extend({"pin": n.number, "with_stub_wires": len(dropped), **c}
                        for c in _carry(model, items, f, lin, op, arg))
-    gone = {id(w) for t in tasks for w in t[2]}
+    gone = {id(w) for t in (*tasks, *bare) for w in t[2]}
     tree[:] = [c for c in tree if id(c) not in gone]
     rerouted, fallbacks = _route_pins(sheet, [(n, t, len(d)) for n, t, d in tasks], ref,
                                       glyph=power is not None)
+    if lin.a == 0:                                    # a quarter turn: see to the names
+        turned = [a.node for _n, items, *_ in (*carry, *stubs) for a in items
+                  if a.kind == "glyph"]
+        for node in (*turned, *(insts if power is not None else ())):
+            name_to_a_free_place(tree, node)
     after = _state(sheet, insts)
     if power is not None:
         warnings.append("power symbols are not in build_project's lock: a rebuild "
