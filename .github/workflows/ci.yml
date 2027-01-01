@@ -245,6 +245,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           freerouting: "true"
+          ngspice: "true"
       - name: Run
         uses: ./.github/actions/run-shard
         with:

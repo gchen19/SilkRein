@@ -3,12 +3,13 @@
 * **JUnit XML** (:mod:`kicad_mcp.traceability.junit`): a suite per active
   requirement, a case per current check judged for THAT requirement, failed
   and stale evidence as ``<failure>``, inconclusive and uncovered as
-  ``<skipped>``, evidence hashes in the suite's ``<properties>``. Opt-in:
-  validated against Jenkins' ``junit-10.xsd`` (``JUNIT_XSD`` + ``xmlschema``)
-  and parsed by ``junitparser`` — neither is a dependency.
+  ``<skipped>``, evidence hashes in the suite's ``<properties>``. Parsed by
+  ``junitparser`` (``dev`` extra, #330). Opt-in: validated against Jenkins'
+  ``junit-10.xsd`` (``JUNIT_XSD`` + ``xmlschema``).
 * **XLSX** (:mod:`kicad_mcp.traceability.xlsx`): the CSV matrix as a workbook
   written with the standard library only; the sheet's cells equal the CSV's.
-  Opt-in: ``openpyxl`` and LibreOffice (``soffice``) read it back equal.
+  ``openpyxl`` (``dev`` extra, #330) reads it back equal. Opt-in: LibreOffice
+  (``soffice``) does.
 * **Doorstop** (:mod:`kicad_mcp.traceability.doorstop_import`): the tree under
   ``datasets/doorstop_2674`` was written by Doorstop 3.2's own API
   (``make_tree.py``; the opt-in ``DOORSTOP_PYTHON`` test re-runs it and
@@ -225,9 +226,9 @@ def test_junit_validates_against_jenkins_junit_10_xsd(traced):
 
 
 def test_junitparser_reads_the_cases(traced, tmp_path):
-    """Opt-in on ``junitparser`` being importable (not a dependency): a real
-    JUnit consumer sees the same cases and verdicts. Run with 5.0.3."""
-    junitparser = pytest.importorskip("junitparser")
+    """A real JUnit consumer sees the same cases and verdicts. In the ``dev`` extra,
+    so a missing junitparser fails here and does not skip (#330)."""
+    import junitparser
     trace, _path, rep = traced
     f = tmp_path / "t.junit.xml"
     f.write_text(tr.to_junit(trace, rep), encoding="utf-8")
@@ -292,8 +293,8 @@ def test_xlsx_cuts_an_over_long_cell_and_drops_control_characters():
 
 
 def test_openpyxl_reads_the_workbook_back_equal(traced, tmp_path):
-    """Opt-in on ``openpyxl`` (not a dependency). Run with 3.1.5."""
-    openpyxl = pytest.importorskip("openpyxl")
+    """In the ``dev`` extra, so a missing openpyxl fails here and does not skip (#330)."""
+    import openpyxl
     trace, _path, rep = traced
     f = tmp_path / "t.xlsx"
     f.write_bytes(tr.to_xlsx(trace, rep))

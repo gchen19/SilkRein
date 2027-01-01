@@ -3910,18 +3910,18 @@ linking requirement → check → evidence. What it cannot do:
   requirements. The Jenkins `junit-10.xsd` allows `<properties>` on a suite
   only, so the evidence hashes are suite properties keyed by check id
   (`CHK-0001.result_sha256`, `.artifact.1.sha256` …). Validated against that
-  XSD and parsed by `junitparser` 5.0.3 in opt-in tests (`JUNIT_XSD`;
-  neither is a dependency; the XSD is MIT and is fetched, not committed, to
-  keep the repo free of vendored schemas). Other JUnit dialects (the
+  XSD in an opt-in test (`JUNIT_XSD`; the XSD is MIT and is fetched, not
+  committed, to keep the repo free of vendored schemas), and parsed by
+  `junitparser` in every test run (#330, `dev` extra). Other JUnit dialects (the
   Surefire XSD, GitLab, Azure) are not validated. `time` is 0 everywhere.
 - **XLSX (SR-2674, `formats=["xlsx"]`)** is the CSV matrix as one sheet, hand-
   written SpreadsheetML (no spreadsheet library is a dependency): text cells
   only, a frozen bold header and an autofilter, no formulas, no colours. A
   cell over Excel's 32,767-character limit is cut (ending `…[truncated]`);
   C0 control characters become U+FFFD. Read back equal to the CSV by
-  `openpyxl` 3.1.5 (opt-in). **LibreOffice was not available on the box**,
-  so the opt-in `soffice --convert-to csv` test has not run, and Excel
-  itself has not opened the file.
+  `openpyxl` in every test run (#330, `dev` extra). **The opt-in LibreOffice
+  test (`soffice --convert-to csv`) has no recorded run**, and Excel itself has
+  not opened the file: see "Checks against other programs' readers".
 - **Doorstop input (SR-2674, `trace_requirements(doorstop_dir=…)`)** reads the
   tree as files (Doorstop is not needed; PyYAML is, a declared dependency
   since SR-2735): item uid → id, `text`, `links[0]` →
@@ -8017,6 +8017,28 @@ holes and cutouts (`pcb/edge_seats.py`). What that leaves:
   `part_heights`. A point-scan over an *assembled* board STEP mixes local
   frames with placement points — never bbox an assembly that way; import
   it with a kernel.
+
+---
+
+## Checks against other programs' readers: what CI runs, and what is run by hand (#330)
+
+Some files this project writes are checked with another program's reader. CI runs
+`openpyxl` and `junitparser` (the `dev` extra, so they are there wherever the default tests
+are). The rest are opt-in tests: they skip unless the tool is there, so a change that only
+the other program would reject can merge green. The owner decided on 2027-01-01 to record
+their runs here and not to add them to CI. Whoever runs one by hand updates its row.
+
+| check | test (`kicad_mcp/tests/`) | needs | last recorded run |
+|---|---|---|---|
+| LibreOffice converts the XLSX matrix to the same CSV | `test_requirements_trace_2674.py::test_libreoffice_converts_the_workbook_to_the_same_csv` | `soffice` on `PATH` | **none yet**: to be run once by hand |
+| The JUnit file is valid against Jenkins' `junit-10.xsd` | the same file, `test_junit_validates_against_jenkins_junit_10_xsd` | `JUNIT_XSD`, `xmlschema` | 2026-11-15, xmlschema 4.3.2 |
+| Doorstop writes the committed tree | the same file, `test_real_doorstop_writes_the_committed_tree` | `DOORSTOP_PYTHON` | 2026-11-15, Doorstop 3.2 |
+| Generated devicetree for STM32 and nRF52 compiles with `dtc`, or builds with `west` | `test_zephyr_skeleton_2597.py`, `test_zephyr_periph_2639.py`, `test_zephyr_periph_2675.py` | `KICAD_MCP_ZEPHYR_BASE`, `dtc`, `gcc`; `west` and an SDK for the builds | Zephyr 4.4.0-rc3; date not recorded |
+| The same for RP2040 and ESP32 | `test_zephyr_rp2_esp32_465.py` | the same | 2026-12-23, Zephyr main at `25a34046` (4.5.99), `dtc` 1.7.0, SDK 1.0.1 |
+| `ibischk` agrees with the IBIS reader | `test_ibischk_crosscheck_2636.py` | `IBISCHK_BIN` | ibischk 8.0.0; date not recorded. No hosted workflow uses `.github/actions/provision-ibischk` |
+| Pin-function pages found in the real datasheets | `test_pin_function_pages_2666.py` | three ST PDFs, `KICAD_MCP_RP2040_DATASHEET` | not recorded; the PDFs may not be redistributed |
+
+An import into DOORS, Polarion or Jama cannot be run here at all.
 
 ---
 
