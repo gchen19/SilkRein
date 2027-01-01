@@ -112,8 +112,8 @@ These apply to anyone without write access to the repository:
 - **Wait for a maintainer's OK on the issue** before you write anything beyond a small fix.
   A `low-risk` label counts as that OK. Opening the issue does not, and a pull request sent
   without an OK may be closed.
-- **One open pull request at a time**, drafts included. GitHub refuses a second one
-  until the first is merged or closed.
+- **At most two open pull requests at a time**, drafts included. GitHub refuses a third
+  until one of the two is merged or closed.
 - **CI starts when a maintainer approves the run**, on every push. Run the checks below
   yourself first; it is the quickest way to a review.
 - **It is merged only with green tests**, `pytest (default markers)` included, and after
