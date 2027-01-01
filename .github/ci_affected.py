@@ -90,6 +90,12 @@ nested at ``kicad_mcp/kicad_mcp`` -> dotted ``kicad_mcp.*``; tests live at
       hierarchy through ``build_project`` and import none of the four modules,
       so the import-needle pass never selected them; a hierarchical golden
       change maps to its ``<fixture>`` (the stem before ``__``) like a flat one.
+  * the board PLACER changed (#1276) — ``pcb/default_placer.py`` and every file of
+      ``silkrein/layout/authoring/pcb/`` it reaches through its imports
+      -> every test file that has a board placed without drawing its schematic
+      (:func:`places_a_board`). Those build through ``build_project`` and import
+      no placer module: #1273 changed ``default_placer.py`` to mend
+      ``test_old_reference_text_1248.py``, and its CI did not run that file.
   * ANY product or test ``.py`` changed (SR-3124) -> additionally, every test
       file that CARRIES A PINNED DIGEST (``sha256`` / ``hexdigest`` / a stored
       hex literal — ``ci_pinned.carries_pinned_digest``) and reaches the changed
@@ -294,6 +300,54 @@ HIER_GATE_NEEDLES = (
     'datasets" / "cross_sheet"',
     "datasets/cross_sheet",
 )
+
+# #1276: the board PLACER. Which parts stand where is decided by ``default_placer``
+# and what it imports, and the tests that see it reach it through ``build_project`` and
+# its like. The files are derived from the imports, as the scorer's are, and only
+# those beside ``default_placer`` count: a spec parser is not the placer. Its caller in
+# a build is added by name: that decides what is placed, and with which options.
+PLACER_ENTRY = "authoring/pcb/default_placer.py"
+PLACER_CALLER = "authoring/pcb/board_emit.py"
+PLACER_TREE = "authoring/pcb/"
+# A test that builds a board and no schematic: ``schematic=False``, as a keyword or in
+# a dict of them, or an entry point that makes a board only. A test that draws the
+# schematic too is left out: those are 46 of the suite's 47.5 test-hours (#306), and
+# most of that time is the sheet's. They run on ``main``.
+BOARD_BUILD_NEEDLE = re.compile(
+    r"""\bschematic["']?\s*[=:]\s*False\b"""
+    r"""|\b(?:build_pcb|plan_board|plan_placement|place_default)\(""")
+# ...and has its parts placed: it says so, or its parts have no position, which a build
+# places unasked (SR-1794). Of 30 files that do not say so, run with the placer's calls
+# counted, the 11 without the word reached the placer and the 19 with it did not.
+PLACED_NEEDLE = re.compile(
+    r"""\bplace_board["']?\s*[=:]\s*True\b|\b(?:plan_placement|place_default)\(""")
+
+
+def places_a_board(text: str) -> bool:
+    """Whether a test file of this source has a board placed and draws no schematic (#1276)."""
+    return bool(BOARD_BUILD_NEEDLE.search(text)
+                and (PLACED_NEEDLE.search(text) or "at_mm" not in text))
+
+
+def placer_core(files: list[str]) -> set[str]:
+    """Repo-relative files of the board placer (#1276); empty, and no graph built, for
+    a diff without a product file of ``authoring/pcb/``."""
+    tree = _product_tree()
+    if not any((tree.root_of_name(f) or ("", ""))[1].startswith(PLACER_TREE) for f in files):
+        return set()
+    tracked = tree.merged(ROOT, PLACER_TREE.rstrip("/"))    # a KeyError: one has moved
+    entry, caller = (tracked[f[len(PLACER_TREE):]] for f in (PLACER_ENTRY, PLACER_CALLER))
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        from ci_import_graph import ImportGraph
+        graph = ImportGraph.for_tree(ROOT)
+    finally:
+        sys.path.pop(0)
+    beside = entry.resolve().parent
+    reached = graph.closure([entry], within="kicad_mcp." + PLACER_TREE.replace("/", "."))
+    return {p.resolve().relative_to(ROOT).as_posix() for p in (*reached, caller)
+            if p.resolve().is_relative_to(beside)}
+
 
 # Changing any of these invalidates per-file selection -> run the whole suite.
 BROAD = {
@@ -736,6 +790,14 @@ def main() -> int:
             if any(n in text for n in HIER_GATE_NEEDLES):
                 selected.add(f"tests/{tf.name}")
                 direct.add(f"tests/{tf.name}")
+
+    # #1276: a placer change selects the tests that have a board placed. Own pass: they reach
+    # the placer through ``build_project``. Not ``direct``: a costly one may be deferred.
+    placer = placer_core(files)
+    if any(f in placer for f in files):
+        for tf in sorted(TESTS_DIR.glob("test_*.py")):
+            if places_a_board(tf.read_text(encoding="utf-8", errors="ignore")):
+                selected.add(f"tests/{tf.name}")
 
     if prod_needles or facade_needles:
         # We run from kicad_mcp/, so tests live at ./tests
