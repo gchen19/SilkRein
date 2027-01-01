@@ -3919,8 +3919,9 @@ linking requirement → check → evidence. What it cannot do:
   only, a frozen bold header and an autofilter, no formulas, no colours. A
   cell over Excel's 32,767-character limit is cut (ending `…[truncated]`);
   C0 control characters become U+FFFD. Read back equal to the CSV by
-  `openpyxl` in every test run (#330, `dev` extra). **The opt-in LibreOffice
-  test (`soffice --convert-to csv`) has no recorded run**, and Excel itself has
+  `openpyxl` in every test run (#330, `dev` extra). The opt-in LibreOffice
+  test (`soffice --convert-to csv`) was run once by hand and passed (2027-01-01,
+  LibreOffice 24.2.7.2); Excel itself has
   not opened the file: see "Checks against other programs' readers".
 - **Doorstop input (SR-2674, `trace_requirements(doorstop_dir=…)`)** reads the
   tree as files (Doorstop is not needed; PyYAML is, a declared dependency
@@ -8030,7 +8031,7 @@ their runs here and not to add them to CI. Whoever runs one by hand updates its 
 
 | check | test (`kicad_mcp/tests/`) | needs | last recorded run |
 |---|---|---|---|
-| LibreOffice converts the XLSX matrix to the same CSV | `test_requirements_trace_2674.py::test_libreoffice_converts_the_workbook_to_the_same_csv` | `soffice` on `PATH` | **none yet**: to be run once by hand |
+| LibreOffice converts the XLSX matrix to the same CSV | `test_requirements_trace_2674.py::test_libreoffice_converts_the_workbook_to_the_same_csv` | `soffice` on `PATH` | 2027-01-01, LibreOffice 24.2.7.2: passed (by hand) |
 | The JUnit file is valid against Jenkins' `junit-10.xsd` | the same file, `test_junit_validates_against_jenkins_junit_10_xsd` | `JUNIT_XSD`, `xmlschema` | 2026-11-15, xmlschema 4.3.2 |
 | Doorstop writes the committed tree | the same file, `test_real_doorstop_writes_the_committed_tree` | `DOORSTOP_PYTHON` | 2026-11-15, Doorstop 3.2 |
 | Generated devicetree for STM32 and nRF52 compiles with `dtc`, or builds with `west` | `test_zephyr_skeleton_2597.py`, `test_zephyr_periph_2639.py`, `test_zephyr_periph_2675.py` | `KICAD_MCP_ZEPHYR_BASE`, `dtc`, `gcc`; `west` and an SDK for the builds | Zephyr 4.4.0-rc3; date not recorded |
