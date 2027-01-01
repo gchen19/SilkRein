@@ -19,8 +19,9 @@ W, H = 50, 40
 IN = 3.5
 
 
-def hole(ref, footprint="MountingHole:MountingHole_3.2mm_M3_Pad", at=(25, 20)):
-    return Part(ref, footprint, [Pad("1", "GND", 0, 0, 5.5, 5.5, True)], (-3, -3, 3, 3), at, 0.0)
+def hole(ref, footprint="MountingHole:MountingHole_3.2mm_M3_Pad", half=3):
+    pads = [Pad("1", "GND", 0, 0, 5.5, 5.5, True)]
+    return Part(ref, footprint, pads, (-half, -half, half, half), (25, 20), 0.0)
 
 
 def two(ref, a, b):
@@ -42,8 +43,8 @@ def square(x0, y0, x1, y1):
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
-def placed(problem, brief=None):
-    got = solve(problem, brief, moves=200)
+def placed(problem, brief=None, moves=200):
+    got = solve(problem, brief, moves=moves)
     assert got.legal, got.report
     return got
 
@@ -128,22 +129,136 @@ def test_a_hole_gives_its_corner_up_when_the_board_does_not_work_out_with_it():
     assert got.legal and got.report["corner_holes"] == []
 
 
-def test_a_start_that_keeps_the_corners_wins_over_a_cheaper_one(monkeypatch):
-    """Four starts are made. One in which the holes gave their corners up costs less."""
-    run, starts = Annealer.run, []
+def chip(ref, size=8.0, at=(25, 20), footprint="SO-8"):
+    half = size / 2
+    pads = [Pad("1", "N0", -half + 1, 0, 1, 1, False), Pad("2", "N1", half - 1, 0, 1, 1, False)]
+    return Part(ref, footprint, pads, (-half, -half, half, half), at, 0.0)
 
-    def gives_up_first(self, moves, **kw):
-        starts.append(self)
-        if len(starts) == 1:
-            self._let_go(lambda _i: True)
-        run(self, moves, **kw)
-        cost = float(len(starts))
-        monkeypatch.setattr(self.s, "total", lambda: cost)
 
-    monkeypatch.setattr(Annealer, "run", gives_up_first)
-    got = placed(board(*HOLES, *CIRCUIT))
-    assert len(starts) == 4 and starts[0].corners == set()
-    assert len(got.report["corner_holes"]) == 4
+@pytest.mark.parametrize("moves", [400, 2000])
+@pytest.mark.parametrize(
+    "said",
+    [
+        {"regions": [{"refs": ["U1"], "rect_mm": [0, 0, 10, 10]}]},
+        {
+            "fixed": {"U1": {"at_mm": [11.5, 4]}},
+            "near": [{"a": "R1", "b": "U1.1", "max_mm": 2.5}],
+        },
+    ],
+)
+def test_a_rule_that_needs_a_corner_has_it(said, moves):
+    """The part kept clear of the hole and out of its region, and that was taken for a result."""
+    got = solve(board(*HOLES, *CIRCUIT, chip("U1")), Brief.from_dict(said), moves=moves)
+    assert got.legal, got.report
+
+
+def test_a_long_connector_keeps_its_edge_and_the_holes_give_way():
+    outline = square(0, 0, 50, 50)
+    long = solve(board(*HOLES, *CIRCUIT, header("J1", 40), outline=outline), moves=400)
+    assert long.legal and set(long.report["edge_parts"]) == {"J1"}
+    short = solve(board(*HOLES, *CIRCUIT, header("J1", 30), outline=outline), moves=400)
+    assert short.legal and set(short.report["edge_parts"]) == {"J1"}
+    assert len(short.report["corner_holes"]) == 4
+
+
+def test_where_the_corners_do_not_work_out_the_result_is_the_one_without_them(monkeypatch):
+    problem = board(*HOLES, *CIRCUIT, header("J1", H - 2))
+    brief = Brief.from_dict({"edges": {"J1": "left"}})
+    got = solve(problem, brief, moves=400)
+    monkeypatch.setattr(Annealer, "_corners", lambda _self: set())
+    assert got.positions == solve(problem, brief, moves=400).positions
+
+
+@pytest.mark.parametrize("cut", [1, 2, 3, 5])
+def test_the_holes_of_a_board_with_cut_corners_make_a_rectangle(cut):
+    shape = [(cut, 0), (W - cut, 0), (W, cut), (W, H - cut)]
+    shape += [(W - cut, H), (cut, H), (0, H - cut), (0, cut)]
+    at = placed(board(*HOLES, *CIRCUIT, outline=shape)).positions
+    (x, y) = at["H1"]
+    assert (at["H2"], at["H3"], at["H4"]) == ((W - x, y), (x, H - y), (W - x, H - y))
+
+
+def test_two_holes_take_the_other_diagonal_when_a_corner_is_taken():
+    said = Brief.from_dict({"fixed": {"U1": {"at_mm": [8, 8]}}})
+    at = placed(board(*HOLES[:2], *CIRCUIT, chip("U1", 14)), said).positions
+    assert (at["H1"], at["H2"]) == ((W - IN, IN), (IN, H - IN))
+
+
+@pytest.mark.parametrize("count", [2, 4])
+def test_a_corner_that_has_a_hole_gets_no_second_one(count):
+    said = Brief.from_dict({"fixed": {"H1": {"at_mm": [4, 4]}}})
+    at = placed(board(*HOLES[:count], *CIRCUIT), said).positions
+    assert at["H2"] == (W - IN, H - IN)
+    assert {at[f"H{n}"] for n in range(3, count + 1)} <= {(W - IN, IN), (IN, H - IN)}
+    assert len(set(at.values())) == len(at)
+
+
+def test_the_boards_own_holes_have_their_corners_too():
+    screws = [(4, 4), (W - 4, 4)]
+    keep = [square(x - 3, y - 3, x + 3, y + 3) for x, y in screws]
+    problem = board(*HOLES[:2], *CIRCUIT, keepouts=keep)
+    problem.screws = [(*at, 3) for at in screws]
+    at = placed(problem).positions
+    assert {at["H1"], at["H2"]} == {(IN, H - IN), (W - IN, H - IN)}
+
+
+def test_a_hole_that_has_to_be_in_a_corner_by_its_region_has_that_corner():
+    said = Brief.from_dict({"regions": [{"refs": ["H1"], "rect_mm": [0, 0, 12, 12]}]})
+    got = placed(board(*HOLES, *CIRCUIT), said, moves=1000)
+    assert got.report["corner_holes"] == ["H2", "H3", "H4"]
+    assert max(got.positions["H1"]) <= 9 and got.positions["H2"] == (W - IN, H - IN)
+
+
+def test_on_a_narrow_board_the_second_hole_is_across_from_the_first():
+    """A quarter of 15 mm is less than the hole is from the edges."""
+    said = Brief.from_dict({"fixed": {"H1": {"at_mm": [IN, IN]}}})
+    got = placed(board(*HOLES[:2], *CIRCUIT, outline=square(0, 0, 60, 15)), said)
+    assert got.positions["H2"] == (60 - IN, 15 - IN)
+
+
+def test_a_rule_that_is_out_of_reach_is_broken_by_no_more_than_without_the_corners():
+    """The region leaves no room for the edge's clearance: both searches break the one rule."""
+    said = Brief.from_dict({"regions": [{"refs": ["U1"], "rect_mm": [0, 0, 7.6, 7.6]}]})
+    got = solve(board(*HOLES, *CIRCUIT, chip("U1", 7.5)), said, moves=1000)
+    (row,) = [r for r in got.report["constraints"] if not r["met"]]
+    assert row["broken_by_mm"] <= 1
+
+
+def mains(width, height, long):
+    """A terminal on the mains side of a relay, which is as long as its edge has room between
+    two holes, and a circuit on 5 V on the other side."""
+
+    def part(ref, footprint, w, h, *pads):
+        pads = [Pad(str(n), net, x, y, 1, 1, False) for n, (net, x, y) in enumerate(pads, 1)]
+        return Part(ref, footprint, pads, (-w / 2, -h / 2, w / 2, h / 2), (20, 15), 0.0)
+
+    end = long / 2 - 1.5
+    relay = [("5V", -6, -3), ("DRV", -6, 3), ("LINE", 6, -3), ("LOAD", 6, 3)]
+    circuit = [("5V", -2, -1.5), ("GND", -2, 1.5), ("DRV", 2, -1.5), ("IO", 2, 1.5)]
+    return board(
+        part("J1", "TerminalBlock", 5, long, ("LINE", 0, -end), ("LOAD", 0, end)),
+        part("K1", "Relay", 15, 10, *relay),
+        part("U1", "X", 5, 5, *circuit),
+        part("J2", "PinHeader", 3, 8, ("5V", 0, -2.5), ("GND", 0, 0), ("IO", 0, 2.5)),
+        two("C1", "5V", "GND"),
+        two("R1", "IO", "5V"),
+        *HOLES,
+        outline=square(0, 0, width, height),
+    )
+
+
+@pytest.mark.parametrize("size", [(45, 45, 24), (40, 40, 18), (45, 38, 22)])
+def test_holes_on_ground_keep_away_from_the_mains(size):
+    got = solve(mains(*size), moves=1000)
+    assert got.legal and got.report["isolation"]["met"], got.report["isolation"]
+    assert {"J1", "J2"} <= set(got.report["edge_parts"])
+
+
+def test_a_hole_too_big_for_a_corner_does_not_keep_the_others_out():
+    bars = [square(2, y - 1.5, 58, y + 1.5) for y in (10, 30)]
+    shape = square(0, 0, 60, H)
+    got = placed(board(hole("H1", half=8.25), *HOLES[1:], *CIRCUIT, outline=shape, keepouts=bars))
+    assert got.report["corner_holes"] == ["H2", "H3", "H4"]
 
 
 def test_a_hole_on_the_edge_by_its_prefix_goes_to_a_corner():
