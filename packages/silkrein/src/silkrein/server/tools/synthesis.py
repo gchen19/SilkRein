@@ -31,7 +31,7 @@ def synthesize_filter(request: dict) -> dict:
     sallen_key|mfb|rc), ``cutoff_hz`` or ``center_hz``+``bandwidth_hz``,
     ``order`` (or ``stopband_hz``+``stopband_atten_db`` to derive it),
     ``ripple_db``, ``impedance_ohm``, ``gain`` (passband gain of the whole
-    filter, mfb only), ``e_series``, ``supply``, ``design``,
+    filter, mfb only; default 1, for a band-pass at its centre), ``e_series``, ``supply``, ``design``,
     ``include_terminations``, ``signal`` ({v_peak, bias_v, f_max_hz}), and
     ``opamp`` — real part parameters ({gbw_hz, aol, slew_v_per_us,
     supply: {vcc, vee}, supply_min_v/supply_max_v, rail_to_rail_input/output,

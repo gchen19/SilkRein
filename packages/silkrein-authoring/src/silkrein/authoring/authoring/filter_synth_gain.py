@@ -53,10 +53,11 @@ def check_request_keys(req: dict) -> None:
 
 
 def asked_gain(req: dict, kind: str, topology: str, order: int) -> float | None:
-    """The passband gain asked for, ``None`` when the request names none. Refuses one
-    the topology cannot build."""
+    """The passband gain asked for. A band-pass that names none is asked for unity at its
+    centre (#1287); for any other kind that is ``None``. Refuses one the topology cannot
+    build."""
     if req.get("gain") is None:
-        return None
+        return 1.0 if kind == "bandpass" else None
     gain = float(req["gain"])
     if not math.isfinite(gain) or gain <= 0:
         msg = (f"gain must be a magnitude above 0, got {req['gain']!r}: each mfb stage "
@@ -82,17 +83,24 @@ def lowpass_stage_gain(gain: float | None, order: int) -> float:
     return (gain or 1.0) ** (1.0 / max(order // 2, 1))
 
 
-def bandpass_stage_gains(gain: float | None, pairs: list, w0: float) -> list[float]:
+def default_gain_missed(req: dict, kind: str, ver: dict) -> list[str]:
+    """The warning for a band-pass that named no gain and cannot have the default."""
+    missed = [c for c in ver["checks"] if c["check"] == "passband_gain" and not c["ok"]]
+    if kind != "bandpass" or req.get("gain") is not None or not missed:
+        return []
+    less = ": give request['gain'] to accept less" if req.get("topology") == "mfb" else ""
+    return ["no gain was asked, so unity at the centre is the target, and the band-pass has "
+            f"{missed[0]['measured_db']:+.2f} dB there{less}"]
+
+
+def bandpass_stage_gains(gain: float, pairs: list, w0: float) -> list[float]:
     """Each MFB band-pass stage's own centre gain, for ``(w0, q)`` pairs.
 
     The stages are tuned to different centres, so at ``w0`` their product is below that
     of their centre gains; the shares make up for it. A stage carries less than 2 Q^2
     (its R3 is infinite there), so a low-Q stage gives its share to the others, and
-    what none can carry shows in the gain check. With no gain asked each stage is at
-    unity, and the cascade is what that gives.
+    what none can carry shows in the gain check.
     """
-    if gain is None:
-        return [1.0] * len(pairs)
     s = 1j * w0
     at_centre = math.prod(
         abs((s / (q * w)) / ((s / w) ** 2 + s / (q * w) + 1)) for w, q in pairs)
