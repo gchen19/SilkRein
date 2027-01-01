@@ -35,6 +35,7 @@ import copy
 import dataclasses
 import json
 from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
 
 from .emit_geom import _effective_pose
@@ -181,13 +182,15 @@ def plan_from_board_plan(bp, out_path, *, rules: bool = True, clearance=None,
 
 
 def plan_placement(spec, out_path, *, rules: bool = True, write: bool = False,
-                   **build_pcb_kwargs) -> dict:
+                   said: Sequence[str] = (), **build_pcb_kwargs) -> dict:
     """Plan the board ``build_pcb(spec, out_path, **build_pcb_kwargs)`` would emit,
     without emitting it. ``write=True`` also writes ``<stem>.placement.json``
-    beside ``out_path`` (``plan["path"]``). Nothing else is written."""
+    beside ``out_path`` (``plan["path"]``). Nothing else is written. ``said``: what the caller
+    has to say about the spec it hands over, for ``build_warnings``."""
     from .board_emit import plan_board
     bp = plan_board(spec, out_path, **build_pcb_kwargs)
     plan = plan_from_board_plan(bp, out_path, rules=rules)
+    plan["build_warnings"] += said
     if write:
         path = plan_path_for(out_path)
         path.parent.mkdir(parents=True, exist_ok=True)

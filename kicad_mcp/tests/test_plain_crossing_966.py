@@ -345,7 +345,9 @@ def test_the_search_engine_never_asks_for_it():
     it through; the others read a finished sheet. A new name here must not decide a drawing:
     ``schematic_edit_drawing`` (#1168) compares the sheet before and after an edit only to decide
     whether to re-place captions and what to say in ``warnings``; where it picks between two
-    sheets they differ in captions alone, so their crossings are the same on both sides."""
+    sheets they differ in captions alone, so their crossings are the same on both sides.
+    ``schematic_refine`` (#1304) asks it whether a turn adds a LETHAL in the eyeball lens, as
+    ``verify`` counts it: the wires stay, and a label turned onto a crossing is one more."""
     named = {p.name for p in product_files().values()
              if {"plain_crossing_soft", "plain_crossing"} & {
                  str(name).rpartition(".")[2]
@@ -355,7 +357,7 @@ def test_the_search_engine_never_asks_for_it():
                  if isinstance(name, str)}}
     assert named == {"plain_crossing.py", "boundary_score_api.py", "corpus_render.py",
                      "schematic_inspect.py", "schematic_edit_verify.py",
-                     "schematic_edit_drawing.py",
+                     "schematic_edit_drawing.py", "schematic_refine.py",
                      "schematic_rename_verify.py", "project_builder_stages.py"}
 
 

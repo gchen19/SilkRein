@@ -22,6 +22,7 @@ from silkrein.schematic.authoring.rule_layout.reading import Reading
 from silkrein.schematic.authoring.rule_layout.serves import KEY, share
 from silkrein.schematic.authoring.rule_layout.sheet import Drawing
 from silkrein.schematic.authoring.sch.rule_bridge import layout_spec
+from silkrein.server.tools import placement_plan
 
 from tests.test_decouples_supply_pin_1011 import SPEC, WANT
 
@@ -162,6 +163,21 @@ def test_a_spec_the_rule_cannot_read_is_said():
     got, said = paired({**spec, KEY: {"C7": "U1.3"}})
     assert KEY not in got
     assert len(said) == 1 and said[0].startswith("decoupling_not_read") and "KeyError" in said[0]
+
+
+@pytest.mark.parametrize("options", [None, {"schematic": False}], ids=["board", "project"])
+def test_a_plan_says_it_too(tmp_path, options):
+    """In what the tool returns and in the file it writes (#1345)."""
+    spec = _bare()
+    spec["parts"][-1]["symbol"] = "Nowhere:Nothing"
+    plan = placement_plan.plan_placement(spec, str(tmp_path / "b.kicad_pcb"),
+                                         build_project_options=options)
+    wrote = json.loads((tmp_path / "b.placement.json").read_text())
+    for said in (plan["build_warnings"], wrote["build_warnings"]):
+        assert sum(w.startswith("decoupling_not_read") for w in said) == 1
+    good = placement_plan.plan_placement(_bare(), str(tmp_path / "b.kicad_pcb"),
+                                         build_project_options=options)
+    assert not any("decoupling_not_read" in w for w in good["build_warnings"])
 
 
 def test_a_pair_the_board_did_not_follow_is_said():
