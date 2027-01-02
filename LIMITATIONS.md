@@ -6628,13 +6628,21 @@ flow depends on them, neither is a gate.
   The `pinmux` row of `design_review` has the pin check only; `bus_lines` is in its `bring_up` row.
 - **A transceiver is recognised by its pins, not by its part number (#1367).** One rule serves
   both checks and `export_pin_map` (`transceiver_pins`): a pin on the bus side (`CANH`, `LIN`,
-  `LBUS`, `IRED...`, or `A` and `B` beside `DE` or `RE`), and a pin type that says `RXD` sends or
-  `TXD` listens. On KiCad's stock symbols it names the 91 transceivers that have an `RXD` / `TXD`
-  and nothing else. With a `UART_RX` net, right wiring is then `ok`; the exchange is a violation
-  where the MCU pin can carry only one of the two, else `undetermined`. Not covered:
-  - A symbol with bus pins whose `RXD` and `TXD` are both drawn `passive` or `bidirectional`
-    could be a UART device with a bus too. The pin check leaves it `undetermined`, wired right or
-    wrong: set the two pin types.
+  `LBUS`, `IRED...`, or `A` and `B`), and a pin type that says `RXD` sends or `TXD` listens.
+  On KiCad's stock symbols it names the 91 transceivers that have an `RXD` / `TXD` and nothing
+  else. With a `UART_RX` net, right wiring is then `ok`; the exchange is a violation where the
+  MCU pin can carry only one of the two, else `undetermined`. Not covered:
+  - A symbol with bus pins and types that do not settle it could be a UART device with a bus too:
+    `RXD` and `TXD` both `passive`, `bidirectional` or `unspecified` (as on most symbols adopted
+    from a parts shop), or types that contradict each other (both `input`). The pin check leaves
+    it `undetermined`, wired right or wrong: set the two pin types. `bus_lines` takes such a part
+    for a transceiver, but does not guess from `A` and `B` without a `DE` or `RE`.
+  - A transceiver whose symbol draws `RXD` as an input, and `TXD` not as one, is read as a UART
+    device: its right circuit is refused. Correct the pin type.
+  - A bus pin under another name is not seen, and the part is read as a UART device: `A+` / `B-`,
+    `485_A` / `485_B`, an infrared part's `LEDA`. Rename it to `A` and `B`, or `IRED_A`.
+  - A transceiver past a series resistor is not read where a pin on the net itself has a UART's
+    name (a USB bridge on the same line): only the nearer part is checked.
   - A modem named from the host's side has no bus pin and is still read as a UART device, so its
     right circuit is refused where the net has a UART's name. In the stock library: LENA-R8001,
     SARA-U201, SARA-U260, SARA-U270, SARA-U280, UL865 and the FX614. Many more modems do the same

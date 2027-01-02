@@ -14,7 +14,7 @@ whose: the pin name at the other end of the net, and the net name itself.
   side (#1367): its ``RXD`` is an output to the MCU and its ``TXD`` an input, so
   ``RXD`` on ``UART1_RX`` is the pair that agrees. What is one,
   :mod:`transceiver_pins` says from ALL the part's pins; where it finds a bus
-  pin and no types that settle ``RXD``, the direction stays open.
+  pin and no types that settle ``RXD`` and ``TXD``, the direction stays open.
 * A connector or test-point pin named ``RXD``: a label for whoever plugs in,
   written from the board's side or from the cable's. It counts only as one of
   three that agree: the net says TX, the label says the other side receives,
@@ -65,9 +65,9 @@ def _far_pin(sig: str, pin: str, name: str, how: str, mark: dict | None,
         return _Far(OPPOSITE[sig], text, at_connector)
     ref = pin.rpartition(".")[0]
     if not mark["settled"]:
-        return _Far(None, f"{text}, and {ref} has the far pins of a transceiver ({mark['bus']}), "
-                    f"but its symbol's pin types do not say whether {name} is an input or an "
-                    f"output", at_connector=False)
+        return _Far(None, f"{text}, and {ref} has the bus pins of a transceiver ({mark['bus']}), "
+                    f"but its symbol's pin types do not settle which way its RXD and TXD run",
+                    at_connector=False)
     runs = "an output to the MCU" if sig == "rx" else "an input from the MCU"
     because = f"{ref} is a transceiver ({mark['bus']}): its {name} is {runs}"
     return _Far(sig, f"{text}, and {because}", at_connector=False, because=because)
@@ -125,10 +125,10 @@ def read_direction(named: str, peers: list[str], parts: dict,
 
     ``{signal, evidence}`` when a device pin at the far end and the net name
     agree; else ``{signal: None, why}``, plus ``far_signal`` and ``evidence``
-    when a device pin says the opposite of the name. ``transceiver`` says why a
-    transceiver's pin was read uncrossed, whenever one was; ``unsettled`` is set
-    where the symbol leaves open whether the part is one. A pin on the net itself
-    is read first; only when none of those is named is the net followed
+    when a device pin says the opposite of the name. ``transceiver`` says why
+    the pin that ``evidence`` quotes was read uncrossed, when it is a transceiver's;
+    ``unsettled`` is set where the symbol leaves open whether the part is one.
+    A pin on the net itself is read first; only when none of those is named is the net followed
     through ONE series resistor / ferrite bead (``series``,
     :mod:`series_walk`). A connector's pin never outweighs a device's; where
     only a connector is named, ``label`` is ``{agrees, reads, evidence}`` for the

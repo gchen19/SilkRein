@@ -33,6 +33,9 @@ FAR = {
     "rs485_auto_direction": ("mine", "output", "input", ["A bidirectional", "B bidirectional"]),
     "infrared": ("mine", "output", "input", ["IRED_CATHODE passive"]),
     "typed_at_txd_only": ("mine", "passive", "input", ["LIN passive"]),
+    "rs485_typed_at_rxd_only": ("mine", "output", "passive", ["A passive", "B passive"]),
+    "can_dash": ("mine", "output", "input", ["CAN-H bidirectional", "CAN-L bidirectional"]),
+    "lin_bus": ("mine", "output", "input", ["LIN_BUS bidirectional"]),
     # --- not transceivers, or not settled
     "bridge": ("Interface_USB", "input", "output", ["D+ bidirectional", "D- bidirectional"]),
     "module": ("RF_Module", "bidirectional", "bidirectional", ["ANT passive"]),
@@ -41,9 +44,15 @@ FAR = {
     "audio_module": ("mine", "bidirectional", "bidirectional", ["LIN input", "RIN input"]),
     "mcu_with_can": ("MCU_NXP_LPC", "bidirectional", "bidirectional", ["CANH passive"]),
     "untyped_lin": ("mine", "passive", "passive", ["LIN passive"]),
+    # as a symbol adopted from a parts shop: no type on any signal pin
+    "untyped_rs485": ("mine", "unspecified", "unspecified", ["A unspecified", "B unspecified"]),
+    "can_two_inputs": ("mine", "input", "input", ["CANH bidirectional", "CANL bidirectional"]),
+    "rs485_two_inputs": ("mine", "input", "input", ["A passive", "B passive", "DE input"]),
+    "lin_txd_sends": ("mine", "passive", "output", ["LIN passive"]),
 }
-TRANSCEIVERS = [*FAR][:8]
-CROSSED_PARTS = [*FAR][8:14]
+TRANSCEIVERS = [*FAR][:[*FAR].index("bridge")]
+CROSSED_PARTS = [*FAR][len(TRANSCEIVERS):[*FAR].index("untyped_lin")]
+UNSETTLED = [*FAR][len(TRANSCEIVERS) + len(CROSSED_PARTS):]
 MCUS = {
     "stm32": ("STM32F103C8T6", "MCU_ST_STM32F1", ("31", "PA10"), ("30", "PA9")),
     "rp2040": ("RP2040", "MCU_RaspberryPi", ("3", "GPIO1"), ("2", "GPIO0")),
@@ -149,13 +158,17 @@ def test_the_wording_for_a_device_did_not_move():
 
 @pytest.mark.parametrize("wired", ["same", "crossed"])
 @pytest.mark.parametrize("series", [False, True], ids=["direct", "past_22R"])
+@pytest.mark.parametrize("far", UNSETTLED)
 @pytest.mark.parametrize("mcu", MCUS)
-def test_a_lin_pin_without_pin_types_leaves_the_direction_open(mcu, series, wired):
-    """Nothing says whether it is a transceiver or a UART device with a LIN bus: no violation."""
-    board = _board(mcu, "untyped_lin", wired=wired, series=series)
+def test_bus_pins_without_types_that_settle_it_leave_the_direction_open(mcu, far, series, wired):
+    """Nothing says whether it is a transceiver or a UART device with a bus: neither way round
+    is a violation, and neither is ok."""
+    board = _board(mcu, far, wired=wired, series=series)
     rows = _rows(board).values()
     assert {r["status"] for r in rows} == {"undetermined"}
-    assert all("do not say whether" in r["reason"] and "U2" in r["reason"] for r in rows)
+    # of the part, not of the pin: lin_txd_sends does say what its TXD is
+    assert all("U2 has the bus pins of a transceiver (" in r["reason"] and "its symbol's pin "
+               "types do not settle which way its RXD and TXD run" in r["reason"] for r in rows)
     assert _code(board) == {}
     assert MUX.check_mcu(*board)["warnings"] == []
 
@@ -215,8 +228,17 @@ def test_rts_and_cts_are_crossed_at_a_transceiver_too():
     ("RXD passive, TXD output, LIN passive", ("LIN", False)),
     ("RXD output, RXD2 input, TXD input, LIN passive", ("LIN", False)),
     ("RXD passive, TXD passive, A passive, B passive, DE passive", ("RS-485", False)),
-    ("RXD passive, TXD passive, A passive, B passive", None),
+    ("RXD passive, TXD passive, A passive, B passive", ("RS-485", False)),
+    ("RXD unspecified, TXD input, A input, B input", ("RS-485", True)),
+    ("RXD input, TXD input, LIN passive", ("LIN", False)),
+    ("RXD input, TXD output, A input, B input", None),
+    ("RXD input, TXD passive, CANH passive", None),
+    ("RXD input, RX/CX input, A input, B input", None),     # a 4538's timing pin
+    ("RXD output, TXD input, A passive, Y passive", None),
     ("RXD input, TXD output, CANH passive, CANL passive", None),
+    ("RXD output, TXD input, CAN-L passive", ("CAN", True)),
+    ("RXD output, TXD input, LINBUS passive", ("LIN", True)),
+    ("RXD output, TXD input, LIN_BUS passive, RIN passive", None),
     ("HIN input, LIN input, TX passive", None),
     ("R output, D input, CANH passive", None),          # no pin named RXD or TXD to read
     ("RXD output, TXD input, RTS input, CTS output", None),
@@ -237,6 +259,19 @@ def test_the_check_of_the_lines_uses_the_same_rule(side, rxd_sends):
         "B": ["U7.1 TXD bidirectional", "U6.25 TXD0 bidirectional"],
         **{f"S{k}": [row] for k, row in enumerate(far)}}))
     assert (same["violations"] == []) is rxd_sends
+
+
+@pytest.mark.parametrize("crossed", [False, True])
+@pytest.mark.parametrize("control", [False, True])
+def test_the_check_of_the_lines_does_not_guess_from_a_and_b_alone(control, crossed):
+    """``A`` and ``B`` may be an encoder's inputs on a UART device. With ``DE`` they are not."""
+    rxd, txd = ("B", "A") if crossed else ("A", "B")
+    nets = {"A": ["U6.24 RXD0 bidirectional"], "B": ["U6.25 TXD0 bidirectional"],
+            "SA": ["U7.10 A bidirectional"], "SB": ["U7.11 B bidirectional"],
+            **({"DE": ["U7.12 DE input"]} if control else {})}
+    nets[rxd].append("U7.4 RXD bidirectional")
+    nets[txd].append("U7.1 TXD bidirectional")
+    assert bool(check_bus_lines(_graph(nets))["violations"]) is (control and crossed)
 
 
 # --- through KiCad ------------------------------------------------------------------

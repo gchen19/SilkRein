@@ -193,10 +193,15 @@ class _Board:
     def has(self, ref: str, pattern: re.Pattern[str]) -> bool:
         return any(pattern.fullmatch(s) for p in self.pins[ref] for s in _segments(p.name))
 
-    def transceiver(self, ref: str) -> bool:
+    def transceiver(self, ref: str) -> bool | None:
         """A CAN, LIN, RS-485 or infrared part: its ``TXD`` listens and its ``RXD`` sends. One
-        whose pin types do not settle that counts too: its bus pins are the best there is."""
-        return read_transceiver((p.name, p.type) for p in self.pins[ref]) is not None
+        whose pin types do not settle that counts too: its bus pins are the best there is. None
+        where those are only an ``A`` and a ``B``, which an encoder's inputs are called as well."""
+        found = read_transceiver((p.name, p.type) for p in self.pins[ref])
+        if found and not found.settled and found.bus == "RS-485" and not self.has(
+                ref, RS485_CONTROL):
+            return None
+        return found is not None
 
     def net_says(self, net: str, bus: str) -> str | None:
         """The line of ``bus`` the net's own name names. KiCad's automatic name repeats a pin."""
@@ -428,7 +433,7 @@ def _sends(board: _Board, role: str, pin: _Pin) -> bool | None:
     far = board.transceiver(pin.ref)
     if pin.type == "open_collector" and far and role == "RX":
         return True     # a LIN part pulls its RXD down
-    if pin.type != "bidirectional":
+    if pin.type != "bidirectional" or far is None:
         return None
     return role == ("RX" if far else "TX")
 
