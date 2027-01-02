@@ -316,7 +316,7 @@ class KeepoutField:
                 if drawn is not None and ob.kind == AREA:
                     near = ob._replace(margin=geom.COURTYARD_CLEARANCE_MM)
                     deep = drawn(ref, ob) if depth_in(rect, near) > 0.0 else 0.0
-                    depth = max(depth, deep) if deep > 0.0 else 0.0
+                    depth = deep and (depth or deep)
                 if depth > 0.0 and (ob.kind != HOLE or shapes is not None or _on_hole(
                         part, positions[ref], rotations.get(ref, part.rotation_deg), ob.box)):
                     rows.append({"ref": ref, "keepout": ob.name,
