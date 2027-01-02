@@ -45,29 +45,29 @@ def _graphic_local_points(node) -> tuple[list[tuple[float, float]], float]:
             r = math.hypot(float(e[1]) - cx, float(e[2]) - cy)
             pts.extend(((cx - r, cy - r), (cx + r, cy + r)))
     elif tag == "fp_arc":
-        for t in ("start", "mid", "end"):
-            c = sexpr.first(node, t)
-            if c is not None and len(c) >= 3:
-                pts.append((float(c[1]), float(c[2])))
-        pts += _past(pts)
+        pts += _arc_points(node)
     elif tag in ("fp_poly", "fp_curve"):
         pts_node = sexpr.first(node, "pts")
         if pts_node is not None:
             for xy in sexpr.find_all(pts_node, "xy"):
                 if len(xy) >= 3:
                     pts.append((float(xy[1]), float(xy[2])))
+            for arc in sexpr.find_all(pts_node, "arc"):
+                pts += _arc_points(arc)
     return pts, float(width or 0.0)
 
 
-def _past(ends: list[tuple[float, float]]) -> list[tuple[float, float]]:
-    """The points of the arc through ``ends`` (start, mid, end) outside their box."""
+def _arc_points(node) -> list[tuple[float, float]]:
+    """Start, mid and end of an arc, then the points it reaches outside their box."""
+    at = [sexpr.first(node, t) for t in ("start", "mid", "end")]
+    ends = [(float(c[1]), float(c[2])) for c in at if c is not None and len(c) >= 3]
     arc = arc_circle(*ends) if len(ends) == 3 else None
     if arc is None:
-        return []
+        return ends
     xs, ys = zip(*ends, strict=True)
     x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-    return [(x, y) for x, y in arc.axis_extremes()
-            if max(x0 - x, x - x1, y0 - y, y - y1) > _ROUNDED_MM]
+    return ends + [(x, y) for x, y in arc.axis_extremes()
+                   if max(x0 - x, x - x1, y0 - y, y - y1) > _ROUNDED_MM]
 
 
 def _graphic_layer(node) -> str:

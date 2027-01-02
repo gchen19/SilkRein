@@ -15,7 +15,7 @@ from silkrein.parts.authoring.symbol_text import symbol_snapshot
 
 from .. import clearance_rules
 from ..board_walls import hole_name
-from ..drawn_courtyards import _library_courtyard
+from ..drawn_courtyards import curve_reach
 from ..footprint_geom import aabb_overlap_area, catalog_entry
 from ..keepout_field import AREA, HOLE, box_depth
 from ..outline_fit import _BUILD_FATAL
@@ -82,20 +82,21 @@ class Courtyards:
 
 
 def drawn_in(circuit, positions, rotations):
-    """``(ref, obstacle)``: whether the part is in it as it is drawn, its pads, holes and courtyard.
+    """``(ref, obstacle)``: how deep the part is in it as drawn, its pads, holes and courtyard.
     A curve is cut into chords here, and one this near to the area is in it."""
+    rules = cache(lambda: clearance_rules.from_circuit(circuit))
 
     @cache
     def placed(ref):
         with symbol_snapshot():
             parts = [p for p in circuit.parts if p.ref == ref][-1:]
             source = (catalog_entry(parts[0]) or {}).get("library_source_text")
-            curve = _library_courtyard(source) if source else None
-            return Placed(replace(circuit, parts=parts), positions, rotations), curve and curve[1]
+            one = Placed(replace(circuit, parts=parts), positions, rotations, rules=rules())
+            return one, curve_reach(source) if source else 0.0
 
     def inside(ref, obstacle):
         shapes, curve = placed(ref)
-        return shapes.depth_in(ref, obstacle._replace(margin=curve or 0.0)) > 0
+        return shapes.depth_in(ref, obstacle._replace(margin=curve))
 
     return inside
 

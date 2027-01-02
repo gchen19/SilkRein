@@ -18,10 +18,12 @@ from silkrein.parts.authoring.pcb.spec_parse import parse_spec
 
 HOLDER = "Battery:BatteryHolder_Keystone_500"
 CAN = "Package_TO_SOT_THT:TO-39-4"
+SNAP_IN = "Capacitor_THT:CP_Radial_D40.0mm_P10.00mm_SnapIn"
+COIL = "Inductor_SMD:L_12x12mm_H8mm"
 TIE = "NetTie:NetTie-2_SMD_Pad2.0mm"
 
 
-def spec(parts, keepouts=(), size=(60, 50)):
+def spec(parts, keepouts=(), size=(70, 60)):
     return {
         "parts": [{"ref": r, "value": "x", **p} for r, p in parts.items()],
         "nets": [{"name": "A", "nodes": [[next(iter(parts)), "1"]]}],
@@ -59,10 +61,11 @@ def kicad(board) -> set[str]:
     ],
 )
 def test_an_arc_has_the_points_it_reaches_furthest_at(start, mid, end, past):
-    at = [f"({k} {x} {y})" for k, (x, y) in zip(("start", "mid", "end"), (start, mid, end), strict=True)]
-    got, _ = _graphic_local_points(sexpr.loads(f"(fp_arc {' '.join(at)})"))
-    assert got[:3] == [start, mid, end]
-    assert sorted((round(x, 5), round(y, 5)) for x, y in got[3:]) == sorted(past)
+    at = "(start {} {}) (mid {} {}) (end {} {})".format(*start, *mid, *end)
+    for drawn in (f"(fp_arc {at})", f"(fp_poly (pts (arc {at})))"):
+        got, _ = _graphic_local_points(sexpr.loads(drawn))
+        assert got[:3] == [start, mid, end]
+        assert sorted((round(x, 5), round(y, 5)) for x, y in got[3:]) == sorted(past)
 
 
 @pytest.mark.parametrize("turn", [0, 90, 30])
@@ -76,18 +79,24 @@ def test_the_box_of_a_part_has_all_of_its_courtyard(name, turn):
 
 
 @pytest.mark.parametrize(
-    "name, area, legal, errors",
+    "name, turn, area, legal, errors",
     [
-        (HOLDER, (20, 30, 40, 31), False, {"items_not_allowed"}),  # the arc is in it
-        (HOLDER, (20, 34, 40, 35), True, set()),
-        (CAN, (26.8, 15, 30, 35), False, {"items_not_allowed"}),
-        (CAN, (26.5, 28.9, 27.4, 29.8), True, set()),  # in a corner of its box
-        (TIE, (19, 24, 21, 26), False, set()),  # stricter: its pads are, it has no courtyard
+        (HOLDER, 0, (20, 30, 40, 31), False, {"items_not_allowed"}),  # the arc is in it
+        (HOLDER, 0, (20, 34, 40, 35), True, set()),
+        (CAN, 0, (26.8, 15, 30, 35), False, {"items_not_allowed"}),
+        (CAN, 0, (26.5, 28.9, 27.4, 29.8), True, set()),  # in a corner of its box
+        (TIE, 0, (19, 24, 21, 26), False, set()),  # stricter: its pads are, it has no courtyard
+        # by 0.06 mm: between two of the chords its circle is cut into
+        (SNAP_IN, 0, (39.276, 39.276, 50, 49), False, {"items_not_allowed"}),
+        (COIL, 45, (29.468, 20, 35, 30), False, {"items_not_allowed"}),  # by 0.05 mm, at a corner
+        (COIL, 45, (29.6, 20, 35, 30), True, set()),
     ],
 )
-def test_the_build_judges_a_part_in_a_keepout_as_it_is_drawn(name, area, legal, errors, tmp_path):
+def test_the_build_judges_a_part_in_a_keepout_as_it_is_drawn(
+    name, turn, area, legal, errors, tmp_path
+):
     out = tmp_path / "b.kicad_pcb"
-    raw = spec({"X1": {"footprint": name, "pcb_at_mm": [20, 25], "pcb_rotation_deg": 0}}, [area])
+    raw = spec({"X1": {"footprint": name, "pcb_at_mm": [20, 25], "pcb_rotation_deg": turn}}, [area])
     got = build_pcb(raw, out, place_board=True)
     assert got["placement"]["legal"] is legal
     assert ("footprints_in_keepout" in got["placement"]) is not legal
