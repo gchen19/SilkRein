@@ -43,6 +43,10 @@ def from_environ(environ: Mapping[str, str] | None = None) -> dict:
     ai = str(env.get("AI_AGENT", "")).strip().lower()
     if ai in _AI_AGENT:
         return {"name": _AI_AGENT[ai], "source": "env:AI_AGENT"}
+    # Claude Code also exports its version in the value, e.g.
+    # ``claude-code_2-1-358_agent`` (#1366).
+    if ai.startswith("claude-code_"):
+        return {"name": CLAUDE_CODE, "source": "env:AI_AGENT"}
     for var, name in _FLAG_MARKERS:
         if _on(env.get(var)):
             return {"name": name, "source": f"env:{var}"}
