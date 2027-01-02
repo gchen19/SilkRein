@@ -250,6 +250,21 @@ def test_rts_and_cts_are_crossed_at_a_transceiver_too():
     ("RXD output, TXD input, A passive, Y passive", None),
     ("RXD input, TXD output, CANH passive, CANL passive", None),
     ("RXD output, TXD input, CAN-L passive", ("CAN", True)),
+    # TXD drawn as an output: a device beside A and B alone, no more than a doubt beside DE
+    ("RXD passive, TXD output, A passive, B passive", None),
+    ("RXD passive, TXD output, A passive, B passive, DE input", ("RS-485", False)),
+    ("RXD output, TXD output, A passive, B passive", ("RS-485", True)),
+    # a longer name counts where no pin is called RXD or TXD
+    ("MCU_RXD output, MCU_TXD input, CANH passive", ("CAN", True)),
+    ("PA10_RXD output, RXD_EN input, TX_LED output, LIN passive", ("LIN", True)),
+    ("RXD_A output, TXD_A input, A passive, B passive, DE input", ("RS-485", True)),
+    ("CAN_RXD output, CAN_TXD input, CANH passive", ("CAN", True)),
+    ("HOST_RXD input, HOST_TXD output, CANH passive", None),
+    ("MCU_RXD passive, MCU_TXD passive, TX_EN input, CANH passive", ("CAN", False)),
+    # a module's own CAN port says nothing of its UART
+    ("U_RXD passive, U_TXD passive, CAN_RXD output, CAN_TXD input, CANH passive", ("CAN", False)),
+    ("UART_RXD passive, UART_TXD passive, CAN_TXD input, CANH passive", ("CAN", False)),
+    ("RXD input, TXD output, CAN_RXD output, CAN_TXD input, CANH passive", None),
     ("RXD output, TXD input, LINBUS passive", ("LIN", True)),
     ("RXD output, TXD input, LIN_BUS passive, RIN passive", None),
     ("HIN input, LIN input, TX passive", None),

@@ -6640,7 +6640,8 @@ flow depends on them, neither is a gate.
     joined at such a part are a question there and no violation. Only the data pins count:
     `TX_EN` or `RX_LED` settles nothing.
   - A transceiver whose symbol draws `RXD` as an input, and `TXD` not as one, is read as a UART
-    device: its right circuit is refused. Correct the pin type.
+    device: its right circuit is refused. So is one with `A` and `B`, no `DE` or `RE`, a `TXD`
+    drawn as an output and an `RXD` that says nothing. Correct the pin type.
   - A bus pin under another name is not seen, and the part is read as a UART device: `A+` / `B-`,
     `485_A` / `485_B`, an infrared part's `LEDA`. Rename it to `A` and `B`, or `IRED_A`.
   - A transceiver past a series resistor is not read where a pin on the net itself has a UART's

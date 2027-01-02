@@ -30,10 +30,11 @@ _LIN_SIDE = re.compile(r"LIN\d*|LIN[_ -]?BUS\d*|LBUS")
 #: ``LIN`` beside one of these is a left audio input or the low side of a gate driver.
 _LIN_MATE = re.compile(r"[RH]IN\d*")
 _INFRARED_SIDE = re.compile(r"IRED.*")
-#: ``RXD`` itself, with a UART's or a bus's name before it at most. ``TX_EN``, ``RX_LED`` and
-#: ``LED_RX`` run as they like and say nothing of the way the data goes.
-_DATA = re.compile(r"(?:(?:U|(?:LP)?US?ART|(?:FD)?CAN|LIN|IR|IRDA|RS485)\d*[_ -]?)?"
-                   r"\d*(TX|RX)D?\d*(?:_\d+)?")
+#: ``RXD`` itself, with a UART's name before it at most.
+_DATA = re.compile(r"(?:(?:U|(?:LP)?US?ART)\d*[_ -]?)?\d*(TX|RX)D?\d*(?:_\d+)?")
+#: A name with one of these words is a pin beside the data: ``TX_EN``, ``RX_LED``.
+_ASIDE = frozenset({"EN", "ENABLE", "DIS", "DISABLE", "LED", "ACT", "ACTIVE", "IND", "STAT",
+                    "STATUS", "FAULT", "ERR", "BUSY", "SEL", "CLK", "INT"})
 _SENDS = {"output", "tri_state", "open_collector", "open_emitter"}
 
 
@@ -44,10 +45,20 @@ class Transceiver(NamedTuple):
 
 
 def _types(pins: list[tuple[str, str]]) -> dict[str, set[str]]:
+    """The electrical types of the data pins. Those called ``RXD`` and ``TXD`` go first: a module
+    may have a ``CAN_RXD`` beside its UART. Without them a longer name counts (``MCU_RXD``,
+    ``RXD_A``, ``CAN_TXD``), which the reading of the far pin takes for ``RXD`` too."""
     found: dict[str, set[str]] = {"TX": set(), "RX": set()}
-    for name, kind in pins:
-        for segment in normalize_pin_segments(name):
-            if m := _DATA.fullmatch(segment):
+    segments = [(s, kind) for name, kind in pins for s in normalize_pin_segments(name)]
+    for segment, kind in segments:
+        if m := _DATA.fullmatch(segment):
+            found[m.group(1)].add(kind)
+    if found["TX"] or found["RX"]:
+        return found
+    for segment, kind in segments:
+        words = re.split(r"[^A-Z0-9]+", segment)
+        for m in map(_DATA.fullmatch, () if _ASIDE.intersection(words) else words):
+            if m:
                 found[m.group(1)].add(kind)
     return found
 
