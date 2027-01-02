@@ -1788,16 +1788,18 @@ is brittle, and what to revisit.
 - Opt-in: `IBISCHK_BIN=… pytest tests/test_ibischk_crosscheck_2636.py`
   (`.github/provision_ibischk.py` fetches and verifies the binary). Its
   licence permits redistributing the unmodified binary with its licence
-  text and forbids reverse engineering; it is not committed. Since SR-2695
-  CI fetches it on the **Linux x86-64 self-hosted runners only** (owner
-  decision 2026-11-24 — no Windows or macOS fetch) through
-  `.github/actions/provision-ibischk`, in the smoke, PR-test and nightly
-  regression lanes, cached in each runner's `~/.local/opt/ibischk` so ibis.org
-  sees one request per runner. The script sends a browser User-Agent
-  (ibis.org answers non-browser clients with HTTP 406). A transient download
-  failure (exit 3) warns and leaves the cross-check **skipped** for that job;
-  a digest mismatch or HTTP 4xx fails the lane. On Windows and macOS lanes the
-  cross-check still skips.
+  text and forbids reverse engineering; it is not committed.
+- **CI does not run it: the cross-check skips in every lane (#1317).** No hosted
+  workflow uses `.github/actions/provision-ibischk`. That action was made for the
+  self-hosted Linux runners of the time before this repository was public
+  (SR-2695, owner decision 2026-11-24), and its step did not come along when the
+  hosted lanes replaced them. So a change to the reader that only ibischk would
+  reject can merge green: run the test by hand after one. What the hosted lanes do
+  run is `test_ibis_conformance_2636.py`, which needs no binary. Were the action
+  wired in: the script sends a browser User-Agent (ibis.org answers other clients
+  with HTTP 406); a transient download failure (exit 3) warns and leaves the
+  cross-check skipped for that job; a digest mismatch or HTTP 4xx fails it; and a
+  hosted runner starts empty, so each job that uses it downloads the file again.
 - Ten public sample files (no copyright claimed in their own headers; taken
   from pybis2spice, MIT) are committed under `tests/data/ibis/public/` with
   `PROVENANCE.txt`, so CI parses and round-trips real-world-style files:

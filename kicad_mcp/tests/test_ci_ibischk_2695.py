@@ -1,15 +1,14 @@
-"""SR-2695 — CI provisions ibischk on the Linux runners and runs the IBIS cross-check.
+"""SR-2695 — the action that provisions ibischk for the IBIS cross-check.
 
-Owner decision 2026-11-24: the Linux self-hosted runners only; no Windows or
-macOS fetch. What this file pins:
+It was made for the Linux self-hosted runners of the time before this repository was
+public (owner decision 2026-11-24; no Windows or macOS fetch). No hosted workflow uses it
+(#1317), so the cross-check skips in CI. What this file pins:
 
 * the composite action is gated on Linux x86-64, exports ``IBISCHK_BIN``
   through ``$GITHUB_ENV``, warns (and does not fail) only on the script's
   transient exit code, and fails on anything else;
-* each lane that runs ``test_ibis*`` on Linux — ci.yml ``smoke``, pr.yml
-  ``test``, nightly.yml ``regression`` — uses it after ``Set up env`` (it
-  needs the venv) and before the step that runs pytest;
-* no Windows or macOS workflow fetches it;
+* ``LIMITATIONS.md``, the action and the cross-check say whether a workflow uses it,
+  as it is;
 * ``provision_ibischk.py`` returns the transient code for an outage, and a
   hard failure for an HTTP 4xx (the 406 that a changed User-Agent policy
   would bring back), so the CI policy above has something to branch on;
@@ -34,6 +33,8 @@ _GH = _ROOT / ".github"
 _WF = _GH / "workflows"
 _ACTION = _GH / "actions" / "provision-ibischk" / "action.yml"
 _USES = "./.github/actions/provision-ibischk"
+#: What the texts say while no workflow uses the action.
+_UNUSED = "No hosted workflow uses"
 _CROSSCHECK = "tests/test_ibischk_crosscheck_2636.py"
 
 pytestmark = pytest.mark.skipif(not _ACTION.is_file(),
@@ -48,9 +49,25 @@ def _load(path: Path, name: str):
     return mod
 
 
-def _steps(wf: str, job: str) -> list[dict]:
-    doc = yaml.safe_load((_WF / wf).read_text())
-    return doc["jobs"][job]["steps"]
+def _workflows_that_use_it() -> list[str]:
+    docs = {p.name: yaml.safe_load(p.read_text()) for p in _WF.glob("*.yml")}
+    return sorted(name for name, doc in docs.items()
+                  if any(step.get("uses") == _USES for job in doc["jobs"].values()
+                         for step in job.get("steps", [])))
+
+
+# --- what the texts say of CI ------------------------------------------------
+
+@pytest.mark.parametrize("path, places", [
+    (_ROOT / "LIMITATIONS.md", 2),          # its own section, and the table of by-hand checks
+    (_ACTION, 1),
+    (_PROJECT / _CROSSCHECK, 1),
+], ids=["limitations", "action", "crosscheck"])
+def test_the_texts_say_whether_ci_runs_the_crosscheck(path, places) -> None:
+    """#1317: they said CI ran it, and nothing did. Wiring the action in turns this red
+    until they say so."""
+    said = " ".join(path.read_text(encoding="utf-8").split()).count(_UNUSED)
+    assert said == (0 if _workflows_that_use_it() else places)
 
 
 # --- the composite action ----------------------------------------------------

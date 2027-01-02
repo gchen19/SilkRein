@@ -37,9 +37,10 @@ Exit codes: 0 = in place and verified; 1 = failed (unsupported platform,
 an HTTP 4xx answer, digest mismatch, or ``--check`` found it missing /
 wrong); 2 = refused to replace a different file at the destination;
 3 = transient download failure — no connection, a timeout, a truncated
-body or an HTTP 5xx — with nothing installed (SR-2695: CI warns and skips the
-cross-check on 3, and fails on 1 or 2, because a digest mismatch or a 4xx
-means the pinned download itself has changed and someone has to look).
+body or an HTTP 5xx — with nothing installed (SR-2695: the action
+``provision-ibischk`` warns and skips the cross-check on 3, and fails on 1 or 2,
+because a digest mismatch or a 4xx means the pinned download itself has changed
+and someone has to look).
 """
 from __future__ import annotations
 
