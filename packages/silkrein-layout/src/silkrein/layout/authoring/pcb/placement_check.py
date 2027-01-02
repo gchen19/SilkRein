@@ -160,10 +160,20 @@ def _round_poly(a, b, radius: float) -> list[tuple[float, float]]:
     and 0.2 % more at most."""
     mid, half = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), ((b[0] - a[0]) / 2, (b[1] - a[1]) / 2)
     out, grown = [], radius / math.cos(math.pi / _ROUND_SIDES)
+    turn, reach = math.atan2(half[1], half[0]), math.hypot(*half)
     for k in range(_ROUND_SIDES):
-        dx, dy = math.cos(2 * math.pi * k / _ROUND_SIDES), math.sin(2 * math.pi * k / _ROUND_SIDES)
-        end = 1 if dx * half[0] + dy * half[1] > 0 else -1
-        out.append((mid[0] + end * half[0] + grown * dx, mid[1] + end * half[1] + grown * dy))
+        theta = turn + 2 * math.pi * k / _ROUND_SIDES
+        dx, dy = math.cos(theta), math.sin(theta)
+        touch = dx * half[0] + dy * half[1]
+        if abs(touch) <= 1e-12 * reach and reach:
+            # A direction square to the slot touches its whole side: keep both
+            # ends, in the order the directions sweep, so the long edge lies on
+            # the slot's side and not just one corner (#1320).
+            ends = (1, -1) if dx * half[1] - dy * half[0] < 0 else (-1, 1)
+        else:
+            ends = (1 if touch > 0 else -1,)
+        out.extend((mid[0] + end * half[0] + grown * dx,
+                    mid[1] + end * half[1] + grown * dy) for end in ends)
     return out
 
 

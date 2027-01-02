@@ -24,9 +24,33 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        sudo add-apt-repository -y ppa:kicad/kicad-10.0-releases
-        sudo apt-get update -q
-        sudo apt-get install -y -q --no-install-recommends \
+        # Launchpad's web API — the one add-apt-repository reads the PPA's
+        # signing key from — has answered HTTP 500
+        # (GPGKeyTemporarilyNotFoundError) and turned CI red (PR #1369).
+        # Retry it; if it stays down, add the PPA by hand from the keyserver
+        # and the content CDN, which are separate services.
+        retry() {
+          local n=1
+          until "$@"; do
+            if [ "$n" -ge 5 ]; then
+              echo "::error::$1 failed after $n attempts"
+              return 1
+            fi
+            sleep $((n * 15))
+            n=$((n + 1))
+          done
+        }
+        if ! retry sudo add-apt-repository -y ppa:kicad/kicad-10.0-releases; then
+          sudo rm -f /etc/apt/sources.list.d/*kicad*releases*
+          sudo install -d -m 0755 /etc/apt/keyrings
+          curl -fsSL --retry 5 --retry-all-errors \
+            "https://keyserver.ubuntu.com/pks/lookup?op=get&options=mr&search=0xFDA854F61C4D0D9572BB95E5245D5502FAD7A805" \
+            | sudo gpg --dearmor --yes -o /etc/apt/keyrings/kicad-ppa.gpg
+          echo "deb [signed-by=/etc/apt/keyrings/kicad-ppa.gpg] https://ppa.launchpadcontent.net/kicad/kicad-10.0-releases/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
+            | sudo tee /etc/apt/sources.list.d/kicad-ppa.list >/dev/null
+        fi
+        retry sudo apt-get update -q
+        retry sudo apt-get install -y -q --no-install-recommends \
           kicad kicad-symbols kicad-footprints poppler-utils xvfb
         # apt falls back to the distro's KiCad when the PPA has no build for
         # this runner (ubuntu-latest = 26.04 gave 9.0.8). Refuse it here.
