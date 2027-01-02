@@ -4,15 +4,20 @@ description: >
   .github/provision_ibischk.py and exports IBISCHK_BIN through $GITHUB_ENV,
   so tests/test_ibischk_crosscheck_2636.py runs instead of skipping.
 
-  Owner decision 2026-11-24 (issue SR-2695): the Linux self-hosted runners only
-  — no Windows or macOS fetch. The script sends a browser User-Agent (ibis.org
+  No hosted workflow uses this action (#1317), so the cross-check skips in CI.
+  It was made for the self-hosted Linux runners of before the repository was
+  public.
+
+  Owner decision 2026-11-24 (issue SR-2695): Linux only — no Windows or macOS
+  fetch. The script sends a browser User-Agent (ibis.org
   answers urllib/curl with HTTP 406) and downloading accepts the IBIS Binary
   Code License; both were authorised by the owner for CI.
 
-  Cached per runner: the install lives in the runner user's
+  Cached on a runner that keeps its home directory: the install lives in the runner user's
   ~/.local/opt/ibischk/8.0.0, outside the job workspace, and the script exits
   0 without a request when the executable there carries the published SHA-1.
-  So ibis.org sees one request per runner, not one per job. The binary is
+  There ibis.org sees one request per runner. A hosted runner starts empty, so
+  there it is one per job. The binary is
   never committed and never uploaded as an artifact.
 
   Failure policy:

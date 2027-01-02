@@ -14,7 +14,7 @@ from typing import Optional
 
 from silkrein.core.keepout_zone_flags import shut_copy
 
-from . import krt_net_args, krt_pth_layers
+from . import krt_hole_rule, krt_net_args, krt_pth_layers
 from .krt_run import main_pass_order
 from .routability_backend import (
     KiCadRoutingToolsBackend,
@@ -394,11 +394,11 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
           shut_copy(pcb) as pcb):            # as the routers are given it
         # SR-1756: probe a copy that shows KRT the inner-layer copper of every
         # F&B.Cu through-hole pad; the caller's board is never edited.
-        probe_in = Path(pcb)
+        # The copy is also where the rules file with the hole clearance stands (#1285).
+        probe_in = Path(td) / Path(pcb).name
+        shutil.copy(pcb, probe_in)
+        _stage_project_file(Path(pcb), probe_in)
         if "F&B.Cu" in probe_in.read_text(errors="replace"):
-            probe_in = Path(td) / probe_in.name
-            shutil.copy(pcb, probe_in)
-            _stage_project_file(Path(pcb), probe_in)
             krt_pth_layers.normalize(probe_in)
         probe_out = Path(td) / "discarded.kicad_pcb"
         cmd = [backend.python, str(backend.script("route.py")), str(probe_in),
@@ -437,9 +437,12 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
         env = dict(os.environ, KICAD_NET_RESCUE="0", KICAD_PLAN_TOGETHER="0")
         t0 = time.monotonic()
         try:
-            proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                                  timeout=timeout_s, cwd=str(backend.dir),
-                                  env=env)
+            with krt_hole_rule.held(
+                    probe_in, pcb, off=krt_hole_rule.off_because(None),
+                    reads_rules=krt_hole_rule.reads_hole_rules(backend.script("route.py"))):
+                proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
+                                      text=True, timeout=timeout_s, cwd=str(backend.dir),
+                                      env=env)
         except subprocess.TimeoutExpired as e:
             return {"error": {"reason": f"KRT timed out after {timeout_s}s",
                               "stdout_tail": (_decode(e.stdout))[-500:]}}
@@ -450,7 +453,7 @@ def _probe_once(pcb: Path, backend: KiCadRoutingToolsBackend, *, route_nets,
             Path(keep_log).write_text(
                 stdout + "\n--- STDERR ---\n" + (proc.stderr or ""))
 
-        summary = _reconciled_summary(stdout)
+        summary = krt_hole_rule.without_ours(_reconciled_summary(stdout))
         if summary is None:
             tail = ((proc.stderr or "") + stdout)[-500:]
             return {"error": {

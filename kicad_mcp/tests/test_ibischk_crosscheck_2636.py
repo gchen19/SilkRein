@@ -2,8 +2,8 @@
 
 Opt-in: set ``IBISCHK_BIN`` to an ``ibischk`` executable (8.0.0 was used;
 ``.github/provision_ibischk.py`` fetches and verifies it). Skipped when it is
-absent. Since SR-2695 CI sets it on the Linux x86-64 runners
-(``.github/actions/provision-ibischk``); Windows and macOS lanes skip.
+absent, and so in every CI lane. No hosted workflow uses
+``.github/actions/provision-ibischk``, which would set it (#1317).
 Runs on the hand-written fixtures, the committed public samples, and every
 ``*.ibs`` in ``KICAD_MCP_IBIS_SAMPLES``.
 

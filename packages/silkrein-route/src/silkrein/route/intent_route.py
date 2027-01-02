@@ -245,6 +245,14 @@ def _spokes_after(result: dict, staged: Path, out: Path, *, made: bool) -> None:
         result["warnings"] = [w for w in result["warnings"] if w != said[0]] + [now] * bool(now)
 
 
+def _hole_rule_seen(result: dict) -> bool | None:
+    """Whether the KRT run of the result had the rule; ``None`` when no KRT run says so."""
+    for said in (result, result.get("cooperative") or {}):
+        if isinstance(did := said.get("hole_clearance_rule"), dict):
+            return did.get("applied")
+    return None
+
+
 def _run_rows(dials: RunDials | None, engine: str, result: dict) -> list[dict]:
     """The run settings of the intent, each with what the result says was done: for
     ``confirm_pour`` the nets, for the fanout nothing when the routed board has none of it."""
@@ -262,6 +270,7 @@ def _run_rows(dials: RunDials | None, engine: str, result: dict) -> list[dict]:
             "pad_spokes": {k: v for k, v in spokes.items() if k in (
                 ("starved", "joined", "left") if spokes["checked"] else ("checked", "reason"))}
             if spokes else None,
+            "hole_clearance_rule": _hole_rule_seen(result),
             "fanout": fan.get("mode") if laid else None,
             "via_in_pad": (fan.get("via_in_pad") or {}).get("consented") if laid else None}
     return [{"router": "run", "arm": engine, "set": f"dials.{k}", "native": k, "sent": v,
@@ -273,9 +282,11 @@ def _routed(route_fn: Callable[..., dict], engine: str, parsed: RoutingIntent, k
             settings, *args, dsn: bool, **kw) -> tuple[dict, list[dict], list[dict], list[dict]]:
     """Run ``route_fn`` with every router told of the intent. The KRT fields are on offer
     whatever the engine: Freerouting's default run ends with a KRT finish."""
+    from .autorouter.krt_hole_rule import asked
     ctx = intent_dsn_active(parsed) if dsn else contextlib.nullcontext([])
+    hole_rule = parsed.dials.hole_clearance_rule if parsed.dials else None
     with (ctx as dsn_log, intent_krt_active(krt) as krt_log,
-          settings_active(settings) as set_log, running(engine)):
+          settings_active(settings) as set_log, running(engine), asked(hole_rule)):
         result = route_fn(*args, engine=engine, **kw)
     if not isinstance(result, dict):
         result = {"ok": False, "stage": "route", "result": result}

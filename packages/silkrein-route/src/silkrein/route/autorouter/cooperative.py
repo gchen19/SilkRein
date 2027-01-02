@@ -187,8 +187,8 @@ def cooperative_route_netclass(
 
     Returns a structured per-stage dict (``stage``, ``fine_pitch_nets``,
     ``gate``, ``bulk_residual``, ``final_residual``, ``closed`` …).
-    ``hole_clearance_rule`` is the finish's; the fine-pitch copper, routed without
-    that rule, has its own in ``gate``. Degrades to
+    ``hole_clearance_rule`` is the finish's; the fine-pitch copper has its own in
+    ``gate``. Degrades to
     :func:`cooperative_route` when there is no fine-pitch escape or KRT is
     unavailable.
 
@@ -261,9 +261,8 @@ def cooperative_route_netclass(
     gate["used_fanout"] = True
     if escape_gate and (base_s := dl.grant("krt_fine_pitch_base")) is not None:
         base_board = work / "fp_base.kicad_pcb"
-        # without the hole rule (#1018), like the fanout's run, or the gate compares two rules
         base = krt.route_pcb(pcb, base_board, nets=fp_nets, timeout_s=base_s,
-                             options={"hole_clearance_rule": False, **krt_opts})
+                             options=krt_opts)
         base_unrouted = _fp_unrouted(base_board, fp_set, cli)
         gate["no_fanout_fp_unrouted"] = base_unrouted
         # Keep the fanout only if it routes strictly more fine-pitch nets.

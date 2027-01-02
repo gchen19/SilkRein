@@ -16,23 +16,27 @@ hole clearance KRT already kept come out the same, copper for copper; the two it
 the hundred lose every such error and leave two more nets open. The owner chose the open
 nets: a result reports them, and a hole too close to a track fails at the fab.
 
-``route_pcb`` runs, and the probes of ``explain_route``, which must not call a net closed
-that breaks the board's own rule. The pair router, the plane steps and
-``diagnose_routability`` are given the board as before: what the rule does to them was not
-measured.
+Every KRT run that reads the rules has it (#1285): ``route_pcb``, the pair router, the plane
+steps, and the probe of ``diagnose_routability``, which must not call a net routable that the
+route then leaves open. The dial ``hole_clearance_rule`` (:mod:`..dials`) holds the default.
 """
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
 
+from ..dials import default_of
 from .routability_board_rules import board_hole_rules
 
-#: Whether a run that says nothing (``options["hole_clearance_rule"]``) has the rule.
-ON_BY_DEFAULT = True
+#: The dial, and the key of a run's own ``options``.
+KEY = "hole_clearance_rule"
+#: What the intent of the route under way says of it (:func:`asked`).
+_ASKED: contextvars.ContextVar[bool | None] = contextvars.ContextVar(
+    "silkrein_krt_hole_rule", default=None)
 RULE_NAME = "silkrein_board_hole_clearance"
 _HEADER = "(version 1)\n"
 #: The ``(version N)`` a rules file starts with, blank and comment lines before it allowed.
@@ -44,13 +48,28 @@ _OURS = re.compile(rf'\n\(rule "{RULE_NAME}"\n\t\(constraint hole_clearance '
                    r'\(min [^()\s]+mm\)\)\)\n')
 
 
-def off_because(options: dict, guard: dict | None = None) -> str | None:
-    """Why a ``route_pcb`` run with these options goes without the rule; ``None`` when it has
-    it. ``guard`` is what the hole guard said of the run, if it was asked for."""
-    asked = options.get("hole_clearance_rule")
-    if asked is not None:
-        return None if asked else "turned off for this run"
-    if not ON_BY_DEFAULT:
+@contextlib.contextmanager
+def asked(value: bool | None) -> Iterator[None]:
+    """While in force, a KRT run whose own options do not name the rule has it or not as
+    ``value`` says; ``None`` is the dial's default."""
+    token = _ASKED.set(value)
+    try:
+        yield
+    finally:
+        _ASKED.reset(token)
+
+
+def off_because(options: dict | None, guard: dict | None = None) -> str | None:
+    """Why a KRT run with these options goes without the rule; ``None`` when it has it: the
+    run's own option, then the intent's dial, then the dial's default. ``guard`` is what the
+    hole guard said of the run, if it was asked for."""
+    options = options or {}
+    said = options.get(KEY)
+    if said is None:
+        said = _ASKED.get()
+    if said is not None:
+        return None if said else "turned off for this run"
+    if not default_of(KEY):
         return "not asked for on this run"
     if guard and guard.get("applied"):
         return "the hole guard keeps the clearance on this run"
