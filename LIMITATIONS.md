@@ -1157,10 +1157,9 @@ is brittle, and what to revisit.
   `(class si_X X)` is parsed but the net stays in the default clearance class and
   the matrix entry is never consulted (silently ignored). `augment_dsn_text` now
   does both (per-class `(rule (width)(clearance))` + `use_via`, and removes the
-  nets from pre-existing classes). ⚠ classifier is name/tag-based: a build
-  still reads a `V`-prefixed feedback net (e.g. `VFB`) as a power rail, not a victim
-  (`legacy_emit`; the checks read it as a signal since #1337) — use a non-`V`
-  feedback name. ⚠ ~~The calibration oracle (`openems/xtalk.py`) is registered in
+  nets from pre-existing classes). ⚠ classifier is name/tag-based: `VFB`
+  and `VCC_SENSE` are read as signals since #1337, but `VSENSE`, `VSNS` and `VISENSE` still
+  as power rails, not victims — name such a net otherwise (`OUT_SENSE`, `VOUT_FB`). ⚠ ~~The calibration oracle (`openems/xtalk.py`) is registered in
   no MCP server~~ → **reachable since SR-590**: `openems_emit_coupled_pair`
   (parametric fixture, no solver) → `openems_measure_crosstalk` (4-port FDTD
   NEXT/FEXT peaks vs both shipped term pairs) → `openems_fit_crosstalk_model`
