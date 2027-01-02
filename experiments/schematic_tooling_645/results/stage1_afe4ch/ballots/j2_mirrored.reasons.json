@@ -1,0 +1,5 @@
+{
+ "b1_pair_01": "RIGHT reads as clean left-to-right signal flow with labelled functional blocks, wired signal paths, and a separate, tidy power section. LEFT has cramped channel blocks, where D2\u2013D5 are crowded against the +3V3 symbols and overlapping the wiring. Its ADC/I2C host block has long crossing wires running into J2 and the pull-ups, and its power block has stray floating +5V and ground symbols. The U1E op-amp supply text in LEFT also overlaps the box border and the wires beside it.",
+ "b1_pair_02": "The two drawings look essentially identical: same block layout, part placement, wiring, net labels and text positions. Differences are only a slight horizontal offset of the right panel and small shifts in the ADC block, with no meaningful change in connectivity or legibility.",
+ "b1_pair_03": "The two drawings look essentially identical in placement, routing, labels and block organisation. Both share the same layout choices, including wires entering the ADC from the left and the same detours, so neither communicates the circuit better."
+}

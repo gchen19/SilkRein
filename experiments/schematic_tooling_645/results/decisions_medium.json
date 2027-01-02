@@ -1,0 +1,167 @@
+[
+ {
+  "decision": "absolute position + rotation, every part, 42 parts",
+  "through": "sch_at_mm / sch_rotation_deg",
+  "verdict": "refused",
+  "evidence": {
+   "kept": "0/46",
+   "relative": {
+    "offset": null,
+    "parts": "0/46"
+   },
+   "lost": [
+    "C1",
+    "C10",
+    "C11",
+    "C12",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9"
+   ],
+   "ok": false,
+   "error": {
+    "code": "pose_invalid",
+    "meaning": "an authored schematic pose is not a usable value",
+    "message": "sch_at_mm / sch_rotation_deg on multi-unit part(s) U1: pinning a multi-unit part is not supported yet",
+    "sheet": null,
+    "parts": [
+     "U1"
+    ],
+    "nets": [],
+    "detail": {
+     "key": "sch_at_mm"
+    },
+    "hint": "drop the sch_* keys from the multi-unit part and let the engine place its units"
+   },
+   "refused": true,
+   "_s": 0.3
+  }
+ },
+ {
+  "decision": "absolute position + rotation, every part, 42 parts",
+  "through": "at_mm / rotation_deg",
+  "verdict": "overridden",
+  "evidence": {
+   "kept": "0/46",
+   "relative": {
+    "offset": [
+     -16.5,
+     -36.8
+    ],
+    "parts": "1/46"
+   },
+   "lost": [
+    "C1",
+    "C10",
+    "C11",
+    "C12",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6",
+    "C7",
+    "C8",
+    "C9"
+   ],
+   "ok": true,
+   "_s": 214.5,
+   "netlist_partition": {
+    "ok": true,
+    "merged": [],
+    "split": []
+   }
+  }
+ },
+ {
+  "decision": "absolute position + rotation, every part but the op-amp",
+  "through": "sch_at_mm / sch_rotation_deg",
+  "verdict": "accepted",
+  "evidence": {
+   "kept": "41/41",
+   "lost": [],
+   "ok": false,
+   "error": {
+    "code": "pose_unroutable",
+    "meaning": "the pinned poses leave a net that cannot be wired or labelled without an open or a short",
+    "message": "build_project: the emitted schematic's netlist (kicad-cli) splits 1 spec net(s) \u2014 an open the lever selection did not see (a stage after it, e.g. a lock re-pose, cut the net). Refusing (strict_net_merge=True; pass False to ship it as a report). First: spec net FB1 is 2 nets [R2.2, R3.1 | U1.2] \u2014 the spec pins 41 part(s) with sch_at_mm / sch_rotation_deg",
+    "sheet": null,
+    "parts": [
+     "R2",
+     "R3"
+    ],
+    "nets": [
+     "FB1"
+    ],
+    "detail": {
+     "cause": "net_split",
+     "split": [
+      {
+       "spec_net": "FB1",
+       "groups": [
+        [
+         "R2.2",
+         "R3.1"
+        ],
+        [
+         "U1.2"
+        ]
+       ]
+      }
+     ]
+    },
+    "hint": "move or turn the pinned parts on these nets, or drop their sch_* keys and let the engine place them"
+   },
+   "refused": true,
+   "_s": 61.7
+  }
+ },
+ {
+  "decision": "absolute position of 6 parts, tool places the other 36",
+  "through": "sch_at_mm / sch_rotation_deg",
+  "verdict": "accepted",
+  "evidence": {
+   "kept": "6/6",
+   "lost": [],
+   "ok": false,
+   "error": {
+    "code": "pose_unroutable",
+    "meaning": "the pinned poses leave a net that cannot be wired or labelled without an open or a short",
+    "message": "build_project: the emitted schematic's netlist (kicad-cli) splits 1 spec net(s) \u2014 an open the lever selection did not see (a stage after it, e.g. a lock re-pose, cut the net). Refusing (strict_net_merge=True; pass False to ship it as a report). First: spec net FB1 is 2 nets [R2.2, R3.1 | U1.2] \u2014 the spec pins 6 part(s) with sch_at_mm / sch_rotation_deg",
+    "sheet": null,
+    "parts": [
+     "R2",
+     "R3"
+    ],
+    "nets": [
+     "FB1"
+    ],
+    "detail": {
+     "cause": "net_split",
+     "split": [
+      {
+       "spec_net": "FB1",
+       "groups": [
+        [
+         "R2.2",
+         "R3.1"
+        ],
+        [
+         "U1.2"
+        ]
+       ]
+      }
+     ]
+    },
+    "hint": "move or turn the pinned parts on these nets, or drop their sch_* keys and let the engine place them"
+   },
+   "refused": true,
+   "_s": 214.9
+  }
+ }
+]

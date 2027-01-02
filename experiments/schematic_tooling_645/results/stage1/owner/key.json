@@ -1,0 +1,106 @@
+[
+ {
+  "id": "p01",
+  "caller": "sonnet",
+  "fixture": "daq_node",
+  "A": "A",
+  "B": "P",
+  "repeat_of": null
+ },
+ {
+  "id": "p02",
+  "caller": "opus",
+  "fixture": "rs485_node",
+  "A": "P",
+  "B": "A",
+  "repeat_of": null
+ },
+ {
+  "id": "p03",
+  "caller": "opus",
+  "fixture": "jetson_agx_thor_baseboard_usb_hub_blk4",
+  "A": "A",
+  "B": "P",
+  "repeat_of": null
+ },
+ {
+  "id": "p04",
+  "caller": "sonnet",
+  "fixture": "solar_charger_charge_and_usb_pd_blk2",
+  "A": "P",
+  "B": "A",
+  "repeat_of": null
+ },
+ {
+  "id": "p05",
+  "caller": "sonnet",
+  "fixture": "afe4ch",
+  "A": "P",
+  "B": "A",
+  "repeat_of": null
+ },
+ {
+  "id": "p06",
+  "caller": "sonnet",
+  "fixture": "jetson_agx_thor_baseboard_usb_hub_blk4",
+  "A": "P",
+  "B": "A",
+  "repeat_of": null
+ },
+ {
+  "id": "p07",
+  "caller": "sonnet",
+  "fixture": "rp2040_min",
+  "A": "A",
+  "B": "P",
+  "repeat_of": null
+ },
+ {
+  "id": "p08",
+  "caller": "sonnet",
+  "fixture": "rs485_node",
+  "A": "A",
+  "B": "P",
+  "repeat_of": null
+ },
+ {
+  "id": "p09",
+  "caller": "opus",
+  "fixture": "solar_charger_charge_and_usb_pd_blk2",
+  "A": "P",
+  "B": "A",
+  "repeat_of": null
+ },
+ {
+  "id": "p10",
+  "caller": "opus",
+  "fixture": "daq_node",
+  "A": "A",
+  "B": "P",
+  "repeat_of": null
+ },
+ {
+  "id": "p11",
+  "caller": "opus",
+  "fixture": "rp2040_min",
+  "A": "A",
+  "B": "P",
+  "repeat_of": null
+ },
+ {
+  "id": "p12",
+  "caller": "sonnet",
+  "fixture": "jetson_agx_thor_baseboard_usb_hub_blk4",
+  "A": "A",
+  "B": "P",
+  "repeat_of": "p06"
+ },
+ {
+  "id": "p13",
+  "caller": "sonnet",
+  "fixture": "solar_charger_charge_and_usb_pd_blk2",
+  "A": "A",
+  "B": "P",
+  "repeat_of": "p04"
+ }
+]

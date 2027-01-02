@@ -1,0 +1,260 @@
+[
+ {
+  "decision": "no pose given",
+  "through": "build_project",
+  "verdict": "ok",
+  "evidence": {
+   "ok": true,
+   "_s": 26.4,
+   "netlist_partition": {
+    "ok": true,
+    "merged": [],
+    "split": []
+   }
+  }
+ },
+ {
+  "decision": "absolute position + rotation, every part, 1 block",
+  "through": "sch_at_mm / sch_rotation_deg",
+  "verdict": "accepted",
+  "evidence": {
+   "kept": "11/11",
+   "lost": [],
+   "ok": true,
+   "_s": 16.7,
+   "netlist_partition": {
+    "ok": true,
+    "merged": [],
+    "split": []
+   },
+   "schematic_pins": {
+    "asked": 11,
+    "kept": 11,
+    "motifs_withdrawn": []
+   }
+  }
+ },
+ {
+  "decision": "absolute position, every part, 1 block",
+  "through": "at_mm / rotation_deg (legacy)",
+  "verdict": "overridden",
+  "evidence": {
+   "kept": "0/11",
+   "relative": {
+    "offset": [
+     48.3,
+     7.6
+    ],
+    "parts": "1/11"
+   },
+   "lost": [
+    "C1",
+    "C2",
+    "C3",
+    "J1",
+    "J2",
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "U1"
+   ],
+   "ok": true,
+   "_s": 22.7,
+   "netlist_partition": {
+    "ok": true,
+    "merged": [],
+    "split": []
+   }
+  }
+ },
+ {
+  "decision": "a position off the 1.27 mm grid",
+  "through": "sch_at_mm",
+  "verdict": "refused",
+  "evidence": {
+   "asked": [
+    150,
+    150
+   ],
+   "got": null,
+   "ok": false,
+   "error": {
+    "code": "pose_invalid",
+    "meaning": "an authored schematic pose is not a usable value",
+    "message": "sch_at_mm of C3, R4 is off the 1.27 mm schematic grid",
+    "sheet": null,
+    "parts": [
+     "C3",
+     "R4"
+    ],
+    "nets": [],
+    "detail": {
+     "key": "sch_at_mm",
+     "grid_mm": 1.27,
+     "values": {
+      "C3": [
+       150.0,
+       60.0
+      ],
+      "R4": [
+       150.0,
+       150.0
+      ]
+     }
+    },
+    "hint": "give sch_at_mm as multiples of 1.27 mm (50 mil)"
+   },
+   "refused": true,
+   "_s": 0.0
+  }
+ },
+ {
+  "decision": "net drawn as a local name",
+  "through": "nets[].net_style",
+  "verdict": "see evidence",
+  "evidence": {
+   "BIAS labels": 4,
+   "labels": 10,
+   "wires": 35,
+   "ok": true,
+   "_s": 19.3,
+   "netlist_partition": {
+    "ok": false,
+    "merged": [],
+    "split": []
+   }
+  }
+ },
+ {
+  "decision": "net drawn as a hierarchical name",
+  "through": "nets[].net_style",
+  "verdict": "see evidence",
+  "evidence": {
+   "BIAS labels": 4,
+   "labels": 10,
+   "wires": 35,
+   "ok": true,
+   "_s": 15.3,
+   "netlist_partition": {
+    "ok": true,
+    "merged": [],
+    "split": []
+   }
+  }
+ },
+ {
+  "decision": "net drawn as a global name",
+  "through": "nets[].net_style",
+  "verdict": "see evidence",
+  "evidence": {
+   "BIAS labels": 4,
+   "labels": 10,
+   "wires": 35,
+   "ok": true,
+   "_s": 16.2,
+   "netlist_partition": {
+    "ok": true,
+    "merged": [],
+    "split": []
+   }
+  }
+ },
+ {
+  "decision": "absolute position, one part, existing sheet",
+  "through": "move_symbol(x_mm, y_mm)",
+  "verdict": "accepted",
+  "evidence": {
+   "asked": [
+    147.32,
+    53.34
+   ],
+   "got": [
+    147.32,
+    53.34
+   ],
+   "ok": true
+  }
+ },
+ {
+  "decision": "turn a drawn wire into a name",
+  "through": "connect_pins(mode='label') on joined pins",
+  "verdict": "see evidence",
+  "evidence": {
+   "ok": false,
+   "error": "refused: the edit drew its items but kicad-cli reads the two pins as still apart; nothing written",
+   "connected": {
+    "from": "U1.3",
+    "no_connects_removed": 0,
+    "junctions_added": 0,
+    "to": "R3.1",
+    "how": "label",
+    "label": {
+     "label": "BIAS",
+     "kind": "label"
+    },
+    "added": {
+     "wires": 0,
+     "labels": 1,
+     "power_glyphs": 0,
+     "junctions": 0
+    }
+   }
+  }
+ },
+ {
+  "decision": "power symbol position, existing sheet",
+  "through": "move_symbol('#PWR\u2026@x,y')",
+  "verdict": "accepted",
+  "evidence": {
+   "ok": true
+  }
+ },
+ {
+  "decision": "that power symbol after the next build_project",
+  "through": "rebuild, same spec",
+  "verdict": "lost",
+  "evidence": {
+   "ok": true,
+   "_s": 3.8,
+   "netlist_partition": {
+    "ok": true,
+    "merged": [],
+    "split": []
+   },
+   "schematic_pins": {
+    "asked": 11,
+    "kept": 11,
+    "motifs_withdrawn": []
+   }
+  }
+ },
+ {
+  "decision": "caption moved by hand, after the next build_project",
+  "through": "rebuild, same spec",
+  "verdict": "lost",
+  "evidence": {
+   "want": [
+    64.98,
+    66.04
+   ],
+   "got": [
+    62.44,
+    63.5
+   ],
+   "ok": true,
+   "_s": 4.2,
+   "netlist_partition": {
+    "ok": true,
+    "merged": [],
+    "split": []
+   },
+   "schematic_pins": {
+    "asked": 11,
+    "kept": 11,
+    "motifs_withdrawn": []
+   }
+  }
+ }
+]

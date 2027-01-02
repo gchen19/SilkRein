@@ -1,0 +1,5 @@
+{
+ "b1_pair_01": "RIGHT shows clear left-to-right flow with labelled functional blocks, channels wired directly into the ADC, vertical rail clamps in conventional form, and PWR_FLAGs properly attached; LEFT relies on ADC1-4 net labels and dangling pull-up labels, leaves an orphan +5V/flag pair in the power box, and has a more detoured ALERT/J2 routing, with no compensating clarity advantage.",
+ "b1_pair_02": "Both drawings are identical in layout, routing, label placement and block organisation; no discernible difference in connectivity clarity, legibility, or flow.",
+ "b1_pair_03": "The two drawings appear identical in placement, routing, labelling and block organisation; no discernible difference in connectivity clarity, text legibility, or flow."
+}

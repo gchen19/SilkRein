@@ -1,0 +1,74 @@
+{
+ "b1_pair_01": {
+  "batch": 1,
+  "fixture": "rs485_node",
+  "modality": "schematic",
+  "left": "P_opus",
+  "right": "P_opus",
+  "control": true
+ },
+ "b1_pair_02": {
+  "batch": 1,
+  "fixture": "rs485_node",
+  "modality": "schematic",
+  "left": "A_opus",
+  "right": "P_opus",
+  "control": false
+ },
+ "b1_pair_03": {
+  "batch": 1,
+  "fixture": "daq_node",
+  "modality": "schematic",
+  "left": "A_opus",
+  "right": "A_opus",
+  "control": true
+ },
+ "b1_pair_04": {
+  "batch": 1,
+  "fixture": "jetson_agx_thor_baseboard_usb_hub_blk4",
+  "modality": "schematic",
+  "left": "A_opus",
+  "right": "P_opus",
+  "control": false
+ },
+ "b1_pair_05": {
+  "batch": 1,
+  "fixture": "solar_charger_charge_and_usb_pd_blk2",
+  "modality": "schematic",
+  "left": "A_opus",
+  "right": "A_opus",
+  "control": true
+ },
+ "b1_pair_06": {
+  "batch": 1,
+  "fixture": "rp2040_min",
+  "modality": "schematic",
+  "left": "P_opus",
+  "right": "A_opus",
+  "control": false
+ },
+ "b1_pair_07": {
+  "batch": 1,
+  "fixture": "rp2040_min",
+  "modality": "schematic",
+  "left": "A_opus",
+  "right": "A_opus",
+  "control": true
+ },
+ "b1_pair_08": {
+  "batch": 1,
+  "fixture": "solar_charger_charge_and_usb_pd_blk2",
+  "modality": "schematic",
+  "left": "P_opus",
+  "right": "A_opus",
+  "control": false
+ },
+ "b1_pair_09": {
+  "batch": 1,
+  "fixture": "daq_node",
+  "modality": "schematic",
+  "left": "P_opus",
+  "right": "A_opus",
+  "control": false
+ }
+}

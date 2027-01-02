@@ -1,0 +1,70 @@
+{
+ "build": "79b1669e9a",
+ "answers": {
+  "p01": {
+   "vote": "B",
+   "okA": "no",
+   "okB": "yes"
+  },
+  "p02": {
+   "vote": "TIE",
+   "okA": "no",
+   "okB": "no"
+  },
+  "p03": {
+   "vote": "TIE",
+   "okA": "yes",
+   "okB": "yes"
+  },
+  "p04": {
+   "vote": "TIE",
+   "okA": "no",
+   "okB": "no"
+  },
+  "p05": {
+   "vote": "TIE",
+   "okA": "no",
+   "okB": "no"
+  },
+  "p06": {
+   "vote": "TIE",
+   "okA": "yes",
+   "okB": "yes"
+  },
+  "p07": {
+   "vote": "B",
+   "okA": "no",
+   "okB": "no"
+  },
+  "p08": {
+   "vote": "A",
+   "okA": "no",
+   "okB": "no"
+  },
+  "p09": {
+   "vote": "B",
+   "okA": "no",
+   "okB": "yes"
+  },
+  "p10": {
+   "vote": "TIE",
+   "okA": "yes",
+   "okB": "yes"
+  },
+  "p11": {
+   "vote": "TIE",
+   "okA": "yes",
+   "okB": "yes"
+  },
+  "p12": {
+   "vote": "TIE",
+   "okA": "yes",
+   "okB": "yes"
+  },
+  "p13": {
+   "vote": "B",
+   "okA": "no",
+   "okB": "no"
+  }
+ }
+}

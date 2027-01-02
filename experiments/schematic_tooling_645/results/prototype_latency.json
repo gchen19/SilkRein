@@ -1,0 +1,56 @@
+[
+ {
+  "case": "small, 11 parts",
+  "wall_s": 4.5,
+  "load1": 18.6,
+  "accepted": true
+ },
+ {
+  "case": "small, 11 parts",
+  "wall_s": 3.9,
+  "load1": 18.5,
+  "accepted": true
+ },
+ {
+  "case": "small, 11 parts",
+  "wall_s": 4.5,
+  "load1": 20.0,
+  "accepted": true
+ },
+ {
+  "case": "42 parts",
+  "wall_s": 6.0,
+  "load1": 21.6,
+  "accepted": true
+ },
+ {
+  "case": "42 parts",
+  "wall_s": 4.9,
+  "load1": 23.4,
+  "accepted": true
+ },
+ {
+  "case": "42 parts",
+  "wall_s": 5.0,
+  "load1": 24.7,
+  "accepted": true
+ },
+ {
+  "case": "89 parts",
+  "wall_s": 5.0,
+  "load1": 25.5,
+  "accepted": true
+ },
+ {
+  "case": "89 parts",
+  "wall_s": 13.4,
+  "load1": 26.5,
+  "accepted": true
+ },
+ {
+  "case": "89 parts",
+  "wall_s": 7.1,
+  "load1": 29.2,
+  "accepted": true
+ }
+]

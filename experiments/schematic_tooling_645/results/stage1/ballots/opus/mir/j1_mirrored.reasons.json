@@ -1,0 +1,11 @@
+{
+ "b1_pair_01": "The two drawings are effectively identical in placement, wiring, labels and block organisation. No meaningful difference in connectivity clarity, legibility or flow was found.",
+ "b1_pair_02": "RIGHT is organised into tidy functional blocks with local wiring and clear labels. LEFT runs long wires across the sheet (crystal to MCU, J1 to the transceiver, the analog and I2C connectors) and leaves PWR_FLAG symbols stranded at the bottom away from their nets, which makes the connectivity harder to follow.",
+ "b1_pair_03": "The two drawings look essentially identical in placement, wiring and labelling, with no meaningful difference in connectivity clarity, text legibility or organisation.",
+ "b1_pair_04": "RIGHT places the PWR_FLAGs inline on their nets and keeps values close to their parts. LEFT scatters the flags in a detached cluster at the bottom, where the FLASH_PWR label overlaps a flag symbol. LEFT also puts long R_0R_0402 values under each resistor, which crowds the label column.",
+ "b1_pair_05": "The two drawings are effectively identical: same placement, wiring, labels and organisation, with no difference in connectivity clarity or legibility.",
+ "b1_pair_06": "LEFT is laid out in clear, well-labelled functional blocks with legible text. RIGHT crowds the RUN/BOOTSEL switches and resistors against the QSPI and RP2040 wiring, leaves power symbols floating with ambiguous attachment, and runs long tangled wires to the headers, which makes its connectivity harder to read.",
+ "b1_pair_07": "The two drawings look identical. I found no difference in connectivity clarity, text legibility, or layout and organisation.",
+ "b1_pair_08": "RIGHT has C23's ground symbol sitting right on the OUT/+3V0 wire, which misleads about connectivity. It also places L3 on the far left fed by a +3V0 net label instead of a wire, and its ground symbols carry no names. LEFT shows a clean buck topology with the inductor wired straight to the output caps and test point.",
+ "b1_pair_09": "RIGHT lays the circuit out in clear boxed functional blocks, with the buck and LDO chain drawn left-to-right, the AFE channels wired straight into the ADS1115, and the RP2040 wired directly to its flash, crystal and GPIO headers. LEFT is tiny and cramped, scatters related parts, and relies heavily on net labels, with small text crowding wires and parts."
+}
