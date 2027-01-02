@@ -16,7 +16,7 @@ reproducible on each box alone.
 These tests pin the ORDER, not the geometry: they feed ``_selection_key``
 candidates in several enumeration orders and assert the same winner every time.
 They are pure key arithmetic — no build, no KiCad — so they are cheap enough to
-sit in the fast gate that the 30-minute placement test cannot.
+sit in the fast gate that the placement test cannot.
 """
 import sys
 from pathlib import Path

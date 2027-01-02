@@ -259,7 +259,7 @@
 "tests/test_openems_via_fence.py::test_via_fence_fdtd_shifts_modes": 82.6,
 "tests/test_openems_xtalk.py::test_calibration_point_fdtd_baseline": 16.7,
 "tests/test_openems_xtalk.py::test_stripline_rig_known_answer_control": 17.6,
-"tests/test_pad_short_guard.py::test_overcrowded_multirail_boards_place_short_free[tps59124]": 2504.0,
+"tests/test_pad_short_guard.py::test_overcrowded_multirail_boards_place_short_free[tps59124]": 30.9,
 "tests/test_phase11_exit_criterion.py::test_full_corpus_schematics_are_erc_clean[ams1117_33_sot223]": 4.8,
 "tests/test_phase11_exit_criterion.py::test_full_corpus_schematics_are_erc_clean[bq24074_vqfn16]": 330.5,
 "tests/test_phase11_exit_criterion.py::test_full_corpus_schematics_are_erc_clean[lm2662_soic8]": 10.1,

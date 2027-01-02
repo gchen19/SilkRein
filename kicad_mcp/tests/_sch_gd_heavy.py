@@ -106,8 +106,6 @@ HEAVY: dict[str, tuple[str, str]] = {
         (_B, "c 2309 s (09-21); d 2410-2801 s"),
     "tests/test_rescue_fb_divider.py::test_the_declining_carriers_are_never_made_worse[tps59124]":
         (_B, "c 2133-2281 s"),
-    "tests/test_pad_short_guard.py::test_overcrowded_multirail_boards_place_short_free[tps59124]":
-        (_B, "c 2310-2450 s (slow since SR-1357: a seed search)"),
     # --- tps7h4012
     "tests/test_sch_gd_registry.py::test_registry_selects_recorded_combo[tps7h4012]":
         (_B, "c 1992-2130 s (2642 s on 09-21)"),
