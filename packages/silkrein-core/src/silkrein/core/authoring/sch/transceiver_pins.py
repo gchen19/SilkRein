@@ -100,7 +100,8 @@ def read_transceiver(pins: Iterable[tuple[str, str]]) -> Transceiver | None:
     bus = _bus([name for name, _kind in pins])
     if bus == "RS-485" and drives and not (sends or told or has_control(pins)):
         return None
-    settled = (sends or told) and not listens and not any(map(_contradict, wide.values()))
+    settled = (sends or told) and not (
+        listens or "input" in wide["RX"] or any(map(_contradict, wide.values())))
     return bus and Transceiver(bus, settled)
 
 

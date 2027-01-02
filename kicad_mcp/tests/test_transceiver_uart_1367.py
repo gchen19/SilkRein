@@ -270,6 +270,7 @@ def test_rts_and_cts_are_crossed_at_a_transceiver_too():
     ("HOST_RXD passive, HOST_TXD passive, RX_RDY output, CANH passive", ("CAN", False)),
     ("RXD passive, TXD output, TXD2 input, A passive, B passive", ("RS-485", False)),
     ("RXD bidirectional, MCU_TXD input, CANH passive", ("CAN", False)),
+    ("MCU_RXD input, TXD input, CANH passive", ("CAN", False)),
     # a device with its types keeps them beside such a pin
     ("RXD input, TXD output, TX_ENA input, A input, B input", None),
     ("RXD input, TXD output, CAN_TXD input, CANH passive", None),
