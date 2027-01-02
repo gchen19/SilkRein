@@ -261,6 +261,47 @@ def test_a_finding_by_the_known_supply_is_kept_beside_the_open_question():
     assert [r["compared_by"] for r in rep["not_assessed"]] == [{"+1V1": 1.1}]
 
 
+def _mcu_supplies(**pins: str) -> dict:
+    """NODE with the MCU's supply pins on the nets given, ``{net: pin}``."""
+    nets = {**NODE, "+3V3": "U3.8.VDD.power_in U2.5.VOUT.power_out"}
+    for net, pin in pins.items():
+        nets[net] = f"U1.{pin}.power_in {nets.get(net, '')}".strip()
+    return _described(nets)
+
+
+@pytest.mark.parametrize("ground", ["GND", "VSS", "GND_ISO"])
+@pytest.mark.parametrize("pin", ["VDDIO2", "VIO"])
+def test_an_io_supply_tied_to_ground_is_no_rail_of_unknown_voltage(pin, ground):
+    """#1354: an unused I/O bank. ``rail_voltages`` refuses a ground net, so the row asked for
+    what nobody can give. The clean circuit has the MCU on VBUS, as the UART chip is."""
+    nets = {**NODE, "+3V3": "U3.8.VDD.power_in U2.5.VOUT.power_out",
+            "VBUS": NODE["VBUS"] + " U1.16.VDD.power_in",
+            "GND": NODE["GND"] + f" U1.5.{pin}.power_in"}
+    d = _renamed(nets, {"GND": ground})
+    assert _graph(d).net_kind(ground) == "ground"
+    rep = check_voltage_mismatch(_graph(d))
+    assert rep["violation_count"] == 0 and rep["not_assessed"] == []
+    assert _row(d, "voltage_mismatches")["status"] == "no_findings"
+
+
+def test_a_grounded_supply_is_not_asked_for_beside_an_unknown_one():
+    d = _mcu_supplies(GND="5.VDDIO", VDD="16.VDD")
+    [row] = check_voltage_mismatch(_graph(d))["not_assessed"]
+    assert (row["rail"], row["needs"]) == ("VDD", ["rail_voltages.VDD"])
+    assert _row(d, "voltage_mismatches")["reason"].endswith('rail_voltages={"VDD": <volts>}')
+
+
+def test_a_part_with_every_supply_on_ground_is_named_without_asking_for_a_voltage():
+    """Not compared, so not passed; but no voltage of GND would settle it."""
+    d = _mcu_supplies(GND="16.VDD")
+    [row] = check_voltage_mismatch(_graph(d))["not_assessed"]
+    assert (row["ref"], row["rail"], row["needs"]) == ("U1", "GND", [])
+    said = _row(d, "voltage_mismatches")
+    assert said["status"] == "partly_assessed" and said["not_compared_parts"] == ["U1"]
+    assert "every supply pin of the part is tied to ground, net 'GND' (U1)" in said["reason"]
+    assert "rail_voltages" not in said["reason"]
+
+
 # --- the reference board ------------------------------------------------------------
 
 def test_solar_charger_net_kinds_are_what_they_were():

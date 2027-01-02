@@ -88,9 +88,15 @@ def supply_rails(graph: NetGraph) -> dict[str, list[dict]]:
     return out
 
 
+def is_ground(graph: NetGraph, net: str) -> bool:
+    """The net is a ground by its name or its pins, so no voltage is asked for it (#1354)."""
+    tags = graph.net_tags.get(net)
+    return tags is not None and tags.kind == "ground"
+
+
 def unknown_io_supplies(graph: NetGraph) -> dict[str, dict[str, str]]:
     """``{ref: {pin: net}}`` of each supply pin named as an I/O supply whose net's voltage
-    is not known, in pin order."""
+    is not known, in pin order. One tied to ground is an unused bank, not an unknown rail."""
     names = _pin_names(graph)
     out: dict[str, dict[str, str]] = {}
     for (ref, pin), tags in graph.pin_tags.items():
@@ -98,7 +104,7 @@ def unknown_io_supplies(graph: NetGraph) -> dict[str, dict[str, str]]:
             continue
         net = graph.net_of(ref, pin)
         ntags = graph.net_tags.get(net) if net is not None else None
-        if ntags is not None and ntags.voltage_nominal_v is None:
+        if ntags is not None and ntags.voltage_nominal_v is None and not is_ground(graph, net):
             out.setdefault(ref, {})[pin] = net
     return out
 
