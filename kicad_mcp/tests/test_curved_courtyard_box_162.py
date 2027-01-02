@@ -20,6 +20,7 @@ HOLDER = "Battery:BatteryHolder_Keystone_500"
 CAN = "Package_TO_SOT_THT:TO-39-4"
 SNAP_IN = "Capacitor_THT:CP_Radial_D40.0mm_P10.00mm_SnapIn"
 COIL = "Inductor_SMD:L_12x12mm_H8mm"
+RAIL = "MountingEquipment:DINRailAdapter_3xM3_PhoenixContact_1201578"
 TIE = "NetTie:NetTie-2_SMD_Pad2.0mm"
 
 
@@ -90,6 +91,9 @@ def test_the_box_of_a_part_has_all_of_its_courtyard(name, turn):
         (SNAP_IN, 0, (39.276, 39.276, 50, 49), False, {"items_not_allowed"}),
         (COIL, 45, (29.468, 20, 35, 30), False, {"items_not_allowed"}),  # by 0.05 mm, at a corner
         (COIL, 45, (29.6, 20, 35, 30), True, set()),
+        # a generated footprint: its courtyard turns with it, 0.87 mm out of the box of its pads
+        ("SOT-223", 45, (24.788, 15, 35, 35), False, {"items_not_allowed"}),
+        ("SOT-223", 45, (25.7, 15, 35, 35), True, set()),
     ],
 )
 def test_the_build_judges_a_part_in_a_keepout_as_it_is_drawn(
@@ -101,6 +105,26 @@ def test_the_build_judges_a_part_in_a_keepout_as_it_is_drawn(
     assert got["placement"]["legal"] is legal
     assert ("footprints_in_keepout" in got["placement"]) is not legal
     assert kicad(out) == errors
+
+
+@pytest.mark.parametrize(
+    "name, turn, hole, room, legal",
+    [
+        (COIL, 45, (33.4177, 25), 8, False),  # a corner, by 0.1 mm
+        (COIL, 45, (33.7, 25), 8, True),
+        (COIL, 11.25, (36.5557, 21.7069), 20, False),  # in the polygon round the circle
+        (SNAP_IN, 0, (49.0979, 27.1083), 8, False),  # between two chords
+        (RAIL, 0, (41.745, 29.495), 5, False),  # its courtyard on the back
+    ],
+)
+def test_so_it_does_at_the_keep_out_of_a_mounting_hole(name, turn, hole, room, legal, tmp_path):
+    out = tmp_path / "b.kicad_pcb"
+    raw = spec({"X1": {"footprint": name, "pcb_at_mm": [20, 25], "pcb_rotation_deg": turn}})
+    raw["board"] |= {
+        "mounting_holes": [{"at_mm": list(hole), "diameter_mm": 3, "keepout_diameter_mm": room}]
+    }
+    assert build_pcb(raw, out, place_board=True)["placement"]["legal"] is legal
+    assert kicad(out) == (set() if legal else {"items_not_allowed"})
 
 
 def test_the_cascade_keeps_round_parts_apart_and_out_of_a_keepout(tmp_path):

@@ -96,7 +96,7 @@ def drawn_in(circuit, positions, rotations):
 
     def inside(ref, obstacle):
         shapes, curve = placed(ref)
-        return shapes.depth_in(ref, obstacle._replace(margin=curve))
+        return shapes.depth_in(ref, obstacle._replace(kind=AREA, margin=curve))
 
     return inside
 

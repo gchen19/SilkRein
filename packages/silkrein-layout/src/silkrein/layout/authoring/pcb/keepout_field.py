@@ -24,7 +24,7 @@ pieces, separating axes). So a placement with no intrusion here has none in
 ``check_placement`` or KiCad; the reverse does not hold for a part whose drawn
 courtyard is smaller than its box. The verdict on a placed board asks for the
 drawn part (``drawn``, #162): a corner of a part turned by 45 degrees can be out
-of its box by 0.1 mm.
+of its box, by 1.3 mm for a generated SOT-223.
 
 #633: the board's mounting holes and the off-board part of an outline polygon
 (:mod:`.board_walls`) are fixed obstacles here too, on both sides. Their
@@ -56,6 +56,8 @@ Rect = tuple[float, float, float, float]
 #: Box overlaps up to this deep (mm) are contact, not intrusion. KiCad and
 #: ``check_placement`` allow a shared edge (the latter to 1 um).
 TOL_MM = 1e-6
+#: How far past its box a drawn curve is still looked at.
+_CURVE_MM = 0.01
 _AXIS_EPS = 1e-9
 
 
@@ -81,7 +83,8 @@ class Obstacle(NamedTuple):
 
     ``kind`` is ``AREA``, or for a place with no board under it ``HOLE`` or
     ``OUTLINE`` (#633). ``margin`` is the room a part is asked to leave round it
-    (mm); the obstacles a placement is judged on have none."""
+    (mm); the obstacles a placement is judged on have none. ``ruled``: it is a rule
+    area in the board file, as the keep-out round a hole is and the hole is not."""
     owner: str
     name: str
     sides: frozenset
@@ -89,6 +92,7 @@ class Obstacle(NamedTuple):
     box: Rect
     kind: str = "area"
     margin: float = 0.0
+    ruled: bool = True
 
 
 AREA, HOLE, OUTLINE = "area", "mounting_hole", "outline"
@@ -304,7 +308,7 @@ class KeepoutField:
             if part is None:
                 continue
             side = "B" if back_refs and ref in back_refs else side_of(part)
-            rect = None
+            rect = near = None
             for ob in obstacles:
                 if ob.owner == ref or side not in ob.sides:
                     continue
@@ -313,17 +317,27 @@ class KeepoutField:
                         part, at=positions[ref],
                         rot_deg=rotations.get(ref, part.rotation_deg))
                 depth = depth_in(rect, ob) if shapes is None else shapes.depth_in(ref, ob)
-                if drawn is not None and ob.kind == AREA:
-                    near = ob._replace(margin=geom.COURTYARD_CLEARANCE_MM)
-                    deep = drawn(ref, ob) if depth_in(rect, near) > 0.0 else 0.0
+                ruled = drawn is not None and ob.ruled
+                if ruled:
+                    near = near or _wherever_drawn(
+                        part, positions[ref], rotations.get(ref, part.rotation_deg))
+                    deep = drawn(ref, ob) if depth_in(near, ob) > 0.0 else 0.0
                     depth = deep and (depth or deep)
-                if depth > 0.0 and (ob.kind != HOLE or shapes is not None or _on_hole(
+                if depth > 0.0 and (ob.kind != HOLE or ruled or shapes is not None or _on_hole(
                         part, positions[ref], rotations.get(ref, part.rotation_deg), ob.box)):
                     rows.append({"ref": ref, "keepout": ob.name,
                                  "keepout_of": ob.owner or None, "side": side,
                                  "depth_mm": round(depth, 3),
                                  **({} if ob.kind == AREA else {"kind": ob.kind})})
         return rows
+
+
+def _wherever_drawn(part, at, rot_deg: float) -> Rect:
+    """A box round all a turned part draws: round its box at 0 degrees, turned. The box
+    of a turned part is round its turned pads, and its courtyard may be out of that."""
+    a, b, c, d = geom.courtyard_offset_rect(part, rot_deg=0.0)
+    corners = [local_to_board(p, at, rot_deg) for p in ((a, b), (c, b), (c, d), (a, d))]
+    return grown(_box(corners), _CURVE_MM)
 
 
 def _on_hole(part, at, rot_deg: float, box: Rect) -> bool:
@@ -338,14 +352,14 @@ def _board_walls(board) -> list[Obstacle]:
     (#633). A part over a cutout is off the board like one past the edge."""
     out: list[Obstacle] = []
 
-    def add(name, kind, polygons):
+    def add(name, kind, polygons, ruled=False):
         pieces = tuple(p for poly in polygons for p in _pieces(poly))
         if pieces:
             box = _box([c for p in pieces for c in (p.box[:2], p.box[2:])])
-            out.append(Obstacle("", name, frozenset("FB"), pieces, box, kind))
+            out.append(Obstacle("", name, frozenset("FB"), pieces, box, kind, ruled=ruled))
 
     for i, hole in enumerate(getattr(board, "mounting_holes", None) or ()):
-        add(hole_name(i, hole), HOLE, [hole_outline(hole)])
+        add(hole_name(i, hole), HOLE, [hole_outline(hole)], hole.has_keepout)
     polygon = getattr(board, "outline_polygon", None)
     if polygon:
         size, (ox, oy) = board.size_mm, board.origin_mm
