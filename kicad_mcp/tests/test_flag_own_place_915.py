@@ -418,6 +418,35 @@ def test_a_flag_stub_at_a_supply_written_as_a_plain_label_gets_no_dot(monkeypatc
     assert DOT.findall(text) == []
 
 
+@pytest.mark.parametrize("kind,want_dot", [
+    ("two_wires_ending", True),
+    ("one_wire_passing", True),
+    ("one_wire_ending", False),
+    ("no_stub_wire_passing", False),
+])
+def test_a_label_only_supply_keeps_dots_only_for_wire_joints(kind, want_dot):
+    """#1324 case 3 review: a label-only PowerSym still draws its stub, so a real three-wire
+    joint or T formed by that stub keeps its dot, while a bare label does not."""
+    net = "CUSTOM_RAIL"
+    pin = (A[0], A[1] - 5.08)
+    stub = [] if kind == "no_stub_wire_passing" else [pin, A]
+    if kind == "two_wires_ending":
+        wires = [WireSeg(a=(A[0] - 5.08, A[1]), b=A, net=net),
+                 WireSeg(a=A, b=(A[0], A[1] + 5.08), net=net)]
+    elif kind == "one_wire_ending":
+        wires = [WireSeg(a=(A[0] - 5.08, A[1]), b=A, net=net)]
+    else:
+        wires = [WireSeg(a=(A[0] - 5.08, A[1]), b=(A[0] + 5.08, A[1]), net=net)]
+    ps = PowerSym(at=pin if stub else A, net=net, sym_at=A, stub=stub, outward=(0.0, -1.0))
+    with pytest.warns(UserWarning, match="no recognised rail glyph"):
+        text = serialize(_geometry(wires, [ps]), {}, SymbolCatalog(),
+                         driven_power_nets={net}, turn_stacked_flags=True)
+    assert FLAG not in text
+    assert f'(label "{net}"' in text
+    got = [(float(x), float(y)) for x, y in DOT.findall(text)]
+    assert got == ([A] if want_dot else [])
+
+
 # --- the rule layout --------------------------------------------------------------
 @pytest.fixture(scope="module")
 def _kicad():
