@@ -5933,14 +5933,15 @@ what it is.
   net:** solar_charger goes from 0 open and 96 hole errors to 2 open and none,
   headstage-adapter from 8 and 163 to 10 and none; 73 of the 76 boards measured do not
   change (`design/router_bench/2026-12-29-1018-krt-hole-rule.md`). A result says if the run
-  had it (`hole_clearance_rule`). `krt_options={"hole_clearance_rule": False}` turns it off,
-  in Python only: no MCP tool takes the option. It is also off beside
-  `hole_clearance_guard` and `relax_drc_settings`, on a board whose project ignores
-  `hole_clearance`, and in
-  `fanout_then_krt`, which has no `.kicad_dru` beside its board, and so in the fine-pitch
-  stage of `cooperative_route_netclass` (`gate` in its result). `explain_route` probes with
-  it. The pair router, the plane steps and `diagnose_routability` do not have it, so the last
-  can call a net routable that a KRT route leaves open. When KRT holds the board's own
+  had it (`hole_clearance_rule`). The dial of that name turns it off for a route
+  (`route_with_intent`, `{"dials": {"hole_clearance_rule": false}}`), its Freerouting
+  finish included; so does `krt_options={"hole_clearance_rule": False}` in Python. Since
+  #1285 every other KRT run has it too: the pair router, the plane steps, the fanned
+  routes (KRT now also gets the board's own `.kicad_dru` there), and the probes of
+  `diagnose_routability` and `explain_route`. It is off beside `hole_clearance_guard` and
+  `relax_drc_settings`, and on a board whose project ignores `hole_clearance`. The fanout's own locked vias are
+  not KRT's: one on solar_charger stands 0.18 mm from a pad where 0.19 is asked
+  (`design/router_bench/2027-01-02-1285-every-krt-run.md`). When KRT holds the board's own
   value, `test_krt_hole_rule_1018.py` goes red and this note can go. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.

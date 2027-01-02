@@ -129,6 +129,13 @@ DIALS: tuple[Dial, ...] = (
          effect="starved pads of the route before and after on nine boards: 1 to 0, 2 to 0, "
                 "2 to 0, 2 to 1, 9 to 1, 3 to 2, 4 to 3, 1 to 1, 3 to 3; 5 to 25 s each",
          routers=_all("a step after the route")),
+    Dial("dials.hole_clearance_rule", [True, False], True,
+         "hold the board's own hole clearance between a via and a track in every KRT run, "
+         "Freerouting's KRT finish too. Off: KRT may close a net with a hole too close to a "
+         "track, which KiCad's DRC reports as hole_clearance",
+         effect="three of 76 boards change: hole errors 96 to 0, 163 to 0 and 4 to 0, and two "
+                "nets more stay open on the first two",
+         routers={"krt": Honour("a .kicad_dru rule, for the run only", default=True)}),
     Dial("dials.fanout", list(FANOUTS), None,
          "escape the grid-array or fine-pitch parts first, then route",
          treats=("walled_pad",),
@@ -198,6 +205,11 @@ DIALS: tuple[Dial, ...] = (
 )
 
 
+def default_of(name: str) -> Any:
+    """The default of the dial ``name``."""
+    return next(d.default for d in DIALS if d.name == name)
+
+
 def how(dial: Dial, engine: str) -> Honour | None:
     """How ``engine`` takes ``dial``; ``None`` when it does not. A router declared in
     ``$SILKREIN_ROUTERS`` takes the run settings that are applied around every router; whether
@@ -242,6 +254,7 @@ class RunDials:
     allow_plane_layer_routing: bool | None = None
     confirm_pour: bool | float | None = None
     pad_spokes: bool | None = None
+    hole_clearance_rule: bool | None = None
     fanout: str | None = None
     via_in_pad: bool | None = None
 
@@ -251,7 +264,8 @@ class RunDials:
 
     def route_kwargs(self) -> dict[str, Any]:
         """The ``autoroute`` arguments these settings stand for. ``pad_spokes`` has none: it is
-        a step of ``route_with_intent``."""
+        a step of ``route_with_intent``; nor has ``hole_clearance_rule``, which
+        :func:`.autorouter.krt_hole_rule.asked` carries to the KRT runs."""
         kw: dict[str, Any] = {k: v for k, v in (
             ("timeout_s", self.timeout_s),
             ("allow_plane_layer_routing", self.allow_plane_layer_routing),
@@ -315,6 +329,7 @@ def parse_dials(errs, obj: Any) -> RunDials | None:
         allow_plane_layer_routing=_flag(errs, obj, "allow_plane_layer_routing"),
         confirm_pour=pour,
         pad_spokes=_flag(errs, obj, "pad_spokes"),
+        hole_clearance_rule=_flag(errs, obj, "hole_clearance_rule"),
         fanout=_choice(errs, "dials.fanout", errs.string(obj, "fanout", "dials", required=False),
                        FANOUTS),
         via_in_pad=_flag(errs, obj, "via_in_pad"))

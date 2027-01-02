@@ -964,7 +964,7 @@ def route_with_intent(
     via, layers, priority), diff pairs, length-match groups, corridor / keep-out polygons (hard, or
     soft with a cost), a net-order hint, objective weights (via and corner price), protected nets,
     and ``dials`` (engine, best_arms, timeout_s, tries, allow_plane_layer_routing, confirm_pour,
-    pad_spokes, fanout, via_in_pad), which win over the arguments here. Schema:
+    pad_spokes, hole_clearance_rule, fanout, via_in_pad), which win over the arguments here. Schema:
     ``silkrein.route.intent``; ``router_backends`` lists every dial.
 
     Returns ``autoroute``'s result for ``engine`` (DRC delta, ``drc_clean``)

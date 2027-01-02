@@ -121,20 +121,31 @@ class KiCadRoutingToolsBackend:
         return {**os.environ, **_krt_tools.tool_env(self.dir)}
 
     def _run_krt(self, cmd: list, timeout_s: float, pcb_out: Path,
-                 rules_from: Path | None = None):
+                 rules_from: Path | None = None, options: dict | None = None):
         """Run a KRT script that routes ``pcb_out`` IN PLACE (a copy of the
         caller's board), with every ``F&B.Cu`` through-hole pad shown to KRT as
         the all-layer copper KiCad flashes it as, and put back afterwards (SR-1756,
         :mod:`.krt_pth_layers`). The count lands in ``self.pth_layers_normalized``
         for the caller's stats. Never used on a script that reads ``pcb_in``.
         A keep-out only some nets may enter is shut for KRT meanwhile, by the rules
-        beside ``rules_from``, the caller's board (:mod:`~silkrein.core.keepout_zone_flags`)."""
-        with krt_pth_layers.as_krt_reads_it(pcb_out, rules_from) as self.pth_layers_normalized:
+        beside ``rules_from``, the caller's board (:mod:`~silkrein.core.keepout_zone_flags`).
+        It has the hole clearance rule too; ``self.hole_rule`` says so (#1285)."""
+        with self._hole_rule(pcb_out, rules_from or pcb_out, options) as self.hole_rule, \
+                krt_pth_layers.as_krt_reads_it(pcb_out, rules_from) as self.pth_layers_normalized:
             # SR-2692: KRT's oracle reads kicad-cli's DRC through a wrapper that
             # gives every open canonical anchors, so its copper is repeatable.
             env = {**self._tool_env(), **_drc_canon_shim.shim_env()}
             return subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                   timeout=timeout_s, cwd=str(self.dir), env=env)
+
+    def _hole_rule(self, pcb_out: Path, rules_from: Path, options: dict | None,
+                   guard: dict | None = None):
+        """The board's hole clearance as a rule, the form KRT holds between a via and a track
+        (:mod:`.krt_hole_rule`), for the length of one run. The hole guard does it by a wider
+        clearance; the two together add nothing."""
+        return _krt_hole_rule.held(
+            pcb_out, rules_from, off=_krt_hole_rule.off_because(options, guard),
+            reads_rules=_krt_hole_rule.reads_hole_rules(self.script("route.py")))
 
     def _run_krt_streamed(self, cmd: list, timeout_s: float, pcb_out: Path,
                           rules_from: Path | None = None,
@@ -153,12 +164,15 @@ class KiCadRoutingToolsBackend:
                                          cwd=str(self.dir), env_extra=env_extra,
                                          **stop_kw)
 
-    def _post_route_stitch(self, pcb_out: Path, timeout_s: float) -> dict:
+    def _post_route_stitch(self, pcb_out: Path, timeout_s: float,
+                           options: dict | None = None) -> dict:
         """SR-1609: ``route_pcb(options={"stitch_planes": True})``. Runs
         :meth:`stitch_planes` on the routed board in place; a failed stitch keeps
-        the routed board and says why."""
+        the routed board and says why. What the route's ``options`` say of the hole
+        clearance rule holds here too."""
         tmp = pcb_out.with_name(pcb_out.stem + ".stitched.kicad_pcb")
-        res = self.stitch_planes(pcb_out, tmp, timeout_s=timeout_s)
+        said = {k: v for k, v in (options or {}).items() if k == _krt_hole_rule.KEY}
+        res = self.stitch_planes(pcb_out, tmp, options=said, timeout_s=timeout_s)
         if res.ok and tmp.exists():
             shutil.move(str(tmp), str(pcb_out))
         return {"ok": bool(res.ok), "reason": res.reason,
@@ -590,11 +604,7 @@ class KiCadRoutingToolsBackend:
             stop_kw["stop_on_main_pass"] = True
         if options.get("extend_budget"):     # SR-2731: more time for a quick main pass
             stop_kw["extend_budget"] = dict(options["extend_budget"])
-        # #1018: the board's hole clearance as a rule, which KRT holds between a via and a
-        # track. The guard above does it by a wider clearance; the two together add nothing.
-        off = _krt_hole_rule.off_because(options, guard)
-        reads = _krt_hole_rule.reads_hole_rules(self.script("route.py"))
-        with _krt_hole_rule.held(pcb_out, pcb_in, off=off, reads_rules=reads) as hole_rule:
+        with self._hole_rule(pcb_out, pcb_in, options, guard) as hole_rule:        # #1018
             run = self._run_krt_streamed(cmd, timeout_s, pcb_out, rules_from=pcb_in,
                                          env_extra=krt_env, **stop_kw)
         guide_stats = self._erase_guide(pcb_out, options)     # #632: whatever came of the run
@@ -693,7 +703,7 @@ class KiCadRoutingToolsBackend:
             from .residual_route import unlock_copper
             stats["router_locks_released"] = unlock_copper(pcb_out, router_locks)
         if ok and options.get("stitch_planes"):  # SR-1609: stitch after the route
-            stats["stitch_planes"] = self._post_route_stitch(pcb_out, timeout_s)
+            stats["stitch_planes"] = self._post_route_stitch(pcb_out, timeout_s, options)
         if ok and options.get("refill", True) and _has_zones(pcb_out):
             stats["refilled"], renet = _refill_zones_checked(  # SR-2718: keep pcb_in's
                 pcb_out, baseline=pcb_in, into=stats)        # untouched fills
@@ -872,7 +882,7 @@ class KiCadRoutingToolsBackend:
         guard_rules = not options.get("relax_drc_settings")
         pro_before = _snapshot_project_rules(pcb_out) if guard_rules else None
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in, options=options)
         except subprocess.TimeoutExpired as e:
             if guard_rules:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
@@ -890,7 +900,7 @@ class KiCadRoutingToolsBackend:
         # SR-1109: route_diff.py prints one summary today, so this reads the
         # same line _parse_json_summary would — but it stays right if the
         # diff-pair front ever grows KRT's reconciliation pass.
-        summary = _reconciled_summary(stdout)
+        summary = _krt_hole_rule.without_ours(_reconciled_summary(stdout))
         stats = {
             "routed_diff_pairs": list((summary or {}).get("routed_diff_pairs", []) or []),
             "failed_diff_pairs": list((summary or {}).get("failed_diff_pairs", []) or []),
@@ -905,6 +915,7 @@ class KiCadRoutingToolsBackend:
             "summary": summary,
             "probe_geometry": {"clearance": clearance, "track_width": track_width,
                                "gap": gap},
+            "hole_clearance_rule": self.hole_rule,
         }
         if options.get("impedance") is not None:
             stats["impedance_plan"] = _krt_impedance.krt_plan(stdout)     # #704
@@ -1087,7 +1098,7 @@ class KiCadRoutingToolsBackend:
         guard_rules = not options.get("relax_drc_settings")
         pro_before = _snapshot_project_rules(pcb_out) if guard_rules else None
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in, options=options)
         except subprocess.TimeoutExpired as e:
             if guard_rules:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
@@ -1106,7 +1117,7 @@ class KiCadRoutingToolsBackend:
         # summaries (reconciliation and all) land in this stdout before the
         # plane summary. The reader folds forward, so the plane script's own
         # summary — printed last — is the one that wins here.
-        summary = _reconciled_summary(stdout)
+        summary = _krt_hole_rule.without_ours(_reconciled_summary(stdout))
         stats = {
             "nets": nets,
             "plane_layers": plane_layers,
@@ -1116,6 +1127,7 @@ class KiCadRoutingToolsBackend:
             "summary": summary,
             "probe_geometry": {"clearance": clearance,
                                "track_width": track_width},
+            "hole_clearance_rule": self.hole_rule,
         }
         stats |= not_used
         # SR-1108 — the rules-integrity block. ``design_rules_preserved`` False
@@ -1235,7 +1247,7 @@ class KiCadRoutingToolsBackend:
         guard_rules = not options.get("relax_drc_settings")
         pro_before = _snapshot_project_rules(pcb_out) if guard_rules else None
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in, options=options)
         except subprocess.TimeoutExpired as e:
             if guard_rules:
                 _restore_project_rules(pcb_in, pcb_out, pro_before)
@@ -1252,7 +1264,7 @@ class KiCadRoutingToolsBackend:
         stdout = proc.stdout or ""
         # SR-1109: same nested-batch_route shape as route_planes — the repair
         # script's own summary is the last line and wins.
-        summary = _reconciled_summary(stdout)
+        summary = _krt_hole_rule.without_ours(_reconciled_summary(stdout))
         stats = {
             "total_routes": (summary or {}).get("total_routes"),
             "total_regions": (summary or {}).get("total_regions"),
@@ -1260,6 +1272,7 @@ class KiCadRoutingToolsBackend:
             "summary": summary,
             "probe_geometry": {"clearance": clearance,
                                "track_width": track_width},
+            "hole_clearance_rule": self.hole_rule,
         }
         # SR-1108 — the rules-integrity block. ``design_rules_preserved`` False
         # means the caller ASKED for KRT's writeback (relax_drc_settings);
@@ -1350,7 +1363,7 @@ class KiCadRoutingToolsBackend:
                 cmd += [flag, str(options[key])]
 
         try:
-            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in)
+            proc = self._run_krt(cmd, timeout_s, pcb_out, rules_from=pcb_in, options=options)
         except subprocess.TimeoutExpired as e:
             return AutorouterResult(
                 ok=False, backend=self.name, pcb_out=pcb_out,
@@ -1373,6 +1386,7 @@ class KiCadRoutingToolsBackend:
             "summary": summary,
             "probe_geometry": {"clearance": clearance,
                                "track_width": track_width},
+            "hole_clearance_rule": self.hole_rule,
             # SR-1913: the vias actually laid — the stitch via (0.45/0.25
             # raised to the board's min via) and the fine-pitch escape
             # via (fab floor raised to the board's min via / drill / ring).
