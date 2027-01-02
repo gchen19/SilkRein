@@ -630,3 +630,16 @@ def test_the_emitted_board_is_the_vendors_only_where_it_is(mpn, band, depth, wor
     out = cc.compare_ceramic_antennas([60, 100], band, depth, parts=[mpn], max_solves=0)
     assert words in out["next"][0]
     assert ("the vendor's arrangement" in out["next"][0]) == (depth == 8)
+
+
+@pytest.mark.parametrize(("board", "asked"), [
+    ([30, 50], {"place": "centre"}),                          # its vendor has it in the corner
+    ([30, 50], {"clear_width_mm": 4.5}),                      # moved nearer to the corner to fit
+])
+def test_a_chip_taken_from_its_vendors_place_is_not_called_the_vendors(board, asked):
+    def said(**kw):
+        return cc.compare_ceramic_antennas(board, BLE, 8, parts=["2450AT18A0100001E"],
+                                           max_solves=0, **kw)["next"][0]
+    assert "the vendor's arrangement" in said() and "the vendor's arrangement" in said(
+        place="corner")
+    assert "not at the place its vendor has it" in said(**asked)
