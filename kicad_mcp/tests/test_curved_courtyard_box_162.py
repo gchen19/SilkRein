@@ -1,0 +1,104 @@
+"""#162 — the placer's box of a part with a long arc in its courtyard, and the verdict on it.
+
+The box took the start, the middle and the end of an arc, and a long arc reaches far past the three.
+So a coin cell holder stood in a keepout, or in another part, and the build called it legal.
+"""
+
+import json
+import subprocess
+
+import pytest
+from silkrein.core import sexpr
+from silkrein.layout.authoring.pcb import footprint_geom as geom
+from silkrein.layout.authoring.pcb.board_emit import build_pcb
+from silkrein.layout.authoring.pcb.board_placer import placer_config
+from silkrein.layout.authoring.pcb.floorplan.spec_part import part_of
+from silkrein.parts.authoring.pcb.footprint_graphics import _graphic_local_points
+from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+
+HOLDER = "Battery:BatteryHolder_Keystone_500"
+CAN = "Package_TO_SOT_THT:TO-39-4"
+TIE = "NetTie:NetTie-2_SMD_Pad2.0mm"
+
+
+def spec(parts, keepouts=(), size=(60, 50)):
+    return {
+        "parts": [{"ref": r, "value": "x", **p} for r, p in parts.items()],
+        "nets": [{"name": "A", "nodes": [[next(iter(parts)), "1"]]}],
+        "board": {
+            "size_mm": list(size),
+            "keepouts": [
+                {"name": f"K{i}", "rect_mm": list(r), "footprints": "not_allowed"}
+                for i, r in enumerate(keepouts)
+            ],
+        },
+    }
+
+
+def kicad(board) -> set[str]:
+    out = board.with_suffix(".json")
+    subprocess.run(
+        ["kicad-cli", "pcb", "drc", "--format", "json", "--severity-error", "-o", out, board],
+        check=True,
+        capture_output=True,
+    )
+    kinds = {"items_not_allowed", "courtyards_overlap"}
+    return {v["type"] for v in json.loads(out.read_text())["violations"]} & kinds
+
+
+@pytest.mark.parametrize(
+    "start, mid, end, past",
+    [
+        # a quarter, and a half along the axes: nothing is past the three
+        ((1, 0), (0.707107, 0.707107), (0, 1), []),
+        ((1, 0), (0, 1), (-1, 0), []),
+        # three quarters, the gap to the right below
+        ((1, 0), (-0.707107, 0.707107), (0, -1), [(0, 1), (-1, 0)]),
+        # a straight run
+        ((0, 0), (1, 0), (2, 0), []),
+    ],
+)
+def test_an_arc_has_the_points_it_reaches_furthest_at(start, mid, end, past):
+    at = [f"({k} {x} {y})" for k, (x, y) in zip(("start", "mid", "end"), (start, mid, end), strict=True)]
+    got, _ = _graphic_local_points(sexpr.loads(f"(fp_arc {' '.join(at)})"))
+    assert got[:3] == [start, mid, end]
+    assert sorted((round(x, 5), round(y, 5)) for x, y in got[3:]) == sorted(past)
+
+
+@pytest.mark.parametrize("turn", [0, 90, 30])
+@pytest.mark.parametrize("name", [HOLDER, CAN, "Sensor:TGS-5141", "Crystal:Crystal_HC35-U"])
+def test_the_box_of_a_part_has_all_of_its_courtyard(name, turn):
+    part = parse_spec(spec({"X1": {"footprint": name}})).parts[0]
+    x0, y0, x1, y1 = geom.courtyard_rect_world(part, at=(0, 0), rot_deg=turn)
+    for shape in part_of(part).drawn.courts:
+        a, b, c, d = shape.at(0, 0, turn).box
+        assert x0 <= a + 1e-3 and y0 <= b + 1e-3 and x1 >= c - 1e-3 and y1 >= d - 1e-3
+
+
+@pytest.mark.parametrize(
+    "name, area, legal, errors",
+    [
+        (HOLDER, (20, 30, 40, 31), False, {"items_not_allowed"}),  # the arc is in it
+        (HOLDER, (20, 34, 40, 35), True, set()),
+        (CAN, (26.8, 15, 30, 35), False, {"items_not_allowed"}),
+        (CAN, (26.5, 28.9, 27.4, 29.8), True, set()),  # in a corner of its box
+        (TIE, (19, 24, 21, 26), False, set()),  # stricter: its pads are, it has no courtyard
+    ],
+)
+def test_the_build_judges_a_part_in_a_keepout_as_it_is_drawn(name, area, legal, errors, tmp_path):
+    out = tmp_path / "b.kicad_pcb"
+    raw = spec({"X1": {"footprint": name, "pcb_at_mm": [20, 25], "pcb_rotation_deg": 0}}, [area])
+    got = build_pcb(raw, out, place_board=True)
+    assert got["placement"]["legal"] is legal
+    assert ("footprints_in_keepout" in got["placement"]) is not legal
+    assert kicad(out) == errors
+
+
+def test_the_cascade_keeps_round_parts_apart_and_out_of_a_keepout(tmp_path):
+    out = tmp_path / "b.kicad_pcb"
+    parts = {"X1": {"footprint": HOLDER}, "X2": {"footprint": HOLDER}, "X3": {"footprint": CAN}}
+    raw = spec(parts, [(25, 20, 32, 27)], (70, 55))
+    raw["nets"] = [{"name": "A", "nodes": [["X1", "1"], ["X2", "1"], ["X3", "1"]]}]
+    got = build_pcb(raw, out, place_board=True, placer=placer_config("cascade"))
+    assert got["placement"]["legal"] is True
+    assert kicad(out) == set()

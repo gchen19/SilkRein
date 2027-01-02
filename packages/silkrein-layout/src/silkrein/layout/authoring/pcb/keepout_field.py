@@ -22,7 +22,8 @@ A part is tested on its spacing-envelope box (``courtyard_rect_world``), which
 contains the courtyard KiCad tests, against the area's own polygon (convex
 pieces, separating axes). So a placement with no intrusion here has none in
 ``check_placement`` or KiCad; the reverse does not hold for a part whose drawn
-courtyard is smaller than its box.
+courtyard is smaller than its box. The verdict on a placed board asks for the
+drawn part too (``drawn``, #162).
 
 #633: the board's mounting holes and the off-board part of an outline polygon
 (:mod:`.board_walls`) are fixed obstacles here too, on both sides. Their
@@ -287,11 +288,12 @@ class KeepoutField:
         return out
 
     def intrusions(self, by_ref: dict, positions: dict, rotations: dict, *,
-                   back_refs=None, shapes=None) -> list[dict]:
+                   back_refs=None, shapes=None, drawn=None) -> list[dict]:
         """Parts inside an area that bars their side: ``[{ref, keepout,
         keepout_of, side, depth_mm}]``, by ref. ``back_refs`` names parts on the
         back that ``by_ref`` still holds as front-side parts; ``shapes`` as in
-        :func:`.board_score.score_board`."""
+        :func:`.board_score.score_board`. ``drawn(ref, obstacle)``: whether a part
+        whose box is in a rule area is in it as it is drawn too."""
         if not self:
             return []
         obstacles = self.obstacles(by_ref, positions, rotations)
@@ -311,7 +313,8 @@ class KeepoutField:
                         rot_deg=rotations.get(ref, part.rotation_deg))
                 depth = depth_in(rect, ob) if shapes is None else shapes.depth_in(ref, ob)
                 if depth > 0.0 and (ob.kind != HOLE or shapes is not None or _on_hole(
-                        part, positions[ref], rotations.get(ref, part.rotation_deg), ob.box)):
+                        part, positions[ref], rotations.get(ref, part.rotation_deg), ob.box)) and (
+                        drawn is None or ob.kind != AREA or drawn(ref, ob)):
                     rows.append({"ref": ref, "keepout": ob.name,
                                  "keepout_of": ob.owner or None, "side": side,
                                  "depth_mm": round(depth, 3),
