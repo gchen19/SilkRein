@@ -159,6 +159,7 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'PartSpec.layout_group': ['sch'],
     # SR-2003: writer-owned twin of ``layout_group`` (is that name the grouping's own?).
     'PartSpec.layout_group_invented': ['sch'],
+    'PartSpec.sheet_generated': ['pcb'],     # set by the build, not read from a spec (#1335)
     'PartSpec.layer': [
         'analysis', 'em', 'other', 'pcb', 'place', 'recipe', 'route', 'sch', 'stackup'
     ],
