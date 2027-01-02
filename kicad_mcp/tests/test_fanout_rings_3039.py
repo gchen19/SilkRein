@@ -122,7 +122,10 @@ def test_neighbours_by_ring():
                     reason="KiCad stock symbol / footprint libraries not installed")
 @pytest.mark.skipif(not _has_cli(), reason="kicad-cli not on PATH")
 @requires_krt
-def test_bga216_on_two_signal_layers_escapes_all_100_balls_drc_clean(tmp_path):
+def test_bga216_on_two_signal_layers_escapes_all_but_the_reset_ball_drc_clean(tmp_path):
+    """KRT 0.26 lays the crystal's two lines before the balls are led out, and OSC_OUT
+    passes J1 (NRST), an outer ball, at 0.12 mm: no via fits there. It was 100 of 100 on
+    0.25, but the board routed from there had 25 open connections, and has 1 now (#1373)."""
     out = tmp_path / "build"
     res = pb.build_project(_spec(FX), out, project_name=FX, schematic=False,
                            generate_pours=True, pour_power_planes=True, pour_thermal=False)
@@ -143,7 +146,7 @@ def test_bga216_on_two_signal_layers_escapes_all_100_balls_drc_clean(tmp_path):
     (part,) = [p for p in r["parts"] if p["kind"] == "area_array"]
     dropped = sorted(x["pad"] for x in part["rows"] if not x["escaped"])
     # main @ a0c3b823: 97 of 100, dropped M2 (SD_NWE), N6 (SD_A7), N9 (SD_DQ5)
-    assert (part["escaped"], part["balls_to_escape"], dropped) == (100, 100, []), \
+    assert (part["escaped"], part["balls_to_escape"], dropped) == (99, 100, ["J1"]), \
         (dropped, part.get("repair"))
     assert part["repair"]["kept"] is True
     assert {"M2", "N6", "N9"} <= set(part["repair"]["escaped"])

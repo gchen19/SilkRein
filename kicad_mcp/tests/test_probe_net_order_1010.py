@@ -4,9 +4,12 @@ when there are two.
 Measured on KRT 0.25.2 with the ladder board below (net A crosses B, C and D on the one
 layer that may be routed, nothing ripped up): with KRT's plan of all nets on, both orders
 lay the same copper; with it off, B, C and D fail under ``inside_out`` and nothing fails
-under ``mps``. So the probes run without the plan. And KRT's ``inside_out`` sorts a ball
-grid's nets only: on a board without one it is the board's own order, which can be the
-order ``mps`` gives too. Two such probes agree on everything and show nothing.
+under ``mps``. So the probes run without the plan. KRT 0.26 fails the same three in its
+main pass, and then asks for each once more together with the route in its way, which joins
+them (#1373): on this board the order is seen in the main pass only. And KRT's
+``inside_out`` sorts a ball grid's nets only: on a board without one it is the board's own
+order, which can be the order ``mps`` gives too. Two such probes agree on everything and
+show nothing.
 """
 from __future__ import annotations
 
@@ -81,34 +84,33 @@ def test_two_probes_in_two_orders_are():
 # --- real KRT -----------------------------------------------------------------
 
 @pytest.mark.krt
-def test_real_krt_a_failure_of_the_net_order_is_not_stable(tmp_path):
-    """Red with the plan on: it routes all four nets under either order."""
+def test_real_krt_a_failure_of_the_net_order_is_mended(tmp_path):
+    """B, C and D failed here, and were not stable, until KRT 0.26. Red: they fail again."""
     require_krt()
     out = rd.diagnose_routability(_ladder(tmp_path / "ladder.kicad_pcb"), max_ripup=0,
                                   ordering="inside_out", check_stability=True)
     assert out["ok"], out
-    assert {f["net"]: f["stable"] for f in out["failed"]} == dict.fromkeys("BCD", False)
+    assert out["failed"] == []
     assert out["stability"]["checked"] is True and out["stability"]["failed_both"] == []
 
 
 @pytest.mark.krt
-@pytest.mark.parametrize("plan, same_copper", [("0", False), ("1", True)])
-def test_real_krt_the_plan_hides_the_net_order(tmp_path, monkeypatch, plan, same_copper):
+@pytest.mark.parametrize("plan, fails", [("0", [False, True]), ("1", [False, False])])
+def test_real_krt_the_plan_hides_the_net_order(tmp_path, monkeypatch, plan, fails):
     """The reason for the switch. When the plan starts to weigh the order, this says so."""
     require_krt()
-    pcb, real, laid = _ladder(tmp_path / "ladder.kicad_pcb"), subprocess.run, []
+    pcb, real, failed = _ladder(tmp_path / "ladder.kicad_pcb"), subprocess.run, []
 
     def run(cmd, **kw):
         kw["env"] = {**kw["env"], "KICAD_PLAN_TOGETHER": plan}
         proc = real(cmd, **kw)
-        with open(cmd[3]) as fh:
-            laid.append(fh.read().count("(segment"))
+        failed.append("ROUTE FAILED" in proc.stdout)
         return proc
 
     monkeypatch.setattr(rd.subprocess, "run", run)
-    failed = [[f["net"] for f in rd.diagnose_routability(pcb, max_ripup=0, ordering=o)["failed"]]
-              for o in ("mps", "inside_out")]
-    assert (failed[0] == failed[1] and laid[0] == laid[1]) is same_copper
+    for order in ("mps", "inside_out"):
+        assert rd.diagnose_routability(pcb, max_ripup=0, ordering=order)["failed"] == []
+    assert failed == fails
 
 
 @pytest.mark.krt

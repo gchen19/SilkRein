@@ -6,20 +6,20 @@ necks, which this patch also held up to 0.25.1, is KRT's own since 0.25.2.
 
 ---
 diff --git a/py_router/plan_together.py b/py_router/plan_together.py
-index 85686a4fe74183a9f3e1d19f69f3849f780c8389..88fb74570feb6d6e94d4c7f25ddc872a7e6ee9f8 100644
+index 9b7ed2b67ff2f01bde95fac8323cbe820b91550f..b871873e035000599bdf3a2572c6c655ef6757d0 100644
 --- a/py_router/plan_together.py
 +++ b/py_router/plan_together.py
-@@ -1470,6 +1470,8 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
- 
-     no_small = {nid for nid in want | tapn if small is not None and (
-         config.rule_floors(nid) or {}).get('via_diameter', 0.0) > small[0] + 1e-9}
+@@ -1840,6 +1840,8 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+     no_small = {nid for nid in want | tapn if small is not None and not any(
+         r['via_diameter'] <= small[0] + 1e-9 and r['via_drill'] <= small[2] + 1e-9
+         for r in escalation_rungs(len(pcb.board_info.copper_layers) or 2, extra_floors=config.rule_floors(nid)))}
 +    if small is not None:
 +        no_small |= {nid for nid in want | tapn if _ruled_above(config, nid, small[0], small[2])}
      boxed_in = set()      # (nets a leg of which found no way while their own SMD pads were closed to their vias)
  
      def siblings(s):
-@@ -3224,6 +3226,13 @@ def _held_wide(config, nid):
-             or hasattr(config, 'custom_track_min') and (config.custom_track_min(nid)[0] or 0.0) > config.track_width + 1e-9)
+@@ -3738,6 +3740,13 @@ def _held_wide(config, nid):
+             or (not getattr(config, 'power_tap_neckdown', True) if nid in config.power_net_widths else nid not in (config.net_track_widths or ())))
  
  
 +def _ruled_above(config, nid, size, drill):
@@ -30,9 +30,9 @@ index 85686a4fe74183a9f3e1d19f69f3849f780c8389..88fb74570feb6d6e94d4c7f25ddc872a
 +
 +
  def plannable_ids(pcb_data, config, nids, net_clearances):
-     """THE NETS OF `nids` THE PLAN CAN ROUTE, in their order. A net with a plane is planned pad by pad (`taps`); a net with a
-     clearance of its own above the run's, or a width held along its whole route -- an impedance's, a rule's of the board
-@@ -3240,6 +3249,8 @@ def plannable_ids(pcb_data, config, nids, net_clearances):
+     """THE NETS OF `nids` THE PLAN CAN ROUTE, in their order. A net with a plane is planned pad by pad (`taps`); a net with
+     a width held along its whole route -- an impedance's, a power net's where
+@@ -3755,6 +3764,8 @@ def plannable_ids(pcb_data, config, nids, net_clearances):
          return []
  
      def ruled_via(nid):
@@ -41,17 +41,17 @@ index 85686a4fe74183a9f3e1d19f69f3849f780c8389..88fb74570feb6d6e94d4c7f25ddc872a
          got = config.rule_floors(nid) or {}
          return any(got.get('rule_' + k, 0.0) > v + 1e-9 for k, v in (('via_diameter', config.via_size), ('via_drill', config.via_drill)))
      ids = [nid for nid in nids
-@@ -3282,9 +3293,10 @@ def plan_run(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
+@@ -3838,9 +3849,10 @@ def _plan_of(pcb_data, config, net_ids, net_clearances=None, tap_ids=(), progres
      if cap:
          ids = [nid for nid in ids if len(pcb_data.nets[nid].pads) <= cap]
      # (a supply pad's tap is laid at the run's track: a net a custom rule holds above it is the router's, which
 -    # taps it at its own width)
 +    # taps it at its own width; and one whose via a rule holds above the run's, at its own via)
      held = {n for n in tap_ids if hasattr(config, 'custom_track_min')
-             and (config.custom_track_min(n)[0] or 0.0) > config.track_width + 1e-9}
-+    held |= {n for n in tap_ids if _ruled_above(config, n, config.via_size, config.via_drill)}
+             and (config.custom_track_min(n)[0] or 0.0) > of_plan.track_width + 1e-9}
++    held |= {n for n in tap_ids if _ruled_above(config, n, of_plan.via_size, of_plan.via_drill)}
      taps = tap_nets(pcb_data, [n for n in tap_ids if n not in ids and n not in held], pieces=True) if env_knobs.PLAN_TAPS else {}
-     for nid in _kept_apart(pcb_data, config, ids + sorted(taps)) & set(taps):
+     for nid in _kept_apart(pcb_data, of_plan, ids + sorted(taps), ncl) & set(taps):
          del taps[nid]
 diff --git a/tests/test_plan_via_rule_floor.py b/tests/test_plan_via_rule_floor.py
 new file mode 100644

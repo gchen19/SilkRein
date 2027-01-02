@@ -5926,7 +5926,9 @@ what it is.
   from other nets' pads, but not from their tracks (measured, #908), so a net 0.22
   closed with a `hole_clearance` error can now stay open. 0.25.1 is the same with
   tracks and lets a few pads through as well: 4 of 95 errors on solar_charger (#980).
-  0.25.2 is the same: 3 of 96 (#992). The total rose with the plan of all nets, which
+  0.25.2 is the same: 3 of 96 (#992). **0.26.0 holds the board-wide value itself:** on the
+  five boards tried, solar_charger and headstage-adapter among them, a route without the
+  rule below lays the same copper, with no such error (#1373). The total rose with the plan of all nets, which
   packs tighter: 57 on 0.25.0, 95 on 0.25.1, 96 on 0.25.2, all 0.175 mm or more where
   0.19 mm is asked. `hole_clearance_guard` removes every one, for 2 open nets on 0.25.2
   where the plain run has none. KRT does hold the same value written as a
@@ -5943,8 +5945,8 @@ what it is.
   `fanout_then_krt`, which has no `.kicad_dru` beside its board, and so in the fine-pitch
   stage of `cooperative_route_netclass` (`gate` in its result). `explain_route` probes with
   it. The pair router, the plane steps and `diagnose_routability` do not have it, so the last
-  can call a net routable that a KRT route leaves open. When KRT holds the board's own
-  value, `test_krt_hole_rule_1018.py` goes red and this note can go. The hole guard
+  can call a net routable that a KRT route leaves open. KRT 0.26 holds the
+  board's own value (above); whether the rule can go is #1285. The hole guard
   (`routability_board_rules.board_hole_rules`) still reads only the
   `.kicad_pro` 0.25, which is the conservative side.
 - **`report_bga_escape` reads the `hole_clearance` rules of the `.kicad_dru`, and no
@@ -6214,6 +6216,9 @@ resolved against the input board and the probe's own output board — so:
     rip-up: with the plan, both orders lay the same copper; without it, `inside_out`
     fails three nets and `mps` none. So the check says nothing about how a planned run
     (what `autoroute` makes) would fail.
+  - KRT 0.26 ends a run by asking for each open net once more together with the routes in
+    its way, also with `max_ripup=0`. On the board above that joins all three, so the
+    check finds fewer failures that only an order caused (#1373).
   - `inside_out` sorts a ball grid's nets only. On a board without one it is the board's
     own net order, which can be the one `mps` gives. Then `stability.checked` is `false`,
     with the reason, and `stable` stays `null`.

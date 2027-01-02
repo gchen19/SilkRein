@@ -5,17 +5,18 @@ at the version `references/KiCadRoutingTools` pins. The few changes its engine n
 topic, in a folder named for the KRT version they fit. Everything else of ours talks to KRT from outside and lives in
 SilkRein.
 
-| patch (0.25.2) | what goes wrong without it |
+| patch (0.26.0) | what goes wrong without it |
 |---|---|
 | `01` route.py is one module | `route.py` loads twice, and the guard against a plane finalize inside a plane finalize reads the wrong copy |
 | `02` nested scope | a repair step's one-net summary replaces the count of the whole run |
-| `03` stop file in every phase | a run at its time limit goes on and is killed without writing its board; a board that is written reports the count of a repair step. The joint plan, which can take minutes, does not look at the file either |
+| `03` stop file in every phase | a run at its time limit goes on and is killed without writing its board; a board that is written reports the count of a repair step. The joint plan, which can take minutes, does not look at the file either. And a stop that comes while an engine reports its progress is taken for a cancel, which throws the board away |
 | `04` via rule in the plan | the joint plan lays vias below the net's own via rule |
 | `05` soft costs | `route_with_intent` has no way to make a region cost more, in the joint plan or after it. Only the finer grids of the rescue do not weigh it |
+| `06` keep-outs and the small via | a net whose own via is the fab's smallest can get vias in the pads of other nets: shorts on `rp2040_min` with the hole guard on (#1373) |
 
 Each patch brings its own test, which lands in the KRT tree under `tests/`.
 
-KRT 0.25.2 has its own fix for three things that were patches before: the rule minimum at necks, the ball-grid escape
+KRT has its own fix, since 0.25.2, for three things that were patches before: the rule minimum at necks, the ball-grid escape
 and the layer sets on copper. Their tests stay, in `kicad_mcp/tests/krt_scripts/`, and run on the KRT in use.
 
 ## Use

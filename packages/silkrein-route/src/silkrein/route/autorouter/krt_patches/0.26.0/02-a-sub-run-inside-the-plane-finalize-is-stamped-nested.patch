@@ -5,10 +5,10 @@ Was SR-2805 in the fork.
 
 ---
 diff --git a/py_router/route.py b/py_router/route.py
-index 8213833230260ba5fd89565e249608911a8b93c9..23064dc16971c45ede654a50d9b7d8c7d48b5d42 100644
+index 1d01d5132bed3317faa492df77c25e6fe89530aa..9a9af5ae78ca9604cf9b01dbb209367d685653e9 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -389,6 +389,7 @@ def _empty_results_data() -> dict:
+@@ -390,6 +390,7 @@ def _empty_results_data() -> dict:
  from route_summary import (SUMMARY_SINK as _SUMMARY_SINK,          # noqa: E402
                             RECONCILE_RAISED as _RECONCILE_RAISED,
                             FINAL_REGRADE as _FINAL_REGRADE,
@@ -16,7 +16,7 @@ index 8213833230260ba5fd89565e249608911a8b93c9..23064dc16971c45ede654a50d9b7d8c7
                             stamp_design_rules)
  
  # #562 finalize re-entry guard. batch_route's plane finalize calls
-@@ -8299,10 +8300,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
+@@ -8651,10 +8652,19 @@ def batch_route(input_file: str, output_file: str, net_names: List[str],
      #
      # Derived from the sink rather than a new kwarg, because the sink's own
      # contract already IS this distinction: "the first pass, then every nested
@@ -41,7 +41,7 @@ index 8213833230260ba5fd89565e249608911a8b93c9..23064dc16971c45ede654a50d9b7d8c7
      # nothing has bridged their soft joints (_late_soft_joint_bridge984).
      _oracle_nets984 = set()
 diff --git a/py_router/route_summary.py b/py_router/route_summary.py
-index 10e22e7a1a43f8bc76b8dd4d7f19908d57edd931..96636a0d4aaaf54d136a37f71d4d16cf528a54f6 100644
+index f90ecbb0f623babba956c643cc3b21439daa901f..191704f428f69a996216f84a14c747646699dbf9 100644
 --- a/py_router/route_summary.py
 +++ b/py_router/route_summary.py
 @@ -34,7 +34,7 @@ from typing import Dict, Iterable, List, Optional
@@ -53,9 +53,9 @@ index 10e22e7a1a43f8bc76b8dd4d7f19908d57edd931..96636a0d4aaaf54d136a37f71d4d16cf
             'RECONCILE_RAISED', 'FINAL_REGRADE', 'reset_run_state',
             'named_nets', 'regrade_record', 'GATE_RE',
             'apply_improvement_gate', 'SHIPPED_RULES_RE',
-@@ -87,6 +87,11 @@ def apply_improvement_gate(merged: Optional[Dict], gate: Optional[Dict]):
-             'attempt, not the shipped board')
-     return merged
+@@ -105,6 +105,11 @@ def outcome_code(reverted, record):
+     return 0
+ 
  
 +# The `scope` of a batch_route sub-run INSIDE the plane finalize (a casualty
 +# reconnect, a region join): one or two nets, on a board no reconciliation lap

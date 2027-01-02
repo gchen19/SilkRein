@@ -1,9 +1,9 @@
 """#1018 — a KRT run is given the board's hole clearance as a rule, the form KRT holds.
 
-KRT 0.25.2 holds Board Setup's ``min_hole_clearance`` between a via and a track only when
-it stands in the ``.kicad_dru``. The rule is in the file beside the copy KRT routes, and
-only while it routes: the caller's rules, and the ones shipped beside the routed board, are
-the bytes they were.
+KRT 0.25.2 held Board Setup's ``min_hole_clearance`` between a via and a track only when
+it stood in the ``.kicad_dru``; 0.26 holds it itself (#1373). The rule is in the file
+beside the copy KRT routes, and only while it routes: the caller's rules, and the ones
+shipped beside the routed board, are the bytes they were.
 """
 from __future__ import annotations
 
@@ -339,10 +339,10 @@ def _errors(routed: Path, rules: Path) -> dict:
 
 
 @pytest.mark.krt
-@pytest.mark.parametrize("rule, holes", [(False, True), (True, False)])
-def test_real_krt_keeps_a_vias_hole_off_a_track_by_the_rule(tmp_path, rule, holes):
-    """Without the rule the via goes in the narrow part. When that half goes green KRT holds
-    the board's own value, and the rule and the note in LIMITATIONS.md can go."""
+@pytest.mark.parametrize("rule", [False, True])
+def test_real_krt_keeps_a_vias_hole_off_a_track(tmp_path, rule):
+    """KRT 0.25 put the via in the narrow part without the rule. KRT 0.26 holds the board's
+    own value here (#1373); whether the rule can go everywhere is #1285."""
     require_krt()
     pcb, out = _channel(tmp_path / "in.kicad_pcb"), tmp_path / "out" / "o.kicad_pcb"
     res = KiCadRoutingToolsBackend().route_pcb(
@@ -351,6 +351,5 @@ def test_real_krt_keeps_a_vias_hole_off_a_track_by_the_rule(tmp_path, rule, hole
     assert res.ok and res.stats["hole_clearance_rule"]["applied"] is rule
     graded = _errors(out, pcb)
     assert graded["unconnected_after"] == 0 and re.search(r"\(via\b", out.read_text())
-    assert bool(graded["drc_errors_by_type"].get("hole_clearance")) is holes
-    assert set(graded["drc_errors_by_type"]) <= {"hole_clearance"}
+    assert graded["drc_errors_by_type"] == {}
     assert not out.with_suffix(".kicad_dru").exists()

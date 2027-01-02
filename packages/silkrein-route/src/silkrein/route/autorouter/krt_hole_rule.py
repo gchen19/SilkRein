@@ -14,7 +14,8 @@ A run has it unless :func:`off_because` gives a reason. It is a trade on some bo
 ``design/router_bench/2026-12-29-1018-krt-hole-rule.md`` has the figures. The boards whose
 hole clearance KRT already kept come out the same, copper for copper; the two it broke by
 the hundred lose every such error and leave two more nets open. The owner chose the open
-nets: a result reports them, and a hole too close to a track fails at the fab.
+nets: a result reports them, and a hole too close to a track fails at the fab. KRT 0.26 holds
+the project's value itself on the boards tried (#1373): the rule changes nothing there.
 
 ``route_pcb`` runs, and the probes of ``explain_route``, which must not call a net closed
 that breaks the board's own rule. The pair router, the plane steps and
