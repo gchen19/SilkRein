@@ -32,7 +32,7 @@ from .rail_names import is_supply_name
 from .sheet import Drawing
 from .split_nets import real
 from .stacked import with_stacked
-from .supply_in import feeds_the_chip
+from .supply_in import feeds_the_chip, passes_on
 from .unnamed import box_pads, fits_pads, guess_stands, usual_symbol
 from .values import CHIPS, REGULATORS, value_num
 
@@ -149,16 +149,15 @@ class Reading:
 
     def gives(self, ref, pad):
         """Is this the output or the switch pin of a regulator, or the output of another chip
-        that turns a supply into one?"""
+        that turns a supply into one? That is one on a net called ``VOUT``, or one that its symbol
+        types as a power output, as that of a load switch, whatever the net is called."""
         part, role = self.parts[ref], self.role(ref, pad)
         if part.kind in REGULATORS:
             return role in ("output", "switch", "bootstrap")
-        pins = part.pins.values()
         return (
             part.kind == "ic"
             and role == "output"
-            and bool(re.match(r"V_?OUT", (part.pins[pad].net or "").upper()))
-            and any(p.role == "input" and self._is_supply(p.net or "") for p in pins)
+            and passes_on(part, part.pins[pad], self._is_supply, ref in self.whole)
         )
 
     def name(self, ref, pad):
@@ -193,9 +192,15 @@ class Reading:
             return "bypass" if live and all(map(self._is_supply, live)) else None
         on = {self.role(r, q.pad) for r, p in self.parts.items() for q in p.pins.values()
               if q.net == live[0]}  # fmt: skip
-        if self._is_supply(live[0]) or "supply" in on:
+        if self._is_supply(live[0]) or "supply" in on or self._switched(live[0]):
             return "bulk" if value_num(part.value) >= _BULK else "bypass"
         return "pin_bypass" if "bias" in on else None
+
+    def _switched(self, net):
+        """Is the net a supply that a chip passes on, no regulator but a load switch? Its name need
+        not say so (``USBC3_VBUS``)."""
+        return any(q.net == net and q.type == "power_out" and self.gives(r, q.pad)
+                   for r, p in self.parts.items() if p.kind == "ic" for q in p.pins.values())
 
     # --- the symbols
     def _swap(self, index):
