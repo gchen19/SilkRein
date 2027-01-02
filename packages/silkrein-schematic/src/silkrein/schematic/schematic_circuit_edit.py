@@ -36,10 +36,10 @@ from .schematic_edit import (
     EditError,
     _bodies,
     _clone_carrier,
-    _fallback_label,
     _find_all,
     _local_label,
     _stub_terminal_carriers,
+    _stub_to_no_connect,
 )
 from .schematic_edit_model import (
     NetModel,
@@ -58,6 +58,7 @@ from .schematic_edit_model import (
     snap_half_up,
     sym,
 )
+from .schematic_edit_places import open_ways, place_fallback, place_new
 from .schematic_splice import Doc, SpliceError
 
 MIN_VERSION = 20231120          # KiCad 8: the instance layout written here
@@ -336,7 +337,8 @@ def apply_remove_part(text: str, ref: str) -> dict:
                     gone.add(id(w))
                     doc.remove(w)
                     removed["wires"] += 1
-            tail = _stub_terminal_carriers(model, terminal, dropped)
+            tail = (_stub_terminal_carriers(model, terminal, dropped)
+                    or _stub_to_no_connect(model, terminal, dropped))     # #1312
             for a in tail or ():
                 drop_carrier(a)
             checks.append(terminal if terminal is not None else pin.world)
@@ -398,11 +400,12 @@ def _a_part_pin(model: NetModel, net) -> tuple[str, str] | None:
 
 
 def _join_pins(doc: Doc, model: NetModel, out: dict, names: tuple, ref_a: str, a, b,
-               mode: str) -> list:
-    """New items joining pin ``a`` to pin ``b``: a trimmed wire, else a label."""
+               mode: str) -> None:
+    """Add to the sheet what joins pin ``a`` to pin ``b``: a trimmed wire, else a label at a
+    free place."""
     pin, to_pin = names
     out["to"] = to_pin
-    nodes, why = [], None
+    why = None
     if mode != "label":
         nodes, info, why = route_wire(doc.sheet, a, b.world)
         if why and mode == "wire":
@@ -412,35 +415,36 @@ def _join_pins(doc: Doc, model: NetModel, out: dict, names: tuple, ref_a: str, a
         if not why:
             out.update(how="wire", points=info["points"])
             out["junctions_added"] = len(info["junctions"])
-    if mode == "label" or why:
-        nodes, info = _fallback_label(doc.sheet, model, ref_a, a, b.world)
-        out.update(how="label", label=info, **({"reason": why} if why else {}))
-    return nodes
+            doc.tree.extend(nodes)
+            return
+    info = place_fallback(doc.sheet, ref_a, a, b.world, b)
+    out.update(how="label", label=info, **({"reason": why} if why else {}))
 
 
 def _join_net(doc: Doc, model: NetModel, out: dict, a, net: str, label_kind: str):
-    """``(new_items, target_pin, carriers)`` putting pin ``a`` on the net called
-    ``net``; ``new_items`` is ``None`` when it is already there."""
+    """``(joined, target_pin, carriers)``: put pin ``a`` on the net called ``net``, its label at
+    a free place; ``joined`` is false when it is already there."""
     out["net"] = net
     carriers = [x for lst in model.anchors.values() for x in lst
                 if x.kind in _NAMED and x.name == net]
     if model.net(a.world) in {model.net(x.pt) for x in carriers}:
-        return None, None, carriers
+        return False, None, carriers
     if carriers:
         rank = {"label": 0, "global_label": 1, "hierarchical_label": 2}
         src = min(carriers, key=lambda x: rank.get(str(x.node[0]), 9))
         nodes, info = _clone_carrier(doc.sheet, src, a)
-        out.update(how="label", label=info)
-        return nodes, _a_part_pin(model, model.net(src.pt)), carriers
+        out.update(how="label", label=info | place_new(doc.sheet, nodes, [open_ways(model, a)]))
+        return True, _a_part_pin(model, model.net(src.pt)), carriers
     make = _global_label if label_kind == "global" else _local_label
     nodes = [make(net, a.world, a.outward)]
-    out.update(how="label", label={"label": net, "fresh": True, "kind": str(nodes[0][0])})
+    out.update(how="label", label={"label": net, "fresh": True, "kind": str(nodes[0][0]),
+                                   **place_new(doc.sheet, nodes, [open_ways(model, a)])})
     out["warnings"].append(
         f"no net named {net!r} on this sheet: placed a new {label_kind} label. "
         + ("It joins same-named GLOBAL labels on other sheets, not power symbols' "
            "rails unless the names match." if label_kind == "global" else
            "A local label does not join a same-named net on another sheet."))
-    return nodes, None, carriers
+    return True, None, carriers
 
 
 def apply_connect_pins(text: str, pin: str, *, to_pin: str | None = None,
@@ -457,7 +461,8 @@ def apply_connect_pins(text: str, pin: str, *, to_pin: str | None = None,
         msg = "a net NAME is joined with a label: use mode='label' (or 'auto') with net="
         raise EditError(msg)
     doc = _open(text)
-    known = {id(c) for c in doc.tree if isinstance(c, list)}
+    there = [c for c in doc.tree if isinstance(c, list)]   # kept alive, so no id is used again
+    known = {id(c) for c in there}
     ref_a, a = _pin(doc, pin)
     model = NetModel(doc.sheet)
     out = {"from": pin, "warnings": [], "no_connects_removed": 0, "junctions_added": 0}
@@ -485,13 +490,12 @@ def apply_connect_pins(text: str, pin: str, *, to_pin: str | None = None,
         return [c for c in doc.tree if isinstance(c, list) and id(c) not in known]
 
     if to_pin is not None:
-        doc.tree.extend(_join_pins(doc, model, out, (pin, to_pin), ref_a, a, b, mode))
+        _join_pins(doc, model, out, (pin, to_pin), ref_a, a, b, mode)
     else:
-        nodes, target, carriers = _join_net(doc, model, out, a, net, label_kind)
-        if nodes is None:
+        joined, target, carriers = _join_net(doc, model, out, a, net, label_kind)
+        if not joined:
             return {"text": text, "already_connected": True, "expect": None,
                     "connected": {**out, "how": "none"}}
-        doc.tree.extend(nodes)
     added = new_nodes()
     for n in added:
         if is_power(n) and taken_refs is not None:

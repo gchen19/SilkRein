@@ -124,7 +124,8 @@ def connect_pins(
       target's net, adding a junction dot where it lands mid-wire;
       ``mode="label"`` names the pin onto the target's net instead (a copy of
       that net's label / power glyph, or a fresh label pair on an unnamed
-      net); ``"auto"`` wires when a clean route exists, else labels
+      net) at a free place, if need be on a short wire (``label.stub``);
+      ``"auto"`` wires when a clean route exists, else labels
       (``connected.how`` + ``reason`` say which).
     * ``net="GND"`` — put the pin on a named net: copies the label or power
       glyph that carries the name on this sheet; a name not on the sheet gets a

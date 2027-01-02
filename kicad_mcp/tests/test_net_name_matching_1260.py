@@ -79,7 +79,7 @@ def test_a_class_only_a_dead_pattern_fills_is_named(board, pattern, dead):
     assert ("netclass_unmatched" in unmatched_patterns(pcb)) is dead
 
 
-@pytest.mark.parametrize("pattern", ["{Q R}", "(?i)q"])
+@pytest.mark.parametrize("pattern", ["[[:digit:]]+", r"\QQ\E"])
 def test_a_class_is_not_called_empty_for_a_pattern_that_was_not_read(board, pattern):
     pcb = board(_rule("A.NetClass == 'Mine'"), [pattern])
     assert unmatched_names(pcb, pcb.with_suffix(".kicad_dru")) == []
@@ -109,9 +109,9 @@ def test_a_bus_pattern_holds_its_members(board, monkeypatch):
 
 
 def test_a_pattern_that_was_not_read_is_said_when_a_net_is_renamed(board, monkeypatch):
-    pcb = board(patterns=["{Q W}"])
+    pcb = board(patterns=["[[:upper:]]"])
     said = _sync(monkeypatch, pcb, {"W": "HOT"})
-    assert [w for w in said if "'{Q W}'" in w and "not checked" in w and "b.kicad_pro" in w]
+    assert [w for w in said if "'[[:upper:]]'" in w and "not checked" in w and "b.kicad_pro" in w]
     assert not _sync(monkeypatch, pcb, {})
 
 

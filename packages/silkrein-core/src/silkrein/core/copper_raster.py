@@ -39,15 +39,17 @@ def arc_points(start: Point, mid: Point, end: Point, max_err: float, *,
                plotted: str | None = None) -> list[Point]:
     """Points along the circular arc ``start → mid → end``, chord error ≤ ``max_err``.
 
-    ``plotted`` (``"shape"`` for a graphic arc, ``"track"`` for a track arc): an arc
-    whose mid point is one of its ends is read the way KiCad's gerber plot draws it
+    ``plotted`` (``"shape"`` for a graphic arc, ``"track"`` for a track arc, ``"pad"``
+    for a pad primitive, in the pad's frame): an arc whose mid point is one of its ends
+    is read the way KiCad's gerber plot draws it
     (:func:`~silkrein.core.arc_geometry.plotted_arc_circle`, SR-3480) instead of as
     the straight run start → end.
     """
     # start == end is KiCad's whole circle on the diameter start–mid (SR-3325): its
     # plotter draws that circle and its outline builder closes on it. That rule, and
     # the three-point construction, live in ``arc_geometry`` (SR-3346).
-    arc = plotted_arc_circle(start, mid, end, track=plotted == "track") if plotted \
+    arc = plotted_arc_circle(start, mid, end, track=plotted == "track",
+                             pad=plotted == "pad") if plotted \
         else arc_circle(start, mid, end)
     if arc is None:
         return [start, end]

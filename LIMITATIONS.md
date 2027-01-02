@@ -256,8 +256,12 @@ is brittle, and what to revisit.
   density (0 stitches ⇒ the layers are *isolated*, no bridge). It stitches GND
   only, and only where a via joins two GND pours (SR-1796): a 2-layer VCC/GND
   plane pair (`pour_specs`) has one GND pour, so it gets **no vias**, by design
-  (`result["stitching"]["reason"]` says why). The default `"grid"` style has no
-  edge row; `stitch_style="targeted"` adds a perimeter row at `stitch_pitch_mm`.
+  (`result["stitching"]["reason"]` says why). Of several ground nets it stitches one: the
+  one poured on two or more layers, then the one with the larger pour (#1337). With
+  `generate_pours` every ground gets the same outline on the same layers, and KiCad fills
+  the one whose zone has the higher uuid; the vias go to that one. Where that is another
+  ground on each layer there is no via, and `filled_by_another_ground` names the layers.
+  The default `"grid"` style has no edge row; `stitch_style="targeted"` adds a perimeter row at `stitch_pitch_mm`.
   **Neither is a power-cavity fix:** a perimeter GND fence through a VCC plane
   deletes no VCC/GND cavity mode (#244, #529: f10 about −1 %). The lever for those modes
   is edge decoupling or an RC edge termination. Like pours, the
@@ -1153,9 +1157,9 @@ is brittle, and what to revisit.
   `(class si_X X)` is parsed but the net stays in the default clearance class and
   the matrix entry is never consulted (silently ignored). `augment_dsn_text` now
   does both (per-class `(rule (width)(clearance))` + `use_via`, and removes the
-  nets from pre-existing classes). ⚠ classifier is name/tag-based: a `V`-prefixed feedback net
-  (e.g. `VFB`) is read by `annotate` as a power rail, not a victim — use a non-`V`
-  feedback name. ⚠ ~~The calibration oracle (`openems/xtalk.py`) is registered in
+  nets from pre-existing classes). ⚠ classifier is name/tag-based: `VFB`
+  and `VCC_SENSE` are read as signals since #1337, but `VSENSE`, `VSNS` and `VISENSE` still
+  as power rails, not victims — name such a net otherwise (`OUT_SENSE`, `VOUT_FB`). ⚠ ~~The calibration oracle (`openems/xtalk.py`) is registered in
   no MCP server~~ → **reachable since SR-590**: `openems_emit_coupled_pair`
   (parametric fixture, no solver) → `openems_measure_crosstalk` (4-port FDTD
   NEXT/FEXT peaks vs both shipped term pairs) → `openems_fit_crosstalk_model`
@@ -2349,7 +2353,7 @@ finishes around A's copper, locked. Measured on the 11-board bench in
 - **`nets_from="drawing"` (`extract_spec` / `extract_multi_sheet_spec`) is NOT exact on human-drawn projects**: 1 of 16 demos (11 hierarchical, 5 flat; KiCad 10.0.9's) matched KiCad's netlist, and 1,692 of their 3,534 nets. It was 0 of 16 and 1,053 nets until #571 read `(mirror …)` and joined a label anywhere along a wire. It reads no buses or bus entries; it joins two wires at their END points only, so a junction in the middle of a wire is not seen (KiCad splits the wire there when it saves); it walks the root's own sheets and no deeper; it joins sheets by net name, not through sheet pins; a sheet file drawn several times yields one set of references; a multi-unit part is one entry per placed unit with no `unit`. It round-trips sheets this project emitted, which is what it was written for. The tool returns `netlist_check` and a warning either way — read it.
 - **Which caller reads which (#174).** `schematic_to_spec` reads KiCad's netlist unless asked otherwise. The self-review (`silkrein.authoring.review`) reads the drawing, compares it with KiCad's netlist and, where the nets differ or a part is missing, scores KiCad's parts and nets with the drawing's intent fields put back on them (by reference; by same pins, else a name only one net has and a pin in common, for a net). `meta.nets_from`, `meta.netlist_checked` and `meta.netlist_note` say which circuit was scored; without kicad-cli it is the drawing, `netlist_checked: false`. Not carried over: a net claim (`driver`, `consumers`, `purpose`, `length_class`) that matches no single KiCad net, which the note names; and the part fields of a nested sheet and of all but one instance of a repeated sheet, which the drawing read does not see (the note counts those parts). `sch_gd/scorecard.py` and `scripts/corpus_discriminator.py` use only `parts` and stay on the drawing. The extractor's gaps above are unchanged.
 - **A legacy KiCad 5 `.sch` is refused**, not converted: kicad-cli 10 exports a netlist with zero components for one (SR-2296). Save it in KiCad 6+ first.
-- **`sheet` is one flat name.** A nested instance `/a/b/` becomes `a__b`: `build_project` writes one sheet file per name and does not nest, so a rebuilt project is one level deep whatever the original was. A sheet file drawn N times becomes N sheets.
+- **`sheet` is one flat name.** A nested instance `/a/b/` becomes `a__b`: `build_project` writes one sheet file per name and does not nest, so a rebuilt project is one level deep whatever the original was. A sheet file drawn N times becomes N sheets. A sheet may not have the name of the project, letter case apart: the root page is that file, so the build is refused before it writes one (#1335). When a hierarchy replaces the flat sheet of an earlier build in the same directory, every sheet is laid out anew; `warnings` names the parts somebody had moved by hand there (#1335).
 - **Parts on the root sheet come back as `sheet: null`, and rebuild on a generated sub-sheet, not on the root page (#767).** `build_project` draws no parts beside the sheet boxes (`build_multi_sheet_project` refuses root-level parts), so a spec that names sheets on some parts and none on others is a hierarchy whose unnamed parts stand on one sheet `root` (`root_sheet`, `root_sheet_2`, … when a sheet or the project has that name); `warnings` names it, and a name of your own on those parts replaces it. How few parts name a sheet does not matter. Before #767 was decided such a spec was ONE flat sheet: a rebuild in the same directory draws the parts anew on their sheets, hand-moved positions on the old flat sheet included. Still flat, with `sheets flattened` in `warnings`: a mixed spec that also puts the units of one part on two named sheets. `check_spec` (`sheets.mixed_sheet_assignment`) and `schematic_to_spec` say it too. The `experiments/hier_corpus_157` specs have this shape.
 - **Net names are KiCad's with the leading `/` dropped** (`/CH1/IN` → `CH1/IN`) unless that collides. A one-pin `unconnected-(…)` or `Net-(…)` net is dropped; a one-pin NAMED net is kept (an interface pin).
 - **`_lib_symbols` comes from the sheets' embedded libraries by text scan**, which reads the tab-indented format KiCad 8+ writes. A sheet saved by KiCad 6/7 is first rewritten by `kicad-cli sch upgrade`, on a copy; without kicad-cli it yields none and its symbols are listed in `_meta.missing_symbols`. A symbol saved under a `lib_name` gets the id `<lib>:<lib_name>`; an id two sheets embed differently is listed in `_meta.symbol_conflicts` and the first copy is kept (3 on vme-wren).
@@ -2643,7 +2647,8 @@ We adopted the direct-emit path. Much cleaner surface.
   (`process_alive: null`). A build refused while its spec is read leaves no
   status file: only the server that ran it can answer for it.
   `lever_selection.stopped_early` names the searches that ended on their own trial limit
-  (lane shifts, combs, fallback checks), a lane search that did not run, and
+  (lane shifts, combs, fallback checks), a lane search that did not run, lanes found
+  but left off the shipped sheet (#1326),
   candidates that failed to build, and sheets the last guard could not finish or measure
   (`finished_sheet_not_measured`, `shipped_sheet_not_measured`, one row per lever combo and lens). A row of a lane search names the lever combo it searched
   (`candidate`), which need not be the one that shipped. It does not cover the small fixed trial counts
@@ -3540,7 +3545,7 @@ idle limit is 30 min by default, `CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT`) sends
 ### What works
 
 - Rule-based net classification is ~95% accurate on solar_charger by name pattern alone (matched all 7 rails + GND).
-- **A net is a rail by its pins first and its name second (#853, `net_kinds`, `rail_names`).** Supply pins of two parts, or one and a `power_out` pin, make a rail of a net called `N3`; ground-named supply pins of two parts make a ground of `N2`; a name that only starts with `V` is a signal when an output drives it. A signal word behind a rail's name (`3V3_EN`, `VBUS_DET`, `VCP_TX`) is never a rail, except that `VDD_TX` / `AVDD_CLK` name the supply of a block. `3V3_SW` and `3V3_INT` stay rails: the name is used both for a switched / internal rail and for a switching node / an interrupt. A graph built from a spec has no pin types and goes by the names. `VDD12` states no voltage (1.2 V or 12 V).
+- **A net is a rail by its pins first and its name second (#853, `net_kinds`, `rail_names`).** Supply pins of two parts, or one and a `power_out` pin, make a rail of a net called `N3`; ground-named supply pins of two parts make a ground of `N2`; a name that only starts with `V` is a signal when an output drives it. A signal word behind a rail's name (`3V3_EN`, `VBUS_DET`, `VCP_TX`, `VCC_SENSE-ERROR`) is never a rail, nor is a feedback net (`VFB`, `VFB1`, #1337), except that `VDD_TX` / `AVDD_CLK` name the supply of a block. `3V3_SW` and `3V3_INT` stay rails: the name is used both for a switched / internal rail and for a switching node / an interrupt. A graph built from a spec has no pin types and goes by the names. `VDD12` states no voltage (1.2 V or 12 V).
 - Pin-function classification uses pintype as authoritative (corrects KiCad symbol name/pintype mismatches).
 - Three-pass annotation: name → pintype → regulator-output override (catches widespread symbol-library quirks where regulators' output pins are mistagged as `pintype=power_in`).
 - SCC-based chicken-and-egg detection works end-to-end; synthetic injection test confirms.
@@ -6608,6 +6613,17 @@ flow depends on them, neither is a gate.
   net carries the vendor's exact signal name; since SR-2675 a net that names
   only the kind — `PWM`, `CAN`, `SENSE` — is checked against the pin's
   functions of that kind (see the Zephyr skeleton section).
+- **The far parts are read by the other check (#1315).** The pin check looks at the MCU's own
+  pins and at net names, so SDA on SCL at a sensor passes it. The tool therefore returns
+  `bus_lines` of `enhanced_erc_report` too, for the whole sheet also with `ref`, and its verdict
+  counts: an exchange is `violations`, a line no pin settles makes a clean result `incomplete`.
+  UART lines exchanged under net names that say nothing are `not_assessed` there, not a finding.
+  The `RXD` of a CAN, LIN, RS-485 or infrared transceiver sends and is not crossed: a pin with
+  CAN's (or a UART's) RX settles it, or a net called RX at a pin with no list of functions; one
+  exchanged there is `not_assessed`. The pin check itself still takes the `RXD` of a LIN or RS-485
+  part for an input where the net has a UART's name (`UART_RX`): there a right circuit can read
+  `violations`. Name the net after the bus (`LIN_RX`) or check it by hand.
+  The `pinmux` row of `design_review` has the pin check only; `bus_lines` is in its `bring_up` row.
 - **A number in the name has to be the pin's (#465).** `ADC1_CH1` on a pad with
   `ADC1_CH4`, or `CAN2_TX` on a chip with one CAN controller, is a violation
   that names both; they were `ok` before. A bare `ADC3` on a pad of another
@@ -7889,20 +7905,44 @@ What this does not cover:
   goes with its pen, and a point list that encloses nothing is left out as
   `copper_poly_zero_area`. Those two are `as_plotted` only: KiCad's DRC sees
   the spike, and reads such a track arc as neither the straight run nor the
-  plotted half circle. **Still different from the gerber:** the same
-  degenerate arc as a pad primitive (KiCad polygonises it otherwise: straight
-  off an axis, a different circle for mid = end), and a `gr_arc` whose three
-  distinct points are on one line (plotted as a G02 arc whose centre is
-  clamped at 2³¹ nm, read as the straight run) — see #124 (SR-3627).
-- **What the plot draws depends on the KiCad that plots it (#132).** The two
+  plotted half circle. The same arc as a pad primitive has the same centre, but
+  always sweeps the negative way (y down, in the pad's own frame), short or
+  long, and is the straight run where that sweep would be 240° or more (#124;
+  measured on 10.0.0 and 10.0.4, each direction, radius and pad angle alike).
+- **A `gr_arc` / `fp_arc` that is almost straight may have no known copper
+  before KiCad 10.0.9 (#124).** KiCad and the gerber hold an arc's centre in
+  32-bit nm, so none is more than 2³¹ nm (2.147 m) away. A flatter arc has its
+  centre cut off there, x and y each on its own. 10.0.0 and 10.0.4 then plot an
+  arc whose two ends do not fit one centre, so its end can be several mm off,
+  or one that goes the long way round. That is the normal case for a slanted
+  arc whose mid point is on its line, exactly or after rounding to 1 nm, and for
+  a horizontal one exactly on its line. What a fab's CAM makes of it is unknown.
+  The report guesses no area: the arc is left out, counted in `not_counted` as
+  `copper_arc_centre_out_of_range`, and a warning says where each one is. It is
+  counted as the straight run, with no warning, where the plot is that: a
+  horizontal or vertical arc 1 nm or more off its line (measured to 5 µm), and a
+  vertical one exactly on its line that runs down, but not one that runs up.
+  10.0.9 plots the straight run for all of these. In a narrow band, where the
+  centre is just in range and its offset from the start is not, 10.0.9 cuts the
+  offset off too, and the arc is warned about there as well.
+  `silkrein.core.flat_arc_plot` follows KiCad's steps to tell them apart; it
+  agreed with the plot for all but 3 of 15 400 arcs, and those 3 (radius 2.3 to
+  2.7 m) get no warning. A track `arc` this flat is plotted straight by every
+  KiCad measured, and so is a pad primitive whose mid point is at most 1 nm off
+  its line. **Not warned about:** a pad primitive further off its line whose
+  centre is still out of range; 10.0.0 and 10.0.4 plot some of those as almost a
+  whole circle 2 m or more in radius.
+- **What the plot draws depends on the KiCad that plots it (#132).** The
   entries above are KiCad 10.0.0's plot. Measured on the PPA's 10.0.8 and 10.0.9
   (the hosted CI runners have 10.0.9) with the same one-item boards: **by
   10.0.8** a `segment`, track `arc`, `gr_line` or `fp_line` of no length is
   plotted as its pen's round dot, and a copper polygon is plotted as written —
   no simplification, so a spike is plotted, a polygon on one line is its pen's
   stroke, and `a → b → c → b` is the pen along its two runs; **10.0.9** also
-  plots an arc whose mid point is one of its ends as the straight run start →
-  end (10.0.8 still drew the half circle). A `gr_rect` / `fp_rect` whose start
+  plots an arc whose mid point is one of its ends, or whose centre is out of
+  range, as the straight run start → end, among a pad's primitives too (10.0.8
+  still drew the half circle for a track and a graphic; its pad primitives were
+  not measured, nor its almost straight arcs). A `gr_rect` / `fp_rect` whose start
   is its end and a polygon whose points all coincide still plot nothing. Every
   changed row now plots what KiCad's DRC reads (`as_plotted=False`), to within
   the raster. The reader keeps a table of this, `copper_geometry.PLOT_RULES`

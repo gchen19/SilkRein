@@ -36,6 +36,8 @@ from pathlib import Path
 
 from silkrein.core.authoring.board_record import write_text
 from silkrein.core.authoring.dru_build_rules import note_rewritten
+from silkrein.core.kicad_files import parse_project
+from silkrein.core.netclass_patterns import board_nets, pattern_for, spelled_exactly
 from silkrein.core.sexpr import dru_literal, quote
 
 _AUTO_NAME = re.compile(r"^Net-\(.+\)$")
@@ -103,12 +105,33 @@ def follow_in_sidecars(pcb_path: Path | str, followed: list[dict]) -> list[str]:
             continue
         old = side.read_text(encoding="utf-8")
         body = _follow_in(old, followed, ext)
+        if ext == ".kicad_pro" and body != old:
+            body = _one_net_each(old, body, Path(pcb_path))
         if body != old:
             if ext == ".kicad_dru":        # a build that stops here must know both forms
                 note_rewritten(pcb_path, lambda b: _follow_in(b, followed, ".kicad_dru"))
             write_text(side, body, encoding="utf-8")
             changed.append(side.name)
     return changed
+
+
+def _one_net_each(old: str, body: str, pcb_path: Path) -> str:
+    """``body``, the project ``old`` with the followed names in it, with each of those holding
+    its net alone among the patterns: a name with a ``{slash}`` holds the others that have one
+    too (#1309). The other patterns stay as they are."""
+    try:
+        was, doc, nets = parse_project(old), parse_project(body), board_nets(pcb_path)
+    except (OSError, ValueError):
+        return body
+    before, now = ((d.get("net_settings") or {}).get("netclass_patterns") or []
+                   for d in (was, doc))
+    exact = [row if row.get("pattern") == then.get("pattern")
+             else {**row, "pattern": pattern_for(row["pattern"], nets)}
+             for then, row in zip(before, now, strict=True)]
+    if exact == now:
+        return body
+    doc["net_settings"]["netclass_patterns"] = exact
+    return json.dumps(doc, indent=2, ensure_ascii=body.isascii()) + "\n"
 
 
 def _follow_in(body: str, followed: list[dict], ext: str) -> str:
@@ -136,6 +159,8 @@ def _quoted_forms(old: str, new: str, ext: str) -> list[tuple[str, str]]:
                  for a in (False, True)]
         # the net constraints are JSON inside a JSON string (#702)
         forms.append(tuple(json.dumps(json.dumps(n))[1:-1] for n in (old, new)))
+        forms += [(json.dumps(spelled_exactly(old), ensure_ascii=a), now)     # #1309
+                  for a, (_was, now) in zip((False, True), forms, strict=False)]
         forms += raw
     else:                              # a rule's condition escapes the name (#106)
         now = (quote(new), f"'{dru_literal(new)}'")

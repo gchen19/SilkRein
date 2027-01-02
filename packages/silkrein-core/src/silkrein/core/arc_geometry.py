@@ -109,8 +109,13 @@ def _same_nm(p: Point, q: Point) -> bool:
     return round(p[0] * 1e6) == round(q[0] * 1e6) and round(p[1] * 1e6) == round(q[1] * 1e6)
 
 
+#: A pad-primitive arc whose mid point is one of its ends and whose sweep would be this
+#: or more is plotted as the straight run (measured: 239.99° is an arc, 240° is not).
+PAD_ARC_STRAIGHT_FROM = math.radians(240.0)
+
+
 def plotted_arc_circle(start: Point, mid: Point, end: Point, *,
-                       track: bool = False) -> ArcCircle | None:
+                       track: bool = False, pad: bool = False) -> ArcCircle | None:
     """:func:`arc_circle`, except for an arc whose mid point IS its start or its end
     (equal in nm, the two ends distinct) — read the way KiCad 10.0.0's GERBER PLOT
     draws it (SR-3480). Opt-in: KiCad's DRC reads such a track arc differently again,
@@ -128,8 +133,10 @@ def plotted_arc_circle(start: Point, mid: Point, end: Point, *,
       the diameter;
     * the sweep is the shorter way from start to end. The half circle is a tie, and
       pcbnew breaks it one way for a track ``arc`` (``track=True``: +π in board
-      coordinates, y down) and the other for a ``gr_arc`` / ``fp_arc`` / pad
-      primitive (−π).
+      coordinates, y down) and the other for a ``gr_arc`` / ``fp_arc`` (−π);
+    * a custom pad's ``gr_arc`` primitive (``pad=True``, #124) has the same centre but
+      always sweeps the negative way, in the pad's own frame, short or long — and is
+      the straight run (``None``) where that sweep would be 240° or more.
 
     Coordinates are the item's own: KiCad builds a footprint's arc in its local frame
     and turns the result, so a turned footprint keeps the half circle.
@@ -146,6 +153,9 @@ def plotted_arc_circle(start: Point, mid: Point, end: Point, *,
     r = math.hypot(x1 - cx, y1 - cy)
     a1 = math.atan2(y1 - cy, x1 - cx)
     sweep = math.atan2(y3 - cy, x3 - cx) - a1
+    if pad:
+        sweep = sweep % _TAU - _TAU
+        return None if -sweep >= PAD_ARC_STRAIGHT_FROM else ArcCircle(cx, cy, r, a1, sweep)
     while sweep > math.pi:
         sweep -= _TAU
     while sweep < -math.pi:

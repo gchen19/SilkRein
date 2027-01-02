@@ -19,7 +19,8 @@ Each row is ``{status, findings?, reason?, worst?, tool}``:
   either (``core.ignored_checks`` has the three lists); DRC is it too when the board was
   compared with no schematic (``parity`` is then null, never 0). Never a pass either.
   ``core.parity_grade`` says which differences from the schematic are findings: a net that
-  is only named otherwise is counted (``parity_renamed``) and is none;
+  is only named otherwise is counted (``parity_renamed``) and is none. ``dru_warnings`` of
+  DRC names a custom rule that matches nothing on the board; it changes no status;
 * ``waived`` — one of the two above, and a named person accepted that; for ERC and DRC,
   accepted each weakened check by its name, on record until it is weakened another way
   (``design_review_table``); the top-level ``waived`` says who and why;
@@ -108,6 +109,13 @@ def _full_report(res) -> dict:
     return {"full_report": str(files[0])} if files else {}
 
 
+def _rules_warnings(res) -> dict:
+    """What ``verify`` says of the custom rules in ``drc.design_rules.dru_warnings`` (#1316): a
+    rule for a net or class the board does not have, or a file KiCad may not have loaded."""
+    said = (getattr(res, "design_rules", None) or {}).get("dru_warnings")
+    return {"dru_warnings": said} if said else {}
+
+
 def _erc(r: Review) -> dict:
     from silkrein.core.drc import UnreadableProjectError
     from silkrein.core.erc_severity import erc_completeness
@@ -153,7 +161,8 @@ def _drc(r: Review) -> dict:
         return _na("the board has no footprint, track, via or zone")
     out = with_ignored(_row(len(errors) + len(parity.findings) + unconnected, rows,
                             errors=len(errors), unconnected=unconnected,
-                            **parity.fields(), **_full_report(res)), rep, r.pcb,
+                            **parity.fields(), **_rules_warnings(res),
+                            **_full_report(res)), rep, r.pcb,
                        check_waivers(r.waivers, "drc"))
     return _with_parity(out, parity)
 

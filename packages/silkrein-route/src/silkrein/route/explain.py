@@ -294,12 +294,15 @@ def _set(row: dict, cause: str, evidence: str) -> None:
 
 def _with_classes(board: Path, intent) -> None:
     """Write the net classes of ``intent`` into the project of ``board``, a throw-away copy."""
+    from silkrein.core.netclass_patterns import board_nets
+
     from .intent_kicad_pro import compile_intent_kicad_pro
     try:
         pro = json.loads(board.with_suffix(".kicad_pro").read_text(encoding="utf-8-sig"))
     except (OSError, ValueError):
         return
-    pro = compile_intent_kicad_pro(intent, pro, reader="krt")[0].pro
+    pro = compile_intent_kicad_pro(intent, pro, reader="krt",
+                                   board_nets=sorted(board_nets(board)))[0].pro
     board.with_suffix(".kicad_pro").write_text(json.dumps(pro))
 
 

@@ -158,6 +158,47 @@ def test_the_txd_of_a_transceiver_is_an_input():
     assert rep["violations"] == rep["not_assessed"] == [] and rep["compared"] == 4
 
 
+#: a transceiver's far side, and the net names of its logic side
+SIDES = {"can": ["CANH bidirectional", "CANL bidirectional"], "lin": ["LIN bidirectional"],
+         "rs485": ["A bidirectional", "B bidirectional", "DE input"],
+         "irda": ["IRED_CATHODE passive"]}
+
+
+def _transceiver(side: str, *, rx: str, tx: str, crossed: bool = False,
+                 types: tuple[str, str] = ("output", "input")) -> dict[str, list[str]]:
+    """U7's ``RXD`` on ``rx`` with PA11 of U1 and its ``TXD`` on ``tx`` with PA12."""
+    rxd, txd = f"U7.4 RXD {types[0]}", f"U7.1 TXD {types[1]}"
+    return {rx: ["U1.21 PA11 bidirectional", txd if crossed else rxd],
+            tx: ["U1.22 PA12 bidirectional", rxd if crossed else txd],
+            **{f"S{k}": [f"U7.{k + 10} {pin}"] for k, pin in enumerate(SIDES[side])}}
+
+
+@pytest.mark.parametrize("types", [("output", "input"), ("bidirectional", "bidirectional")])
+@pytest.mark.parametrize(("side", "rx", "tx"), [
+    ("can", "CAN_RX", "CAN_TX"), ("can", "CANRXD", "CANTXD"), ("lin", "LIN_RX", "LIN_TX"),
+    ("rs485", "RS485_RXD", "RS485_TXD"), ("irda", "IR_RX", "IR_TX")])
+def test_the_net_settles_the_rxd_of_a_transceiver(side, rx, tx, types):
+    """Nobody has a table of the MCU; the part is not crossed, so the net says RX as its pin."""
+    assert check_bus_lines(_graph(_transceiver(side, rx=rx, tx=tx, types=types)))[
+        "not_assessed"] == []
+    (row,) = check_bus_lines(_graph(_transceiver(side, rx=rx, tx=tx, types=types, crossed=True))
+                             )["not_assessed"]
+    assert row["name"] == "RXD" and "the net's name says TX" in row["reason"]
+    (row,) = check_bus_lines(_graph(_transceiver(side, rx="N1", tx="N2", types=types))
+                             )["not_assessed"]
+    assert (row["name"], row["net"]) == ("RXD", "N1")
+
+
+def test_a_can_transceiver_asks_for_the_mcus_can_functions():
+    """Neutral net names. PA11 has a UART's TX too, and is still the RX of the CAN controller."""
+    can = {("U1", "21"): ["CAN_RX", "USART1_TX"], ("U1", "22"): ["FDCAN1_TX", "USART1_RX"]}
+    good = check_bus_lines(_graph(_transceiver("can", rx="N1", tx="N2")), can)
+    assert good["not_assessed"] == good["violations"] == [] and good["compared"] == 2
+    (row,) = check_bus_lines(_graph(_transceiver("can", rx="N1", tx="N2", crossed=True)), can)[
+        "not_assessed"]
+    assert "(PA12) can carry CAN's TX and not its RX" in row["reason"]
+
+
 def test_a_termination_does_not_join_the_two_lines():
     g = _graph(CAN)
     assert _series_nets(g, "A") == ["A", "B"]               # what a plain walk makes of it
@@ -695,6 +736,130 @@ def test_a_pinmux_check_that_judged_no_pin_is_not_clean(tmp_path):
     got, row = both(neutral=False)
     assert (got["verdict"], row["status"]) == ("clean", "pass")
     assert (row["pins_checked"], row["not_named"]) == (4, 3)
+
+
+# --- check_pinmux and the far parts (#1315) -----------------------------------------------
+
+NRF_UART = Path(__file__).parent / "datasets/pin_map_2585/nrf52832_uart_i2c.kicad_sch"
+
+
+@needs_kicad
+def test_pinmux_gives_the_verdict_of_the_bus_lines_too(tmp_path):
+    """Every pin of the MCU can carry what its net asks for, and the sensor is crossed."""
+    from silkrein.server.tools.analysis import enhanced_erc_report
+    from silkrein.server.tools.firmware import check_pinmux
+
+    sch = _review("mk_sch").make(_planted("i2c_swapped_at_sensor"), tmp_path, "p",
+                                 symdir=str(STOCK))
+    got = check_pinmux(str(sch), ref="U1")
+    assert (got["verdict"], got["violations"]) == ("violations", [])
+    (found,) = got["bus_lines"]["violations"]
+    assert found["kind"] == "i2c_lines_exchanged"
+    assert got["bus_lines"] == enhanced_erc_report(str(sch))["bus_lines"]
+    _word, why, code = verdict.judge("check_pinmux", got)
+    assert code == verdict.FINDINGS and "bus lines violations: 1" in why
+
+
+def test_a_bus_line_nobody_settles_is_no_clean_pinmux(monkeypatch):
+    """``clean`` becomes ``incomplete``; the other verdicts stay."""
+    from silkrein.analysis import analysis
+    from silkrein.server import mcp_app
+    from silkrein.server.tools.firmware import _with_bus_lines
+
+    monkeypatch.setattr(mcp_app, "describe_project", lambda _p: _described({}, {}))
+    lines = {"violations": [], "not_assessed": [{"bus": "i2c"}]}
+    monkeypatch.setattr(analysis, "check_bus_lines", lambda *_a: lines)
+
+    def said(before):
+        return _with_bus_lines({"source": "none.kicad_sch", "mcus": [],
+                                "verdict": before})["verdict"]
+    assert [said(v) for v in ("clean", "not_assessed", "violations")] == [
+        "incomplete", "not_assessed", "violations"]
+    lines["not_assessed"] = []
+    assert said("clean") == "clean"
+
+
+@needs_kicad
+def test_a_uart_pin_that_pinmux_settled_is_not_asked_again():
+    """A pin of an nRF says nothing by itself; its direction was read from the bridge's pin."""
+    from silkrein.server.tools.analysis import enhanced_erc_report
+    from silkrein.server.tools.firmware import check_pinmux
+
+    (left,) = enhanced_erc_report(str(NRF_UART))["bus_lines"]["not_assessed"]
+    assert (left["ref"], left["net"]) == ("U2", "UART0_RX")
+    assert check_pinmux(str(NRF_UART))["bus_lines"]["not_assessed"] == []
+
+
+F103 = ("MCU_ST_STM32F1:STM32F103C8Tx", "STM32F103C8T6", {"rx": "U1.32", "tx": "U1.33"})
+ESP32 = ("RF_Module:ESP32-WROOM-32", "ESP32-WROOM-32", {"rx": "U1.26", "tx": "U1.29"})
+
+
+def _can_pinmux(tmp_path, mcu, part: str, rxd: str, txd: str,
+                names: tuple[str, str] = ("CAN_RX", "CAN_TX")) -> dict:
+    """``check_pinmux`` of an MCU and a CAN transceiver with pads ``rxd`` / ``txd`` on its
+    RX / TX line."""
+    from silkrein.server.tools.firmware import check_pinmux
+    symbol, value, pads = mcu
+    sch = _review("mk_sch").make({
+        "parts": [{"ref": "U1", "symbol": symbol, "value": value},
+                  {"ref": "U2", "symbol": f"Interface_CAN_LIN:{part}", "value": part}],
+        "nets": {names[0]: [pads["rx"], f"U2.{rxd}"], names[1]: [pads["tx"], f"U2.{txd}"],
+                 "CANH": ["U2.7"], "CANL": ["U2.6"]}}, tmp_path, "p", symdir=str(STOCK))
+    return check_pinmux(str(sch), allow_datasheet_extraction=False)
+
+
+@needs_kicad
+@pytest.mark.parametrize("part", ["MCP2551-I-SN", "TJA1051T"])
+@pytest.mark.parametrize("mcu", [F103, ESP32], ids=["stm32f103", "esp32"])
+def test_a_can_transceiver_wired_well_is_a_clean_pinmux(tmp_path, mcu, part):
+    good = _can_pinmux(tmp_path / "good", mcu, part, "4", "1")
+    assert (good["verdict"], good["bus_lines"]["not_assessed"]) == ("clean", [])
+    assert verdict.judge("check_pinmux", good)[2] == verdict.CLEAN
+    crossed = _can_pinmux(tmp_path / "crossed", mcu, part, "1", "4")
+    (row,) = crossed["bus_lines"]["not_assessed"]
+    assert crossed["verdict"] == "incomplete" and (row["ref"], row["name"]) == ("U2", "RXD")
+    # the STM32 has one CAN function on the pin, the ESP32 any on each: there the net tells
+    assert ("can carry CAN's TX" if mcu is F103 else "the net's name says TX") in row["reason"]
+
+
+@needs_kicad
+@pytest.mark.parametrize("pads", [{"rx": "U1.18", "tx": "U1.19"}, {"rx": "U1.31", "tx": "U1.30"}],
+                         ids=["no_serial_pin", "usart_pin"])
+def test_a_can_transceiver_on_a_pin_without_can_is_named_whatever_the_net_says(tmp_path, pads):
+    """PB0 has neither CAN nor a UART, PA10 a UART alone; a net called RXD settles neither."""
+    got = _can_pinmux(tmp_path, (*F103[:2], pads), "MCP2551-I-SN", "4", "1", ("RXD", "TXD"))
+    (row,) = got["bus_lines"]["not_assessed"]
+    assert row["ref"] == "U2" and "has no RX of CAN" in row["reason"]
+
+
+@needs_kicad
+def test_the_open_collector_rxd_of_a_lin_part_sends(tmp_path):
+    """TJA1021: its RXD on the MCU's TX pin is named, and wired well it is not."""
+    from silkrein.server.tools.analysis import enhanced_erc_report
+    rows = {}
+    for name, rxd, txd in (("good", "1", "4"), ("crossed", "4", "1")):
+        sch = _review("mk_sch").make({
+            "parts": [{"ref": "U1", "symbol": F103[0], "value": F103[1]},
+                      {"ref": "U2", "symbol": "Interface_CAN_LIN:TJA1021xT", "value": "TJA1021"}],
+            "nets": {"LIN_RX": ["U1.31", f"U2.{rxd}"], "LIN_TX": ["U1.30", f"U2.{txd}"],
+                     "LINB": ["U2.6"]}}, tmp_path / name, "p", symdir=str(STOCK))
+        rows[name] = enhanced_erc_report(str(sch))["bus_lines"]["not_assessed"]
+    assert rows["good"] == []
+    assert [(r["ref"], r["name"]) for r in rows["crossed"]] == [("U2", "RXD")]
+    assert "can carry a UART's TX and not its RX" in rows["crossed"][0]["reason"]
+
+
+@pytest.mark.parametrize(("pin", "settled"), [
+    ({"required": "USART1_TX", "candidates": ["USART1_TX"]}, ["USART1_TX"]),
+    ({"required": "CAN", "candidates": ["TWAI_RX"]}, ["TWAI_RX"]),
+    ({"required": "CAN", "candidates": ["CAN1_RX", "CAN1_TX"]}, []),    # either way round
+    ({"required": "CAN", "candidates": ["TWAI_TX"], "net": "CAN_RX"}, []),
+    ({"required": "GPIO"}, []),
+    ({"required": "CAN_RX", "status": "violation"}, []),
+])
+def test_what_pinmux_settled_of_a_pin(pin, settled):
+    from silkrein.server.tools.firmware import _settled
+    assert _settled({"status": "ok", "net": "CAN", **pin}) == settled
 
 
 @needs_kicad

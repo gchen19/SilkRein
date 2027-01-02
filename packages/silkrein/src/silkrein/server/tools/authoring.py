@@ -347,7 +347,8 @@ _SYMBOL_EDIT_CONTRACT = """
   ``improved`` / ``regressed``, ``added`` / ``removed``.
 * ``netlist``: **the gate.** If any pin's partners or a declared net's name would change,
   nothing is written and ``ok`` is False.
-* ``carried`` (labels and stubs that moved along), ``rerouted`` (wires redrawn),
+* ``carried`` (labels and stubs that moved along; ``placed_anew``: a supply symbol that collided),
+  ``rerouted`` (wires redrawn),
   ``label_fallbacks`` (no clean route: the pin got a label instead of a wire; read it).
 * ``warnings``: LETHAL / HARD findings the edit adds (always the eyeball lens), and whether the
   part's Reference / Value were placed anew because one landed on something.

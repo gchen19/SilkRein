@@ -235,42 +235,39 @@ def _write_pro(tmp_path, net_settings):
     return pcb
 
 
-def test_net_class_clearances_parses_assignments_and_patterns(tmp_path):
-    from kicad_mcp.openems.export import _net_class_clearances
+def test_net_classes_reads_assignments_and_patterns(tmp_path):
+    from kicad_mcp.openems.export import _net_classes
 
     pcb = _write_pro(tmp_path, {
         "classes": [{"name": "Default", "clearance": 0.1},
-                    {"name": "RF", "clearance": 0.3},
-                    {"name": "bad", "clearance": 0}],       # non-positive out
+                    {"name": "RF", "clearance": 0.3}],
         "netclass_assignments": {"/rf_in": "RF",
                                  "/rf_out": ["RF"],          # list form
                                  "/junk": []},
-        "netclass_patterns": [{"pattern": "/hs_*", "netclass": "RF"},
-                              {"pattern": 3, "netclass": "RF"}],
+        "netclass_patterns": [{"pattern": "/hs_*", "netclass": "RF"}],
     })
-    clearances, assignments, patterns = _net_class_clearances(pcb)
-    assert clearances == {"Default": 0.1, "RF": 0.3}
-    assert assignments == {"/rf_in": "RF", "/rf_out": "RF"}
-    assert patterns == [("/hs_*", "RF")]
+    got = _net_classes(pcb)
+    assert [got.value(n, "clearance") for n in ("/rf_in", "/rf_out", "/junk", "/hs_1", "X")] == [
+        0.3, 0.3, 0.1, 0.3, 0.1]
 
 
-def test_net_class_clearances_missing_project(tmp_path):
-    from kicad_mcp.openems.export import _net_class_clearances
+def test_net_classes_missing_project(tmp_path):
+    from kicad_mcp.openems.export import _net_classes
 
     pcb = tmp_path / "nope.kicad_pcb"
     pcb.write_text("(kicad_pcb)")
-    assert _net_class_clearances(pcb) == ({}, {}, [])
+    assert _net_classes(pcb).classes == {}
 
 
-def test_net_class_clearances_solar_has_no_assignments():
+def test_net_classes_solar_assigns_none():
     """Solar's project uses only the Default class — the lane-D fold-in must
     be byte-neutral there (its zones also all carry explicit clearances, so
     the fallback path never even fires on the gate net)."""
-    from kicad_mcp.openems.export import _net_class_clearances
+    from kicad_mcp.openems.export import _net_classes
 
-    clearances, assignments, patterns = _net_class_clearances(SOLAR)
-    assert assignments == {} and patterns == []
-    assert clearances.get("Default") == pytest.approx(0.1)
+    got = _net_classes(SOLAR)
+    assert got.names("/VBUS") == ("Default",)
+    assert got.value("/VBUS", "clearance") == pytest.approx(0.1)
 
 
 # ===========================================================================

@@ -117,7 +117,7 @@ from .export_geometry import (  # the pure helpers moved out in SR-1671; re-expo
     _copper_sheet_planes,
     _crop_stitch_points,
     _dist_point_seg,
-    _net_class_clearances,
+    _net_classes,
     _netclass_clearance_mm,
     _point_in_polygon,
     _resolve_loss_tangent,

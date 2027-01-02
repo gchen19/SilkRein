@@ -32,7 +32,7 @@ from silkrein.core.authoring.dru_build_rules import carry_build_rules, rewrite_r
 from silkrein.core.authoring.net_constraints import CONSTRAINTS_VAR
 from silkrein.core.dru_load import _matches
 from silkrein.core.kicad_files import parse_project
-from silkrein.core.netclass_patterns import holds
+from silkrein.core.netclass_patterns import NetClasses, board_nets, holds, named_net, pattern_for
 from silkrein.core.sexpr import dru_literal, read_dru_literal
 
 from .schematic_parity_sync import read_board_pad_nets
@@ -128,7 +128,12 @@ def _carry_constraints(doc: dict, moves: dict[str, str], done: set[str]) -> None
         done |= here
 
 
-def _in_project(text: str, moves: dict[str, str]) -> tuple[str, set[str]]:
+def _in_project(text: str, moves: dict[str, str],
+                nets: Iterable[str] = ()) -> tuple[str, set[str]]:
+    """``nets``: the names on the board. A new name that as a pattern would hold another of
+    them too is written so that it does not (#1309). A row no name of ``moves`` is in stays
+    as it is: who wrote ``VBAT+`` may have meant ``VBAT`` too."""
+    nets = {*moves.values(), *(moves.get(n, n) for n in nets)}
     doc, done = _load(text), set()
     settings = _settings(doc)
     rows = settings.get("netclass_patterns")
@@ -136,9 +141,9 @@ def _in_project(text: str, moves: dict[str, str]) -> tuple[str, set[str]]:
         now: list = []
         for row in rows:
             old = row.get("pattern") if isinstance(row, dict) else None
-            if isinstance(old, str) and old in moves:
+            if isinstance(old, str) and (old := named_net(old)) in moves:
                 done.add(old)
-                row = {**row, "pattern": moves[old]}      # noqa: PLW2901
+                row = {**row, "pattern": pattern_for(moves[old], nets)}  # noqa: PLW2901
             if row not in now:
                 now.append(row)
         settings["netclass_patterns"] = now
@@ -161,10 +166,7 @@ def _patterns(settings: dict) -> list[tuple[str, str]]:
 def _classes(text: str, net: str) -> list[str]:
     """The net classes the project puts ``net`` in, ``["Default"]`` when it names none. A
     pattern that was not read gives none (:func:`_unread_warnings`)."""
-    settings = _settings(_load(text))
-    got = [netclass for pattern, netclass in _patterns(settings) if holds(pattern, {net})]
-    got += _as_list((settings.get("netclass_assignments") or {}).get(net))
-    return sorted(set(got)) or ["Default"]
+    return sorted({*NetClasses(_settings(_load(text))).names(net)} - {"Default"}) or ["Default"]
 
 
 # --- the .kicad_dru --------------------------------------------------------------
@@ -183,12 +185,16 @@ def _in_rules(text: str, moves: dict[str, str]) -> tuple[str, set[str]]:
 
 # --- both --------------------------------------------------------------------------
 
-def carried(ext: str, text: str, moves: dict[str, str]) -> tuple[str, set[str]]:
+def carried(ext: str, text: str, moves: dict[str, str],
+            pcb: Path | None = None) -> tuple[str, set[str]]:
     """``(text, the old names it held)`` of a rule file under the new net names. ``text``
-    is returned as it is when it names none of them."""
+    is returned as it is when it names none of them. ``pcb``: the board, for the names of
+    the other nets on it."""
     if not moves:
         return text, set()
-    return (_in_project if ext == ".kicad_pro" else _in_rules)(text, moves)
+    if ext != ".kicad_pro":
+        return _in_rules(text, moves)
+    return _in_project(text, moves, board_nets(pcb) if pcb and Path(pcb).is_file() else ())
 
 
 def renames(report: dict) -> dict[str, str]:
@@ -206,7 +212,7 @@ def carry_beside(pcb: Path, moves: dict[str, str],
         text = _read(side)
         if text is None:
             continue
-        new, done = carried(ext, text, moves)
+        new, done = carried(ext, text, moves, pcb)
         if not done:
             continue
         write_outside_build(pcb, side, new.encode("utf-8"))
@@ -329,7 +335,7 @@ def carry_warnings(report: dict, pcb: Path, sch: Path | None = None, *,
         if text is None or (ext == ".kicad_pro" and not _load(text)):
             new, blind = side.read_text(encoding="utf-8", errors="replace"), True
         else:
-            (new, done), blind = carried(ext, text, moves), False
+            (new, done), blind = carried(ext, text, moves, pcb), False
             if done and side != Path(pcb).with_suffix(ext):
                 out.append(_only_staged(side, ext, pcb, done, graded))
             if ext == ".kicad_pro":

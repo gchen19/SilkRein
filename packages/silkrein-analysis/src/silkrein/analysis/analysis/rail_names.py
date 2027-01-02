@@ -4,7 +4,8 @@ The name is the weaker witness: :mod:`.net_kinds` asks the pins too and uses the
 break ties. Three answers, in this order:
 
 1. A word that watches or commands a rail makes the name a signal whatever stands in front
-   of it: ``3V3_EN``, ``VBUS_DET``, ``VCP_TX``, ``+5V_PG``.
+   of it: ``3V3_EN``, ``VBUS_DET``, ``VCP_TX``, ``+5V_PG``. So does a feedback net's own
+   name: ``VFB1``.
 2. A ground: ``GND``, ``AGND2``, ``GNDPWR``, ``GND_ISO``, ``VSS``, ``VSSA``, ``0V``.
 3. A supply: a supply word (``VCC``, ``AVDD``, ``VBUS`` …) or a voltage (``3V3``, ``+5V``).
    Another name that starts with ``V`` (``VMOTOR``, but ``VALVE_A`` as well) is taken for
@@ -19,7 +20,7 @@ from silkrein.core.authoring.sch.net_roles import is_ground_net
 #: Words behind a rail's name that make the net a signal about the rail.
 _SIGNAL_WORDS = re.compile(
     r"N?(?:EN|ENA|ENABLE|INHIBIT|SHDN|PG|PGOOD|PWRGD|POK|OK|GOOD|READY|RDY|FAULT|FLT|ALERT|STAT"
-    r"|STATUS|IRQ|RST|RESET|TRIP|OVP|UVLO|OCP)"
+    r"|ERR|ERROR|STATUS|IRQ|RST|RESET|TRIP|OVP|UVLO|OCP)"
     r"|RTS|CTS|SDA|SCL|MISO|MOSI"
     r"|DET|DETECT|PRESENT|SENSE|SENS|SNS|VSNS|VSENSE|MON|MEAS|DIV|FB|VFB|SEL|SET|CTRL|CTL|ON|OFF")
 #: Words that are a signal behind any name (``VCP_TX``, ``VBAT_ADC``) but a chip's supply pin:
@@ -29,8 +30,9 @@ _BLOCK_WORDS = re.compile(r"TX|RX|TXD|RXD|SCLK|SCK|CLK|CS|GPIO|PWM|ADC")
 _CHIP_SUPPLY = re.compile(r"\+?[AD]?V(?:CC|DD|REF)[A-Z0-9]*")
 #: Words that may stand behind such a word and change nothing: a polarity, a channel, a voltage.
 _TRAILER = re.compile(r"[NPBLH]|\d+|\d+V\d*")
-#: Names that start with ``V`` and are no supply.
-_SIGNAL_NAMES = re.compile(r"(?:VSYNC|VCLK|VALID|VALVE|VIDEO|VCO|VTUNE|VOL|VOLUME|VIB\w*|VCOMP)\d*")
+#: Names that start with ``V`` and are no supply; ``VFB1`` is a feedback net (#1337).
+_SIGNAL_NAMES = re.compile(
+    r"(?:VFB[A-Z]?|VSYNC|VCLK|VALID|VALVE|VIDEO|VCO|VTUNE|VOL|VOLUME|VIB\w*|VCOMP)\d*")
 
 _GROUND = re.compile(r"[ADPECS]?GND[A-Z0-9]*|VSS[A-Z0-9]*|0+(?:\.0+)?V0*")
 

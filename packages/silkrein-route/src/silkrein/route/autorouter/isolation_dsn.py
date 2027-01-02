@@ -37,6 +37,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from silkrein.core.netclass_patterns import named_net
+
 from .dsn_si import IsolationClassRule
 
 # Rule-name prefixes SR-750 writes into the ``.kicad_dru``. Parsing them back is
@@ -186,7 +188,7 @@ def isolation_rules_from_project(pcb_path, *, slot_credit_mm: float = 0.0,
     for p in patterns:
         cname, pat = p.get("netclass"), p.get("pattern")
         if cname and pat:
-            by_class.setdefault(cname, []).append(pat)
+            by_class.setdefault(cname, []).append(named_net(pat))
 
     out: list[IsolationClassRule] = []
     for slug, entry in sorted(found.items()):

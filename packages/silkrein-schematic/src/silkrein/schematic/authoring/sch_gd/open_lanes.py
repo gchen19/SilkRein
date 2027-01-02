@@ -736,9 +736,41 @@ def untargeted(spec, combo: dict) -> frozenset | None:
     return frozenset(converted_nets((None, res))) - frozenset().union(*runs)
 
 
+def _found(spec, combo: dict) -> dict | None:
+    """What a finished search of ``combo`` added to it, as the combo that carries it. ``None``
+    when no search of it is remembered or it kept nothing."""
+    memo = _memo_key(spec, combo)
+    out = build_deadline.recall(_AFTER_RESCUE, memo) if memo is not None else None
+    return None if out in (None, combo, {"open_lanes": NONE_KEPT, **combo}) else out
+
+
+def _found_in_time(spec, combo: dict, diag):
+    """#1326: ``(combo, build)`` with the lanes a search cut short had already found for
+    ``combo`` (``ship_finish`` opens them to compare a refused pick), when that sheet is
+    built: no time is left to build it. ``None`` otherwise."""
+    memo = _memo_key(spec, combo)
+    if not build_deadline.cut_short() or memo is None \
+            or build_deadline.recall(_AFTER_RESCUE, memo) is None:
+        return None
+    search_stops.replay(_SEARCH_STOPS.get(memo, ()))     # ``only_compared`` dropped them
+    out = _found(spec, combo)
+    if out is None:
+        return None
+    from .verification.emit_cache import held
+    res = held(spec, out, diag)
+    return None if res is None else (dict(out), res)
+
+
 def _note_not_run(spec, combo: dict, res, reason: str) -> None:
     """#498: say so when nets stay on labels and no lane search was asked about this
-    combo. The selector's own search may have been: then nothing is missing."""
+    combo. The selector's own search may have been: then nothing is missing, unless it
+    found lanes this sheet goes without (#1326)."""
+    found = _found(spec, combo) if reason == "search_ended_early" else None
+    if found is not None:
+        search_stops.note("open_lanes", reason, detail="found for the shipped combo and left out: "
+                          + ", ".join(f"{k}={v}" for k, v in sorted(found.items())
+                                      if combo.get(k) != v))
+        return
     memo = _memo_key(spec, combo)
     if combo.get("open_lanes") is not None or memo is None \
             or build_deadline.recall(_AFTER_RESCUE, memo) is not None:
@@ -761,13 +793,17 @@ def after_rescue(spec, combo: dict, res, *, diag=None, context: dict | None = No
     ``open_lanes`` yet. Then ``slide_salvage.last_word`` (SR-3535) is asked about
     the combo that leaves. Not run under a build context (pinned poses, hex label
     nets, wire net names: the search builds context-free) or a metered budget;
-    the combo and build come back untouched then."""
+    the combo and build come back untouched then. Once the search was cut short,
+    only what it had already found and built is taken (#1326)."""
     from .glue import _run_once
     combo = dict(combo or {})
 
     def stop():                                  # #498: between builds, never inside one
         return build_deadline.stop("open_lanes")
     if context or metered or stop():
+        ready = None if context else _found_in_time(spec, combo, diag)
+        if ready is not None:
+            return ready
         _note_not_run(spec, combo, res, "build_context" if context else "search_ended_early")
         return combo, res
     out = finished_combo(spec, combo, stop)
@@ -800,4 +836,7 @@ def finished_combo(spec, combo: dict, stop=None) -> dict:
         # its ``lane_open`` record is true of every net it carries.
         out = search(spec, parse_spec(spec, strict=False), combo, stop=stop)
     # SR-3535: the last word — a slide pass that reverted whole over the salvage cap.
-    return slide_salvage.last_word(spec, dict(out))
+    done = slide_salvage.last_word(spec, dict(out))
+    if not build_deadline.cut_short():           # #1326: a stop from here on ships this
+        _remember(spec, combo, done)
+    return done

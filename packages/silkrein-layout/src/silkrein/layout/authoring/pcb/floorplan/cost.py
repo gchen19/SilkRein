@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import replace
+from functools import cached_property
 from itertools import pairwise
 
 import numpy as np
@@ -31,7 +32,9 @@ from .intents import (
     net_weights,
     noisy_and_quiet,
     switch_nodes,
+    unmeasured,
 )
+from .joined import joined_sides
 from .problem import COURTYARD_MM, GAP_MM
 from .shapes import covered, turned
 
@@ -404,6 +407,13 @@ class State:
             for r, e in bridge_pads(self.nl, sides).items()
         ]
         self.across_pads = _BridgePads(self) if self.bridges else None
+
+    @cached_property
+    def barrier_notes(self) -> dict:
+        """What :func:`isolation` says beside the distance: who is not measured, who is no barrier.
+        Only a report reads it, so a search does not pay for it."""
+        notes = {"not_measured": unmeasured(self.nl), "joined": joined_sides(self.nl)}
+        return {k: v for k, v in notes.items() if v}
 
     def _ends(self, name):
         ref, _, num = name.partition(".")
@@ -910,7 +920,12 @@ def _box_gaps(a, b):
 def isolation(s: State) -> dict | None:
     """Where the two sides of an isolation barrier come closest, for what is asked for there: from
     courtyard to courtyard, or to a pad (``K1.3``) of a part that bridges the barrier. It is a
-    wish of the search and no rule, so a full or a fixed board can have less than it asks for."""
+    wish of the search and no rule, so a full or a fixed board can have less than it asks for.
+    ``not_measured`` is there where two domains or more only meet connectors (:func:`unmeasured`):
+    the connectors of each. ``joined`` is there where a coupler or a transformer is no barrier
+    because other parts join its sides (:func:`joined_sides`). With no two sides to measure the
+    rest is ``None``."""
+    rest = s.barrier_notes
     pairs = [
         (_between(s.rects[s.index[a]], s.rects[s.index[b]]), ISOLATION_MM, a, b)
         for a, one in s.sides.items()
@@ -918,7 +933,7 @@ def isolation(s: State) -> dict | None:
         if one < other
     ]
     if not pairs:
-        return None
+        return {**dict.fromkeys(("between", "mm", "wanted_mm", "met")), **rest} if rest else None
     if s.bridges:
         pairs += s.across_pads.pairs(s)
     mm, wanted, a, b = min(pairs, key=lambda p: (min(0.0, p[0] - p[1] + 0.1), *p))
@@ -928,6 +943,7 @@ def isolation(s: State) -> dict | None:
         "mm": round(float(mm), 2),
         "wanted_mm": round(wanted, 2),
         "met": bool(mm >= wanted - 0.1),
+        **rest,
     }
 
 

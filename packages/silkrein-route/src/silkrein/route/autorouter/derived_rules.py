@@ -43,6 +43,7 @@ from pathlib import Path
 
 from silkrein.core.drc import require_readable_project
 from silkrein.core.kicad_files import project_error
+from silkrein.core.netclass_patterns import NetClasses
 
 EPS_MM = 0.01
 _NUM = r"(-?[\d.]+(?:[eE]-?\d+)?)"
@@ -113,64 +114,12 @@ class DerivedRules:
                 "via_classes": self.via_classes}
 
 
-def _pattern(text: str) -> list[re.Pattern]:
-    """A net-class pattern as KiCad reads it: a wildcard with ``*`` and ``?`` (``D[0]`` names
-    that net), or a regular expression, or a bus, whose members are patterns each.
-    ``USB{DP DM}`` holds the nets ``DP`` and ``DM``; ``~{RST}`` is a name with a bar over it."""
-    def members(name: str) -> list[str]:
-        if m := re.fullmatch(r"((?:[^\s{}]*[^\s{}~])?)\{([^{}]+)\}", name):
-            return [one for word in m[2].split() for one in members(word)]
-        if m := re.fullmatch(r"([^\s\[\]{}]*)\[(\d+)\.\.(\d+)\]([-+PN]*)", name):
-            low, high = sorted((int(m[2]), int(m[3])))
-            return [f"{m[1]}{k}{m[4]}" for k in range(low, high + 1)]
-        return [name]
-    ways = [re.compile(f"^{re.escape(text)}$")]
-    for name in members(text):
-        ways.append(re.compile(
-            "^" + re.escape(name).replace(r"\*", ".*").replace(r"\?", ".") + "$"))
-        flags = re.match(r"(?:\(\?[a-zA-Z]+\))*", name)[0]
-        try:                        # with "VBUS|HV" KiCad takes VBUS_SENSE, but not MAIN_HV
-            ways.append(re.compile(f"{flags}^{name[len(flags):]}$"))
-        except re.error:
-            continue
-    return ways
-
-
-def _number(said, otherwise: float) -> float:
-    return said if isinstance(said, (int, float)) else otherwise
-
-
 def class_clearance_of(pro: dict | None):
     """``net name -> its clearance (mm)`` from a ``.kicad_pro``, as KiCad 10 works it out
-    (measured, #491): a net is in every class that names it or has a pattern for it, and the
-    first by ``priority`` (none counts as -1), then by name, to state a clearance gives it;
-    KiCad 8 and before (settings version 3) wrote no priority, there the first in the file.
-    Else ``Default`` does, which is one of a net's classes only where the project says so, and
-    the only one of a pad without a net."""
-    settings = (pro or {}).get("net_settings") or {}
-    classes = {str(c.get("name")): c for c in settings.get("classes") or []}
-    default = float((classes.get("Default") or {}).get("clearance") or 0.0)
-    version = _number((settings.get("meta") or {}).get("version"), 4)
-    order = ({name: (name == "Default", k) for k, name in enumerate(classes)} if version < 4 else
-             {name: (_number(one.get("priority"), -1), name) for name, one in classes.items()})
-    ranked = sorted(classes, key=order.get)
-    stated = [(name, float(classes[name]["clearance"])) for name in ranked
-              if classes[name].get("clearance") is not None]
-    assigned = settings.get("netclass_assignments") or {}
-    said = [(p.get("pattern", ""), p.get("netclass"))
-            for p in settings.get("netclass_patterns") or []]
-    if version < 3:                                         # KiCad 6: in the class itself
-        said += [(net, name) for name, one in classes.items() for net in one.get("nets") or []]
-    patterns = [(_pattern(str(text)), name) for text, name in said]
-
-    def lookup(net: str) -> float:
-        if not net:
-            return default
-        named = assigned.get(net) or []
-        names = {*([named] if isinstance(named, str) else named),
-                 *(name for ways, name in patterns if any(way.match(net) for way in ways))}
-        return next((clearance for name, clearance in stated if name in names), default)
-    return lookup
+    (#491, :class:`~silkrein.core.netclass_patterns.NetClasses`); 0 where nothing says it. A
+    pad without a net is in ``Default``."""
+    classes = NetClasses((pro or {}).get("net_settings"))
+    return lambda net: float(classes.value(net, "clearance") or 0.0)
 
 
 def _setup_number(text: str, name: str) -> float:

@@ -42,6 +42,7 @@ from .root_layout import (
     plan_root_layout,
 )
 from .root_wires import plan_root_wires, root_label_anchor
+from .sheet_files import refuse_sheet_named_as_project
 from .sheets_block import block_page_order, narrow_sheets_block, sheet_title
 from .uuids import (
     deterministic_uuid,
@@ -941,6 +942,7 @@ def build_multi_sheet_project(
             "sheet_plan", _msg, parts=sorted(_conflicts),
             hint="give every unit of each named ref the same 'sheet'")
     part_sheet = {p.ref: p.sheet for p in circuit.parts}
+    refuse_sheet_named_as_project(part_sheet, project_name)                    # #1335
     spec_order_of = block_page_order(spec_dict, part_sheet) or spec_order_of   # #364
     cross_nets = _cross_sheet_nets(circuit, part_sheet)
 

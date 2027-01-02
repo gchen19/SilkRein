@@ -497,6 +497,7 @@ def _emit_bare_project(out, pro_path, circuit, result: dict, warnings_out: list)
     :func:`_pcb_result` (SR-2565)."""
     from silkrein.core.authoring import antenna_corners
     from silkrein.core.authoring.project_writer import build_pro
+    from silkrein.core.netclass_patterns import exact_patterns
 
     from ..net_settings import _board_net_settings
     _clamps: list = []     # SR-1895: classes raised to the fab floor
@@ -509,7 +510,7 @@ def _emit_bare_project(out, pro_path, circuit, result: dict, warnings_out: list)
         pro_path,
         sheet_uuid=_BARE_BOARD_SHEET_UUID,
         project_name=out.stem,
-        net_settings=_ns,
+        net_settings=exact_patterns(_ns, (n.name for n in circuit.nets)),
         text_variables=antenna_corners.text_variables(circuit.board),
     )
     result["project_path"] = str(pro_path)

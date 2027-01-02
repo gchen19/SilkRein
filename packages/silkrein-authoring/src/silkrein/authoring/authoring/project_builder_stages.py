@@ -71,6 +71,7 @@ from silkrein.core.authoring.netlist_partition import (
 from silkrein.core.authoring.pad_hole_rule import note_pad_holes
 from silkrein.core.authoring.pcb.cluster_spec import board_subsystems_restored
 from silkrein.core.authoring.via_hole_rule import via_hole_clearance_mm
+from silkrein.core.netclass_patterns import exact_patterns
 from silkrein.layout.authoring import pcb_writer
 from silkrein.layout.authoring.declared_net_rules import declared_net_warnings, needs_dru
 from silkrein.layout.authoring.net_settings import (
@@ -862,11 +863,10 @@ def _emit_board(opts: _BuildOptions, circuit, rules: _ProjectRules, recipes: _Re
     crosstalk_k_target = opts.crosstalk_k_target
     crosstalk_model = opts.crosstalk_model
     crosstalk_extrapolate = opts.crosstalk_extrapolate
-    length_match = opts.length_match
-    bus_groups = opts.bus_groups
+    length_match, bus_groups = opts.length_match, opts.bus_groups
     pcb_path, pro_path = rules.pcb_path, rules.pro_path
-    board_net_settings, _hdi_design_rules = rules.board_net_settings, rules.design_rules
-    _board_cfg, _iso_ruleset = rules.board_cfg, iso_ruleset
+    board_net_settings = exact_patterns(rules.board_net_settings, (n.name for n in circuit.nets))
+    _board_cfg, _iso_ruleset, _hdi_design_rules = rules.board_cfg, iso_ruleset, rules.design_rules
     recipe_report = recipes.report
     pro_result = build_pro_with_flag_straps(      # SR-3262: the ERC pin matrix for a strap
         circuit, pro_path, stock_library_root=opts.stock_library_root,

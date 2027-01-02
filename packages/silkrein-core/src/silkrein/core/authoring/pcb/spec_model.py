@@ -284,6 +284,8 @@ class PartSpec:
     # a spec may legitimately call a subsystem ``subsystem_0``, so the string cannot
     # say. Read through :func:`untitled_layout_groups`.
     layout_group_invented: bool = False
+    #: ``sheet`` is the one a mixed spec's unnamed parts are drawn on (#767), not the author's.
+    sheet_generated: bool = False
 
 
 def untitled_layout_groups(parts) -> frozenset[str]:

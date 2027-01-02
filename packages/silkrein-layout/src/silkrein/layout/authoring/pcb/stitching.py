@@ -56,6 +56,8 @@ def _emit_via(
 _ZONE_NET_RE = re.compile(r"\t\(zone\n\t\t\(net (\d+)\)\n")
 _ZONE_LAYER_RE = re.compile(r'\(layer "([^"]+)"\)')
 _ZONE_XY_RE = re.compile(r"\(xy (-?[\d.]+) (-?[\d.]+)\)")
+_ZONE_PRIORITY_RE = re.compile(r"\(priority (\d+)\)")
+_ZONE_UUID_RE = re.compile(r'\(uuid "([^"]+)"\)')
 
 
 def _net_pour_outlines(
@@ -80,6 +82,62 @@ def _net_pour_outlines(
         if len(pts) >= 3:
             out.setdefault(layer.group(1), []).append(pts)
     return out
+
+
+def _fill_rank(item: str) -> tuple[int, str]:
+    """Which of two zones with one outline KiCad fills: the higher priority, then the
+    higher uuid (measured with KiCad 10 on 12 pairs of ground planes, two layers each)."""
+    priority, uuid = _ZONE_PRIORITY_RE.search(item), _ZONE_UUID_RE.search(item)
+    return int(priority.group(1)) if priority else 0, uuid.group(1) if uuid else ""
+
+
+def _filled_ground_pours(
+    emitted: list[str], ids: dict[str, int],
+) -> tuple[dict[str, dict], dict[str, dict[str, str]]]:
+    """``(pours, lost)`` of the ground nets ``ids`` (#1337). ``pours[net]`` is
+    :func:`_net_pour_outlines` without the zones that stay empty because another
+    ground's zone with the same outline on that layer is filled first;
+    ``lost[net]`` is ``{layer: the net that is filled there}``."""
+    zones = [(net, _fill_rank(item), layer, pts)
+             for net, nid in ids.items() for item in emitted
+             for layer, outlines in _net_pour_outlines([item], nid).items()
+             for pts in outlines]
+    first: dict[tuple, tuple] = {}
+    for net, rank, layer, pts in zones:
+        key = (layer, tuple(pts))
+        first[key] = max(first.get(key, (rank, net)), (rank, net))
+    pours: dict[str, dict] = {net: {} for net in ids}
+    lost: dict[str, dict[str, str]] = {net: {} for net in ids}
+    for net, _rank, layer, pts in zones:
+        filled = first[layer, tuple(pts)][1]
+        if filled == net:
+            pours[net].setdefault(layer, []).append(pts)
+        else:
+            lost[net][layer] = filled
+    return pours, lost
+
+
+def _outline_area(pts: list[tuple[float, float]]) -> float:
+    return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1)
+                   in zip(pts, pts[1:] + pts[:1], strict=True))) / 2.0
+
+
+def _net_to_stitch(
+    grounds: list[str], name_to_id: dict[str, int], emitted: list[str] | None,
+    report: dict,
+) -> tuple[str, dict | None]:
+    """``(net, its pour outlines)``: the ground to stitch is the one that has the pour
+    (#1337). One poured on two layers comes before one that is not, since a via joins
+    two fills; then the larger poured area counts, then the order of ``grounds``."""
+    if emitted is None:
+        return grounds[0], None
+    pours, lost = _filled_ground_pours(emitted, {n: name_to_id[n] for n in grounds})
+    net = max(grounds, key=lambda n: (
+        len(pours[n]) >= 2,
+        sum(_outline_area(o) for outlines in pours[n].values() for o in outlines)))
+    if lost[net]:
+        report["filled_by_another_ground"] = lost[net]
+    return net, pours[net]
 
 
 def _block_end(text: str, start: int) -> int:
@@ -240,7 +298,8 @@ def _generate_stitch_vias(
     may sit (``None`` ⇒ the via diameter plus ``keepout_mm``).
 
     ``emitted`` (SR-1796) is the board's items emitted so far — the pours included.
-    The stitched net's pour outlines are read back from it per layer
+    Of several ground nets the one that has the pour is stitched (#1337,
+    :func:`_net_to_stitch`). Its pour outlines are read back from it per layer
     (:func:`_net_pour_outlines`), so the grid follows the pours the board
     actually carries rather than the ones that were requested. A stitch
     via does work only where it joins **two** same-net fills, so a grid point is
@@ -254,7 +313,9 @@ def _generate_stitch_vias(
     ``net``, ``pour_layers``, ``candidates``, ``vias``,
     ``skipped_not_joining_two_pours`` and, when anything was dropped, ``reason``;
     ``refused_for_hole_room`` (#904) lists the points given up beside a pad's hole or
-    a mounting hole, each with the rule, its distance and the one there.
+    a mounting hole, each with the rule, its distance and the one there;
+    ``filled_by_another_ground`` (#1337) names the layers where the net's zone stays
+    empty because another ground's identical zone is filled.
 
     Drops a regular grid of GND through-vias at ``pitch_mm`` across the board,
     skipping any point whose via pad (``via_size_mm`` + ``keepout_mm``) would
@@ -295,12 +356,11 @@ def _generate_stitch_vias(
         report.update(_stitch_report(None, None, 0, 0),
                       reason="no ground net on this board")
         return []
-    gid = name_to_id[gnd_nets[0]]
-    pour_outlines = (_net_pour_outlines(emitted, gid)
-                     if emitted is not None else None)
+    net, pour_outlines = _net_to_stitch(gnd_nets, name_to_id, emitted, report)
+    gid = name_to_id[net]
     pts = _inset_rect(edge_rect, clearance_mm + via_size_mm / 2.0)
     if pts is None:
-        report.update(_stitch_report(gnd_nets[0], pour_outlines, 0, 0),
+        report.update(_stitch_report(net, pour_outlines, 0, 0),
                       reason="board too small for a stitch grid")
         return []
     x0, y0 = pts[0]
@@ -353,18 +413,18 @@ def _generate_stitch_vias(
         return not any((px - hx) ** 2 + (py - hy) ** 2 < r * r
                        for (hx, hy, r) in drilled)
 
-    room = HoleRoomLedger(circuit, board, net=gnd_nets[0], size_mm=via_size_mm,
+    room = HoleRoomLedger(circuit, board, net=net, size_mm=via_size_mm,
                           drill_mm=via_drill_mm, mounting_holes=mounting_holes)
     if style == "targeted":
         return _targeted_stitch_vias(
-            circuit, gnd_nets[0], gid, pour_outlines, report,
+            circuit, net, gid, pour_outlines, report,
             rect=(x0, y0, x1, y1), pitch_mm=pitch_mm, via_size_mm=via_size_mm,
             via_drill_mm=via_drill_mm, keepout_mm=keepout_mm,
             via_pitch_mm=via_pitch_mm, grid_clear=_clear, drilled=drilled,
             keepouts=keepouts, priority_refs=priority_refs, on_board=on_board, room=room)
 
     points, candidates = _grid_points((x0, y0, x1, y1), pitch_mm, _clear, pour_outlines, room)
-    report.update(_stitch_report(gnd_nets[0], pour_outlines, candidates, len(points)))
+    report.update(_stitch_report(net, pour_outlines, candidates, len(points)))
     room.report(report)
     return [_emit_via(gid, px, py, size_mm=via_size_mm, drill_mm=via_drill_mm)
             for px, py in points]

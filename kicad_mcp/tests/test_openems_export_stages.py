@@ -11,6 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from silkrein.core.netclass_patterns import NetClasses
 
 from kicad_mcp.openems.export import export_to_csxcad
 from kicad_mcp.openems.export_stages import (
@@ -71,9 +72,10 @@ def test_export_inputs_refuses_a_board_with_no_copper_and_an_empty_region(tmp_pa
 
 
 def test_clearance_resolver_prefers_the_nets_class_then_the_default_then_the_ui_fallback():
-    r = _ClearanceResolver(net_names={1: "SIG", 2: "CLK_P", 3: "X"},
-                           cls_clear={"fast": 0.4, "Default": 0.2},
-                           cls_assign={"SIG": "fast"}, cls_patterns=[("CLK_*", "fast")],
+    classes = NetClasses({"classes": [{"name": "fast", "clearance": 0.4}],
+                          "netclass_assignments": {"SIG": "fast"},
+                          "netclass_patterns": [{"pattern": "CLK_*", "netclass": "fast"}]})
+    r = _ClearanceResolver(net_names={1: "SIG", 2: "CLK_P", 3: "X"}, classes=classes,
                            fallback_clearance_mm=0.25)
     assert r(1) == 0.4                           # assigned class
     assert r(2) == 0.4                           # pattern-matched class

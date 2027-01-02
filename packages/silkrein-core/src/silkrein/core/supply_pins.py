@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Iterable, Mapping
 
-from silkrein.core.component_values import parse_value
+from silkrein.core.component_values import parse_field
 from silkrein.core.control_nets import is_control_name
 from silkrein.core.pin_limits import is_ground_name
 
@@ -29,9 +29,10 @@ def is_ground(name: str | None) -> bool:
 
 
 def farads(part) -> float:
-    """The value of a capacitor, infinite when it cannot be read."""
+    """The value of a capacitor, also with its rating behind it (``100uF 35V``); infinite when
+    it cannot be read."""
     try:
-        v = parse_value(getattr(part, "value", None))
+        v = parse_field(getattr(part, "value", None))
     except Exception:
         v = None
     return v if v is not None and v > 0 else float("inf")

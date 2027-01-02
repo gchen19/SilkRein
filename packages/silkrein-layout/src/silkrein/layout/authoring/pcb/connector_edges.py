@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from itertools import product
 
 from . import footprint_geom as geom
-from .mating_side import along_rotation, mating_rotation, mating_side
+from .mating_side import along_rotation, is_antenna, mating_rotation, mating_side
 from .placer_constraints import _EDGE_OUTWARD, _part_center_half
 from .two_sides import in_the_way
 
@@ -100,8 +100,11 @@ def facing_rotation(part, edge: str, clearance_mm: float) -> float:
     point it outward, whichever of its sides is the longer (#1045). Any other
     part lies with its longer side along the edge, and its pads are flipped
     inboard when they sit more than :data:`_ASYMMETRY_MM` off the centre of its
-    placement box; a symmetric part keeps the lower rotation.
+    placement box; a symmetric part keeps the lower rotation. An antenna keeps the
+    rotation the spec gave it, as in the column (#1336).
     """
+    if is_antenna(part.footprint):
+        return part.rotation_deg % 360.0
     outward = _EDGE_OUTWARD[edge]
     rot = mating_rotation(part, outward)
     if rot is not None:
@@ -114,8 +117,9 @@ def facing_rotation(part, edge: str, clearance_mm: float) -> float:
 
 def one_way_round(part, edge: str, rot: float, clearance_mm: float) -> bool:
     """Must ``part``, at ``rot`` on ``edge``, stay that way round? True for a part
-    with a mating side; a symmetric header may be turned by 180 degrees."""
-    return (mating_side(part) is not None
+    with a mating side and for an antenna; a symmetric header may be turned by 180
+    degrees."""
+    return (is_antenna(part.footprint) or mating_side(part) is not None
             or abs(pads_outward(part, edge, rot, clearance_mm)) > _ASYMMETRY_MM)
 
 

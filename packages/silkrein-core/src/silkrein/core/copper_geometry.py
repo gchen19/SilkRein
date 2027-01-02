@@ -37,10 +37,10 @@ a 1 nm segment is plotted, one of 0.4 nm is not.
 some of these items the way their DRC sees them: by 10.0.4 a zero-length stroke is
 the round dot of its pen and a polygon is plotted as written (no simplification, so a
 polygon on one line is its pen's stroke); 10.0.9 also plots an arc whose mid point is
-one of its ends as the straight run. A zero-size rectangle and a polygon whose points
-all coincide still plot nothing. :data:`PLOT_RULES` is that table and
-:func:`plot_rules_for` picks the row for a ``kicad-cli version``; the table above is
-the 10.0.0 row, and the default.
+one of its ends, or whose centre is out of range, as the straight run. A
+zero-size rectangle and a polygon whose points all coincide still plot nothing.
+:data:`PLOT_RULES` is that table and :func:`plot_rules_for` picks the row for a
+``kicad-cli version``; the table above is the 10.0.0 row, and the default.
 
 Three more readings follow the plot (``tests/test_copper_reader_plot_3479_3480_3481.py``
 re-measures each): a copper graphic with no fill and a stroke width of 0 has a 0.1 mm
@@ -48,6 +48,13 @@ pen (SR-3479 — KiCad's DRC sees it too, so it is drawn in every mode); and, wh
 ``as_plotted``, an arc whose mid point is one of its ends is the arc KiCad plots for it
 (SR-3480, :func:`silkrein.core.arc_geometry.plotted_arc_circle`), and a polygon is
 simplified first, so a spike goes with its pen (SR-3481, :func:`simplified_outline`).
+
+**One item has no defined area on the film (#124).** A ``gr_arc`` / ``fp_arc`` so flat
+that its centre is more than 2³¹ nm away can be plotted about a centre that is cut off, so
+that its two ends do not fit one circle, or the long way round. What a CAM tool makes of
+it is not known. No area is guessed: it is left out and listed in
+``BoardCopper.plot_undefined``. :mod:`silkrein.core.flat_arc_plot` says which arcs those
+are; the others that flat plot as the straight run, and are read so.
 """
 from __future__ import annotations
 
@@ -70,6 +77,7 @@ from .copper_raster import (
     rot,
     shoelace,
 )
+from .flat_arc_plot import STRAIGHT, flat_arc_plot
 
 #: The shape kinds a layer's copper is reported under.
 KINDS = ("zones", "tracks", "pads", "vias", "graphics")
@@ -107,6 +115,9 @@ class BoardCopper:
     #: ``at_mm``, ``width_mm`` and, where the file gives them, ``net`` / ``reference``
     #: / ``uuid``.
     not_plotted: list[dict[str, Any]] = field(default_factory=list)
+    #: One record (same keys) per item that is left out because the gerber plot of it is
+    #: not the arc in the file, so its copper is not known (#124).
+    plot_undefined: list[dict[str, Any]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     #: ``{layer: mm}`` — length of item boundary that is (or may be) curved, zone
     #: fills left out. An area KiCad takes from its polygonised shapes falls short of
@@ -211,6 +222,9 @@ NOT_PLOTTED_KINDS = ("track_zero_length", "arc_track_zero_length",
                      "copper_line_zero_length", "copper_rect_zero_size",
                      "copper_poly_zero_area")
 
+#: The ``not_counted`` kind of a graphic arc so flat that the plot misdraws it (#124).
+ARC_CENTRE_OUT_OF_RANGE = "copper_arc_centre_out_of_range"
+
 #: KiCad plots a track arc whose mid point is within this many nm of both its ends as
 #: the straight segment start → end (measured: 9 nm is, 10 nm is not).
 ARC_TRACK_DEGENERATE_NM = 10
@@ -246,6 +260,9 @@ class PlotRules:
     #: ``rratio * min(w, h) + margin`` (#100); off: the corner is recomputed from the
     #: grown size, ``rratio * min(w + 2m, h + 2m)`` — a squarer corner
     offsets_roundrect_mask: bool = True
+    #: a graphic arc whose centre is out of range (2³¹ nm) plots as the straight run start
+    #: → end (#124); off: about the centre cut off at the limit, which need not fit
+    straightens_flat_arcs: bool = False
 
 
 #: Measured, oldest first. The 10.0.4 row was measured on 10.0.4 (official AppImage)
@@ -258,7 +275,7 @@ PLOT_RULES: tuple[PlotRules, ...] = (
     PlotRules("10.0.4", drops_zero_length_strokes=False, simplifies_polygons=False,
               half_circle_arcs=True),
     PlotRules("10.0.9", drops_zero_length_strokes=False, simplifies_polygons=False,
-              half_circle_arcs=False),
+              half_circle_arcs=False, straightens_flat_arcs=True),
 )
 
 
@@ -364,10 +381,12 @@ class _Reader:
         self.arc_rule: str | None = \
             "shape" if as_plotted and self.rules.half_circle_arcs else None
         self.not_plotted: list[dict[str, Any]] = []
+        self.plot_undefined: list[dict[str, Any]] = []
         self.nets: dict[int, str] = {
             n[1]: _s(n[2]) for n in doc
             if sexpr.tag_of(n) == "net" and len(n) >= 3 and isinstance(n[1], int)}
         self.reference: str | None = None       # of the footprint being read
+        self.footprint_at = (0.0, 0.0, 0.0)     # its (x, y, angle); zeros on the board
         self.copper: list[str] = []
         for layer in (sexpr.first(doc, "layers") or [])[1:]:
             if isinstance(layer, list) and len(layer) >= 3 and \
@@ -388,7 +407,8 @@ class _Reader:
 
     def leave_out(self, kind: str, node: list, layers: list[str], at: Point,
                   width: float) -> None:
-        """Name one item the gerber plot draws no copper for (SR-3326)."""
+        """Name one item the gerber plot draws no copper for (SR-3326), or draws in a
+        way that is not the arc in the file (#124)."""
         self.not_counted[kind] += 1
         rec: dict[str, Any] = {"kind": kind, "item": sexpr.tag_of(node), "layers": layers,
                                "at_mm": [round(at[0], 6), round(at[1], 6)],
@@ -401,7 +421,8 @@ class _Reader:
         uuid = sexpr.value_of(node, "uuid")
         if uuid is not None:
             rec["uuid"] = _s(uuid)
-        self.not_plotted.append(rec)
+        (self.plot_undefined if kind == ARC_CENTRE_OUT_OF_RANGE
+         else self.not_plotted).append(rec)
 
     def stroke(self, layer: str, kind: str, pts: list[Point], width: float,
                bent: bool = False) -> None:
@@ -435,6 +456,12 @@ class _Reader:
                 self.not_counted["copper_curve"] += 1
             return None
         return [tf(*p) for p in bezier_points(*pts, self.max_err)]
+
+    def flat_arc(self, node: list) -> str | None:
+        """What the plot makes of an arc whose centre is out of range (#124)."""
+        a, m, e = (_xy(sexpr.first(node, k)) for k in ("start", "mid", "end"))
+        return flat_arc_plot(a, m, e, self.footprint_at,
+                             straightens=self.rules.straightens_flat_arcs)
 
     def closed_run(self, tag: str, node: list, tf) -> list[Point] | None:
         """The outline of a ``rect`` / ``circle`` / ``poly`` item in board mm — a
@@ -486,6 +513,11 @@ class _Reader:
                 self.edge_open.append(line)
         if cu and width > 0 and self.as_plotted and (loop or line):
             gone = _graphic_not_plotted(tag, node, self.max_err, self.rules)
+            flat = self.flat_arc(node) if tag == "arc" else None
+            if flat == STRAIGHT:
+                line = [line[0], line[-1]]
+            elif flat:
+                gone = ARC_CENTRE_OUT_OF_RANGE
             if gone:
                 self.leave_out(gone, node, cu, (loop or line)[0], width)
                 return
@@ -631,7 +663,8 @@ class _Reader:
                 # KiCad polygonises a pad primitive, and there an arc whose start is
                 # its end has no sweep: it plots the pen put down once (SR-3325)
                 pts = [tf(*a), tf(*a)] if math.dist(a, e) < 1e-9 else \
-                    [tf(*p) for p in arc_points(a, m, e, self.max_err)]
+                    [tf(*p) for p in arc_points(a, m, e, self.max_err,
+                                                plotted=self.arc_rule and "pad")]
                 self.stroke(layer, "pads", pts, width, bent=len(pts) > 2)
         elif tag == "circle":
             c, e = _xy(sexpr.first(prim, "center")), _xy(sexpr.first(prim, "end"))
@@ -658,6 +691,7 @@ class _Reader:
     def footprint(self, node: list) -> None:
         fx, fy, frot = _at(node)
         self.reference = _footprint_reference(node)
+        self.footprint_at = (fx, fy, frot)
 
         def tf(u: float, v: float) -> Point:
             du, dv = rot(u, v, -frot)
@@ -672,6 +706,7 @@ class _Reader:
             elif tag == "zone":
                 self.not_counted["footprint_zone"] += 1
         self.reference = None
+        self.footprint_at = (0.0, 0.0, 0.0)
 
 
 def _drill_offset(pad: list) -> Point | None:
@@ -865,10 +900,11 @@ def read_board_copper(pcb: Path | str, *, max_err_mm: float = 0.001,
         zones=zones, zones_filled=filled, keepout_zones=keepouts,
         zone_fill_area={k: round(v, 4) for k, v in fill_area.items()},
         zones_unfilled=unfilled, not_counted=dict(rd.not_counted),
-        not_plotted=rd.not_plotted, notes=notes,
+        not_plotted=rd.not_plotted, plot_undefined=rd.plot_undefined, notes=notes,
         curved_edge_mm=rd.curved)
 
 
-__all__ = ["KINDS", "NOT_PLOTTED_KINDS", "PLOT_RULES", "ZERO_WIDTH_PEN_MM", "BoardCopper",
-           "PlotRules", "Shape", "pad_primitive_shapes", "plot_rules_for", "read_board_copper",
-           "rect_delta", "simplified_outline", "trapezoid_corners"]
+__all__ = ["ARC_CENTRE_OUT_OF_RANGE", "KINDS", "NOT_PLOTTED_KINDS", "PLOT_RULES",
+           "ZERO_WIDTH_PEN_MM", "BoardCopper", "PlotRules", "Shape", "pad_primitive_shapes",
+           "plot_rules_for", "read_board_copper", "rect_delta", "simplified_outline",
+           "trapezoid_corners"]

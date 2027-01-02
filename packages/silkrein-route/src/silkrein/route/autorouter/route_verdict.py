@@ -39,10 +39,10 @@ import copy
 import json
 import math
 import re
-from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Any
 
+from silkrein.core.netclass_patterns import NetClasses
 from silkrein.core.run_report import no_report_reason, read_report
 
 #: #186: item kinds a router lays. ``items[*].description`` starts with one of
@@ -253,33 +253,9 @@ def _track_length(pts: dict) -> float:
     return math.dist(a, b)
 
 
-def _class_widths(doc: dict) -> tuple[dict[str, float], list[tuple[str, str]], dict]:
-    ns = doc.get("net_settings") or {}
-    widths = {}
-    for c in ns.get("classes") or []:
-        if isinstance(c, dict) and c.get("name") and isinstance(c.get("track_width"), int | float):
-            widths[str(c["name"])] = float(c["track_width"])
-    pats = [(str(p.get("pattern")), str(p.get("netclass")))
-            for p in ns.get("netclass_patterns") or []
-            if isinstance(p, dict) and p.get("pattern") and p.get("netclass")]
-    assigned = ns.get("netclass_assignments")
-    return widths, pats, assigned if isinstance(assigned, dict) else {}
-
-
-def _class_of(net: str, pats: list[tuple[str, str]], assigned: dict) -> str:
-    if isinstance(assigned.get(net), str):
-        return assigned[net]
-    if isinstance(assigned.get(net), list) and assigned[net]:
-        return str(assigned[net][0])
-    for pat, cls in pats:
-        if pat == net or fnmatchcase(net, pat):
-            return cls
-    return "Default"
-
-
 def narrow_class_tracks(routed_pcb: Path | str, project_pcb: Path | str) -> list[dict]:
-    """Tracks on ``routed_pcb`` narrower than the ``track_width`` of their net's
-    class in ``project_pcb``'s sibling ``.kicad_pro`` (#246).
+    """Tracks on ``routed_pcb`` narrower than the ``track_width`` their net's classes
+    give it in ``project_pcb``'s sibling ``.kicad_pro`` (#246).
 
     One record per (net, width): ``{netclass, net, field: "routed_track_width",
     value, floor, rule, length_mm, segments, layers}`` — ``value`` the laid width,
@@ -293,7 +269,7 @@ def narrow_class_tracks(routed_pcb: Path | str, project_pcb: Path | str) -> list
         return []
     if not isinstance(doc, dict):
         return []
-    widths, pats, assigned = _class_widths(doc)
+    classes = NetClasses(doc.get("net_settings"))
     names = {m.group(1): m.group(2) for m in _NET_TABLE.finditer(text)}
     runs: dict[tuple[str, float], dict] = {}
     for body in _blocks(text):
@@ -301,14 +277,13 @@ def narrow_class_tracks(routed_pcb: Path | str, project_pcb: Path | str) -> list
         if w is None or net is None:
             continue
         name = net.group(1) if net.group(1) is not None else names.get(net.group(2), "")
-        cls = _class_of(name, pats, assigned) if name else None
-        floor = widths.get(cls) if cls else None
+        floor = classes.value(name, "track_width") if name else None
         width = float(w.group(1))
-        if floor is None or width >= floor - _WIDTH_TOL_MM:
+        if not isinstance(floor, int | float) or width >= floor - _WIDTH_TOL_MM:
             continue
         r = runs.setdefault((name, round(width, 4)), {
-            "netclass": cls, "net": name, "field": "routed_track_width",
-            "value": round(width, 4), "floor": floor,
+            "netclass": classes.stated_by(name, "track_width"), "net": name,
+            "field": "routed_track_width", "value": round(width, 4), "floor": float(floor),
             "length_mm": 0.0, "segments": 0, "layers": []})
         r["length_mm"] += _track_length({t: (float(x), float(y))
                                          for t, x, y in _PT.findall(body)})

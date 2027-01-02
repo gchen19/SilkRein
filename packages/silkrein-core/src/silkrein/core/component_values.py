@@ -57,6 +57,8 @@ _NUMBER = re.compile(r"^([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)\s*(.*)$", re
 # The infix letter is case-exact and the fraction short, so a part number
 # ("2N7002", "1N4148") is not read as 2.7002 n.
 _INFIX = re.compile(r"^(\d+)([pnumkKMGTRr])(\d{1,3})([A-Za-z]*)$")
+#: The marking of a resistor below an ohm: ``R010`` is 0.01 ohm, ``R47`` is 0.47.
+_BELOW_AN_OHM = re.compile(r"^[Rr](\d{1,4})$")
 
 
 @dataclass(frozen=True)
@@ -133,6 +135,23 @@ def parse_value(text: Any) -> float | None:
         return float(text)
     got = parse(text)
     return None if got is None else got.value
+
+
+def parse_field(text: Any, *, resistor: bool = False) -> float | None:
+    """The value a Value field says first, where a rating or a tolerance may follow:
+    ``100uF 35V``, ``10u/25V``, ``100 nF 50V``. On a ``resistor`` a bare number with more
+    behind it is ohms (``0.01 1%``) and so is ``R010``; on another part the first says
+    nothing (``100 50V`` is not 100 F) and the second is no value."""
+    got = parse_value(text)
+    if got is not None or not isinstance(text, str) or not text.strip():
+        return got
+    words = re.split(r"[\s/,;]+", text.strip())
+    got = parse_value(" ".join(words[:2]))
+    if got is None and (resistor or any(c.isalpha() for c in words[0])):
+        got = parse_value(words[0])
+    if got is None and resistor and (m := _BELOW_AN_OHM.match(words[0])):
+        got = float(f"0.{m.group(1)}")
+    return got
 
 
 def spice_token(value: Any) -> tuple[str, ComponentValue | None]:
@@ -291,6 +310,6 @@ def report_warnings(report: dict) -> list[str]:
 
 __all__ = [
     "CONVENTION", "DEVICE_LINE", "ComponentValue", "ngspice_reading",
-    "normalize_netlist_values", "parse", "parse_value", "reading_differs",
+    "normalize_netlist_values", "parse", "parse_field", "parse_value", "reading_differs",
     "report_warnings", "spice_token",
 ]

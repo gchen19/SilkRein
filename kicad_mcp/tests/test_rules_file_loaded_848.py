@@ -106,7 +106,7 @@ def test_a_good_rules_file_is_graded_as_before(project):
 
 def test_a_net_that_is_not_on_the_board_is_a_warning(project, monkeypatch):
     from silkrein.fab.fab_drc import board_drc_record
-    from silkrein.server.tools.core import verify
+    from silkrein.server.tools.core import design_review, verify
 
     pcb, line = project(RULE.replace("SWDIO", "SWDI0"))
     with pytest.warns(UserWarning, match="names net 'SWDI0'"):
@@ -118,6 +118,10 @@ def test_a_net_that_is_not_on_the_board_is_a_warning(project, monkeypatch):
         rec = board_drc_record(KiCadCli(), pcb, pcb.with_suffix(".kicad_sch"),
                                pcb.parent / "drc.json")
     assert rec["verdict"] == "pass" and "SWDI0" in rec["rules_warnings"][0]
+    with pytest.warns(UserWarning):                     # #1316: and so says the review
+        got = design_review(str(pcb))["checks"]["drc"]
+    assert got["dru_warnings"] == drc["design_rules"]["dru_warnings"]
+    assert row["message"] in got["dru_warnings"][0]
 
 
 @pytest.mark.parametrize(("condition", "bad"), [

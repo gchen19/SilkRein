@@ -188,7 +188,8 @@ def assign_groups(interior, nets) -> tuple[dict[str, str], dict[str, str]]:
     group_of: dict[str, str] = {}
     how: dict[str, str] = {}
     for p in interior:
-        label = getattr(p, "subsystem", None) or getattr(p, "sheet", None)
+        sheet = None if getattr(p, "sheet_generated", False) else getattr(p, "sheet", None)
+        label = getattr(p, "subsystem", None) or sheet
         if label:
             group_of[p.ref], how[p.ref] = str(label), "declared"
         elif pads.get(p.ref, 0) >= MAJOR_HUB_MIN_PADS:

@@ -127,6 +127,18 @@ def remember(spec: dict, combo: dict | None, ctx: dict | None, res) -> None:
             _RUN_CACHE[k] = copy.deepcopy(res)
 
 
+def held(spec: dict, combo: dict | None, diag=None):
+    """:func:`cached_run_once` without the build: a private copy of the build the memo holds,
+    or ``None``. ``diag`` gets the records that build wrote, as if it had been built under it
+    (``build_memo.baseline`` does the same)."""
+    with symbol_snapshot():
+        res = copy.deepcopy(_RUN_CACHE.get(_key(spec, combo)))
+    if res is not None and diag is not None:
+        diag.records.extend(res.diag.records)
+        res.diag = diag
+    return res
+
+
 def stats() -> dict:
     """Hit/miss counters (diagnostic — lets the gate report the speedup)."""
     return dict(_STATS)

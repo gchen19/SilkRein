@@ -28,7 +28,7 @@ from pathlib import Path
 from silkrein.core import sexpr
 from silkrein.core.copper_geometry import Shape, _expand_copper, _layers_of, _pts, _Reader, _s
 from silkrein.core.kicad_files import read_project
-from silkrein.core.netclass_patterns import holds_net
+from silkrein.core.netclass_patterns import NetClasses
 
 #: A net class whose name says it is impedance-controlled or RF. ``Z<ohm>_<net>`` is
 #: what ``build_project`` writes for ``board.impedance_targets``.
@@ -90,32 +90,18 @@ def _net_name(node: list, id_to_name: dict[int, str]) -> str:
     return str(v)
 
 
-def _project_classes(pcb: Path) -> tuple[list[dict], list[tuple[str, str]], dict]:
-    pro = pcb.with_suffix(".kicad_pro")
+def _project_classes(pcb: Path) -> NetClasses:
     try:
-        ns = read_project(pro).get("net_settings") or {}
+        return NetClasses(read_project(pcb.with_suffix(".kicad_pro")).get("net_settings"))
     except (OSError, ValueError):
-        return [], [], {}
-    pats = [(str(p.get("pattern", "")), str(p.get("netclass", "")))
-            for p in ns.get("netclass_patterns") or []]
-    assigned = ns.get("netclass_assignments") or {}
-    return list(ns.get("classes") or []), pats, assigned
-
-
-def _classes_of(net: str, pats, assigned) -> set[str]:
-    out = {str(c) for c in (assigned.get(net) or [])} if isinstance(
-        assigned.get(net), list) else ({str(assigned[net])} if net in assigned else set())
-    for pat, cls in pats:
-        if pat and holds_net(pat, net):
-            out.add(cls)
-    return out
+        return NetClasses(None)
 
 
 def sensitive_net_map(pcb: Path, nets: set[str], avoid_nets, avoid_classes) -> dict[str, str]:
     """``{net: reason}`` — the nets thieving keeps ``rf_clearance_mm`` away from."""
-    classes, pats, assigned = _project_classes(pcb)
-    sensitive_cls = {str(c.get("name")) for c in classes if c.get("name") != "Default"
-                     and SENSITIVE_CLASS_RE.search(str(c.get("name")))}
+    of = _project_classes(pcb)
+    sensitive_cls = {name for name in of.classes
+                     if name != "Default" and SENSITIVE_CLASS_RE.search(name)}
     sensitive_cls |= {str(c) for c in (avoid_classes or [])}
     out: dict[str, str] = {}
     for net in sorted(nets):
@@ -124,7 +110,7 @@ def sensitive_net_map(pcb: Path, nets: set[str], avoid_nets, avoid_classes) -> d
         if net in (avoid_nets or []):
             out[net] = "named by the caller (avoid_nets)"
             continue
-        hit = sorted(_classes_of(net, pats, assigned) & sensitive_cls)
+        hit = sorted((set(of.names(net)) - {"Default"}) & sensitive_cls)
         if hit:
             out[net] = f"net class {hit[0]}"
         elif SENSITIVE_NET_RE.search(net):

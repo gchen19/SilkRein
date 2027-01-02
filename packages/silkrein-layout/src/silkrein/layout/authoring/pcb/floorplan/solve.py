@@ -832,7 +832,7 @@ def _wrong(run, hold) -> tuple[int, int, int, float]:
     faults = len(run.s.overlaps()) + len(run.s.off_board()) + len(broken)
     gap = isolation(run.s)
     by = sum(row.get("broken_by_mm") or 0.0 for row in broken)
-    if close := gap is not None and not gap["met"]:
+    if close := gap is not None and gap["met"] is False:
         by += gap["wanted_mm"] - gap["mm"]
     return faults, int(close), run.taken_off, round(by, 1)
 

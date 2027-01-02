@@ -17,7 +17,7 @@ import pytest
 from silkrein.authoring.authoring.return_path_sites import read_site_rules
 from silkrein.core.authoring.diff_pair_coupling import nets_by_pair_class
 from silkrein.core.netclass_patterns import holds, holds_net
-from silkrein.em.openems.export_geometry import _net_class_clearances
+from silkrein.em.openems.export_geometry import _net_classes
 from silkrein.em.openems.export_stages import _ClearanceResolver
 from silkrein.fab.authoring.impedance_coupon import declared_impedance_classes
 from silkrein.fab.copper_thieving_board import sensitive_net_map
@@ -101,8 +101,7 @@ def _thieving(pcb, nets):
 
 
 def _openems(pcb, nets):
-    clear, assigned, patterns = _net_class_clearances(pcb)
-    resolve = _ClearanceResolver(dict(enumerate(nets)), clear, assigned, patterns, 0.2)
+    resolve = _ClearanceResolver(dict(enumerate(nets)), _net_classes(pcb), 0.2)
     return {n for k, n in enumerate(nets) if resolve(k) == 0.7}
 
 
@@ -135,8 +134,8 @@ def test_the_rows_tell_the_two_readings_apart():
 
 
 def test_a_pattern_that_is_not_read_holds_no_net():
-    assert holds("{DP DM}", {"DP"}) is None
-    assert not holds_net("{DP DM}", "DP")
+    assert holds("SW[[:alpha:]]", {"SWA"}) is None
+    assert not holds_net("SW[[:alpha:]]", "SWA")
 
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
@@ -169,15 +168,15 @@ def test_a_coupon_class_names_no_net_the_board_lacks(tmp_path):
 
 
 def test_the_placement_context_lists_the_nets_a_net_name_holds(monkeypatch):
-    """The build writes net names as patterns; ``VBAT+`` holds ``VBAT`` too. A net of two
-    classes is in the one with the lower priority number."""
+    """The build writes net names as patterns, ``VBAT+`` so that it does not hold ``VBAT``
+    (#1309). A net of two classes is in the one with the lower priority number."""
     from silkrein.layout.authoring import net_settings
     classes = [_class("Default", 0.2), _class("Slow", 0.2, priority=9), _class("Fast", 0.3)]
-    rows = [("VBAT", "Slow"), ("VBAT+", "Fast"), ("SIG", "Slow")]
-    circuit = SimpleNamespace(nets=[SimpleNamespace(name=n) for n in ("VBAT", "VBAT+")])
+    rows = [("VBAT", "Slow"), ("VBAT+", "Fast"), ("SIG", "Slow"), ("TWO", "Slow"), ("T*", "Fast")]
+    circuit = SimpleNamespace(nets=[SimpleNamespace(name=n) for n in ("TWO", "VBAT", "VBAT+")])
     monkeypatch.setattr(net_settings, "_board_net_settings", lambda *_a, **_k: {
         "classes": classes,
         "netclass_patterns": [{"pattern": p, "netclass": c} for p, c in rows]})
     got, _clamps, _source = placement_context._net_classes(circuit)
-    assert got["Fast"]["nets"] == ["VBAT+", "VBAT"]
-    assert got["Slow"]["nets"] == []
+    assert got["Fast"]["nets"] == ["VBAT+", "TWO"]
+    assert got["Slow"]["nets"] == ["VBAT"]

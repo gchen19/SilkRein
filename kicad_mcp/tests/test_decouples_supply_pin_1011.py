@@ -125,6 +125,18 @@ def test_several_capacitors_are_spread_over_the_supply_pins():
     assert name_supply_pins(c.parts, c.nets) == {"C2": "U9.6"}
 
 
+def test_the_smallest_first_also_with_a_rating_behind_the_value():
+    """#1323: ``100uF 35V`` was no value, so the order was that of the references."""
+    spec = {"parts": [
+        {"ref": "U9", "value": "X", "footprint": "Package_QFP:TQFP-32_7x7mm_P0.8mm"},
+        {"ref": "C1", "value": "100uF 35V", **C0603, "decouples": "U9"},
+        {"ref": "C2", "value": "100nF/50V", **C0603, "decouples": "U9"}],
+        "nets": [{"name": "+5V", "nodes": [["U9", "4"], ["U9", "6"], ["C1", "1"], ["C2", "1"]]},
+                 {"name": "GND", "nodes": [["U9", "3"], ["C1", "2"], ["C2", "2"]]}]}
+    c = _circuit(spec)
+    assert name_supply_pins(c.parts, c.nets) == {"C2": "U9.4", "C1": "U9.6"}
+
+
 @pytest.mark.parametrize(
     "ground", ["GNDA", "GNDD", "GND1", "GND_ISO", "0V", "EARTH", "VSSA", "AGND"])
 def test_a_ground_net_of_any_common_name_is_no_target(ground):

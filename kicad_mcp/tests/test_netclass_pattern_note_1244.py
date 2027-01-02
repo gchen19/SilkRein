@@ -38,10 +38,11 @@ def project(tmp_path):
 
 
 HELD = ("SWDIO", "SWD*", "*WDIO", "SWDI?", "SWD.*", "SWDI[O]", "(SWDIO|SWCLK)", "^SWDIO$",
-        "LED[0..3]", "LED[3..0]", "NC{slash}X", "NC*X")
+        "LED[0..3]", "LED[3..0]", "NC{slash}X", "NC*X", "{SWDIO SWCLK}", "X{NOPE SWDIO}",
+        "(?i)swdio")
 DEAD = ("NOSUCHNET", "swdio", "swd*", "WDI", "SWD", "/SWDIO", "*NOPE*", "LED[2..3]",
-        "NC/X")
-UNREAD = ("{SWDIO SWCLK}", "(?i)swdio", "SWDI[[:alpha:]]")
+        "NC/X", "{NOPE NEIN}")
+UNREAD = ("SWDI[[:alpha:]]", r"\QSWDIO\E")
 
 
 def test_a_pattern_is_matched_as_kicad_matches_it(project):
@@ -51,7 +52,7 @@ def test_a_pattern_is_matched_as_kicad_matches_it(project):
     assert got["netclass_not_checked"] == list(UNREAD)
     note = got["netclass_note"]
     assert "'NOSUCHNET' (class Mine)" in note and "did you mean 'SWDIO'" in note
-    assert "6 more" in note and "not checked: '{SWDIO SWCLK}'" in note
+    assert "7 more" in note and "not checked: 'SWDI[[:alpha:]]'" in note
 
 
 def test_a_project_whose_patterns_all_hold_says_nothing(project):

@@ -58,13 +58,16 @@ def generated_root_sheet(parts, project_name: str | None = None) -> str | None:
 
 def seat_root_parts(circuit, project_name: str | None = None):
     """``circuit`` with its parts that name no sheet on the generated one; the same object
-    when there is none to generate. The units of a part are unified first
-    (``unify_multi_unit_sheets``), so none is torn from its siblings."""
+    when there is none to generate. They are marked ``sheet_generated``: the name is no
+    block the author declared, so the board placer does not group by it (#1335). The units
+    of a part are unified first (``unify_multi_unit_sheets``), so none is torn from its
+    siblings."""
     name = generated_root_sheet(circuit.parts, project_name)
     if name is None:
         return circuit
-    return replace(circuit, parts=[replace(p, sheet=name) if p.sheet is None else p
-                                   for p in circuit.parts])
+    return replace(circuit, parts=[
+        replace(p, sheet=name, sheet_generated=True) if p.sheet is None else p
+        for p in circuit.parts])
 
 
 def mixed_sheet_warnings(parts, project_name: str | None = None) -> list[str]:
