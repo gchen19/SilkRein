@@ -9,6 +9,8 @@ the spec``). The edit is mechanical, so the builder makes it.
 """
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from kicad_mcp.authoring import build_project
@@ -185,3 +187,21 @@ def test_build_draws_the_same_sheet_for_either_spelling(tmp_path):
     assert text_a == (tmp_path / "b" / "dual.kicad_sch").read_text()
     assert (tmp_path / "a" / "dual.kicad_pcb").read_text() == \
         (tmp_path / "b" / "dual.kicad_pcb").read_text()
+
+
+def test_a_placement_plan_says_which_part_it_expanded(tmp_path):
+    """#1353: ``plan_project_placement`` expanded the part as the build does and kept quiet."""
+    from silkrein.authoring.authoring.placement_plan_project import plan_project_placement
+
+    def plan(spec: dict) -> list[str]:
+        out = plan_project_placement(spec, tmp_path, project_name="x", write=True,
+                                     schematic=False)
+        wrote = json.loads((tmp_path / "x.placement.json").read_text())
+        assert wrote["build_warnings"] == out["build_warnings"]
+        return [w for w in out["build_warnings"] if w.startswith("multi-unit")]
+
+    once = _dual()
+    _new, said = expand_single_entry_multi_unit(once)
+    assert plan(once) == said and len(said) == 1
+    per_unit, _ = expand_single_entry_multi_unit(once)
+    assert plan(per_unit) == []

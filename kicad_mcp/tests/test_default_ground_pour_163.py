@@ -182,6 +182,19 @@ def test_no_ground_net_is_a_note_not_an_error(tmp_path):
 
 
 @needs_stock
+def test_a_ground_named_behind_its_block_is_poured_as_gnd_is(tmp_path):
+    """#1353: the same board with its ground called ``PWR_GND`` had no pour and no Ground class."""
+    spec = _spec()
+    for net in spec["nets"]:
+        net["name"] = "PWR_GND" if net["name"] == "GND" else net["name"]
+    res, _text = _build(tmp_path, "pwr_gnd", spec)
+    assert res["ground_pour"]["net"] == "PWR_GND"
+    rules = json.loads(next((tmp_path / "pwr_gnd").rglob("*.kicad_pro")).read_text())
+    assert {"netclass": "Ground", "pattern": "PWR_GND"} in rules["net_settings"][
+        "netclass_patterns"]
+
+
+@needs_stock
 def test_two_ground_nets_pour_one_and_name_the_other(tmp_path):
     result, _pcb = _build(tmp_path, "two", _split_ground(_spec(), keep=11))
     assert gpd.zones_on_board(tmp_path / "two" / "b.kicad_pcb") == [("GND", "B.Cu")]

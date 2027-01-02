@@ -22,6 +22,7 @@ FSW and ILIM on TPS61088 (#805). FSW on TPS62130 is a logic select and PROG on M
 the charger off, so both stay `input`.
 The switch node of TPS61088, a boost converter, is `power_out` too, although the column says I
 (#811, decided by the owner on 2027-01-01): the part's own two MOSFETs drive the net, as in a buck.
+Since #1361 `electrical_type` gives every converter's switch pin that type, whatever label was read.
 
 ## A. TPS61088 (RHL0020A): is `vqfn_rhl0020a()` mirrored? Yes.
 

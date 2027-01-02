@@ -168,6 +168,17 @@ _REGULATED = _rx(r"(INT|DR)VCC", r"VREG(?!_?IN)\w*", r"REGOUT\d*", r"LDO(OUT|\d)
                  r"L?DO_?OUT", r"V?REG_?OUT", r"OUT_LDO", r"\dV\dOUT", r"VL")
 _VOUT = _rx(r"VOUT\w*", r"V?OUT\d?", r"VO\d?", r"OUTPUT")
 _SWITCH = _rx(r"SW([ABNP]?\d*|\d?_\w+)", r"LX\w*", r"PH\d*", r"PHASE\d*")
+# What names the switch node itself: no SW_EN, no SWP.
+_SWITCH_NODE = _rx(r"(SW|LX|PH|PHASE)(\d*[AB]?|[AB]\d+)")
+# What only a converter has beside one: a regulation loop, or a capacitor that lifts its
+# high-side gate. Measured over KiCad's library: PH and PHASE are the direction inputs of a
+# bridge (DRV8838, DRV8800), SW1 a strap of a prescaler or a row of an LED matrix.
+_LOOP = _rx(r"\w*FB\w{0,2}", r"COMP\d*", r"ITH\d*", r"VOUT\d*", r"VSENSE\d*", r"VOS\d*")
+_BOOTSTRAP = _rx(r"V?BO?O?ST\d*", r"BOOT\d*", r"BTST\d*")
+_PWM_IN = _rx(r"PWM\d*")
+# A controller's SW pin returns the gate drive; its external transistors drive the node.
+_HIGH_SIDE_GATE = _rx(r"(HG|TG|UG|DH|GH|HO)\d*", r"DHI", r"TG[LS]", r"DRVH\d*", r"HI?DRV\d*",
+                      r"[HU]GATE\d*")
 _PORT = _rx(r"P[A-G]\d+")
 _INPUT_RAIL = _rx(r"P?VIN\w*", r"IN\d?", r"INPUT")
 
@@ -294,6 +305,14 @@ class PartNames:
         return (self.any(_SWITCH) and self.any(_GROUND)
                 and (self.any(_INPUT_RAIL) or self.any(_SUPPLY))
                 and not self.any(_PORT))        # an MCU's PH1 is no phase node
+
+    @cached_property
+    def converter(self) -> bool:
+        """A switching converter with its own switch: a loop or a bootstrap capacitor beside
+        the switch node, and no gate pin for an external high side. A bridge driven by PWM
+        inputs (MP6536) has the bootstrap capacitors too, and is none."""
+        return (self.switcher and not self.any(_HIGH_SIDE_GATE)
+                and (self.any(_LOOP) or (self.any(_BOOTSTRAP) and not self.any(_PWM_IN))))
 
     @property
     def discrete(self) -> bool:
@@ -500,6 +519,14 @@ def _type_by_name(name: str, function: str, part: PartNames) -> PinElectricalTyp
     return next((t for s in segments if (t := _type_of_segment(s, function, part))), None)
 
 
+def _is_switch_pin(name: str, function: str, part: PartNames) -> bool:
+    """The switch pin of a switching converter, whatever its datasheet calls it: the I/O
+    column says P, O, I/O and I for the same node (#1361). A pin read as no signal at all
+    stays what it was read as."""
+    return (function not in ("nc", "ground", "exposed_pad", "reserved", "test")
+            and all(map(_SWITCH_NODE.fullmatch, name_segments(name))) and part.converter)
+
+
 def electrical_type(
     name: str, function: str | None, all_names: Iterable[str] = (),
 ) -> PinElectricalType:
@@ -509,7 +536,8 @@ def electrical_type(
     OUT from a gate's and a transistor's ``B`` from a logic input. A function that
     names a direction wins over the name, but for an SMBus alert read as an output: it is
     ``open_collector``, so that two of them on one line are no ERC error. An alert read
-    as an input is the host's side of the line and stays one.
+    as an input is the host's side of the line and stays one. The switch pin of a switching
+    converter is ``power_out`` under every function: its own transistors drive the net.
     """
     fn = normalize_function(function)
     part = part_names(all_names)
@@ -517,6 +545,8 @@ def electrical_type(
         return part.terminal_type(name)
     if fn == "nc" and is_reserved_name(name):
         return "passive"        # the old prompt told the model to answer nc for these
+    if _is_switch_pin(name, fn, part):
+        return "power_out"
     if fn not in COARSE_FUNCTIONS:
         stated = FUNCTION_TO_ELECTRICAL[fn]
         return "open_collector" if stated == "output" and is_smbus_alert_name(name) else stated

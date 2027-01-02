@@ -131,6 +131,30 @@ def test_what_a_name_says(name, kind):
     assert classify_net(name) == kind
 
 
+@pytest.mark.parametrize("name", [
+    "PWR_GND", "SENSOR_GND", "USB_GND", "ANALOG_GND", "PSADC_AGND", "SELV_GND", "power_GND",
+    "/io/USB_GND", "MOTOR_PGND2", "PWR_GND_1", "ADC_GND", "USB_SHIELD_GND",
+    # read as supplies before: a rail's word in front of its return
+    "VBUS_GND", "VIN_GND", "+12V_GND", "5V_GND"])
+def test_a_ground_named_behind_its_block_is_a_ground(name):
+    """#1353: no Ground class and no pour otherwise."""
+    assert classify_net(name) == "ground"
+
+
+@pytest.mark.parametrize("name", [
+    # the return of a measurement, taken to one point and never poured
+    "SENSE_GND", "ISENSE_GND", "ISNS1_GND", "I_SENSE_GND", "VFB_GND", "KELVIN_GND", "CS_GND",
+    # a signal about a ground
+    "GND_SENSE", "EN_GND", "GND_DET", "USB_GND_DET", "PWR_GND_FAULT_N",
+    # what a midpoint or a statement about a net says
+    "VIRTUAL_GND", "VIRT_GND", "V_GND", "REF_GND", "SHORT_TO_GND", "NO_GND",
+    # KiCad's own names: the pin is called GND, the net is not the board's ground
+    "Net-(U1-GND)", "Net-(U1-PWR_GND)", "unconnected-(BUS1-GND-Pad10)", "unconnected-(U1-A_GND)",
+    "BACKGND", "USB_GNDX", "GND/USB_DP"])
+def test_a_name_that_only_contains_a_ground_is_none(name):
+    assert classify_net(name) != "ground"
+
+
 @pytest.mark.parametrize(("name", "volts"), [
     ("+3.3VA", 3.3), ("+3V3A", 3.3), ("VDD33", 3.3), ("VCC3V3", 3.3), ("P3V3", 3.3),
     ("VCC_3V3", 3.3), ("VDD18", 1.8), ("VDDIO1V8", 1.8), ("+5VUSB", 5.0), ("VDDA_3.3V", 3.3),
@@ -259,6 +283,47 @@ def test_a_finding_by_the_known_supply_is_kept_beside_the_open_question():
     rep = check_voltage_mismatch(_graph(_described(nets)))
     assert rep["violation_count"] == 2
     assert [r["compared_by"] for r in rep["not_assessed"]] == [{"+1V1": 1.1}]
+
+
+def _mcu_supplies(**pins: str) -> dict:
+    """NODE with the MCU's supply pins on the nets given, ``{net: pin}``."""
+    nets = {**NODE, "+3V3": "U3.8.VDD.power_in U2.5.VOUT.power_out"}
+    for net, pin in pins.items():
+        nets[net] = f"U1.{pin}.power_in {nets.get(net, '')}".strip()
+    return _described(nets)
+
+
+@pytest.mark.parametrize("ground", ["GND", "VSS", "GND_ISO"])
+@pytest.mark.parametrize("pin", ["VDDIO2", "VIO"])
+def test_an_io_supply_tied_to_ground_is_no_rail_of_unknown_voltage(pin, ground):
+    """#1354: an unused I/O bank. ``rail_voltages`` refuses a ground net, so the row asked for
+    what nobody can give. The clean circuit has the MCU on VBUS, as the UART chip is."""
+    nets = {**NODE, "+3V3": "U3.8.VDD.power_in U2.5.VOUT.power_out",
+            "VBUS": NODE["VBUS"] + " U1.16.VDD.power_in",
+            "GND": NODE["GND"] + f" U1.5.{pin}.power_in"}
+    d = _renamed(nets, {"GND": ground})
+    assert _graph(d).net_kind(ground) == "ground"
+    rep = check_voltage_mismatch(_graph(d))
+    assert rep["violation_count"] == 0 and rep["not_assessed"] == []
+    assert _row(d, "voltage_mismatches")["status"] == "no_findings"
+
+
+def test_a_grounded_supply_is_not_asked_for_beside_an_unknown_one():
+    d = _mcu_supplies(GND="5.VDDIO", VDD="16.VDD")
+    [row] = check_voltage_mismatch(_graph(d))["not_assessed"]
+    assert (row["rail"], row["needs"]) == ("VDD", ["rail_voltages.VDD"])
+    assert _row(d, "voltage_mismatches")["reason"].endswith('rail_voltages={"VDD": <volts>}')
+
+
+def test_a_part_with_every_supply_on_ground_is_named_without_asking_for_a_voltage():
+    """Not compared, so not passed; but no voltage of GND would settle it."""
+    d = _mcu_supplies(GND="16.VDD")
+    [row] = check_voltage_mismatch(_graph(d))["not_assessed"]
+    assert (row["ref"], row["rail"], row["needs"]) == ("U1", "GND", [])
+    said = _row(d, "voltage_mismatches")
+    assert said["status"] == "partly_assessed" and said["not_compared_parts"] == ["U1"]
+    assert "every supply pin of the part is tied to ground, net 'GND' (U1)" in said["reason"]
+    assert "rail_voltages" not in said["reason"]
 
 
 # --- the reference board ------------------------------------------------------------

@@ -173,7 +173,7 @@ LDO = ("IN", "GND", "EN", "NR", "OUT")
         # the same name on two kinds of part
         ("OUT", "unclassified", LDO, "power_out"),
         ("OUT", "digital_io", ("IN", "GND", "VCC"), "output"),
-        ("SW", "analog_io", SWITCHER, "output"),
+        ("SW", "analog_io", SWITCHER, "power_out"),
         ("PH1", "digital_io", ("PH0", "PH1", "PA0", "PA1", "VDD", "VSS"), "bidirectional"),
         ("SS", "analog_io", SWITCHER, "passive"),
         ("SS", "digital_io", ("SCK", "MOSI", "MISO", "VDD", "GND"), "input"),
@@ -200,6 +200,43 @@ LDO = ("IN", "GND", "EN", "NR", "OUT")
 )
 def test_coarse_functions_take_the_type_from_name_and_neighbours(name, function, others, expected):
     assert electrical_type(name, function, (*others, name)) == expected
+
+
+#: TPS61088, a boost with both MOSFETs inside; its datasheet labels SW an input (#811).
+BOOST = ("VCC", "EN", "FSW", "SW", "BOOT", "VIN", "SS", "MODE", "VOUT", "FB", "COMP", "ILIM",
+         "AGND", "PGND")
+
+
+@pytest.mark.parametrize("function", [
+    "digital_in", "analog_in", "power_in", "power_out", "digital_out", "analog_out",
+    "bidirectional", "digital_io", "analog_io", "open_drain", "unclassified", None])
+@pytest.mark.parametrize(("name", "others"), [
+    ("SW", BOOST), ("SW", SWITCHER), ("PH", ("BOOT", "VIN", "EN", "SS", "VSENSE", "COMP", "GND")),
+    ("LX2", ("VIN", "GND", "LX1", "FB", "EN")), ("SW1", ("BTST1", "VBUS", "GND", "SYS", "SW2")),
+    ("SW", ("VIN", "GND", "NFB", "SHDN"))])
+def test_the_switch_pin_of_a_converter_is_a_power_output(name, others, function):
+    """#1361, the owner's decision of 2027-01-02: whatever the datasheet's column says."""
+    assert electrical_type(name, function, (*others, name)) == "power_out"
+
+
+@pytest.mark.parametrize(("name", "others"), [
+    ("PH", ("EN", "GND", "OUT1", "OUT2", "SLEEP", "VCC", "VM")),            # DRV8838, a bridge
+    ("PHASE", ("CP1", "CP2", "ENABLE", "GND", "OUT+", "OUT-", "VBB", "VCP", "VREG")),  # DRV8800
+    ("SW1", ("IN", "OUT", "SW2", "SW3", "GND", "VCC")),                     # MC12080, a prescaler
+    ("SW1", ("CS1", "CS2", "SCL", "SDA", "GND", "PVCC", "SW2")),            # an LED matrix
+    ("SW", ("AVDD", "CE", "CPOUT", "LE", "MUXOUT", "RSET", "VCOM", "AGND")),        # ADF4351
+    # controllers: the transistors, and so the driver of the net, are other parts
+    ("SW", ("BOOT", "COMP", "EN", "FB", "HDRV", "LDRV", "PGND", "VCC", "VIN")),     # TPS43060
+    ("PHASE", ("BOOT", "COMP", "FB", "GND", "LGATE", "UGATE", "VCC")),              # L6727
+    # other pins of a converter that carry the word
+    ("SW_EN", SWITCHER), ("FSW", BOOST)])
+def test_a_pin_named_like_a_switch_node_elsewhere_keeps_what_was_read(name, others):
+    assert electrical_type(name, "digital_in", (*others, name)) == "input"
+
+
+@pytest.mark.parametrize("function", ["nc", "ground", "exposed_pad"])
+def test_a_switch_pin_read_as_no_signal_at_all_is_left_to_the_reader(function):
+    assert electrical_type("SW", function, BOOST) != "power_out"
 
 
 @pytest.mark.parametrize(
@@ -365,7 +402,7 @@ def test_pins_of_one_name_have_one_driver_in_every_layout(lay):
         )
     )
     assert (got["9"], got["10"]) == ("power_out", "passive")
-    assert (got["4"], got["5"], got["6"]) == ("output", "passive", "passive")
+    assert (got["4"], got["5"], got["6"]) == ("power_out", "passive", "passive")
 
 
 @pytest.mark.parametrize(("names", "kind"), [
