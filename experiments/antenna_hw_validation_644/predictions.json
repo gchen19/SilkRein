@@ -1,0 +1,650 @@
+{
+ "gate_call": "{\"antenna_ref\": \"AE1\", \"f0_hz\": 2440000000.0, \"band_hz\": [2400000000.0, 2483500000.0], \"s11_max_db\": -10.0}",
+ "gate_module": "packages/silkrein-em/src/silkrein/em/openems/antenna_gate.py",
+ "gate_module_sha256": "2de4414da063da705ebed0ab63646a2fbbb3ae54baec456e7b74972ef3f9712d",
+ "product_commit": "35ce34b5b1b02ad8e644f623073392afd22b2237",
+ "product_source_sha256": "f0922fa924753dfe543048739dddd119bf912fc6cc0796356e03ce7bf377fb92",
+ "openems_library_sha256": "2812f5aba58105124e3da7de3d03c5485a281fc66ef1cd36c2c52a187dea3405",
+ "designs": {
+  "ifa_a_tuned": {
+   "board_sha256": "bf9920dfd4ef6c659e0f71eb14d7052144ecceb429247889845b44cbe7196d70",
+   "resonance_hz": 2424314285.714286,
+   "resonance_kind": "s11_minimum",
+   "resonance_s11_db": -31.59,
+   "in_band_max_db": -18.85,
+   "in_band_min_db": -31.59,
+   "bandwidth_hz": 327068315.1012254,
+   "gate_in_band_bandwidth_hz": 327068127.24628544,
+   "passed": true,
+   "reasons": [],
+   "engine": "decayed",
+   "solved_file_sha256": "bf9920dfd4ef6c659e0f71eb14d7052144ecceb429247889845b44cbe7196d70",
+   "in_band_curve": [
+    [
+     2.402354,
+     -25.41
+    ],
+    [
+     2.405491,
+     -26.4
+    ],
+    [
+     2.408629,
+     -27.45
+    ],
+    [
+     2.411766,
+     -28.54
+    ],
+    [
+     2.414903,
+     -29.62
+    ],
+    [
+     2.41804,
+     -30.6
+    ],
+    [
+     2.421177,
+     -31.31
+    ],
+    [
+     2.424314,
+     -31.59
+    ],
+    [
+     2.427451,
+     -31.34
+    ],
+    [
+     2.430589,
+     -30.66
+    ],
+    [
+     2.433726,
+     -29.72
+    ],
+    [
+     2.436863,
+     -28.68
+    ],
+    [
+     2.44,
+     -27.64
+    ],
+    [
+     2.443137,
+     -26.64
+    ],
+    [
+     2.446274,
+     -25.7
+    ],
+    [
+     2.449411,
+     -24.83
+    ],
+    [
+     2.452549,
+     -24.03
+    ],
+    [
+     2.455686,
+     -23.28
+    ],
+    [
+     2.458823,
+     -22.59
+    ],
+    [
+     2.46196,
+     -21.94
+    ],
+    [
+     2.465097,
+     -21.34
+    ],
+    [
+     2.468234,
+     -20.78
+    ],
+    [
+     2.471371,
+     -20.26
+    ],
+    [
+     2.474509,
+     -19.76
+    ],
+    [
+     2.477646,
+     -19.29
+    ],
+    [
+     2.480783,
+     -18.85
+    ]
+   ],
+   "as_ordered": {
+    "resonance_hz": 2443137142.857143,
+    "resonance_kind": "s11_minimum",
+    "resonance_s11_db": -26.71,
+    "in_band_max_db": -19.88,
+    "in_band_min_db": -26.71,
+    "bandwidth_hz": 304066087.21098995,
+    "gate_in_band_bandwidth_hz": 304065982.4027133,
+    "passed": true,
+    "reasons": [],
+    "engine": "decayed",
+    "solved_file_sha256": "c4e607fc1b6f71f5817c59858e1944a1c656a7b1943fa3231bc679c3d5a7672e"
+   },
+   "sensitivity": {
+    "er_4.2": {
+     "resonance_hz": 2443137142.857143,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -31.2,
+     "in_band_max_db": -21.34,
+     "in_band_min_db": -31.2,
+     "bandwidth_hz": 344596389.0543709,
+     "gate_in_band_bandwidth_hz": 344596543.9652648,
+     "passed": true,
+     "reasons": [],
+     "engine": "decayed",
+     "solved_file_sha256": "e16a2571509e3a3ae2246ed2f0a5142c3b7fb13c10bf386b47249d2a41afda80"
+    },
+    "etch_in_0.05": {
+     "resonance_hz": 2414902857.142857,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -33.76,
+     "in_band_max_db": -17.59,
+     "in_band_min_db": -33.76,
+     "bandwidth_hz": 316928389.9796467,
+     "gate_in_band_bandwidth_hz": 316928411.48748684,
+     "passed": true,
+     "reasons": [],
+     "engine": "decayed",
+     "solved_file_sha256": "b5ff62b51ff2bd80dd78fc124ad351dd112ec043af49ef3cf62356467053769a"
+    },
+    "h_0.63": {
+     "resonance_hz": 2490194285.714286,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -15.85,
+     "in_band_max_db": -11.65,
+     "in_band_min_db": -15.78,
+     "bandwidth_hz": 256823907.65200615,
+     "gate_in_band_bandwidth_hz": 256823825.89416885,
+     "passed": false,
+     "reasons": [
+      "static rule antenna_reference_substrate FAILED \u2014 antenna AE1 (kicad_mcp:IFA_2440MHz_straight): board_thickness_mm is 0.7mm on this board but the antenna was drawn for 0.87mm (-19.5 %). thinner / lower-\u03b5r substrate \u21d2 less dielectric loading \u21d2 the antenna is electrically shorter \u21d2 resonance moves UP; more substrate moves it DOWN \u2014 expect resonance to move UP. Reference: kicad_mcp openems_synthesize_ifa: tuned on this stackup, which is therefore its reference substrate; antenna AE1 (kicad_mcp:IFA_2440MHz_straight): dielectric_thickness_mm is 0.63mm on this board but the antenna was drawn for 0.8mm (-21.2 %). thinner / lower-\u03b5r substrate \u21d2 less dielectric loading \u21d2 the antenna is electrically shorter \u21d2 resonance moves UP; more substrate moves it DOWN \u2014 expect resonance to move UP. Reference: kicad_mcp openems_synthesize_ifa: tuned on this stackup, which is therefore its reference substrate"
+     ],
+     "engine": "decayed",
+     "solved_file_sha256": "999ea819173c9661a29f658bb81ae7ccd9e528f82b6b476f9db7fc50bd6c5805"
+    },
+    "mask_none": {
+     "resonance_hz": 2449411428.5714283,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -39.45,
+     "in_band_max_db": -19.93,
+     "in_band_min_db": -39.45,
+     "bandwidth_hz": 343585390.61273146,
+     "gate_in_band_bandwidth_hz": 343585667.5723696,
+     "passed": true,
+     "reasons": [],
+     "engine": "decayed",
+     "solved_file_sha256": "db9e0d71988c3902593f1f67f12fd625fd1ba84cb11e00af0a0850e0629ec037"
+    }
+   }
+  },
+  "ifa_b_mid": {
+   "board_sha256": "30fe2cc43b1463c6839fb6e34e18bc09bc8451ba6ac9c6ada60a6944902e0b97",
+   "resonance_hz": 2552937142.857143,
+   "resonance_kind": "s11_minimum",
+   "resonance_s11_db": -22.28,
+   "in_band_max_db": -11.02,
+   "in_band_min_db": -16.74,
+   "bandwidth_hz": 399906919.3606601,
+   "gate_in_band_bandwidth_hz": 399906963.4714742,
+   "passed": true,
+   "reasons": [],
+   "engine": "decayed",
+   "solved_file_sha256": "30fe2cc43b1463c6839fb6e34e18bc09bc8451ba6ac9c6ada60a6944902e0b97",
+   "in_band_curve": [
+    [
+     2.402354,
+     -11.02
+    ],
+    [
+     2.405491,
+     -11.2
+    ],
+    [
+     2.408629,
+     -11.38
+    ],
+    [
+     2.411766,
+     -11.56
+    ],
+    [
+     2.414903,
+     -11.75
+    ],
+    [
+     2.41804,
+     -11.95
+    ],
+    [
+     2.421177,
+     -12.15
+    ],
+    [
+     2.424314,
+     -12.35
+    ],
+    [
+     2.427451,
+     -12.55
+    ],
+    [
+     2.430589,
+     -12.76
+    ],
+    [
+     2.433726,
+     -12.97
+    ],
+    [
+     2.436863,
+     -13.19
+    ],
+    [
+     2.44,
+     -13.41
+    ],
+    [
+     2.443137,
+     -13.64
+    ],
+    [
+     2.446274,
+     -13.87
+    ],
+    [
+     2.449411,
+     -14.11
+    ],
+    [
+     2.452549,
+     -14.35
+    ],
+    [
+     2.455686,
+     -14.59
+    ],
+    [
+     2.458823,
+     -14.84
+    ],
+    [
+     2.46196,
+     -15.1
+    ],
+    [
+     2.465097,
+     -15.36
+    ],
+    [
+     2.468234,
+     -15.63
+    ],
+    [
+     2.471371,
+     -15.9
+    ],
+    [
+     2.474509,
+     -16.17
+    ],
+    [
+     2.477646,
+     -16.45
+    ],
+    [
+     2.480783,
+     -16.74
+    ]
+   ],
+   "as_ordered": {
+    "resonance_hz": 2568622857.1428576,
+    "resonance_kind": "s11_minimum",
+    "resonance_s11_db": -16.55,
+    "in_band_max_db": -9.15,
+    "in_band_min_db": -13.13,
+    "bandwidth_hz": 344372840.3192687,
+    "gate_in_band_bandwidth_hz": 344373052.2601781,
+    "passed": false,
+    "reasons": [
+     "in-band |S11| reaches -9.15 dB at 2.4024 GHz \u2014 above the declared -10.0 dB bar across 2.4000-2.4835 GHz"
+    ],
+    "engine": "decayed",
+    "solved_file_sha256": "3b3efd4a69cb095e3f3c6ea8ea6e056bb34b141f8cd405ebcf74b3375032e93a"
+   },
+   "sensitivity": {
+    "er_4.2": {
+     "resonance_hz": 2571760000.0,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -22.6,
+     "in_band_max_db": -10.35,
+     "in_band_min_db": -15.39,
+     "bandwidth_hz": 423945696.62194824,
+     "gate_in_band_bandwidth_hz": 423945877.41127205,
+     "passed": true,
+     "reasons": [],
+     "engine": "decayed",
+     "solved_file_sha256": "f9cffa612041c868476367ac49a828cafc3d56f613d680e5cca55fa96c6fe8f8"
+    },
+    "er_4.6": {
+     "resonance_hz": 2530977142.857143,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -22.0,
+     "in_band_max_db": -11.81,
+     "in_band_min_db": -18.33,
+     "bandwidth_hz": 377499042.6009455,
+     "gate_in_band_bandwidth_hz": 377498918.3797431,
+     "passed": true,
+     "reasons": [],
+     "engine": "decayed",
+     "solved_file_sha256": "5311c69dddcba302593b349c82533bfae21c6ed9837e2477ec2200aad4ed011d"
+    },
+    "etch_in_0.05": {
+     "resonance_hz": 2543525714.285714,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -21.6,
+     "in_band_max_db": -11.25,
+     "in_band_min_db": -17.15,
+     "bandwidth_hz": 386054924.1514516,
+     "gate_in_band_bandwidth_hz": 386054765.1500015,
+     "passed": true,
+     "reasons": [],
+     "engine": "decayed",
+     "solved_file_sha256": "02248c9ae2fa083d086c43551701cd47833d079ecf55694824f4f42cd9ed5d9c"
+    },
+    "etch_out_0.05": {
+     "resonance_hz": 2546662857.142857,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -18.46,
+     "in_band_max_db": -10.64,
+     "in_band_min_db": -15.54,
+     "bandwidth_hz": 364463308.91472435,
+     "gate_in_band_bandwidth_hz": 364463062.853878,
+     "passed": true,
+     "reasons": [],
+     "engine": "decayed",
+     "solved_file_sha256": "82c42d00636f8f9761c18397d3e40f027a284549ec376884943c3c229f7c7cf6"
+    },
+    "h_0.63": {
+     "resonance_hz": 2625091428.5714283,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -11.76,
+     "in_band_max_db": -6.37,
+     "in_band_min_db": -8.74,
+     "bandwidth_hz": 224721818.99471474,
+     "gate_in_band_bandwidth_hz": null,
+     "passed": false,
+     "reasons": [
+      "static rule antenna_reference_substrate FAILED \u2014 antenna AE1 (kicad_mcp:IFA_2440MHz_straight): board_thickness_mm is 0.7mm on this board but the antenna was drawn for 0.87mm (-19.5 %). thinner / lower-\u03b5r substrate \u21d2 less dielectric loading \u21d2 the antenna is electrically shorter \u21d2 resonance moves UP; more substrate moves it DOWN \u2014 expect resonance to move UP. Reference: kicad_mcp openems_synthesize_ifa: tuned on this stackup, which is therefore its reference substrate; antenna AE1 (kicad_mcp:IFA_2440MHz_straight): dielectric_thickness_mm is 0.63mm on this board but the antenna was drawn for 0.8mm (-21.2 %). thinner / lower-\u03b5r substrate \u21d2 less dielectric loading \u21d2 the antenna is electrically shorter \u21d2 resonance moves UP; more substrate moves it DOWN \u2014 expect resonance to move UP. Reference: kicad_mcp openems_synthesize_ifa: tuned on this stackup, which is therefore its reference substrate",
+      "in-band |S11| reaches -6.37 dB at 2.4024 GHz \u2014 above the declared -10.0 dB bar across 2.4000-2.4835 GHz",
+      "resonance (s11_minimum, R = 29.5 \u03a9) sits at 2.6251 GHz \u2014 +7.6 % from 2.4400 GHz; the nearest feature of any kind (im_z_anti_crossing, R = 29.2 \u03a9) sits at 2.5975 GHz \u2014 +6.5 %, outside \u00b15 %"
+     ],
+     "engine": "decayed",
+     "solved_file_sha256": "ae8fdc152125939dcb6979ca5315ce27476c6b1456b37625d7e2a4576a00d288"
+    },
+    "h_0.83": {
+     "resonance_hz": 2540388571.4285717,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -26.18,
+     "in_band_max_db": -12.01,
+     "in_band_min_db": -19.0,
+     "bandwidth_hz": 412344651.0258689,
+     "gate_in_band_bandwidth_hz": 412344255.57772875,
+     "passed": true,
+     "reasons": [],
+     "engine": "decayed",
+     "solved_file_sha256": "da3f2719b1e31b85ebe7c9e68401631034a11e718e9760784afe98b7b2990a1a"
+    },
+    "mask_none": {
+     "resonance_hz": 2584308571.4285717,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -20.82,
+     "in_band_max_db": -9.76,
+     "in_band_min_db": -14.3,
+     "bandwidth_hz": 416068850.45671177,
+     "gate_in_band_bandwidth_hz": 416068679.8801279,
+     "passed": false,
+     "reasons": [
+      "in-band |S11| reaches -9.76 dB at 2.4024 GHz \u2014 above the declared -10.0 dB bar across 2.4000-2.4835 GHz",
+      "resonance (s11_minimum, R = 41.9 \u03a9) sits at 2.5843 GHz \u2014 +5.9 % from 2.4400 GHz; the nearest feature of any kind (im_z_anti_crossing, R = 41.3 \u03a9) sits at 2.5652 GHz \u2014 +5.1 %, outside \u00b15 %"
+     ],
+     "engine": "decayed",
+     "solved_file_sha256": "4d6e6a6e1ba28968f06a1735a716d4f51786667b2729f232ca539f669ecc395f"
+    },
+    "mask_x2": {
+     "resonance_hz": 2521565714.285714,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -24.12,
+     "in_band_max_db": -12.62,
+     "in_band_min_db": -20.29,
+     "bandwidth_hz": 384289038.59920263,
+     "gate_in_band_bandwidth_hz": 384289208.8558855,
+     "passed": true,
+     "reasons": [],
+     "engine": "decayed",
+     "solved_file_sha256": "9a591589929d4a068b9501dccd6f0958c890ede61626aa148f9730c6d4652566"
+    }
+   }
+  },
+  "ifa_c_untuned": {
+   "board_sha256": "9afcabe1f30b820018784cf5021d7862c0aaa94c46ca120b99d2ab9b4725e682",
+   "resonance_hz": 2728617142.857143,
+   "resonance_kind": "s11_minimum",
+   "resonance_s11_db": -14.97,
+   "in_band_max_db": -6.34,
+   "in_band_min_db": -8.48,
+   "bandwidth_hz": 444400618.3899908,
+   "gate_in_band_bandwidth_hz": null,
+   "passed": false,
+   "reasons": [
+    "in-band |S11| reaches -6.34 dB at 2.4024 GHz \u2014 above the declared -10.0 dB bar across 2.4000-2.4835 GHz",
+    "resonance (s11_minimum, R = 34.9 \u03a9) sits at 2.7286 GHz \u2014 +11.8 % from 2.4400 GHz; the nearest feature of any kind (im_z_series_crossing, R = 11.7 \u03a9) sits at 2.2956 GHz \u2014 -5.9 %, outside \u00b15 %"
+   ],
+   "engine": "decayed",
+   "solved_file_sha256": "9afcabe1f30b820018784cf5021d7862c0aaa94c46ca120b99d2ab9b4725e682",
+   "in_band_curve": [
+    [
+     2.402354,
+     -6.34
+    ],
+    [
+     2.405491,
+     -6.42
+    ],
+    [
+     2.408629,
+     -6.49
+    ],
+    [
+     2.411766,
+     -6.57
+    ],
+    [
+     2.414903,
+     -6.65
+    ],
+    [
+     2.41804,
+     -6.73
+    ],
+    [
+     2.421177,
+     -6.81
+    ],
+    [
+     2.424314,
+     -6.89
+    ],
+    [
+     2.427451,
+     -6.97
+    ],
+    [
+     2.430589,
+     -7.06
+    ],
+    [
+     2.433726,
+     -7.14
+    ],
+    [
+     2.436863,
+     -7.22
+    ],
+    [
+     2.44,
+     -7.31
+    ],
+    [
+     2.443137,
+     -7.39
+    ],
+    [
+     2.446274,
+     -7.48
+    ],
+    [
+     2.449411,
+     -7.57
+    ],
+    [
+     2.452549,
+     -7.66
+    ],
+    [
+     2.455686,
+     -7.74
+    ],
+    [
+     2.458823,
+     -7.83
+    ],
+    [
+     2.46196,
+     -7.92
+    ],
+    [
+     2.465097,
+     -8.01
+    ],
+    [
+     2.468234,
+     -8.11
+    ],
+    [
+     2.471371,
+     -8.2
+    ],
+    [
+     2.474509,
+     -8.29
+    ],
+    [
+     2.477646,
+     -8.38
+    ],
+    [
+     2.480783,
+     -8.48
+    ]
+   ],
+   "as_ordered": {
+    "resonance_hz": 2747440000.0,
+    "resonance_kind": "s11_minimum",
+    "resonance_s11_db": -12.13,
+    "in_band_max_db": -5.34,
+    "in_band_min_db": -7.08,
+    "bandwidth_hz": 327086737.79763365,
+    "gate_in_band_bandwidth_hz": null,
+    "passed": false,
+    "reasons": [
+     "in-band |S11| reaches -5.34 dB at 2.4024 GHz \u2014 above the declared -10.0 dB bar across 2.4000-2.4835 GHz",
+     "resonance (s11_minimum, R = 30.2 \u03a9) sits at 2.7474 GHz \u2014 +12.6 % from 2.4400 GHz; the nearest feature of any kind (im_z_series_crossing, R = 10.2 \u03a9) sits at 2.3000 GHz \u2014 -5.7 %, outside \u00b15 %"
+    ],
+    "engine": "decayed",
+    "solved_file_sha256": "5b013d6c0cab737ad3c40996132935123a7544bd20c7ea36d6f3407d250741e8"
+   },
+   "sensitivity": {
+    "er_4.2": {
+     "resonance_hz": 2756851428.5714283,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -15.28,
+     "in_band_max_db": -6.13,
+     "in_band_min_db": -8.14,
+     "bandwidth_hz": 474767221.1113086,
+     "gate_in_band_bandwidth_hz": null,
+     "passed": false,
+     "reasons": [
+      "in-band |S11| reaches -6.13 dB at 2.4024 GHz \u2014 above the declared -10.0 dB bar across 2.4000-2.4835 GHz"
+     ],
+     "engine": "decayed",
+     "solved_file_sha256": "db2437df66be31d57c9375faf26fa20ca011050f40cd2d29a310c70520d5490e"
+    },
+    "etch_in_0.05": {
+     "resonance_hz": 2716068571.4285717,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -15.1,
+     "in_band_max_db": -6.49,
+     "in_band_min_db": -8.71,
+     "bandwidth_hz": 439450495.859848,
+     "gate_in_band_bandwidth_hz": null,
+     "passed": false,
+     "reasons": [
+      "in-band |S11| reaches -6.49 dB at 2.4024 GHz \u2014 above the declared -10.0 dB bar across 2.4000-2.4835 GHz",
+      "resonance (s11_minimum, R = 35.2 \u03a9) sits at 2.7161 GHz \u2014 +11.3 % from 2.4400 GHz; the nearest feature of any kind (im_z_series_crossing, R = 12.5 \u03a9) sits at 2.3071 GHz \u2014 -5.5 %, outside \u00b15 %"
+     ],
+     "engine": "decayed",
+     "solved_file_sha256": "182e3ecdb4608a897ffa65043d24dfea1bbb685c64086ff2d893afc010df4a0a"
+    },
+    "h_0.63": {
+     "resonance_hz": 2819594285.714286,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -9.22,
+     "in_band_max_db": -3.91,
+     "in_band_min_db": -5.1,
+     "bandwidth_hz": 0.0,
+     "gate_in_band_bandwidth_hz": null,
+     "passed": false,
+     "reasons": [
+      "static rule antenna_reference_substrate FAILED \u2014 antenna AE1 (kicad_mcp:IFA_2440MHz_straight): board_thickness_mm is 0.7mm on this board but the antenna was drawn for 0.87mm (-19.5 %). thinner / lower-\u03b5r substrate \u21d2 less dielectric loading \u21d2 the antenna is electrically shorter \u21d2 resonance moves UP; more substrate moves it DOWN \u2014 expect resonance to move UP. Reference: kicad_mcp openems_synthesize_ifa: tuned on this stackup, which is therefore its reference substrate; antenna AE1 (kicad_mcp:IFA_2440MHz_straight): dielectric_thickness_mm is 0.63mm on this board but the antenna was drawn for 0.8mm (-21.2 %). thinner / lower-\u03b5r substrate \u21d2 less dielectric loading \u21d2 the antenna is electrically shorter \u21d2 resonance moves UP; more substrate moves it DOWN \u2014 expect resonance to move UP. Reference: kicad_mcp openems_synthesize_ifa: tuned on this stackup, which is therefore its reference substrate",
+      "in-band |S11| reaches -3.91 dB at 2.4024 GHz \u2014 above the declared -10.0 dB bar across 2.4000-2.4835 GHz"
+     ],
+     "engine": "decayed",
+     "solved_file_sha256": "059b126aadd0a85fb0260b8dbc0482dc3ee37122a86a9feafe0f470eaa6c0413"
+    },
+    "mask_none": {
+     "resonance_hz": 2769400000.0,
+     "resonance_kind": "s11_minimum",
+     "resonance_s11_db": -14.52,
+     "in_band_max_db": -5.82,
+     "in_band_min_db": -7.71,
+     "bandwidth_hz": 455231252.69878054,
+     "gate_in_band_bandwidth_hz": null,
+     "passed": false,
+     "reasons": [
+      "in-band |S11| reaches -5.82 dB at 2.4024 GHz \u2014 above the declared -10.0 dB bar across 2.4000-2.4835 GHz"
+     ],
+     "engine": "decayed",
+     "solved_file_sha256": "28bd370d27ba3f87666dea5023bbdab13dc56ebca87993b020407ee9cc88858f"
+    }
+   }
+  }
+ }
+}

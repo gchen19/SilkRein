@@ -1,0 +1,64 @@
+{
+ "ifa_a_tuned": {
+  "dims_mm": {
+   "arm_mm": 22.1254,
+   "feed_offset_mm": 5.5314
+  },
+  "port": {
+   "at": [
+    6.8314,
+    15.0
+   ],
+   "width_mm": 1.459405,
+   "axis": "x"
+  },
+  "bare_sha256": "037af6bee2fc8e132e9d7b8556356d0f65c9c01748f2e035f8e28f455c2e95cb",
+  "bare_matches_demo": true,
+  "sha256": "bf9920dfd4ef6c659e0f71eb14d7052144ecceb429247889845b44cbe7196d70"
+ },
+ "ifa_b_mid": {
+  "dims_mm": {
+   "arm_mm": 20.5439,
+   "feed_offset_mm": 5.136
+  },
+  "port": {
+   "at": [
+    6.436,
+    15.0
+   ],
+   "width_mm": 1.459405,
+   "axis": "x"
+  },
+  "bare_sha256": "827abedbe0f0ab314684b967618a26198f47c705f149be5966cb676e86970659",
+  "bare_matches_demo": false,
+  "sha256": "30fe2cc43b1463c6839fb6e34e18bc09bc8451ba6ac9c6ada60a6944902e0b97"
+ },
+ "ifa_c_untuned": {
+  "dims_mm": {
+   "arm_mm": 18.9624,
+   "feed_offset_mm": 4.7406
+  },
+  "port": {
+   "at": [
+    6.0406,
+    15.0
+   ],
+   "width_mm": 1.459405,
+   "axis": "x"
+  },
+  "bare_sha256": "412b092ca5fdc6f91f20c628d63c153efd2597c230858512667ccfcd7f49de1c",
+  "bare_matches_demo": true,
+  "sha256": "9afcabe1f30b820018784cf5021d7862c0aaa94c46ca120b99d2ab9b4725e682"
+ },
+ "cal_oslt": {
+  "line_width_mm": 1.459405,
+  "cal_plane_offset_mm": 5.0,
+  "structures": {
+   "OPEN": "J1",
+   "SHORT": "J2",
+   "LOAD": "J3",
+   "THRU": "J4-J5"
+  },
+  "sha256": "8e4b39e663a1be1b8aa5ac8bcc44dc4f4982bc6250baf9239e8d56e6352f0425"
+ }
+}
