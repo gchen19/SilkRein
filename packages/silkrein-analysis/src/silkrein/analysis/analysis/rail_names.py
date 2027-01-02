@@ -5,7 +5,9 @@ break ties. Three answers, in this order:
 
 1. A word that watches or commands a rail makes the name a signal whatever stands in front
    of it: ``3V3_EN``, ``VBUS_DET``, ``VCP_TX``, ``+5V_PG``.
-2. A ground: ``GND``, ``AGND2``, ``GNDPWR``, ``GND_ISO``, ``VSS``, ``VSSA``, ``0V``.
+2. A ground: ``GND``, ``AGND2``, ``GNDPWR``, ``GND_ISO``, ``VSS``, ``VSSA``, ``0V``, and one named
+   behind its block: ``PWR_GND``, ``USB_GND``, ``PSADC_AGND`` (#1353). Not ``SENSE_GND``, the
+   return of a measurement, nor ``VIRTUAL_GND``, a midpoint.
 3. A supply: a supply word (``VCC``, ``AVDD``, ``VBUS`` …) or a voltage (``3V3``, ``+5V``).
    Another name that starts with ``V`` (``VMOTOR``, but ``VALVE_A`` as well) is taken for
    one with less conviction: :func:`is_weak_supply_name`.
@@ -33,6 +35,13 @@ _TRAILER = re.compile(r"[NPBLH]|\d+|\d+V\d*")
 _SIGNAL_NAMES = re.compile(r"(?:VSYNC|VCLK|VALID|VALVE|VIDEO|VCO|VTUNE|VOL|VOLUME|VIB\w*|VCOMP)\d*")
 
 _GROUND = re.compile(r"[ADPECS]?GND[A-Z0-9]*|VSS[A-Z0-9]*|0+(?:\.0+)?V0*")
+#: A ground with its block in front: ``USB_GND``, ``MOTOR_PGND2``, ``PWR_GND_1``. Only ``_``
+#: joins, so KiCad's ``Net-(U1-GND)``, named after a pin, is none (#1353).
+_BLOCK_GROUND = re.compile(r"\+?((?:[A-Z0-9.]+_)+)[ADPECS]?GND\d*(?:_\d+)?")
+#: Words in front that make it another net: a measurement's own return (``ISNS1_GND``), a
+#: midpoint (``VIRTUAL_GND``), a statement (``SHORT_TO_GND``).
+_NOT_A_BLOCK = re.compile(
+    r"[A-Z]?(?:SENSE|SENS|SNS)|KELVIN|CS[NP]?|VIRT|VIRTUAL|V|MID|HALF|REF|VREF|TO|NO|NOT|NON")
 
 # Matches common power-rail name conventions. Permissive by design: a net's pins
 # correct it (``net_kinds``).
@@ -76,10 +85,19 @@ def is_about_a_rail(name: str) -> bool:
         bool(_BLOCK_WORDS.fullmatch(last)) and not _CHIP_SUPPLY.fullmatch(words[0]))
 
 
+def _is_block_ground(bare: str) -> bool:
+    """``PWR_GND``: a ground word behind words that name a part of the circuit."""
+    m = _BLOCK_GROUND.fullmatch(bare)
+    return m is not None and not any(
+        _NOT_A_BLOCK.fullmatch(w) or _SIGNAL_WORDS.fullmatch(w)
+        for word in m.group(1).split("_") if (w := word.rstrip("0123456789")))
+
+
 def is_ground_name(name: str) -> bool:
-    """The name is a current-return net's: ``GND1``, ``GNDPWR``, ``GND_ISO``, ``VSSA``, ``0V``."""
+    """The name is a current-return net's: ``GND1``, ``GNDPWR``, ``GND_ISO``, ``VSSA``, ``0V``,
+    ``USB_GND``."""
     bare = _bare(name or "")
-    if is_ground_net(bare):
+    if is_ground_net(bare) or _is_block_ground(bare):
         return True
     head = re.split(r"[^A-Z0-9.]", bare, maxsplit=1)[0]
     return bool(_GROUND.fullmatch(head)) and not is_about_a_rail(bare)

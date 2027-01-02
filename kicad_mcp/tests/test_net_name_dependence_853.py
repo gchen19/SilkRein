@@ -131,6 +131,30 @@ def test_what_a_name_says(name, kind):
     assert classify_net(name) == kind
 
 
+@pytest.mark.parametrize("name", [
+    "PWR_GND", "SENSOR_GND", "USB_GND", "ANALOG_GND", "PSADC_AGND", "SELV_GND", "power_GND",
+    "/io/USB_GND", "MOTOR_PGND2", "PWR_GND_1", "ADC_GND", "USB_SHIELD_GND",
+    # read as supplies before: a rail's word in front of its return
+    "VBUS_GND", "VIN_GND", "+12V_GND", "5V_GND"])
+def test_a_ground_named_behind_its_block_is_a_ground(name):
+    """#1353: no Ground class and no pour otherwise."""
+    assert classify_net(name) == "ground"
+
+
+@pytest.mark.parametrize("name", [
+    # the return of a measurement, taken to one point and never poured
+    "SENSE_GND", "ISENSE_GND", "ISNS1_GND", "I_SENSE_GND", "VFB_GND", "KELVIN_GND", "CS_GND",
+    # a signal about a ground
+    "GND_SENSE", "EN_GND", "GND_DET", "USB_GND_DET", "PWR_GND_FAULT_N",
+    # what a midpoint or a statement about a net says
+    "VIRTUAL_GND", "VIRT_GND", "V_GND", "REF_GND", "SHORT_TO_GND", "NO_GND",
+    # KiCad's own names: the pin is called GND, the net is not the board's ground
+    "Net-(U1-GND)", "Net-(U1-PWR_GND)", "unconnected-(BUS1-GND-Pad10)", "unconnected-(U1-A_GND)",
+    "BACKGND", "USB_GNDX", "GND/USB_DP"])
+def test_a_name_that_only_contains_a_ground_is_none(name):
+    assert classify_net(name) != "ground"
+
+
 @pytest.mark.parametrize(("name", "volts"), [
     ("+3.3VA", 3.3), ("+3V3A", 3.3), ("VDD33", 3.3), ("VCC3V3", 3.3), ("P3V3", 3.3),
     ("VCC_3V3", 3.3), ("VDD18", 1.8), ("VDDIO1V8", 1.8), ("+5VUSB", 5.0), ("VDDA_3.3V", 3.3),

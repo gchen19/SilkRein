@@ -223,7 +223,7 @@ def _infer_decouples(parts, nets, constraints, drawn=None) -> dict[str, str]:
 
 def _is_ground_net(net_name: "Optional[str]") -> bool:
     """A power-return / plane net: the shared rule of names (GND/PGND1/GND_ISO/VSS/0V…,
-    #1345), and a ground behind a prefix (``PSADC_AGND``), which that rule has as a signal.
+    #1345), and a ground word that rule has as a signal (``SENSE_GND``, ``Net-(U1-GND)``).
     Its pad grounds to the plane, not a specific IC pin, so it is NOT a critical
     point-to-point connection for the orientation balance."""
     name = str(net_name or "")
