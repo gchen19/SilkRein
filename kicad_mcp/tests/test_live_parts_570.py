@@ -12,6 +12,7 @@ from silkrein.parts.extraction.exposed_pad import exposed_pad_number
 from silkrein.parts.extraction.generate import build_footprint_from_extraction
 from silkrein.parts.extraction.symbol_build import build_symbol_from_extraction
 from silkrein.parts.footprints.parse import parse_kicad_mod
+from silkrein.parts.symbols.layout import PinSpec, with_types
 from silkrein.parts.symbols.symbol_pins import read_symbol_pins
 
 from tests import _live_parts as live
@@ -86,6 +87,20 @@ def test_pins_the_datasheets_label_differently_follow_one_rule():
         pins = [p for p in live.load_truth(part)["pins"] if p["name"] in names]
         assert {p["name"] for p in pins} == names
         assert all(p["type"] == "passive" and p["datasheet_type"] != "passive" for p in pins)
+
+
+@pytest.mark.parametrize("part", CONVERTERS)
+def test_a_reader_that_follows_the_label_gets_the_switch_pins_right(part):
+    """#1361: TPS61088 labels SW ``I``, and the symbol then had an input there."""
+    pins = live.load_truth(part)["pins"]
+    typed = {p.number: p.electrical_type for p in with_types([
+        PinSpec(str(p["number"]), p["name"],
+                live._FUNCTION[p.get("datasheet_type", p["type"])])
+        for p in pins])}
+    switch = [str(p["number"]) for p in pins if p["name"] in ("SW", "PH")]
+    first, *stacked = switch
+    assert typed[first] == "power_out"
+    assert {typed[n] for n in stacked} <= {"passive"}
 
 
 def test_the_antenna_keepout_reaches_the_footprint(tmp_path):
