@@ -27,6 +27,8 @@ _RAIL = re.compile(
     r"(?i)(?:^|/)(?:[+-]?\d+v\d*\w*|[+-]?\d+\.\d+v\w*|\+\w+|v\d+v?\d*\w*|[advp]*v(?:cc|dd|ee|bus|bat|batt|sys|in|out|"
     r"ref|motor|mot|m|aa|io|reg|ext|usb)\w*|vcc|pwr\w*|power\w*|bat\w*)$"
 )
+#: ``PWR_GOOD`` says something of a supply and is none.
+_TELLS = re.compile(r"(?i)(?:pwr|power)_?(?:good|gd|ok)(?:$|[\d_])")
 #: Reference prefixes that mean what they say; ``CIN``, ``ROUT`` or ``LBST`` is none of them.
 _PREFIXES = re.compile(
     r"A|AE|ANT|B|BAT|BT|BTN|BZ|C|CN|CON|CONN|CR|D|DS|F|FB|FID|H|IC|J|JP|K|KEY|L|LCD|LD|LED|LS|M|"
@@ -44,7 +46,9 @@ def is_ground(net: str) -> bool:
 
 
 def rail_name(net: str) -> bool:
-    return bool(net) and not is_ground(net) and bool(_RAIL.search(net))
+    if not net or is_ground(net) or _TELLS.search(net):
+        return False
+    return bool(_RAIL.search(net))
 
 
 @dataclass(frozen=True)

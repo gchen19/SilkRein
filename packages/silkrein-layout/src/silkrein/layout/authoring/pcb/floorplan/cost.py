@@ -26,6 +26,7 @@ from .intents import (
     Netlist,
     all_links,
     bridge_pads,
+    counted_pins,
     is_chip,
     isolated_sides,
     net_weights,
@@ -312,11 +313,12 @@ class State:
     def _nets(self, extra):
         weights = net_weights(self.nl)
         boost = extra.get("nets", {})
-        self.net_names = [n for n in self.nl.nets if n in weights and len(self.nl.nets[n]) > 1]
+        linked = {ln.a[0] for ln in self.links}
+        pins = {n: counted_pins(self.nl, n, linked) for n in self.nl.nets if n in weights}
+        self.net_names = [n for n in pins if len(pins[n]) > 1]
         self.net_w = [weights[n] * boost.get(n, 1.0) for n in self.net_names]
         self.net_pads = [
-            np.array([self.pad0[self.index[r]] + k for r, k in self.nl.nets[n]])
-            for n in self.net_names
+            np.array([self.pad0[self.index[r]] + k for r, k in pins[n]]) for n in self.net_names
         ]
         self.slot0 = np.cumsum([0] + [len(p) - 1 for p in self.net_pads]).tolist()
         self.slots = self.slot0[-1]
@@ -328,7 +330,7 @@ class State:
         )
         self.of_part: list[list[int]] = [[] for _ in range(self.n)]
         for k, name in enumerate(self.net_names):
-            for i in sorted({self.index[r] for r, _ in self.nl.nets[name]}):
+            for i in sorted({self.index[r] for r, _ in pins[name]}):
                 self.of_part[i].append(k)
         self.net_len = [0.0] * len(self.net_pads)
 

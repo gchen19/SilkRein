@@ -76,6 +76,8 @@ ACTIVE = ("U", "IC", "Q")
 CONNECTORS = ("J", "P", "CN", "CON", "BT")
 #: Parts this small follow the part they serve; bigger ones have a place of their own.
 SMALL_PINS = 3
+#: A supply with this many parts is worth a plane where there is a layer for one.
+PLANE_PARTS = 10
 
 
 @dataclass(frozen=True)
@@ -1048,25 +1050,84 @@ def _on_a_plug_pin(nl: Netlist, part) -> list[Link]:
     return [Link((part.ref, hot), others[0], 1.0, "setting", 8.0)]
 
 
+def _is_path(nl: Netlist, net: str) -> bool:
+    """A supply from the plug to the fuse to the diode is a path, not a rail."""
+    refs = {at[0] for at in nl.nets[net]}
+    chips = {at[0] for at in nl.nets[net] if is_chip(nl.part(at))}
+    return len(chips) <= 1 and len(refs) - len(chips) <= 4
+
+
+def _feeds_a_converter(nl: Netlist, rail: str) -> bool:
+    """Whether a chip makes another supply of this one: then it is a way in, whatever its size."""
+    chopping = {at[0] for n in switch_nodes(nl) for at in nl.nets[n]}
+    loads = {at[0] for at in _users_and_makers(nl, rail)[0]}
+    return any(ref in chopping or _supplies_others(nl, ref, rail) for ref in loads)
+
+
+def _on_a_plane(nl: Netlist) -> str | None:
+    """The one supply that a board with inner layers has a layer to spare for: the rail with the
+    most pins, where it has parts enough to be worth a plane, several chips use it and no converter
+    does. None where a supply is poured already. A build pours it only when asked
+    (``pour_power_planes``). Every other supply is routed, as on two layers."""
+    if nl.problem.layers <= 2 or nl.supply & nl.problem.poured:
+        return None
+    top = max(sorted(nl.supply), key=lambda n: len(nl.nets[n]), default=None)
+    if top is None or len({at[0] for at in nl.nets[top]}) < PLANE_PARTS:
+        return None
+    chips = {at[0] for at in nl.nets[top] if is_chip(nl.part(at))}
+    return top if len(chips) > 1 and not _feeds_a_converter(nl, top) else None
+
+
+def _only_hangs(nl: Netlist, at) -> bool:
+    """Whether a part on a supply neither hands its current on nor is what uses it: a capacitor, a
+    pull-up, a divider, a clamp, an indicator LED. A resistor below 1 ohm is a shunt or a jumper."""
+    part = nl.part(at)
+    others = {p.net for p in part.pads if p.net} - {nl.pad(at).net}
+    if is_chip(part):  # an LED with a controller in it has the same prefix as one without
+        return False
+    if part.prefix == "R":
+        ohms = _value(part)
+        return ohms is None or ohms >= 1.0
+    if part.prefix in ("D", "LED", "TVS", "Z", "RV"):
+        beyond = {nl.part(q).prefix for n in others - nl.ground for q in nl.nets[n]}
+        return bool(others & nl.ground) or beyond <= {"R", part.prefix}
+    return part.prefix in ("C", "RN")
+
+
+def counted_pins(nl: Netlist, net: str, linked: set[str]) -> list[tuple[str, int]]:
+    """The pins of a net whose distance from one another counts. Of a supply on a board with inner
+    layers it is those the current goes through, and of the parts that only hang on it those that
+    nothing else holds: no link (``linked`` has the parts with one) and no signal. Pulling the
+    others to the rest of the rail as well took them from the pins they serve. Connectors that
+    share a supply which nothing else is on are not drawn together."""
+    nodes = nl.nets[net]
+    if net not in nl.supply or nl.problem.layers <= 2:
+        return nodes
+
+    def held(ref):
+        nets = {p.net for p in nl.problem.by_ref[ref].pads if p.net}
+        return ref in linked or bool(nets - nl.supply - nl.ground)
+
+    ends = [at for at in nodes if not (_only_hangs(nl, at) and held(at[0]))]
+    if all(nl.part(at).prefix in CONNECTORS for at in ends):
+        # the way on from a plug is through a part that looks like a pull-up
+        ends = nodes if len(ends) < len(nodes) else []
+    return ends if len({at[0] for at in ends}) > 1 else []
+
+
 def net_weights(nl: Netlist) -> dict[str, float]:
     """How much a millimetre of each net's ratsnest costs. Ground and poured nets cost nothing, nor
-    does a supply on a board with inner layers, where a plane carries it."""
+    does a rail that :func:`_on_a_plane` names."""
     out, switching = {}, set(switch_nodes(nl))
     # the load current itself: between the transistors of a bridge, and through a shunt
     heavy = {net for _, net in half_bridges(nl)}
     heavy |= {q.net for r in _shunts(nl) for q in r.pads if q.net} - nl.supply
+    free = nl.ground | nl.problem.poured | {_on_a_plane(nl)}
     for net in nl.nets:
-        if (
-            net in nl.ground
-            or net in nl.problem.poured
-            or (net in nl.supply and nl.problem.layers > 2)
-        ):
+        if net in free:
             continue
         if net in nl.supply:
-            # a net from the plug to the fuse to the diode is a path, not a rail
-            chips = {at[0] for at in nl.nets[net] if is_chip(nl.part(at))}
-            path = len(chips) <= 1 and len({at[0] for at in nl.nets[net]}) - len(chips) <= 4
-            out[net] = 1.0 if path else 0.35
+            out[net] = 1.0 if _is_path(nl, net) else 0.35
         elif net in switching:
             out[net] = 2.5
         elif net in heavy:

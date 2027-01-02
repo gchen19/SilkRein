@@ -11,10 +11,12 @@ from dataclasses import replace
 from functools import cached_property
 from itertools import combinations
 
+from silkrein.parts.authoring.symbol_text import symbol_snapshot
+
 from .. import clearance_rules
 from ..board_walls import hole_name
 from ..footprint_geom import aabb_overlap_area
-from ..keepout_field import AREA, HOLE
+from ..keepout_field import AREA, HOLE, box_depth
 from ..outline_fit import _BUILD_FATAL
 from .drawn import (
     CLEARANCE,
@@ -49,6 +51,33 @@ def by_shape(circuit, rules=None) -> Placed | None:
     if not circuit.by_shape and circuit.placement is None:
         return None
     return Placed(circuit, rules=rules)
+
+
+def _depth(shapes, obstacle) -> float:
+    pieces = [Shape(p.poly or _corners(p.box), obstacle.margin) for p in obstacle.pieces]
+    deep = max((-gap(s, piece) for s in shapes for piece in pieces), default=0.0)
+    return deep if deep > TOUCH_MM else 0.0
+
+
+class Courtyards:
+    """The ``parts`` by the courtyards they draw and nothing else, as KiCad holds them against a
+    rule area that bars footprints: not their pads and holes, and no part that draws none."""
+
+    def __init__(self, parts, positions, rotations):
+        self.own, self.both = {}, {}
+        with symbol_snapshot():
+            for p in parts:
+                one, at = part_of(p).drawn, (*positions[p.ref], rotations[p.ref])
+                own, backs = (
+                    [(s.at(*at), s.at(*at).box) for s in shapes]
+                    for shapes in ((*one.courts, *one.filled), (*one.backs, *one.filled_back))
+                )
+                self.own[p.ref], self.both[p.ref] = own, own + backs
+
+    def depth_in(self, ref: str, obstacle) -> float:
+        """As :meth:`Placed.depth_in`."""
+        mine = self.both[ref] if len(obstacle.sides) > 1 else self.own[ref]
+        return _depth([s for s, box in mine if box_depth(box, obstacle.box) > 0], obstacle)
 
 
 class Placed:
@@ -95,12 +124,7 @@ class Placed:
         mine = self.whole(ref) if both else self.part[ref].drawn.here(self.at[ref])
         if obstacle.kind == AREA:
             mine = [*mine, *self._filled(ref, both)]
-        deep = max(
-            -gap(s, Shape(piece.poly or _corners(piece.box), obstacle.margin))
-            for s in mine
-            for piece in obstacle.pieces
-        )
-        return deep if deep > TOUCH_MM else 0.0
+        return _depth(mine, obstacle)
 
     def _filled(self, ref: str, both: bool) -> list[Shape]:
         """The courtyard with its opening, on its own side or on ``both``, where it is a frame."""

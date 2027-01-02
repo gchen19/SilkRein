@@ -79,6 +79,11 @@ barrier aim at 6 mm apart; an isolated converter, coupler or relay stands across
 each side's pins on that side. `result["placement"]["links"]` has each distance and its limit.
 A part also keeps off the pins such a bridge has for the other side, as far as the bridge's own two sides are
 from each other (3.2 mm at a small relay, whose common contact lies between the pins of its coil) and no more than 6 mm.
+The way of a supply from its connector to the converter and on is kept short on any number of layers. On a board with
+inner layers it is measured between the parts the current goes through, and not to the capacitors, pull-ups and clamps
+that have a place of their own. There, the rail with the most pins is left out when ten parts or more are on it, several of
+them chips and none a converter: it is taken to get a plane. A build pours one only when asked (`pour_power_planes` with
+`generate_pours`); otherwise that rail is routed.
 These are aims, not conditions, and no creepage check: `result["placement"]["isolation"]` has where the two
 sides come closest for what is asked there (`between`, a part or a pin such as `K1.1`; `mm`; `wanted_mm`), and less
 is a warning. The placer knows a barrier by a relay, a transformer (`T` or `TR`, on four nets or more), a chip with two
@@ -110,7 +115,7 @@ seconds to about two minutes. The same spec gives the same board. The placer is 
 another `variant`; `place_by_rules` tries several and keeps the best. On a board with several large equal
 channels the variants differ most: the lowest `ratsnest_mm` and `crossings` are worth a look. A placement plan made from a block
 is checked against the block's rows again after you edit it.
-If the plan is edited so that two parts short or their courtyards overlap, or a part is on a mounting hole, the build is not `ok` and names them; `place_board=False` builds it as it is.
+If the plan is edited so that two parts short or their courtyards overlap, or a part is on a mounting hole, the build is not `ok` and names them; `place_board=False` builds it as it is. A part in a keepout that bars footprints does not stop the build: `check_placement_plan` names it under `keepouts`, before you build.
 
 Say what the netlist cannot know. A bare contact, a window in the case or a finger beside a button is a
 keepout; without it the placer uses the space.
