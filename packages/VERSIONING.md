@@ -38,7 +38,10 @@ While a version is 0.x:
 
 From 1.0 on: breaking → major, addition → minor, fix → patch, for both.
 
-1. **Every package has its own version** and bumps only when it changes.
+1. **Every package has its own version** and bumps only when it changes. What ships counts:
+   `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.md` at the repo root are in every package, so a
+   change to one is a patch for each (#1288). `.github/build_release.py` refuses a release
+   that leaves a changed package at its old version.
 2. **The release bumps whenever any package bumps, by at least as much.** The release bump
    is the highest bump among the packages that changed and the tool surface's own change.
    A package minor in 0.x (a breaking change) makes the release a minor; a package patch

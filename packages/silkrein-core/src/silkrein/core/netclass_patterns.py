@@ -6,18 +6,20 @@ wildcard may match nothing on purpose, so this is a note and never a failure.
 
 What a pattern matches, measured on kicad-cli 10.0.9 with one rule per class: the whole net
 name as the board file has it, letter case and ``{slash}`` included, either as a wildcard
-(``*``, ``?``) or as a regular expression. A bus ``D[0..7]`` stands for its members, and so
+(``*``, ``?``) or as a regular expression, which KiCad reads as ``^`` pattern ``$``: unbracketed,
+``VBUS|HV`` also holds ``VBUS_SENSE`` (#1266). A bus ``D[0..7]`` stands for its members, and so
 does ``{A B}``. That list, and what KiCad's regular expressions know and Python's do not, is
 given as not checked unless it matches as it stands. An entry of ``netclass_assignments`` holds
 the net of exactly that name: letter case and ``{slash}`` count, and ``*`` is no wildcard.
 """
 from __future__ import annotations
 
-import json
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from .analysis.net_lookup import suggest_nets
+from .kicad_files import read_project
 
 _NET = re.compile(r'\(net\s+(?:(?:\d+\s+)?"((?:[^"\\]|\\.)*)"|\d+\s+([^\s()"]+))\s*\)')
 _NOT_READ = re.compile(r"\{(?!slash\})|\(\?|\[\[?:")
@@ -41,13 +43,13 @@ def _matches(pattern: str, nets: set[str]) -> bool:
     if _in_bus(pattern, nets):
         return True
     wildcard = re.escape(pattern).replace(r"\*", ".*").replace(r"\?", ".")
-    readings = [wildcard] if _NOT_READ.search(pattern) else [wildcard, pattern]
+    readings = [f"(?:{wildcard})$"] + ([] if _NOT_READ.search(pattern) else [f"^{pattern}$"])
     for reading in readings:
         try:
             rx = re.compile(reading, re.DOTALL)
         except re.error:                    # a wildcard, such as ``*_P``
             continue
-        if any(map(rx.fullmatch, nets)):
+        if any(map(rx.match, nets)):
             return True
     return False
 
@@ -58,11 +60,27 @@ def holds(pattern: str, nets: set[str]) -> bool | None:
     return _matches(pattern, nets) or (None if _NOT_READ.search(pattern) else False)
 
 
+@lru_cache(maxsize=65536)
+def holds_net(pattern: str, net: str) -> bool:
+    """Is ``net`` in the class of ``pattern``? For a reader that asks net by net (#1266). A
+    pattern that is not read (``holds`` says ``None``) holds no net here; ``verify`` names it
+    (:func:`unmatched_patterns`)."""
+    return holds(pattern, {net}) is True
+
+
+def board_nets(pcb: Path | str) -> set[str]:
+    """The names of the nets in the board file."""
+    from .sexpr import unescape  # sexpr needs sexpdata, and importing this must not
+
+    return {unescape(a or b) for a, b in _NET.findall(
+        Path(pcb).read_text(encoding="utf-8", errors="replace"))} - {""}
+
+
 def _settings(pro: Path) -> dict:
     """The project's net settings, ``{}`` when there are none to read: the DRC beside this
     check refuses such a board itself."""
     try:
-        settings = json.loads(pro.read_text(encoding="utf-8")).get("net_settings")
+        settings = read_project(pro).get("net_settings")
     except (OSError, ValueError, AttributeError):
         return {}
     return settings if isinstance(settings, dict) else {}
@@ -99,16 +117,13 @@ def unmatched_patterns(pcb: Path | str) -> dict:
     netclass_assignments_unmatched: [{net, netclass}], netclass_note}`` for the project
     beside ``pcb``; a key with nothing in it is left out, and the result is empty when every
     pattern and assignment matches a net."""
-    from .sexpr import unescape
-
     pcb = Path(pcb)
     pro = pcb.with_suffix(".kicad_pro")
     settings = _settings(pro)
     rows, assigned = _rows(settings), _assigned(settings)
     if not (rows or assigned):
         return {}
-    nets = {unescape(a or b) for a, b in _NET.findall(
-        pcb.read_text(encoding="utf-8", errors="replace"))} - {""}
+    nets = board_nets(pcb)
     found = {(p, c): holds(p, nets) for p, c in rows}
     dead = [row for row, held in found.items() if held is False]
     unread = [p for (p, _c), held in found.items() if held is None]
@@ -133,4 +148,4 @@ def unmatched_patterns(pcb: Path | str) -> dict:
     return out
 
 
-__all__ = ["holds", "unmatched_patterns"]
+__all__ = ["board_nets", "holds", "holds_net", "unmatched_patterns"]

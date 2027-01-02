@@ -127,7 +127,8 @@ def build_footprint_from_extraction(
     namespace: str = "kicad_mcp_extracted",  # noqa: ARG001  (reserved for future library tagging)
     run_kicad_drc: bool = True,
 ) -> BuildResult:
-    """Emit a ``.kicad_mod`` from ``extraction`` at ``out_path``.
+    """Emit a ``.kicad_mod`` from ``extraction`` at ``out_path``, or beside it when a file
+    that is not ours to replace is there (``result.path`` and a warning say so, #59).
 
     ``out_path`` is the destination ``.kicad_mod`` file (its parent is
     created if missing; passing a ``.pretty`` directory as parent is
@@ -167,7 +168,9 @@ def build_footprint_from_extraction(
     parent = out_path.parent
     stem = out_path.stem or _footprint_name(extraction, fam)
     parent.mkdir(parents=True, exist_ok=True)
-    written = save_to_pretty(fp, parent, filename=stem)
+    kept: list[str] = []
+    written = save_to_pretty(
+        fp, parent, filename=stem, part=extraction.part_number, notes=kept)
 
     built = compare_built_to_extraction(written, complete)
     issues += [i for i in built if i not in issues]
@@ -179,7 +182,7 @@ def build_footprint_from_extraction(
         return _with_issues(result, issues)
 
     result = _with_issues(result, issues)
-    result.warnings += _check_written(written, run_kicad_drc=run_kicad_drc)
+    result.warnings += kept + _check_written(written, run_kicad_drc=run_kicad_drc)
     result.ok = True
     result.path = written
     result.kicad_mod_bytes = written.read_bytes()

@@ -47,6 +47,12 @@ from silkrein.parts.authoring.pcb.footprint_registry import (
     UnregisteredFootprintError,
     catalog_entry,
 )
+from silkrein.parts.authoring.pcb.hole_keepout import check_wired_holes, parse_keepout
+from silkrein.parts.authoring.pcb.part_declarations import (
+    check_unwired,
+    parse_power_role,
+    parse_unwired,
+)
 from silkrein.parts.authoring.pcb.sheets_block_parse import parse_sheets_block
 
 # --- spec parsing / describe_circuit ---
@@ -274,9 +280,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
 
     # Validate ``decouples`` targets now that every ref is known — a typo
     # should fail loudly, not silently no-op in the orientation pass.
-    _parse_check_decouples(
-        parts=parts, seen_units=seen_units
-    )
+    _parse_check_decouples(parts=parts)
     check_decoupled_pins(parts, obj.get("_lib_symbols"))               # #1254
 
     nets: list[NetSpec] = []
@@ -293,6 +297,9 @@ def parse_spec(obj: dict, *, strict: bool = True,
         )
 
     _check_no_connect(parts, pad_owner)                                # #854
+    if not allow_pad_conflicts:                # ``check_spec`` has a finding for it
+        check_unwired(parts, nets)                                     # #1301
+    check_wired_holes(parts, nets)                                     # #1302
 
     metadata, annotations, junctions = _parse_sheet_extras(
         obj=obj
@@ -345,6 +352,7 @@ def parse_spec(obj: dict, *, strict: bool = True,
         placement_prefs=placement_prefs,
         placement=_parse_placement(obj.get("placement")),              # #162
         by_shape=bool(obj.get("_by_shape")),     # left by ``apply_placement_plan``
+        decoupling=dict(obj.get("_decoupling") or {}),     # left by ``with_decoupling`` (#1305)
         isolation=isolation,
         clusters=clusters,
     )
@@ -417,30 +425,22 @@ def _check_about(annotations: list[Annotation], refs: set[str]) -> None:
 def _parse_check_decouples(
     *,
     parts,
-    seen_units,
-):
+) -> None:
     """Check every part's ``decouples`` target once the whole part list is parsed: it must name a
-    part in the spec, and a pin of it when the part is listed once per unit (SR-229). The pin says
-    which unit is meant (#1176); the bare ref does not.
+    part in the spec. One that names no pin means the supply pin, also of a part listed once per
+    unit (#1303): the board and the sheet each find it (:mod:`silkrein.core.supply_pins`).
 
     Extracted from ``parse_spec`` (SR-1812).
     """
     _part_refs = {pp.ref for pp in parts}
-    _mu_refs = {r for r, units in seen_units.items() if len(units) > 1}
     for pp in parts:
         if pp.decouples is None:
             continue
-        _tgt, _, _pin = pp.decouples.partition(".")
+        _tgt = pp.decouples.partition(".")[0]
         if _tgt not in _part_refs:
             raise ValueError(
                 f"parts[{pp.ref!r}] decouples {pp.decouples!r} names "
                 f"part {_tgt!r} which is not in the spec"
-            )
-        if _tgt in _mu_refs and not _pin:
-            # Loud > silently attaching to the wrong unit.
-            raise ValueError(
-                f"parts[{pp.ref!r}] decouples {pp.decouples!r}, a multi-unit part listed "
-                f"once per unit: name the supply pin too, as '{_tgt}.<pin>'"
             )
 
 
@@ -787,6 +787,10 @@ def _parse_part_entry(
         pin_labels=pin_labels_val,
         pin_map=pin_map_val,
         no_connect=_parse_no_connect(p.get("no_connect"), i),
+        unwired=parse_unwired(p.get("unwired"), i),                    # #1301
+        power_role=parse_power_role(p.get("power_role"), i),           # #1298
+        keepout_diameter_mm=parse_keepout(                             # #1302
+            p.get("keepout_diameter_mm"), i, p["footprint"]),
         isolation_domain=(str(iso_domain_val)
                           if iso_domain_val is not None else None),
         isolation_rating=iso_rating_val,
@@ -858,6 +862,13 @@ def _parse_part_footprint(
             missing.append(_MissingFootprint(i, ref, fp_val, unresolved))
 
 
+#: What a caller does who wants the schematic now (#909). The refusal stops both files on purpose:
+#: a build that succeeds has a whole board unless it was asked for less.
+_WITHOUT_THEM = ("The schematic does not need a footprint: pass strict_footprints=False to draw it "
+                 "with every part and leave the part(s) named here off the board "
+                 "('skipped_parts' in the result).")
+
+
 def _refuse_missing_footprints(missing: list[_MissingFootprint]) -> None:
     """Raise once for every part a strict parse found no footprint for (#1039).
 
@@ -878,7 +889,7 @@ def _refuse_missing_footprints(missing: list[_MissingFootprint]) -> None:
     unnamed = [m for m in missing if m.unresolved is None]
     if not unnamed:
         raise _library_footprint.FootprintResolutionError.for_parts(
-            missing[0].unresolved, pairs, reasons)
+            missing[0].unresolved, pairs, [*reasons, _WITHOUT_THEM])
     empty = [m.where for m in unnamed if m.is_empty]
     unknown = [m.described for m in unnamed if not m.is_empty]
     summary = (f"{len(pairs)} part(s) have a footprint that is not in catalog and could not be "
@@ -900,6 +911,7 @@ def _refuse_missing_footprints(missing: list[_MissingFootprint]) -> None:
         *([f"Empty 'footprint' field: {', '.join(empty)}."] if empty else []),
         *([f"Unknown name: {', '.join(unknown)}."] if unknown else []),
         *reasons,
+        _WITHOUT_THEM,
         remedy,
     ]
     raise UnregisteredFootprintError(pairs, message="\n".join(lines))

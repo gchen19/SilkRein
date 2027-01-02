@@ -8,6 +8,7 @@ solved together and reported together: the block itself, ``pcb_at_mm`` and the
 
 from __future__ import annotations
 
+import math
 from collections import OrderedDict
 from copy import deepcopy
 from dataclasses import fields, replace
@@ -20,7 +21,7 @@ from .. import clearance_rules
 from ..board_features import _board_keepout_layers
 from ..board_score import score_board
 from ..board_walls import circle_outline
-from ..decap_supply import guessed_pairs, unresolved, with_supply_pins
+from ..decap_supply import guess_report, on_pads, unresolved, with_supply_pins
 from ..explicit_pose_hold import hold_explicit_poses
 from ..placer_constraints import UNNAMED_EDGE, _edge_connector_constraints
 from ..placer_types import BoardPlacement, BoardPlacerConfig
@@ -36,6 +37,10 @@ from .verdict import Placed
 
 #: How often a board is placed again for a clearance of a hole wider than KiCad's own.
 AGAIN = 3
+
+
+class NoTimeError(Exception):
+    """The board has to be searched again, and the build's budget does not cover it (#1271)."""
 
 
 def problem_from_circuit(circuit, placed: bool = False, wide=()) -> Problem:
@@ -94,6 +99,7 @@ def problem_from_circuit(circuit, placed: bool = False, wide=()) -> Problem:
         track_pitch=max(0.25, pitch),
         art={"B": behind},
         screws=[(*m.at_mm, m.blocked_diameter_mm / 2) for m in board.mounting_holes],
+        drawn=dict(circuit.decoupling),
     )
 
 
@@ -325,7 +331,7 @@ def _measure_decouplers(report, circuit, got, config) -> None:
         if r["kind"] == "decoupling" and r["part"] not in told
     }
     report["decouples_inferred"] = dict(sorted(chosen.items()))
-    report["decouples_guessed"] = guessed_pairs(chosen, parts, nets)
+    report.update(guess_report(chosen, circuit))
     parts = [replace(p, decouples=chosen.get(p.ref, p.decouples)) for p in parts]
     report["decouplers_snapped"] = sorted(p.ref for p in parts if p.decouples)
     annotate_decoupler_distances(report, parts, got.positions, got.rotations, nets, (), config)
@@ -343,7 +349,7 @@ def _regions(brief, box) -> dict[str, list[float]]:
 
 def _held(circuit, constraints) -> tuple:
     """``(circuit, constraints)`` with the parts that have a footprint and the spec's own poses."""
-    circuit = replace(circuit, parts=footprint_parts(circuit.parts))
+    circuit = replace(circuit, parts=on_pads(footprint_parts(circuit.parts)))
     # ``build_pcb`` has done this already; the ``place_board`` tool has not
     constraints, _ = hold_explicit_poses(
         circuit, place_board=True, extra_constraints=constraints, out_path=""
@@ -364,15 +370,15 @@ _SOLVED_LOCK = Lock()
 _SOLVED_MAX = 8
 
 
-def _solved(problem, brief, declared) -> Solution:
+def _solved(problem, brief, declared, again=True) -> Solution:
     """:func:`~.solve.solve`, asked once: a build places its board up to three times (the outline
     verdict, the board before the sheet, the board after it), and a floorplan takes a while."""
-    asked = problem, brief, sorted(declared.items()), sorted(cost.W.items())
+    asked = problem, brief, sorted(declared.items()), sorted(cost.W.items()), again
     key = sha256(repr(asked).encode()).digest()  # pickle tells equal strings apart
     with _SOLVED_LOCK:
         got = _SOLVED.get(key)
     if got is None:
-        got = solve(problem, brief, declared=declared, variant=brief.variant)
+        got = solve(problem, brief, declared=declared, variant=brief.variant, again=again)
         with _SOLVED_LOCK:
             _SOLVED[key] = got
             while len(_SOLVED) > _SOLVED_MAX:
@@ -380,17 +386,26 @@ def _solved(problem, brief, declared) -> Solution:
     return deepcopy(got)
 
 
-def _search(circuit, constraints, declared):
+def _search(circuit, constraints, declared, floorplans=None):
     """The board placed with the room KiCad's own clearance of a hole asks for. Where that breaks a
     wider one of the board it is placed again, with the room of that one for the parts and mounting
     holes it was broken at, and no others: the room is round whole parts, where the clearance is
     one of copper, and it may be more than the board has. A placement that is worse in anything
-    else is not taken (#1207)."""
+    else is not taken (#1207). ``floorplans`` is how many searches there is time for: a board that
+    needs one more raises :class:`NoTimeError`. They are counted, not timed, and a cached one counts
+    as when it was made, so that every placement of a build comes out the same."""
+    left = math.inf if floorplans is None else floorplans
 
     def placed_with(wide):
+        nonlocal left
         problem = problem_from_circuit(circuit, wide=wide)
         brief, lost = whole_brief(circuit, constraints, problem)
-        got = _solved(problem, brief, declared)
+        if left < 1:
+            raise NoTimeError
+        got = _solved(problem, brief, declared, again=left > 1)
+        left -= got.searches
+        if got.unfinished:
+            raise NoTimeError
         placed = Placed(circuit, got.positions, got.rotations, got.report["overlaps"])
         return problem, brief, lost, got, placed
 
@@ -416,13 +431,16 @@ def _search(circuit, constraints, declared):
     return best
 
 
-def place_by_brief(circuit, constraints=None, config=None, **others) -> BoardPlacement:
+def place_by_brief(
+    circuit, constraints=None, config=None, *, floorplans=None, **others
+) -> BoardPlacement:
     """:func:`~..placer_cascade.place_board` for a circuit with a ``placement`` block. ``others``
-    are its other options, which mean nothing here and are named when they are given."""
+    are its other options, which mean nothing here and are named when they are given.
+    ``floorplans``: :func:`_search`."""
     circuit, constraints = _held(circuit, constraints)
     parts, resolved = with_supply_pins(circuit.parts, circuit.nets)
     declared = {p.ref: str(p.decouples) for p in parts if p.decouples}
-    problem, brief, lost, got, placed = _search(circuit, constraints, declared)
+    problem, brief, lost, got, placed = _search(circuit, constraints, declared, floorplans)
     box = problem.rect
     score = score_board(
         circuit.parts,

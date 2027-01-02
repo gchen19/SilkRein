@@ -27,8 +27,9 @@ from silkrein.authoring.authoring.board_verdict_first import (
 )
 from silkrein.authoring.authoring.build_checks import BuildChecks, with_unread_sheets
 from silkrein.authoring.authoring.caption_stage import settle_captions, with_captions
+from silkrein.authoring.authoring.decoupling import paired
 from silkrein.authoring.authoring.drawn_edits_report import reports_drawn_edits
-from silkrein.authoring.authoring.flattened_sheets import flattened_sheet_warnings
+from silkrein.authoring.authoring.flattened_sheets import mixed_sheet_warnings, seat_root_parts
 from silkrein.authoring.authoring.ground_pour_default import resolve as resolve_ground_pour
 from silkrein.authoring.authoring.ground_pour_default import with_default_pour_spec
 from silkrein.authoring.authoring.length_class_note import length_class_warnings
@@ -237,8 +238,9 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
         expand_single_entry_multi_unit,
     )
     spec, multi_unit_warnings = expand_single_entry_multi_unit(spec, opts.extra_lib_symbols)
+    spec, pair_warnings = paired(spec, opts.extra_lib_symbols)     # #1305: for sheet and board
     opts, strict_defaults, lever_budget_warnings, spec_dict_for_gd = _resolve_engine(opts, spec)
-    lever_budget_warnings = multi_unit_warnings + lever_budget_warnings
+    lever_budget_warnings = multi_unit_warnings + pair_warnings + lever_budget_warnings
     opts, circuit, iso_topology, iso_ruleset = _parse_and_gate(opts, spec)
     lever_budget_warnings = (lever_budget_warnings + _sheet_only_gate_warnings(opts, circuit)
                              + number_warnings(spec, circuit.parts)    # #470
@@ -253,8 +255,8 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
     kept = guard_edited_board(opts.on_board_edited, rules.pcb_path, rules.pro_path)
     split_mode = check_auto_split(opts.auto_split)
     # SR-2460: the author's own partition, read before the planner rewrites it.
-    authored_parts = _unify_multi_unit_atoms(circuit)[0].parts
-    authored = authored_sheet_of(authored_parts)
+    unified = _unify_multi_unit_atoms(circuit)[0]
+    authored = authored_sheet_of(seat_root_parts(unified, opts.project_name).parts)
     circuit, hierarchical, auto_split_info = _plan_sheets(opts, circuit, rules.board_cfg)
 
     if not opts.schematic:
@@ -274,9 +276,9 @@ def _build(opts: _BuildOptions, spec, out_dir, scope: "_build_budget.BudgetScope
         iso_ruleset, auto_split_info, lever_budget_warnings, spec_dict_for_gd, kept)
     if opts.place_captions:
         scope.captions = _build_budget.caption_seconds(scope.seconds, len(circuit.parts))
-    # #767: named sheets beside parts with none are drawn as ONE flat sheet; say so.
-    lever_budget_warnings = lever_budget_warnings + flattened_sheet_warnings(
-        authored_parts, hierarchical)
+    # #767: parts with no sheet beside named ones: say where they are drawn.
+    lever_budget_warnings = lever_budget_warnings + mixed_sheet_warnings(
+        unified.parts, opts.project_name)
     build_status.enter("schematic")
     with _build_budget.search_deadline(scope), _build_budget.naming_files_left(scope, rules):
         return _emit_all(scope, opts, spec, circuit, rules, recipes, iso_topology, iso_ruleset,
@@ -406,6 +408,8 @@ def _finished(board, result: dict) -> dict:
     hand-edited board files this build backed up (or overwrote), as ``board_preserved``."""
     if board.pcb_result.get("board_preserved"):
         result["board_preserved"] = board.pcb_result["board_preserved"]
+    if board.pcb_result.get("decoupling"):       # #1305: to copy into the spec as ``decouples``
+        result["decoupling"] = board.pcb_result["decoupling"]
     return with_board_load(_with_flag_straps(board, result), board.pcb_result.get("path"))
 
 

@@ -455,7 +455,9 @@ def export_fab_package(
 
     **KiCad's DRC runs first** (``drc.json``); ``drc`` has counts and a
     ``verdict``: ``pass``; ``unchecked``, ``pass_with_waivers``: WARN; ``fail``,
-    ``incomplete`` (a check turned down): WARN, ``strict_drc``: errors.
+    ``incomplete`` (a check turned down, no schematic compared), no readable
+    ``.kicad_pro``: WARN, ``strict_drc``: errors. A board unlike its schematic
+    fails, a renamed net does not.
 
     P&P drops what the BOM drops; ``dnp_reconcile``: refs that differ.
 

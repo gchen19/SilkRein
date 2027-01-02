@@ -115,14 +115,17 @@ OVER_CAP: dict[str, str] = {}
 
 # What the ``routing-pr`` job of ci.yml runs with the real Freerouting and KRT on a pull
 # request that touches routing (``ci_routing_pr.py`` decides, #1008): what each routing
-# tool promises, then the KRT tests that are quick and closest to its interface. The rest
+# tool promises, then the KRT tests that are quick and closest to its interface, and the two
+# that run KRT's own tests and go red on a repin to a KRT without our fix (#1297). The rest
 # wait for the nightly ``routing`` lane, where one test alone takes 16 min.
 ROUTING_PR: tuple[str, ...] = (
     "tests/test_routing_contract_1008.py",
     "tests/test_krt_dials_632.py",
     "tests/test_krt_finish_locks_2106.py",
     "tests/test_krt_regrade_908.py",
+    "tests/test_krt_route_single_module_2896.py",
     "tests/test_krt_rule_widths_2860.py",
+    "tests/test_krt_tool_registry_2912.py",
     "tests/test_krt_tools_boards_908.py",
     "tests/test_pour_confirm_2802.py",
     "tests/test_route_engines_live.py",

@@ -128,7 +128,7 @@ def _overlaps(parts, nets, positions, rotations, clearance, shapes=None):
                 continue
             pairs.append((a, b))
             area[(a, b)] = overlap_area(rects[a], pieces[a], rects[b], pieces[b])
-    found = placement_collisions(parts, nets, pairs, clearance)
+    found = placement_collisions(parts, nets, pairs, clearance, drawn=shapes is None)
     if shapes is not None:      # #162: what the build judges, and nothing else
         found = shapes.collisions(shapes.met, found)
         found = [h for h in found if all(rects[r] is not None for r in h["refs"])]

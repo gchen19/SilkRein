@@ -247,7 +247,8 @@ def test_upgrade_leaves_the_rest_of_the_library_alone(tmp_path):
     assert Path(out["path"]).read_text(encoding="utf-8").startswith('(footprint "new"')
     assert (other.read_bytes(), broken.read_bytes()) == before
     assert sorted(p.name for p in lib.iterdir()) == [
-        "broken.kicad_mod", "new.kicad_mod", "other.kicad_mod"]
+        "broken.kicad_mod", "new.kicad_mod", "new.provenance.json", "other.kicad_mod",
+        "other.provenance.json"]
 
 
 @pytest.mark.parametrize("case", ["twopad", "soic", "qfn_ep", "dip", "jst"])

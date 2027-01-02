@@ -2743,7 +2743,7 @@
 		(uuid "<UUID>")
 	)
 	(junction
-		(at 129.5400 95.2500)
+		(at 120.6500 73.6600)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "<UUID>")
@@ -3439,6 +3439,12 @@
 	(wire
 		(pts (xy 129.5400 49.5300) (xy 129.5400 52.0700))
 		(stroke (width 0) (type default))
+		(uuid "<UUID>")
+	)
+	(junction
+		(at 129.5400 95.2500)
+		(diameter 0)
+		(color 0 0 0 0)
 		(uuid "<UUID>")
 	)
 	(symbol

@@ -183,7 +183,7 @@ tool has one more key. No other field changes:
 | `verdict` | meaning |
 |---|---|
 | `clean` | nothing wrong in the `judged` things; `not_judged` is what that does not cover |
-| `pass_with_waivers` | clean, but for checks a named person accepted |
+| `pass_with_waivers` | clean, but for checks a named person accepted, or parts and pins the spec says are left open on purpose |
 | `findings` | something is wrong |
 | `incomplete` | nothing wrong was found, and it is no pass: `why` says what is open |
 | `not_assessed` | there was nothing to judge, or the tool could not |

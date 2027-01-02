@@ -49,6 +49,7 @@ from silkrein.parts.authoring.pcb.pad_offsets import copper_pads
 
 from . import footprint_geom as geom
 from . import pad_clash
+from .drawn_courtyards import courtyards_overlap
 from .emit_geom import _effective_pose, _rotate2
 
 # Below this a coordinate is ON the edge (the emitter prints 4 decimals, and a
@@ -375,7 +376,7 @@ def _side(part) -> str:
     return "B" if str(getattr(part, "layer", "F.Cu")).startswith("B") else "F"
 
 
-def placement_collisions(parts, nets, pairs, clearance=None) -> list[dict]:
+def placement_collisions(parts, nets, pairs, clearance=None, drawn=True) -> list[dict]:
     """Which of the placer's overlapping ``pairs`` are collisions KiCad would
     report on the emitted board — not just two spacing envelopes touching.
 
@@ -402,8 +403,10 @@ def placement_collisions(parts, nets, pairs, clearance=None) -> list[dict]:
       (every catalog-emitted footprint, SR-2085; a library pass-through that
       draws one) and those outlines overlap by KiCad's 0.01 mm or more — the
       outlines, not their bounding boxes (KiCad: ``courtyards_overlap``).
-      A courtyard that is
-      not closed axis-aligned lines is not judged here; or
+      #1179: a round or slanted one is compared too, by
+      :func:`drawn_courtyards.courtyards_overlap`; one that function cannot
+      compare is not judged here (:func:`unjudged_courtyard_pairs`). Not with
+      ``drawn=False``, for a caller whose ``shapes`` judge them afterwards; or
     * ``pads_clearance`` (SR-2009) — a pad with NO net touches or is on a pad
       of the other part, netted or not. Not a short to KiCad and an error all
       the same, under any rule setting (KiCad: ``clearance``, with
@@ -478,11 +481,7 @@ def placement_collisions(parts, nets, pairs, clearance=None) -> list[dict]:
         if shorts:
             out.append({"refs": [a, b], "kind": "pads_short", "pads": shorts})
             continue
-        ca, cb = (crtyd(a), crtyd(b)) if same_side else (None, None)
-        if ca and cb and any(
-                min(ra[2], rb[2]) - max(ra[0], rb[0]) > _COURTYARD_EPS_MM
-                and min(ra[3], rb[3]) - max(ra[1], rb[1]) > _COURTYARD_EPS_MM
-                for ra in ca for rb in cb):
+        if same_side and _courtyards_meet(pa, pb, crtyd(a), crtyd(b), drawn):
             out.append({"refs": [a, b], "kind": "courtyards_overlap"})
             continue
         if not (same_side or tht):
@@ -501,6 +500,17 @@ def placement_collisions(parts, nets, pairs, clearance=None) -> list[dict]:
         elif same_net and not (_draws_courtyard(pa) and _draws_courtyard(pb)):
             out.append({"refs": [a, b], "kind": "pads_overlap", "pads": same_net})
     return out
+
+
+def _courtyards_meet(pa, pb, ca, cb, drawn) -> bool:
+    """Do the drawn courtyards of two parts on one side overlap? ``ca`` / ``cb`` are their
+    rectangles on the board, ``None`` for an outline that is not made of any (#1179)."""
+    if ca and cb:
+        return any(min(ra[2], rb[2]) - max(ra[0], rb[0]) > _COURTYARD_EPS_MM
+                   and min(ra[3], rb[3]) - max(ra[1], rb[1]) > _COURTYARD_EPS_MM
+                   for ra in ca for rb in cb)
+    return bool(drawn and _draws_courtyard(pa) and _draws_courtyard(pb)
+                and courtyards_overlap(pa, pb, _COURTYARD_EPS_MM))
 
 
 def _touching_pads(a, b, by_ref, net_of, shape_cache,
@@ -554,6 +564,9 @@ _COLLISION_LABEL = (("pads_short", "shorted pads"),
                                         "or pads of two nets inside the clearance rule")),
                     ("pads_overlap", "pads of both parts on the same lands, one net"))
 _KICAD_SILENT = ("pads_overlap",)
+# Why :func:`unjudged_courtyard_pairs` names a pair, in a sentence.
+_NOT_COMPARED = ("(an outline that does not close, a generated footprint at an odd angle, or a "
+                 "curve too near to tell)")
 # The kinds that fail a BUILD (``ok: False``) when the placer stacks movable
 # parts inside a requested outline (SR-1914). ``pads_clearance`` / ``pads_overlap``
 # (SR-2009) are not among them: they change ``legal`` and the labels only.
@@ -608,10 +621,10 @@ def _collisions_by_kind(hits) -> list[str]:
 
 def unjudged_courtyard_pairs(parts, pairs) -> list[list[str]]:
     """Which of ``pairs`` :func:`placement_collisions` could NOT judge on
-    courtyards: both footprints draw a ``*.CrtYd`` outline on the same side and
-    at least one of them is not closed axis-aligned lines at a multiple of 90°
-    (arcs, circles, chamfers, a 45° part). KiCad compares those outlines; this
-    module cannot, so "no collision listed" is not "KiCad accepts it" (SR-1968)."""
+    courtyards: both footprints draw a ``*.CrtYd`` outline on the same side,
+    and :func:`drawn_courtyards.courtyards_overlap` has no answer — an outline
+    that does not close, a catalog footprint at 45°, a curve too near to tell
+    (#1179). "No collision listed" is not "KiCad accepts it" there (SR-1968)."""
     by_ref: dict[str, object] = {}
     for p in parts:
         by_ref.setdefault(p.ref, p)
@@ -628,7 +641,8 @@ def unjudged_courtyard_pairs(parts, pairs) -> list[list[str]]:
         if a not in by_ref or b not in by_ref or _side(by_ref[a]) != _side(by_ref[b]):
             continue
         sa, sb = state(a), state(b)
-        if "none" not in (sa, sb) and "inexact" in (sa, sb):
+        if ("none" not in (sa, sb) and "inexact" in (sa, sb)
+                and courtyards_overlap(by_ref[a], by_ref[b], _COURTYARD_EPS_MM) is None):
             out.append([a, b])
     return out
 
@@ -677,7 +691,7 @@ def apply_placement_verdict(fit: dict, board_score: dict | None, parts, nets,
     if not overlaps:
         return
     fit["placement_overlap_refs"] = pairs + had
-    hits = placement_collisions(parts, nets, pairs)
+    hits = placement_collisions(parts, nets, pairs, drawn=shapes is None)
     if shapes is not None:
         hits = shapes.collisions(pairs, hits)
     hits = [h for h in hits if h["kind"] in _BUILD_FATAL]
@@ -751,14 +765,15 @@ def _contact_collision_warning(hits: list[dict], unjudged: list, locked_refs=(),
     if unjudged:
         out.append(
             f"PLACEMENT LEGALITY NOT ESTABLISHED — {len(unjudged)} pair(s) of parts have "
-            "spacing envelopes in contact and a courtyard this check cannot compare (not "
-            f"axis-aligned): {_named(unjudged)}. Run `kicad-cli pcb drc` (or "
+            f"spacing envelopes in contact and a courtyard this check cannot compare "
+            f"{_NOT_COMPARED}: {_named(unjudged)}. Run `kicad-cli pcb drc` (or "
             "check_placement) for KiCad's verdict.")
     return " ".join(out)
 
 
 def _overlap_verdict(pairs, parts, nets, clearance=None, shapes=None) -> dict:
-    hits = placement_collisions(parts, nets, pairs, clearance) if pairs else []
+    hits = (placement_collisions(parts, nets, pairs, clearance, drawn=shapes is None)
+            if pairs else [])
     if shapes is not None:      # #162: it knows each courtyard, hole and piece of copper
         hits = shapes.collisions(pairs, hits)
     hit_kind = {frozenset(h["refs"]): h["kind"] for h in hits}
@@ -793,8 +808,8 @@ def _movable_overlap_sentence(verdict: dict) -> str:
                 "which KiCad DRC does NOT report when a footprint draws no courtyard: "
                 + _named(silent))
     if sp["unjudged"]:
-        out += (f"; {sp['unjudged']} have a courtyard this check cannot compare (not "
-                f"axis-aligned): {_named(verdict['unjudged'])}")
+        out += (f"; {sp['unjudged']} have a courtyard this check cannot compare "
+                f"{_NOT_COMPARED}: {_named(verdict['unjudged'])}")
     return out + (". Every one counts against `legal`: for parts the placer may move, "
                   "`legal` is the stricter spacing-envelope verdict; each note in "
                   "placement.board_score carries `kicad`.")
@@ -983,7 +998,7 @@ def placement_legality(score, *, outline_requested: bool,
             warnings.append(
                 f"PLACEMENT LEGALITY NOT ESTABLISHED — {len(unjudged)} pair(s) of LOCKED "
                 f"parts have overlapping spacing envelopes and a courtyard this check "
-                f"cannot compare (not axis-aligned): {_named(unjudged)}. Run "
+                f"cannot compare {_NOT_COMPARED}: {_named(unjudged)}. Run "
                 "`kicad-cli pcb drc` (or check_placement) for KiCad's verdict.")
         contact = _contact_verdict(score, parts, nets, clearance, shapes)            # #377
         c_hits, c_unj = contact["collisions"], contact["unjudged"]

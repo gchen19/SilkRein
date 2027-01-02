@@ -45,7 +45,8 @@ steps run every time, in order**:
    spec. But a `.kicad_pcb` / `.kicad_pro` / `.kicad_dru` edited since the last
    build (`<name>.kicad_mcp.board.json` holds their hashes) is copied to
    `<file>.<stamp>.bak` and named in `board_preserved` + `warnings` (#251;
-   `on_board_edited="refuse"` raises instead, `"overwrite"` only warns).
+   `on_board_edited="refuse"` raises instead, `"overwrite"` only warns; the rule files an edited
+   board was under are copied with it, #1299).
    Each sheet also gets `<sheet>.kicad_mcp.reuse.json` (SR-3275): a cache, safe
    to delete. A rebuild whose schematic inputs are unchanged keeps the sheet
    (`schematic_reuse.how: "kept"`) or rebuilds its recorded lever combo with
@@ -109,7 +110,8 @@ steps run every time, in order**:
    give the part a `pin_map`. So does a supply pin in no net (`supply_pin_unwired`, #854):
    wire it, or list it in the part's `no_connect: {pin: why}`; `strict_supply_pins=False` builds
    with a warning and leaves the net checks on (#1187). A part in no net at all is not
-   refused: it builds with a "has no supply" warning. Pins stacked on a wired pin (a module's hidden GND
+   refused: it builds with a "has no supply" warning, or, with `"unwired": "why"` on the part,
+   as a waiver: `check_spec` then reads `pass_with_waivers` (#1301). Pins stacked on a wired pin (a module's hidden GND
    pins) get its net on the board, as in KiCad's netlist.
    Since SR-1974 the same report also compares the schematic's net NAMES
    with the names on the board's pads: a `renamed` entry (what

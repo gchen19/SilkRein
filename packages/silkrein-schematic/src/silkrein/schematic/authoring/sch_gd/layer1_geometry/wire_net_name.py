@@ -34,6 +34,15 @@ anywhere on the wire names the whole net. Verified end to end through
 
 So the cost is one text glyph per net, and the wires are untouched.
 
+NO NAME LIES ALONG A WIRE (#1166). KiCad draws a label's text on the line through
+its anchor, so level text in the middle of a level wire is struck through by that
+wire. Three forms stay clear of it, and are tried in this order over all the wires of
+the net: level text that starts at an upright wire; level text raised above a level
+wire (``LabelGlyph.raised``); upright text that starts at a level wire. A name that
+ships as a flag (``hex_label_nets``) is never raised: KiCad leaves its outline on the
+wire. A raised name that becomes the net's one flag after the solve is stood upright then
+(``one_global_label``). A place where a wire crosses the text is taken only when no other is free.
+
 PLACEMENT IS REFUSAL-FIRST. Every candidate anchor is measured with the
 scorer-faithful label footprint (``_port_label_bbox``, the same geometry
 ``obstacle_pool_parser`` registers) against bodies, existing labels, pin text,
@@ -84,10 +93,14 @@ _FRACTIONS = (0.5, 0.25, 0.75, 0.35, 0.65)
 # overlaps the pin's own text. One grid step.
 _END_MARGIN_MM = 1.27
 
-# (rotation, justify) pairs tried at each anchor, in order. 0/left reads
-# left-to-right off the wire, which is the house convention for a net label;
-# the others let a crowded anchor still find air.
-_ORIENTATIONS = ((0, "left"), (0, "right"), (90, "left"), (90, "right"))
+# #1166: ``(the wire is upright, rotation, raised)``, in the order they are tried.
+# Each reads away from the anchor to one side, then to the other.
+_FORMS = ((True, 0, False), (False, 0, True), (False, 90, False))
+_SIDES = ("left", "right")
+
+# A wire this little inside a text's box touches its edge: the wire the text starts
+# at, or the one it is raised above.
+_TOUCH_MM = 0.1
 
 
 def _as_boxes(zones) -> list[tuple]:
@@ -210,35 +223,102 @@ def _would_collide_clusters(clusters, nearest_subsystem, anchor, bb) -> bool:
     return False
 
 
+def _title_lands_on_wire(clusters, nearest_subsystem, anchor, bb, wires) -> bool:
+    """True if the grown cluster's title bar comes down on a level wire it was clear of.
+
+    The bar hangs from the top of the drawn box, so a name above the parts moves it.
+    The serializer lifts a bar off an upright wire itself
+    (``_lift_title_strips_clear_of_wires``) and leaves a level one, by decision.
+    """
+    sub = _cluster_of(nearest_subsystem, clusters, anchor)
+    if sub is None:
+        return False
+
+    def struck(box) -> set:
+        from ...sch.emit import SUBSYSTEM_TITLE_HEIGHT as _TH
+        x0, y0, x1, _y1 = _drawn_rect(box)
+        bar = (x0 + 1.27, y0 + _TH / 2.0, max(x1 - 1.27, x0 + 21.27), y0 + 1.5 * _TH)
+        return {i for i, w in enumerate(wires)
+                if abs(w[0][1] - w[1][1]) < 1e-6 and _wires_in_text(bar, 0, [w])[0]}
+    return bool(struck(_union(clusters[sub], bb)) - struck(clusters[sub]))
+
+
 def _grow_cluster(clusters, nearest_subsystem, anchor, bb) -> None:
     sub = _cluster_of(nearest_subsystem, clusters, anchor)
     if sub is not None:
         clusters[sub] = _union(clusters[sub], bb)
 
 
-def _first_clear_anchor(name: str, segs, hex_nets, bodies, taken,
-                        clusters=None, nearest_subsystem=None):
-    """First ``(anchor, rotation, justify, bbox)`` whose footprint hits nothing.
+def _text_box(box: tuple, anchor, rotation: int, justify: str, raised: bool) -> tuple:
+    """Where the letters are: ``box`` without the connection pad behind the anchor, and
+    for ``raised`` text lifted as the scorer lifts it (``obstacle_pool_parser``)."""
+    from types import SimpleNamespace
 
-    Segments are tried longest-first (most air), anchors midpoint-first, and the
-    orientations in reading-order preference. ``None`` when every candidate
-    collides — the refusal that keeps this pass from ever placing an overlap.
+    from ...sch.boundary_score_api import _label_text_zone
+    from ...sch.obstacle_pool_parser_register import LABEL_BOTTOM_LIFT_MM
+    lift = LABEL_BOTTOM_LIFT_MM if raised else 0.0
+    x0, y0, x1, y1 = _label_text_zone(SimpleNamespace(
+        bbox=box, anchor=anchor, rotation_deg=rotation, justify=justify))
+    return (x0, y0 - lift, x1, y1 - lift)
+
+
+def _wires_in_text(text: tuple, rotation: int, wires) -> tuple[bool, bool]:
+    """``(any, along)``: is a wire inside the ``text`` box, and does one run along it?"""
+    x0, y0 = text[0] + _TOUCH_MM, text[1] + _TOUCH_MM
+    x1, y1 = text[2] - _TOUCH_MM, text[3] - _TOUCH_MM
+    found = along = False
+    for (ax, ay), (bx, by) in wires:
+        if max(ax, bx) < x0 or min(ax, bx) > x1 or max(ay, by) < y0 or min(ay, by) > y1:
+            continue
+        found = True
+        level = abs(ay - by) <= abs(ax - bx)
+        along = along or level == (rotation % 180 == 0)
+    return found, along
+
+
+def _candidates(name: str, segs, hex_nets):
+    """``(anchor, rotation, justify, raised)`` in the order they are preferred: form by
+    form (:data:`_FORMS`), longest segment first (most air), midpoint first."""
+    for upright, rotation, raised in _FORMS:
+        if raised and name in hex_nets:
+            continue
+        for seg in segs:
+            (ax, ay), (bx, by) = seg
+            if (abs(ax - bx) < abs(ay - by)) != upright:
+                continue
+            for anchor in _anchors(seg):
+                for justify in _SIDES:
+                    yield anchor, rotation, justify, raised
+
+
+def _first_clear_anchor(name: str, segs, hex_nets, bodies, taken,
+                        clusters=None, nearest_subsystem=None, wires=()):
+    """First ``(anchor, rotation, justify, raised, bbox)`` whose footprint hits nothing
+    and whose text has no wire in it. Failing that, the first where only the empty pad
+    behind the anchor hits something; then the first with a wire across its text.
+    ``None`` when every candidate collides: the refusal that keeps this pass from ever
+    placing an overlap.
     """
-    for seg in segs:
-        for cand in _anchors(seg):
-            for r, j in _ORIENTATIONS:
-                bb = _label_box(name, cand, r, j, hex_nets)
-                if bb is None:
-                    continue
-                if any(_bb_overlaps(bb, ob) for ob in bodies):
-                    continue
-                if any(_bb_overlaps(bb, ob) for ob in taken):
-                    continue
-                if _would_collide_clusters(clusters, nearest_subsystem,
-                                           cand, bb):
-                    continue
-                return cand, r, j, bb
-    return None
+    second: dict[bool, tuple] = {}      # {a wire crosses the text: pick}
+    for anchor, r, j, raised in _candidates(name, segs, hex_nets):
+        box = _label_box(name, anchor, r, j, hex_nets)
+        if box is None:
+            continue
+        text = _text_box(box, anchor, r, j, raised)
+        bb = text if raised else box    # the pad stays behind, on the wire's own line
+        if any(_bb_overlaps(text, ob) for ob in (*bodies, *taken)):
+            continue
+        clear = not any(_bb_overlaps(bb, ob) for ob in (*bodies, *taken))
+        # The serializer grows a cluster by the box of the label, raised or not.
+        if (_would_collide_clusters(clusters, nearest_subsystem, anchor, box)
+                or _title_lands_on_wire(clusters, nearest_subsystem, anchor, box, wires)):
+            continue
+        found, along = _wires_in_text(text, r, wires)
+        if clear and not found:
+            return anchor, r, j, raised, bb
+        if not along and (clear or not found):
+            second.setdefault(found, (anchor, r, j, raised, bb))
+    return second.get(False) or second.get(True)
 
 
 def _occupied_boxes(geometry: Geometry, hex_nets, pin_text_zones,
@@ -282,16 +362,14 @@ def name_wired_nets(
     hold a label, or when every candidate anchor collides. Returns 0 and mutates
     nothing on a geometry whose nets are all already named.
     """
+    from ..label_uncross import _ir_wires
     labelled = {lab.net for lab in geometry.labels}
     powered = {ps.net for ps in geometry.power_symbols}
     hex_nets = getattr(geometry, "hex_label_nets", ()) or ()
 
     bodies = list(ref_bboxes.values())
     taken = _occupied_boxes(geometry, hex_nets, pin_text_zones, annotation_zones)
-    # Fewer than two clusters ⇒ `_detect_cluster_bbox_overlap` returns early, so
-    # there is nothing to protect and refusing on it would only lose names.
-    clusters = (dict(cluster_boxes)
-                if cluster_boxes and len(cluster_boxes) >= 2 else None)
+    clusters = dict(cluster_boxes) if cluster_boxes else None
     # SR-1474 instrument: what this pass BELIEVED about the clusters, so a caller
     # can hold it against the rectangles the serializer actually draws.
     if report is not None:
@@ -299,6 +377,7 @@ def name_wired_nets(
         report["placed"] = []
         report["refused"] = []
 
+    wires = [(w.a, w.b) for w in _ir_wires(geometry)]
     placed = 0
     for net in circuit.nets:
         name = getattr(net, "name", None)
@@ -310,7 +389,7 @@ def name_wired_nets(
         if not segs:
             continue
         pick = _first_clear_anchor(name, segs, hex_nets, bodies, taken,
-                                   clusters, nearest_subsystem)
+                                   clusters, nearest_subsystem, wires)
         if pick is None:
             if report is not None:
                 report["refused"].append(name)
@@ -322,19 +401,20 @@ def name_wired_nets(
                               f"anchor on its {len(segs)} segment(s) collides; "
                               f"left unnamed rather than placing an overlap")
             continue
-        anchor, rot, just, bb = pick
-        geometry.labels.append(
-            LabelGlyph(at=anchor, net=name, rotation=float(rot), justify=just))
+        anchor, rot, just, raised, bb = pick
+        geometry.labels.append(LabelGlyph(at=anchor, net=name, rotation=float(rot),
+                                          justify=just, raised=raised))
         taken.append(bb)
         # The accepted label really does grow its cluster; carry that forward so
         # the next net is judged against the box this one leaves behind.
-        _grow_cluster(clusters, nearest_subsystem, anchor, bb)
+        _grow_cluster(clusters, nearest_subsystem, anchor,
+                      _label_box(name, anchor, rot, just, hex_nets))
         labelled.add(name)
         placed += 1
         if report is not None:
             report["placed"].append({
                 "net": name, "at": anchor, "rotation": rot, "justify": just,
-                "bbox": bb,
+                "raised": raised, "bbox": bb,
                 "cluster": _cluster_of(nearest_subsystem, clusters, anchor)})
         if diag is not None:
             diag.record(

@@ -15,6 +15,8 @@ from silkrein.core.cli import KiCadCli
 from silkrein.schematic.authoring.block_sheets import Options, Store, compose_pages
 from silkrein.schematic.authoring.block_sheets.circuit import without_paths
 
+from ..authoring.decoupling import KEY as PAIRS
+from ..authoring.decoupling import paired
 from .check import report
 from .division import DivisionError, divided_spec, load, repaired_division
 from .files import put_in_place, sheets_before
@@ -46,10 +48,14 @@ def compose_sheets(
     out = Path(out_dir).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     checked = report(division, circuit, said, spec.get("annotations") or ())
+    # #1305: worked out from the blocks as they are drawn, as the board of `spec_as_drawn` has it
+    pairs, unread = paired(divided_spec(spec, division))
+    shared = {k: v for k, v in pairs.items() if k == PAIRS}
     with tempfile.TemporaryDirectory(prefix="silkrein_sheets_") as td:
         made = Path(td)
         got = compose_pages(
-            {k: v for k, v in spec.items() if k not in ("clusters", "sheets")}, division, made,
+            {k: v for k, v in spec.items() if k not in ("clusters", "sheets")} | shared,
+            division, made,
             project=project_name,
             options=Options(effort=effort, jobs=jobs, only=only,
                             kept=sheets_before(out, project_name)),
@@ -76,7 +82,9 @@ def compose_sheets(
                                                 if len(missing) > _LISTED else []),
         "netlist": netlist,
         "erc": erc,
-        "warnings": [*checked["warnings"], *_unverified(netlist), *_file_warnings(placed)],
+        "warnings": [*checked["warnings"],
+                     *({"code": "decoupling_not_read", "message": w, "about": []} for w in unread),
+                     *_unverified(netlist), *_file_warnings(placed)],
         "moves": checked["moves"],
         "moves_count": checked["moves_count"],
         "names_on_pages": dict(list(shorter.items())[:_LISTED]),

@@ -165,7 +165,8 @@ RULES: dict[str, Rule] = {
         wrong=("diff_pairs.failed>0", "warnings~^impedance: .* target is not met"),
         open=("impedance_model.source=none", "erc_delta=null & warnings~ERC")),
     "route_length_matched": Rule(wrong=("warnings~^impedance: .* target is not met",),
-                                 open=("impedance_model.source=none",)),
+                                 open=("impedance_model.source=none",
+                                       "warnings~pin_delay_ps")),
     "route_through_waypoints": Rule(wrong=("waypoints[].steered=false", "regressed=true"),
                                     open=("skipped>0",)),
     "fanout": Rule(wrong=("drc_errors_added_by_type>0", "parts[].ok=false")),
@@ -175,7 +176,7 @@ RULES: dict[str, Rule] = {
     "build_project": Rule(
         wrong=("lethal_visual_short.total>0", "lethal_wire_on_body.total>0",
                "lethal_other.total>0", _SPEC, "antenna.rules_ok=false"),
-        open=_BUILD),
+        open=_BUILD, note=("spec_check.waivers>0",)),
     "compose_sheets": Rule(wrong=("erc.errors>0",),
                            open=("erc.checked=false", "sheets[].not_rendered~.")),
     "build_pcb": Rule(open=_BOARD),

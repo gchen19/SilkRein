@@ -12,8 +12,12 @@ the capacitors beyond it stayed off the board, on a board with room to spare.
   user locked. No part moves against another of the group.
 
 A group that is on the board and clear of those already does not move, and neither does one
-whose IC the user placed. Both run only on the second try of a build whose first placement
-with the recipe was not legal (:mod:`.recipe_fallback`).
+whose IC the user placed. Both run only when the first placement of a build with the recipe
+was not legal (:mod:`.recipe_fallback`).
+
+Only frozen parts are kept clear at first: the legalizer moves the rest. It has no place for a
+large one on a connector, so a further try (``fit_seated_parts``, #1261) keeps every seated part
+clear, but for the gap an unfrozen one has to its chip.
 """
 from __future__ import annotations
 
@@ -66,12 +70,12 @@ def fit_groups(p, rel, frozen, seated, positions, rotations) -> dict[str, list[f
         return {}
     bodies = _bodies(rel, ics, (frozen | seated) - p.anchored, p.by_ref, positions, rotations)
     stay = {*p.locked_refs, *(c.ref for c in p.connectors)} & positions.keys()
-    room = _Room(p, positions, rotations)
+    room = _Room(p, positions, rotations, loose=seated - frozen)
     moves = {}
     for ic in ics:
         moves[ic] = [0.0, 0.0]
         body = bodies[ic]
-        held = [r for r in body if r in frozen]
+        held = body if p.cfg.fit_seated_parts else [r for r in body if r in frozen]
         others = stay.union(*(set(b) & frozen for i, b in bodies.items() if i != ic)) - set(body)
         if not room.misplaced(held, others):
             continue
@@ -99,7 +103,9 @@ def _bodies(rel, ics, members, by_ref, positions, rotations) -> dict[str, list[s
 class _Room:
     """Where on the board a group of parts can stand."""
 
-    def __init__(self, p, positions, rotations):
+    def __init__(self, p, positions, rotations, loose=frozenset()):
+        # a part nothing froze may still be pushed up to its chip (``fit_seated_parts``)
+        self.loose, self.play = loose, p.cfg.rel_anchor_gap_mm
         self.by_ref, self.positions, self.rotations = p.by_ref, positions, rotations
         self.outline, self.keep = p.expl, None
         if p.expl is not None:              # the legalizer's keep-in box
@@ -110,7 +116,12 @@ class _Room:
         self.sides = side_map([p.by_ref[r] for r in positions if r in p.by_ref])
 
     def _boxes(self, refs) -> dict[str, tuple]:
-        return _rects(refs, self.by_ref, self.positions, self.rotations)
+        boxes = _rects(refs, self.by_ref, self.positions, self.rotations)
+        for r in self.loose & boxes.keys():
+            x0, y0, x1, y1 = boxes[r]
+            by = min(self.play, (x1 - x0) / 4, (y1 - y0) / 4)
+            boxes[r] = (x0 + by, y0 + by, x1 - by, y1 - by)
+        return boxes
 
     def _pairs(self, refs, others) -> list[tuple]:
         """The boxes of every two parts that may not overlap."""

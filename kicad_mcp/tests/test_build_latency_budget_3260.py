@@ -24,6 +24,13 @@ agent passed. Two budgets:
   build that got several times slower, not one that got 30 % slower; the work counts
   are the tight half. A pass records its figures too, in the junit XML.
 
+Both are budgets of the schematic search, so the builds ask for the engine and the
+placer they were measured with: ``sheet_layout="search"`` (#366) and, since the
+floorplan became the default placer (#162), ``placement="cascade"`` (#1277). On the 4-part
+board the floorplan takes longer than the sheet, 14.0 to 14.5 CPU s in all against 6.5
+to 6.9, and a ceiling over both says nothing about either. The floorplan's own work on
+that board has its budget in ``test_the_floorplan_of_a_small_board_stays_inside_its_budget``.
+
 The NE555 row is ``slow`` (about a minute of CPU): it runs in the nightly slow tier.
 """
 from __future__ import annotations
@@ -66,8 +73,8 @@ _CHILD = r"""
 import json, os, sys
 from kicad_mcp.tools import authoring
 case = json.load(open(sys.argv[1]))
-res = authoring.build_project(case["spec"], sys.argv[2], sheet_layout="search",
-                              **case["kwargs"])   # #366: the budget is the search engine's
+kwargs = {"placement": sys.argv[3], **case["kwargs"]}     # #1277; a case's own one wins (#1356)
+res = authoring.build_project(case["spec"], sys.argv[2], sheet_layout="search", **kwargs)  # #366
 t = os.times()
 stages = (res.get("work_bound") or {}).get("stages") or {}
 print("RESULT " + json.dumps({
@@ -76,11 +83,12 @@ print("RESULT " + json.dumps({
     "lever_candidates": (stages.get("lever_candidates") or {}).get("count", 0),
     "work_bound_ok": (res.get("work_bound") or {}).get("ok"),
     "reason": res.get("reason"), "board_verdict_first": res.get("board_verdict_first"),
-    "files": res.get("files"), "outline_ok": res.get("outline_ok")}))
+    "files": res.get("files"), "outline_ok": res.get("outline_ok"),
+    "placer": ((res.get("placement") or {}).get("placer") or {}).get("used")}))
 """
 
 
-def cold_build(name: str | Path, out: Path) -> dict:
+def cold_build(name: str | Path, out: Path, placement: str = "auto") -> dict:
     """Build one panel spec (a name under ``tests/data/build_latency_3260/``, or a
     case file's path) in a fresh interpreter; its result summary and CPU time."""
     env = dict(os.environ)
@@ -89,7 +97,7 @@ def cold_build(name: str | Path, out: Path) -> dict:
     env["PYTHONHASHSEED"] = "0"
     case = name if isinstance(name, Path) else _DATA / f"{name}.json"
     proc = subprocess.run(
-        [sys.executable, "-W", "ignore", "-c", _CHILD, str(case), str(out)],
+        [sys.executable, "-W", "ignore", "-c", _CHILD, str(case), str(out), placement],
         capture_output=True, text=True, env=env, cwd=str(_TREE), check=False)
     lines = [ln for ln in proc.stdout.splitlines() if ln.startswith("RESULT ")]
     assert lines, f"{name}: the build printed no result\n{proc.stderr[-2000:]}"
@@ -107,7 +115,7 @@ def _params():
 def test_a_small_panel_build_stays_inside_its_budget(name, tmp_path, record_property):
     max_runs, max_candidates, max_cpu, unit = _BUDGET[name]
     before = cpu_yardstick.cpu_seconds()
-    got = cold_build(name, tmp_path / "out")
+    got = cold_build(name, tmp_path / "out", placement="cascade")
     # The slower of the two: a neighbour that finished during the build leaves the
     # second one faster than the machine the build had.
     yard = max(before, cpu_yardstick.cpu_seconds())
@@ -118,6 +126,7 @@ def test_a_small_panel_build_stays_inside_its_budget(name, tmp_path, record_prop
                        ("lever_candidates", got["lever_candidates"])):
         record_property(key, value if isinstance(value, int) else round(value, 3))
     assert got["ok"] is True, got
+    assert got["placer"] == "cascade", got
     assert got["work_bound_ok"] is True, got            # no stage ran into its bound
     assert 0 < got["pipeline_runs"] <= max_runs, (
         f"{name}: the sch_gd pipeline ran {got['pipeline_runs']} times, budget {max_runs}")
@@ -128,6 +137,33 @@ def test_a_small_panel_build_stays_inside_its_budget(name, tmp_path, record_prop
         f"{name}: {cpu[unit]:.0f} {unit}, budget {max_cpu:.0f} ({got['cpu_s']:.0f} CPU s, "
         f"yardstick {yard:.2f} s, load {os.getloadavg()[0]:.0f}); "
         f"pipeline_runs {got['pipeline_runs']}, candidates {got['lever_candidates']}")
+
+
+#: #1277: moves the floorplan tries on the 4-part board, 48,019 in every run: four starts of
+#: 12,000. The ceiling is 1.5x that, so two more starts pass and a second search does not.
+#: It does not see a move that got slower.
+_MAX_MOVES = 72_000
+
+
+def test_the_floorplan_of_a_small_board_stays_inside_its_budget(monkeypatch):
+    """In moves tried, which no machine changes: #1277 was a limit in seconds on a slow one."""
+    from silkrein.layout.authoring.pcb.default_placer import place_default
+    from silkrein.layout.authoring.pcb.floorplan import cost, from_circuit
+    from silkrein.parts.authoring.pcb.spec_parse import parse_spec
+
+    moves, real = [0], cost.State.try_move
+
+    def counted(*args, **more):
+        moves[0] += 1
+        return real(*args, **more)
+
+    monkeypatch.setattr(cost.State, "try_move", counted)
+    monkeypatch.setattr(from_circuit, "_SOLVED", type(from_circuit._SOLVED)())
+    spec = json.loads((_DATA / "rc_filter_masked.json").read_text())["spec"]
+    for _ in range(3):                  # a build places its board three times, and solves it once
+        placed = place_default(parse_spec(spec))[1]
+        assert placed.report["placer"]["used"] == "floorplan"
+    assert 0 < moves[0] <= _MAX_MOVES, f"the floorplan tried {moves[0]} moves"
 
 
 def test_every_budgeted_spec_is_on_disk():

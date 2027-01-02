@@ -69,6 +69,7 @@ its signals be followed? What helps when a block reads badly:
 | a block of one or two parts | put them where their signals go |
 | a part far from what it serves | move it, or add `decouples` |
 | a section of a big chip without a title | `sections` |
+| a supply without a source in the power map, or a load named as one | `"power_role": "input"` or `"load"` on the connectors: a fuse, a transistor or a switch between two connectors does not show which one feeds the other |
 
 **At most two rounds.** Then hand over with what is still open. A crossing or two is no reason for a
 third.

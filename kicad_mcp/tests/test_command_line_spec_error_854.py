@@ -60,6 +60,7 @@ NOT_IN_THE_RECORD = {
     ("build_project", "placement.pcb_pose_overridden"): "the placer did not keep a pose",
     ("build_project", "fiducials.pattern.shape"): "fiducials are placed",
     ("build_project", "draw.entries[].decision"): "the spec has a draw block",
+    ("build_project", "spec_check.waivers"): "a part says why it is in no net (#1301)",
 }
 
 

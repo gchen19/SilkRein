@@ -10,6 +10,7 @@ from pathlib import Path
 
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
+from silkrein.core.kicad_files import read_project
 from silkrein.core.pad_copper import iter_file_pad_copper
 from silkrein.core.run_report import NO_REPORT, no_report_reason, read_report
 
@@ -123,12 +124,11 @@ def _board_min_clearance_mm(pcb_path: Path, default: float = 0.2) -> float:
     """The board's ``min_clearance`` from the sibling ``.kicad_pro``, else
     KiCad's built-in floor. Read here rather than taken as an argument so every
     existing call site inherits the guard."""
-    import json as _json
     pro = Path(pcb_path).with_suffix(".kicad_pro")
     if not pro.exists():
         return default
     try:
-        rules = (_json.loads(pro.read_text())
+        rules = (read_project(pro)
                  .get("board", {}).get("design_settings", {}).get("rules", {}))
     except Exception:
         return default

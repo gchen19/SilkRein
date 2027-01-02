@@ -29,6 +29,7 @@ position (:mod:`.stacked_pins`), so a hidden stacked GND pin nets its pad too.
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import replace
 from types import SimpleNamespace
@@ -93,6 +94,19 @@ def bind_pins(footprint: str, pins: set[str], pads: set[str],
     mapping, _source = _part_mapping(part, pins - pads, pads)
     return {**{p: p for p in pins & pads},
             **{pin: pad for pin, pad in mapping.items() if pad in pads}}
+
+
+def pad_of_pin(part, pin: str, pads: set[str] | None = None) -> str | None:
+    """The pad ``pin`` of ``part`` lands on, by the rule the board's nodes are bound with;
+    ``None`` when it reaches none, or the footprint is unknown. Of a pin in stacked notation
+    (``[1,2]``) it is the first pad there is (#1269). ``pads``: those of the part on a saved
+    board, else its footprint's."""
+    pads = (footprint_pad_names(part) or set()) if pads is None else pads
+    for name in dict.fromkeys((str(pin), *expand_pin_number(str(pin)))):
+        pad = bind_pins(part.footprint or "", {name}, pads, getattr(part, "pin_map", None))
+        if name in pad:
+            return pad[name]
+    return None
 
 
 def package_pin_numbers(part, symbol_pins) -> dict[str, str]:
@@ -179,11 +193,12 @@ def resolve_pin_pads(circuit, warnings_out: list, catalog=None) -> tuple:
             return pad
         if _stands_for_pads(ref, pin):
             return None
-        wanted = plan[ref][0].get(pin)
+        wanted, given = plan[ref][0].get(pin), getattr(parts[ref], "pin_map", None)
         unresolved.append({"ref": ref, "pin": pin, "net": net_name,
                            "footprint": parts[ref].footprint,
                            "pads": sorted(pads_of[ref], key=pad_sort_key),
-                           **({"pin_map_pad": wanted} if wanted is not None else {})})
+                           **({"pin_map_pad": wanted} if wanted is not None else {}),
+                           **({"part_pin_map": dict(given)} if given else {})})
         return pin
 
     # A pad the spec itself nets keeps that net; a stacked pin never takes it over.
@@ -209,7 +224,9 @@ def resolve_pin_pads(circuit, warnings_out: list, catalog=None) -> tuple:
                                 consumers=[_remap_endpoint(c, plan, pads_of, off)
                                            for c in net.consumers]))
     warnings_out.extend(pin_pad_warnings(mapped, unresolved))
-    return replace(circuit, nets=new_nets), {
+    drawn = {c: _remap_endpoint(t.replace(".", "/", 1), plan, pads_of, off).replace("/", ".", 1)
+             for c, t in circuit.decoupling.items()}                             # #1305
+    return replace(circuit, nets=new_nets, decoupling=drawn), {
         "mapped": mapped, "unresolved": unresolved,
         **({"stacked": stacked} if stacked else {})}
 
@@ -227,6 +244,32 @@ def _remap_endpoint(endpoint, plan, pads_of, off):
 
 def pad_sort_key(pad: str):
     return (0, int(pad), "") if pad.isdigit() else (1, 0, pad)
+
+
+#: The shield pin of older connector symbols, and the shield pad of KiCad's footprints (#912).
+_SHIELD_PIN = re.compile(r"S\d+|SHIELD|SHELL", re.IGNORECASE)
+_SHIELD_PAD = "SH"
+
+
+def shield_pin_map(unresolved: list[dict]) -> dict[str, str]:
+    """The ``pin_map`` entries that bind the shield pins among one part's ``unresolved`` rows
+    to its footprint's shield pad. Only ever suggested: that ``S1`` is the shield is a reading
+    of two names."""
+    return {u["pin"]: _SHIELD_PAD for u in unresolved
+            if _SHIELD_PAD in u["pads"] and "pin_map_pad" not in u
+            and _SHIELD_PIN.fullmatch(u["pin"])}
+
+
+def _pin_map_advice(us: list[dict]) -> str:
+    """What to give a part whose pins ``us`` reach no pad."""
+    shield = shield_pin_map(us)
+    if not shield:
+        return "Give the part a pin_map (symbol pin → pad)"
+    whole = json.dumps({**us[0].get("part_pin_map", {}), **shield})
+    said = (f'If {", ".join(shield)} is the shield, give {us[0]["ref"]} this in the spec: '
+            f'"pin_map": {whole}')
+    rest = [u["pin"] for u in us if u["pin"] not in shield]
+    return said + (f". For {', '.join(rest)} add its pad too (symbol pin → pad)" if rest else "")
 
 
 def pin_pad_warnings(mapped: list[dict], unresolved: list[dict]) -> list[str]:
@@ -265,5 +308,5 @@ def pin_pad_warnings(mapped: list[dict], unresolved: list[dict]) -> list[str]:
         out.append(
             f"{ref}: footprint {us[0]['footprint']} has no pad for symbol pin(s) "
             f"{nodes} — pads are {shown}; those nodes are NOT connected on the "
-            f"board. Give the part a pin_map (symbol pin → pad)")
+            f"board. {_pin_map_advice(us)}")
     return out

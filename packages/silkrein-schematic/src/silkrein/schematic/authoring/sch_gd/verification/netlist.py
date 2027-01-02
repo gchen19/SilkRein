@@ -28,6 +28,10 @@ from silkrein.schematic.authoring.sch.connection_points import (
     quantize_point,
 )
 from silkrein.schematic.authoring.sch.geometry import pin_world_position
+from silkrein.schematic.authoring.sch.multi_unit_instances import (
+    _expand_multi_unit_instances,
+    bond_common_pin_renderings,
+)
 from silkrein.schematic.authoring.sch_gd.glue import run_on_spec
 from silkrein.schematic.authoring.sch_gd.serialize import serialize
 
@@ -159,7 +163,54 @@ def _interior_joins(segs, pt_pins) -> list[tuple[tuple, tuple]]:
                 out.append((a, p))
     return out
 
-def emitted_netlist_inprocess(run, spec: dict) -> dict[str, frozenset]:
+
+class UnplacedPinsError(ValueError):
+    """A pin of the spec has no place on the drawing, so its netlist cannot be read."""
+
+
+def _drawn_nodes(run, spec: dict, missing: list | None) -> list[tuple]:
+    """``[((drawn ref, pad), (ref, pad), point)]`` for each pin of the spec's nets.
+
+    #1173: the drawing holds a part listed once per unit as ``U2#u1``, ``U2#u2`` …,
+    and the spec says ``U2``. Look the pin up on its unit and report it as ``U2``. A
+    pin common to all units is drawn on each of them, so it has one entry per unit.
+    ``missing`` (if given) receives the ``(ref, pad)`` of each pin not found."""
+    circuit = parse_spec(spec, strict=False)
+    circuit, real = _expand_multi_unit_instances(circuit, run.catalog)
+    circuit = bond_common_pin_renderings(circuit, run.catalog, real)
+    out = []
+    for net in circuit.nets:
+        for ref, pad in net.nodes:
+            drawn, pin = (str(ref), str(pad)), (str(real.get(ref, ref)), str(pad))
+            part = run.parts.get(ref)
+            try:
+                at = None if part is None else pin_world_position(part, str(pad), run.catalog)
+            except Exception:
+                at = None
+            if at is not None:
+                out.append((drawn, pin, _q(at)))
+            elif missing is not None:
+                missing.append(pin)
+    return out
+
+
+def guard_partition(geometry, parts, catalog, spec: dict) -> frozenset:
+    """The drawing's pin groups, for a pass that compares them before and after.
+
+    Raises :class:`UnplacedPinsError` when a pin of the spec is not found on the drawing:
+    both readings would lack it, so they would agree on a cut (#1173)."""
+    from types import SimpleNamespace
+    missing: list = []
+    found = emitted_netlist_inprocess(
+        SimpleNamespace(geometry=geometry, parts=parts, catalog=catalog), spec, missing)
+    if missing:
+        names = ", ".join(f"{r}.{p}" for r, p in sorted(set(missing)))
+        raise UnplacedPinsError(names)
+    return _partition(_drop_pseudo(found))
+
+
+def emitted_netlist_inprocess(run, spec: dict,
+                              missing: list | None = None) -> dict[str, frozenset]:
     """Geometric union-find over the RunResult's geometry → {net: frozenset(pins)}.
 
     Connectivity comes from COINCIDENCE, never from ``wire.net`` (template nets
@@ -176,8 +227,10 @@ def emitted_netlist_inprocess(run, spec: dict) -> dict[str, frozenset]:
     *label* still names the net by coincidence at the label anchor only — if the
     label anchor sits on the pin tip, the pin stays attached via the label even
     though the wire is gone. The kicad-cli tier is the real oracle for that case.
+
+    A pin of the spec that is not on the drawing is left out of the result; pass a
+    list as ``missing`` to learn which (:func:`guard_partition` refuses on one).
     """
-    circuit = parse_spec(spec, strict=False)
     g = run.geometry
     catalog = run.catalog
     parts = run.parts
@@ -185,22 +238,14 @@ def emitted_netlist_inprocess(run, spec: dict) -> dict[str, frozenset]:
     uf = _UF()
 
     # 1. pin tips — the only nodes we ultimately report. key = ("pin", ref, pad)
-    pin_pt: dict[tuple, tuple] = {}     # (ref,pad) -> quantized world pt
+    #    ``ref`` is the drawn one (``U2#u2``); ``real_pin`` has the spec's.
+    real_pin: dict[tuple, tuple] = {}   # key -> (ref,pad) as the spec says it
     pt_pins: dict[tuple, list] = {}     # quantized pt -> [(ref,pad), ...]
-    for net in circuit.nets:
-        for ref, pad in net.nodes:
-            part = parts.get(ref)
-            if part is None:
-                continue
-            try:
-                w = pin_world_position(part, str(pad), catalog)
-            except Exception:
-                continue
-            qp = _q(w)
-            key = ("pin", str(ref), str(pad))
-            uf.add(key)
-            pin_pt[(str(ref), str(pad))] = qp
-            pt_pins.setdefault(qp, []).append(key)
+    for (ref, pad), pin, qp in _drawn_nodes(run, spec, missing):
+        key = ("pin", ref, pad)
+        uf.add(key)
+        real_pin[key] = pin
+        pt_pins.setdefault(qp, []).append(key)
 
     # 1b. SR-2130 — pins whose tips COINCIDE connect, wire or no wire (KiCad's
     # netlister bonds them; kicad-cli is the oracle). pin_anchor abuts a cap's pin
@@ -261,10 +306,9 @@ def emitted_netlist_inprocess(run, spec: dict) -> dict[str, frozenset]:
     # is unioned with, else synthetic.
     comp_pins: dict = {}      # root -> set((ref,pad))
     comp_name: dict = {}      # root -> str|None
-    for (ref, pad), qp in pin_pt.items():
-        key = ("pin", ref, pad)
+    for key, pin in real_pin.items():
         root = uf.find(key)
-        comp_pins.setdefault(root, set()).add((ref, pad))
+        comp_pins.setdefault(root, set()).add(pin)
 
     # find named groups' roots
     for name, grp in {**{n: g for n, g in label_group.items()},

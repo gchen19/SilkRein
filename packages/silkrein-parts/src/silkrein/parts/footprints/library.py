@@ -6,14 +6,21 @@ import tempfile
 from collections.abc import Iterable
 from pathlib import Path
 
+from silkrein.parts.footprints.owned import editing, write_generated
 from silkrein.parts.footprints.writer import Footprint, Pad
 
 
-def save_to_pretty(fp: Footprint, pretty_dir: Path | str, filename: str | None = None) -> Path:
-    """Write ``fp`` as ``{pretty_dir}/{filename or fp.name}.kicad_mod``.
+def save_to_pretty(
+    fp: Footprint, pretty_dir: Path | str, filename: str | None = None,
+    *, part: str | None = None, notes: list[str] | None = None,
+) -> Path:
+    """Write ``fp`` as ``{pretty_dir}/{filename or fp.name}.kicad_mod``, or beside that
+    file when it is not ours to replace (:mod:`.owned`, #59). The path that was written.
 
     A ``.pretty`` directory is just a folder that KiCad treats as a footprint
-    library. Can be registered in fp-lib-table or used ad-hoc.
+    library. Can be registered in fp-lib-table or used ad-hoc. ``part`` is what the
+    footprint is of (default: its file name); ``notes`` gets what was kept (default:
+    ``fp.notes``).
     """
     pretty = Path(pretty_dir)
     pretty.mkdir(parents=True, exist_ok=True)
@@ -21,8 +28,10 @@ def save_to_pretty(fp: Footprint, pretty_dir: Path | str, filename: str | None =
     base = filename or fp.name
     if not base.endswith(".kicad_mod"):
         base += ".kicad_mod"
-    out = pretty / base
-    return fp.write(out)
+    return write_generated(
+        pretty / base, fp.text().encode("utf-8"),
+        part=part or base.removesuffix(".kicad_mod"),
+        notes=fp.notes if notes is None else notes)
 
 
 def mount_from_pads(pads: Iterable[tuple[str, str]]) -> str | None:
@@ -133,12 +142,16 @@ def upgrade_saved_footprint(mod_path: Path | str) -> str | None:
 
 def save_current_format(
     fp: Footprint, pretty_dir: Path | str, filename: str | None = None,
+    *, part: str | None = None,
 ) -> tuple[Path, list[str]]:
     """:func:`save_to_pretty`, then :func:`upgrade_saved_footprint`.
 
     ``(path, warnings)`` — what a tool that hands the file to ``build_pcb``
     should call (SR-3035). The warnings start with the generator's own ``fp.notes``.
+    The path need not be the one asked for, see :func:`save_to_pretty`.
     """
-    out = save_to_pretty(with_mount_attr(fp), pretty_dir, filename)
-    note = upgrade_saved_footprint(out)
-    return out, [*fp.notes, *([note] if note else [])]
+    notes = list(fp.notes)
+    out = save_to_pretty(with_mount_attr(fp), pretty_dir, filename, part=part, notes=notes)
+    with editing(out):
+        note = upgrade_saved_footprint(out)
+    return out, [*notes, *([note] if note else [])]

@@ -241,6 +241,8 @@ class GeneratePartResult:
     # ``contradicted`` also sets ok=False; ``unconfirmed`` does not, it says a
     # person has to compare the part with the datasheet.
     verification: dict | None = None
+    # The footprint's copy in the shared library (``library_dir``), when it was put there.
+    library_mod_path: Path | None = None
 
     def to_dict(self) -> dict:
         return {

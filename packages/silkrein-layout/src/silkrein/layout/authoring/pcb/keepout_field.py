@@ -38,6 +38,7 @@ from typing import NamedTuple
 from silkrein.core import sexpr
 from silkrein.parts.authoring.pcb.back_side import is_back
 from silkrein.parts.authoring.pcb.board_frame import local_to_board
+from silkrein.parts.authoring.pcb.hole_keepout import area_name, keepout_outline
 
 from ..pcb_writer import FOOTPRINT_CATALOG
 from . import footprint_geom as geom
@@ -124,6 +125,14 @@ def library_areas(footprint_key: str) -> tuple:
     return out
 
 
+def part_areas(part) -> tuple:
+    """The areas of a part: its footprint's own, and the one round a hole whose spec asks for
+    room for a screw head (#1302)."""
+    outline = keepout_outline(part)
+    own = (Area(area_name(part), frozenset("FB"), tuple(outline)),) if outline else ()
+    return (*library_areas(part.footprint), *own)
+
+
 def _box(points) -> Rect:
     xs = [p[0] for p in points]
     ys = [p[1] for p in points]
@@ -192,7 +201,7 @@ class KeepoutField:
 
     def __init__(self, parts, board=None):
         self.local = {p.ref: areas for p in parts
-                      if (areas := library_areas(p.footprint))}
+                      if (areas := part_areas(p))}
         self.fixed = (*self._board_obstacles(board), *_board_walls(board))
         self._posed: dict[tuple, tuple] = {}
 
@@ -229,6 +238,8 @@ class KeepoutField:
         side ``part`` is on: ``((name, sides, pieces, box), …)``."""
         back = is_back(part)
         key = (part.footprint, float(rot_deg) % 360.0, back)
+        if getattr(part, "keepout_diameter_mm", None):      # its area has the part's own name
+            key = (ref, *key)
         hit = self._posed.get(key)
         if hit is None:
             rows = []

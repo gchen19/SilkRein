@@ -88,6 +88,21 @@ def supply_rails(graph: NetGraph) -> dict[str, list[dict]]:
     return out
 
 
+def unknown_io_supplies(graph: NetGraph) -> dict[str, dict[str, str]]:
+    """``{ref: {pin: net}}`` of each supply pin named as an I/O supply whose net's voltage
+    is not known, in pin order."""
+    names = _pin_names(graph)
+    out: dict[str, dict[str, str]] = {}
+    for (ref, pin), tags in graph.pin_tags.items():
+        if tags.function != "power_in" or not _IO_SUPPLY_RE.search(names.get((ref, pin), "")):
+            continue
+        net = graph.net_of(ref, pin)
+        ntags = graph.net_tags.get(net) if net is not None else None
+        if ntags is not None and ntags.voltage_nominal_v is None:
+            out.setdefault(ref, {})[pin] = net
+    return out
+
+
 def _by_voltage(supplies: list[dict]) -> dict[float, str]:
     """voltage -> first rail carrying it."""
     out: dict[float, str] = {}

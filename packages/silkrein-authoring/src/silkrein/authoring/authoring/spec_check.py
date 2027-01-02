@@ -37,6 +37,7 @@ import time
 import warnings
 from collections import Counter
 
+from silkrein.authoring.authoring.flattened_sheets import mixed_sheet_warnings
 from silkrein.authoring.authoring.sheet_layout import spec_reason
 from silkrein.authoring.authoring.spec_check_buildable import buildable_rows
 from silkrein.authoring.authoring.spec_check_motifs import forecast_motifs
@@ -44,6 +45,12 @@ from silkrein.authoring.authoring.spec_check_pinout import pinout_mismatches
 from silkrein.authoring.authoring.spec_check_refusals import refusal_row, refusal_rows
 from silkrein.authoring.authoring.spec_check_supply import SymbolPins, supply_rows
 from silkrein.authoring.authoring.spec_check_values import polarity_suspects
+from silkrein.authoring.authoring.spec_check_waivers import (
+    in_no_net,
+    unwired_rows,
+    verdict_of,
+    waivers_of,
+)
 from silkrein.authoring.authoring.wiring_checks import WIRING_RULES, spec_wiring
 from silkrein.core.authoring.spec_keys import SpecKeyError, spec_key_findings
 from silkrein.core.sch_build_error import SchematicBuildError
@@ -60,10 +67,10 @@ RULES: dict[str, str] = {
     "structure.pad_on_two_nets": "error",
     "structure.no_connect_pin": "error",
     "structure.multi_unit_sheet_conflict": "error",
-    "structure.multi_unit_decouples_no_pin": "error",
     "structure.empty_net": "error",
     "structure.single_node_net": "warning",
     "structure.part_in_no_net": "warning",
+    "structure.unwired_part_in_net": "error",
     "structure.node_without_pad": "error",
     "structure.supply_pin_unwired": "error",
     "structure.supply_pin_doubtful": "warning",
@@ -83,6 +90,7 @@ RULES: dict[str, str] = {
     "netplan.rail_without_source": "error",
     "netplan.rail_source_unknown": "warning",
     "netplan.rail_spelled_twice": "warning",
+    "parts.power_role_ignored": "warning",
     "netplan.names_differ_by_case": "warning",
     "parts.footprint_kicad_5": "error",
     "parts.symbol_not_found": "error",
@@ -118,8 +126,7 @@ SHEET_ONLY_RULES = frozenset(
     - {"netplan.rail_without_source", "netplan.rail_source_unknown",      # #854: the circuit's
        "netplan.rail_spelled_twice", "netplan.names_differ_by_case"}
     | {"parts.symbol_not_found", "structure.multi_unit_sheet_conflict",
-       "structure.multi_unit_decouples_no_pin", "poses.body_overlap",
-       "poses.symbol_unresolved", *SYMBOL_RULES})
+       "poses.body_overlap", "poses.symbol_unresolved", *SYMBOL_RULES})
 
 
 def _finding(rule: str, message: str, *, refs=(), nets=(), sheet=None, **refusal) -> dict:
@@ -179,14 +186,7 @@ def _structure(circuit) -> list[dict]:
                     "connector; add the pin it should reach, or mark it external with "
                     "\"driven_external\": true.",
                     refs=[ref], nets=[net.name]))
-    used = {ref for net in circuit.nets for ref, _pad in net.nodes}
-    lonely = sorted({p.ref for p in circuit.parts} - used)
-    if lonely:
-        out.append(_finding(
-            "structure.part_in_no_net",
-            f"{len(lonely)} part(s) appear in no net: {', '.join(lonely)}. Wire them, or "
-            "delete them if they are not part of the circuit.", refs=lonely))
-    return out
+    return out + [_finding(**row) for row in (*in_no_net(circuit), *unwired_rows(circuit))]
 
 
 def _no_connect_pins(circuit, lib_symbols: dict) -> list[dict]:
@@ -200,17 +200,13 @@ def _no_connect_pins(circuit, lib_symbols: dict) -> list[dict]:
             for row in no_connect_pin_rows(circuit, lib_symbols)]
 
 
-def _multi_unit_conflicts(circuit, lib_symbols: dict) -> list[dict]:
-    from silkrein.authoring.authoring.multi_unit_gate import bare_target_refusals
+def _multi_unit_conflicts(circuit) -> list[dict]:
     from silkrein.schematic.authoring.sch.multi_unit_sheets import multi_unit_sheet_conflicts
     return [_finding("structure.multi_unit_sheet_conflict",
                      f"multi-unit part {ref} has units on sheets {sheets}; every unit of one "
                      "part must sit on one sheet — give them all the same \"sheet\".",
                      refs=[ref])
-            for ref, sheets in sorted(multi_unit_sheet_conflicts(circuit.parts).items())] + [
-        _finding("structure.multi_unit_decouples_no_pin",       # #1176
-                 f"{ref}: {why}. The build refuses this.", refs=[ref])
-        for ref, why in bare_target_refusals(circuit, lib_symbols)]
+            for ref, sheets in sorted(multi_unit_sheet_conflicts(circuit.parts).items())]
 
 
 # --- sheets ------------------------------------------------------------------
@@ -242,13 +238,8 @@ def _sheet_findings(circuit, planned, hierarchical: bool, info: dict) -> list[di
 
     out: list[dict] = []
     authored = _refs_by_sheet(circuit.parts)
-    if None in authored and len(authored) > 1:
-        rootless = sorted(authored[None])
-        out.append(_finding(
-            "sheets.mixed_sheet_assignment",
-            f"{len(rootless)} part(s) have no \"sheet\" while others do, so the whole design is "
-            f"drawn FLAT on one sheet: {', '.join(rootless)}. Give every part a sheet, or "
-            "remove \"sheet\" from all of them.", refs=rootless))
+    out.extend(_finding("sheets.mixed_sheet_assignment", said, refs=sorted(authored[None]))
+               for said in mixed_sheet_warnings(circuit.parts))           # #767
     if set(authored) == {None} and len({p.subsystem for p in circuit.parts} - {None}) >= 2 \
             and hierarchical:
         out.append(_finding(
@@ -570,9 +561,11 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
                forecast: bool = True, schematic: bool = True) -> dict:
     """Check ``spec`` without building it. Read-only: no KiCad process, no file written.
 
-    Returns ``{ok, counts, findings, sheets, hierarchical, auto_split, sheet_layout,
-    net_plan, motif_forecast, wiring, pins_not_in_spec, seconds}``. ``ok`` is
-    ``False`` when any finding is an ``error``.
+    Returns ``{ok, verdict, waivers, counts, findings, sheets, hierarchical, auto_split,
+    sheet_layout, net_plan, motif_forecast, wiring, pins_not_in_spec, seconds}``. ``ok`` is
+    ``False`` when any finding is an ``error``. ``verdict`` is ``fail`` then, else ``pass``, or
+    ``pass_with_waivers`` where the spec leaves parts or pins open on purpose: ``waivers``
+    (:mod:`.spec_check_waivers`).
     ``forecast=False`` skips the motif forecast (the slowest part on a large spec).
     ``pins_not_in_spec`` is ``{ref: [pin]}``: what the sheet marks no-connect unasked.
     ``schematic=False`` is for a board-only build: no :data:`SHEET_ONLY_RULES` finding.
@@ -591,7 +584,7 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
                                  f"parse_spec refuses the spec: {exc}"))
         return _result(findings, t0)
     findings += (_structure(circuit) + _no_connect_pins(circuit, lib_symbols)
-                 + _multi_unit_conflicts(circuit, lib_symbols))
+                 + _multi_unit_conflicts(circuit))
     symbols = SymbolPins(circuit, lib_symbols)
     supply, left_out = supply_rows(circuit, symbols)
     findings += [_finding(**row) for row in (*supply, *buildable_rows(circuit, symbols))]
@@ -612,7 +605,7 @@ def check_spec(spec: dict, *, extra_lib_symbols: dict | None = None,
         findings += _motif_findings(motifs)
     if not schematic:
         findings = [f for f in findings if f["rule"] not in SHEET_ONLY_RULES]
-    return _result(findings, t0, extra={
+    return _result(findings, t0, waivers_of(circuit), extra={
         "hierarchical": hierarchical,
         "sheet_plan_error": plan_error,
         "auto_split": {k: info.get(k) for k in ("applied", "skipped_reason", "pages")},
@@ -657,10 +650,12 @@ def _parse(spec: dict, extra_lib_symbols: dict | None):
     return circuit, spec, dict(spec.get("_lib_symbols") or {})
 
 
-def _result(findings: list[dict], t0: float, extra: dict | None = None) -> dict:
+def _result(findings: list[dict], t0: float, waivers: list[dict] | None = None,
+            extra: dict | None = None) -> dict:
     by_sev = Counter(f["severity"] for f in findings)
+    ok, waivers = not by_sev.get("error"), waivers or []
     return {
-        "ok": not by_sev.get("error"),
+        "ok": ok, "verdict": verdict_of(ok, waivers), "waivers": waivers,
         "counts": {"findings": len(findings),
                    "by_severity": {s: by_sev.get(s, 0) for s in ("error", "warning", "info")},
                    "by_rule": dict(sorted(Counter(f["rule"] for f in findings).items()))},

@@ -24,7 +24,9 @@ With ``out_pcb`` the confirming copper of every confirmed net is written onto
 a copy of the input board — the trace stays, as the physical path. A net that
 needed no trace (already joined in track copper) is ``track_complete``; one
 whose trace cannot be routed at the board's rules is ``unconfirmed``, with the
-reason. What the census does with an unconfirmed net is the caller's policy
+reason; ``tracks_barred_by`` names a keep-out of the board's own that no track
+may cross to one of its pads (#40: a switch node joined by pour alone). What the
+census does with an unconfirmed net is the caller's policy
 (``diagnose_routability(confirm_pour=...)``).
 """
 from __future__ import annotations
@@ -42,6 +44,7 @@ from silkrein.core.analysis.pdn_parse import _loads_board_text, _net_ref_tokens,
 from silkrein.core.run_report import read_report
 
 from .plane_layers import _zone_net
+from .pour_keepout import barred_reason, tracks_barred
 from .route_verdict import is_routing_error
 from .tools import _block_net_name, _top_level_strippable_tag
 
@@ -291,8 +294,8 @@ def confirm_pour_nets(
     "track_complete", "width_mm", "out_pcb"}``; a record carries ``status``,
     ``open_stripped`` (links open with fills stripped, before the trace),
     ``open_after`` and the trace's ``segments`` / ``vias`` / ``length_mm`` /
-    ``widths_mm``, or a ``reason``. ``checked`` is False (with ``reason``)
-    when KRT or kicad-cli could not run — then nothing is confirmed.
+    ``widths_mm``, or a ``reason`` (and ``tracks_barred_by``). ``checked`` is
+    False (with ``reason``) when KRT or kicad-cli could not run — then nothing is confirmed.
     """
     pcb = Path(pcb)
     rules = Path(rules_from) if rules_from else pcb
@@ -359,6 +362,7 @@ def _confirm_in(td: Path, pcb: Path, rules: Path, text: str, cand: list[str],
         else:
             rec["status"] = "confirmed"
             keep += blocks
+    _say_barred(stripped, res["nets"], [n for n in need if res["nets"][n]["open_after"]])
     res["confirmed"] = [n for n in need if res["nets"][n]["status"] == "confirmed"]
     res["unconfirmed"] = [n for n in need if res["nets"][n]["status"] == "unconfirmed"]
     res["checked"] = True
@@ -398,6 +402,14 @@ def _why_open(net: str, rec: dict, width: float | None, routed: dict) -> str:
     tail = f" (KRT: {boxed[0]})" if boxed else ""
     return (f"no {width or 'board-default'} mm trace joins its pads at the board's rules: "
             f"{rec['open_after']} link(s) still open with the zone fills stripped{tail}")
+
+
+def _say_barred(board: Path, records: dict[str, dict], still_open: list[str]) -> None:
+    """Name the keep-out in the record of each open net that it bars from a pad (#40)."""
+    barred = tracks_barred(board, still_open) if still_open else {}
+    for net, areas in barred.items():
+        rec = records[net]
+        rec.update(tracks_barred_by=areas, reason=f"{barred_reason(areas)}; {rec['reason']}")
 
 
 def _write_out(res: dict, pcb: Path, text: str, keep: list[tuple[str, str]],

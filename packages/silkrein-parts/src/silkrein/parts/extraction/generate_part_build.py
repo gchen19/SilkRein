@@ -36,6 +36,7 @@ from silkrein.parts.extraction.part_checkpoint import (
 from silkrein.parts.extraction.stray_leads import stand_so_in
 from silkrein.parts.extraction.symbol_build import build_symbol_from_extraction
 from silkrein.parts.extraction.turned_part import verify_in_any_turn
+from silkrein.parts.footprints.owned import editing
 
 # Pins a datasheet may leave without a name.
 _NAMELESS_OK = ("nc", "reserved", "exposed_pad")
@@ -465,10 +466,12 @@ def _build_outputs(
     # SR-564: upgrade the freshly written .pretty out of the legacy KiCad-5
     # ``(module …)`` form so build_project can consume the part (all
     # extraction tiers — checkpoint, local PDF, fetched PDF).
-    _upgrade_legacy_footprint_format(mod_dir, mod_path, result)
+    with editing(fp_res.path):
+        _upgrade_legacy_footprint_format(mod_dir, fp_res.path, result)
 
     # --- symbol -----------------------------------------------------------
-    fp_lib_ref = f"{footprint_lib_namespace}:{fp_name}"
+    # The file that was written, which is beside ``mod_path`` when that is not ours (#59).
+    fp_lib_ref = f"{footprint_lib_namespace}:{fp_res.path.stem}"
     sym_path = out_root / f"{slug}.kicad_sym"
     sym_res = build_symbol_from_extraction(
         extraction, sym_path,
@@ -476,6 +479,7 @@ def _build_outputs(
         banking=banking,
         multi_unit=multi_unit,
         footprint_pad_numbers=_pad_numbers(result.kicad_mod_path),
+        part=result.part_number,
     )
     if sym_res.ok:
         result.kicad_sym_path = sym_res.path

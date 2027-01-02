@@ -192,6 +192,7 @@
    "dielectric_height_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "groups": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "pcb_path": {"required": true, "type": "string"},
+   "pin_delay_ps": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "tolerance_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
    "tolerance_ps": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null}
   },
@@ -601,6 +602,7 @@
    "band_hz": {"items": {}, "required": true, "type": "array"},
    "board_mm": {"items": {}, "required": true, "type": "array"},
    "clear_width_mm": {"anyOf": [{"type": "number"}, {"type": "null"}], "default": null},
+   "edge_positions_mm": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
    "ground_lengths_mm": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
    "max_solves": {"default": 4, "type": "integer"},
    "parts": {"anyOf": [{"items": {}, "type": "array"}, {"type": "null"}], "default": null},
@@ -827,6 +829,8 @@
    "i2c_addresses": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "i2c_bus_capacitance_pf": {"anyOf": [{"type": "number"}, {"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "i2c_bus_speed_hz": {"anyOf": [{"type": "number"}, {"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
+   "led_max_ma": {"default": 30.0, "type": "number"},
+   "led_min_ma": {"default": 0.05, "type": "number"},
    "project_path": {"required": true, "type": "string"},
    "rail_voltages": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null}
   },
@@ -2154,6 +2158,7 @@
    "nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "out_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "pcb_path": {"required": true, "type": "string"},
+   "pin_delay_ps": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "power_net_widths": {"anyOf": [{"items": {"type": "number"}, "type": "array"}, {"type": "null"}], "default": null},
    "power_nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
    "power_tap_neckdown": {"default": true, "type": "boolean"},

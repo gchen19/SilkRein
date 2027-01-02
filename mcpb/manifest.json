@@ -3,7 +3,7 @@
   "manifest_version": "0.4",
   "name": "silkrein",
   "display_name": "SilkRein",
-  "version": "0.0.3",
+  "version": "0.1.0",
   "description": "Design, review, route and manufacture KiCad circuit boards.",
   "long_description": "SilkRein lets Claude work on real circuit boards through KiCad 10: draw a schematic and board from a description, run KiCad's own checks, place and route, choose parts, and export fabrication files. It also reviews a board you already have.\n\n**You need KiCad 10**, installed separately from https://www.kicad.org/download/. SilkRein finds it in its usual place.\n\n**Alpha.** Tools can change in any release, and a passing check is not proof that a board is right. Review a board yourself before you order it.\n\nThe tools run on your computer with your own permissions, and paths are paths on your computer. A long build goes on when a call reaches the app's time limit: ask for its status. Autorouting needs Freerouting and Java 25, and simulation needs ngspice or openEMS; a tool whose program is missing says so.",
   "author": {

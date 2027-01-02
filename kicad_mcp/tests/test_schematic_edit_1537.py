@@ -487,3 +487,163 @@ def test_what_stays_worse_is_named_in_the_warnings(tmp_path, monkeypatch):
     r = E.mirror_symbol(str(sch), "C1", "y")
     assert r["ok"] and r["written"]
     assert "no plot" in r["warnings"][0] and "HARD" in r["warnings"][1]
+
+
+# --- #1258: what an edit puts down in place of a wire, and the names of supply symbols ---
+
+
+def _supply(text: str, at: tuple):
+    return next(s for s in Sheet.from_tree(sexpr.loads(text)).instances()
+                if prop(s, "Reference").startswith("#") and _close(xy_of(s), at))
+
+
+@pytest.mark.parametrize("rot,mirror,turned", [
+    (0, "x", 180), (0, "y", 0), (90, "x", 90), (90, "y", 270), (180, "x", 0), (270, "y", 90)])
+def test_a_mirrored_supply_symbol_points_where_the_mirror_points_it(rot, mirror, turned):
+    """Only the mirror along its own axis turns it round. A lying symbol carried by a part
+    mirrored left to right used to keep its way and end up pointing into the part."""
+    from kicad_mcp.schematic_edit_model import place_offset
+    assert E._unmirrored(rot, mirror) == turned
+    for tip in ((0.0, 2.54), (0.0, -2.54)):           # a supply, a ground
+        assert _close(place_offset(*tip, turned, None), place_offset(*tip, rot, mirror))
+
+
+@pytest.mark.parametrize("lib,way", [("power:-5V", (0, -1)), ("power:VSS", (0, -1)),
+                                     ("power:+3V3", (0, -1)), ("power:GND", (0, 1))])
+def test_a_negative_supply_points_up_like_any_other(lib, way):
+    from silkrein.schematic.schematic_edit_names import points_to
+    node = sexpr.loads(f'(symbol (lib_id "{lib}") (at 10 10 0) (property "Reference" "#PWR1" '
+                       f'(at 10 10 0)) (property "Value" "X" (at 10 6.444 0)))')
+    assert points_to(node) == way
+    E._face_glyph(node, (1.0, 0.0))
+    assert points_to(node) == (1, 0)
+
+
+@pytest.mark.parametrize("deg", [90, 270])
+def test_the_name_of_a_turned_supply_symbol_is_off_the_arrow_and_the_wires(tmp_path, deg):
+    """+3V3 has a wire on its left and a capacitor below. Its name used to stay level 3.8 mm
+    from the pin: across the arrow, and on the wire when the arrow points back along it."""
+    from silkrein.schematic.authoring.sch.obstacle_pool_parser_register import (
+        _power_value_text_bbox,
+    )
+    sch = _two_pin_sheet(tmp_path / "a.kicad_sch")
+    at = (52.07, 95.25)
+    text = E.apply_symbol_edit(sch.read_text(), "#PWR02", "rotate", deg)["text"]
+    node = _supply(text, at)
+    box = _power_value_text_bbox(node, int(rot_of(node)))
+    arrow = (at[0] - 2.54, at[1] - 0.762, at[0], at[1] + 0.762) if deg == 90 else \
+        (at[0], at[1] - 0.762, at[0] + 2.54, at[1] + 0.762)
+    assert not (box[0] < arrow[2] and arrow[0] < box[2] and box[1] < arrow[3]
+                and arrow[1] < box[3])
+    assert not _wires_on(text, box)
+    assert box[2] - box[0] > box[3] - box[1], "the name reads level"
+
+
+def test_a_supply_name_that_lands_free_stays_where_the_turn_takes_it(tmp_path):
+    """Half a turn takes the name from above the tip to below it: nothing to place anew."""
+    sch = _two_pin_sheet(tmp_path / "a.kicad_sch")
+    text = E.apply_symbol_edit(sch.read_text(), "#PWR02", "rotate", 180)["text"]
+    value = next(p for p in _supply(text, (52.07, 95.25))
+                 if isinstance(p, list) and str(p[0]) == "property" and p[1] == "Value")
+    assert _close(xy_of(value), (52.07, 99.06))
+
+
+def _unwired(sch: Path) -> Path:
+    """The two-pin sheet without its wires."""
+    from kicad_mcp.schematic_edit_verify import dumps_kicad
+    _two_pin_sheet(sch)
+    tree = [n for n in sexpr.loads(sch.read_text())
+            if not (isinstance(n, list) and str(n[0]) == "wire")]
+    sch.write_text(dumps_kicad(tree))
+    return sch
+
+
+def _fall_back(text: str, *more: list):
+    """Pin 1 of J1 named onto the net of pin 1 of C1, as an edit without a clean wire does it."""
+    from silkrein.schematic.schematic_edit_places import place_fallback
+    tree = sexpr.loads(text)
+    E._insert_items(tree, list(more))
+    sheet = Sheet.from_tree(tree)
+    pin = sheet.pins_of(sheet.instances_of("J1")[0])[0]
+    return sheet, pin, place_fallback(sheet, "J1", pin, (52.07, 95.25))
+
+
+def test_a_fallback_symbol_goes_on_the_pin_when_that_is_free(tmp_path):
+    from silkrein.schematic.schematic_edit_names import points_to
+    text = _unwired(tmp_path / "a.kicad_sch").read_text()
+    sheet, pin, info = _fall_back(text.replace("(at 52.07 99.06 0)", "(at 72.39 99.06 0)"))
+    assert info["kind"] == "power_glyph" and "stub" not in info
+    put = [s for s in sheet.instances() if _close(xy_of(s), pin.world)]
+    assert len(put) == 1 and points_to(put[0]) == (1, 0)
+
+
+def test_a_fallback_symbol_takes_a_free_place_when_the_pin_has_none(tmp_path):
+    """A label of another net stands 2.54 mm from the pin, where the arrow and its name went."""
+    sch = _unwired(tmp_path / "a.kicad_sch")
+    text = sch.read_text().replace("(at 52.07 99.06 0)", "(at 72.39 99.06 0)")
+    block = E._local_label("SENSE_A", (46.99, 95.25), (1.0, 0.0))
+    sheet, _pin, info = _fall_back(text, block)
+    sch.write_text(text)
+    clear = _worst(sch)
+    from kicad_mcp.schematic_edit_verify import dumps_kicad
+    sch.write_text(dumps_kicad(sheet.tree))
+    assert info["kind"] == "power_glyph" and _worst(sch) == clear
+    assert _close(xy_of(block), (46.99, 95.25)), "nothing else moves"
+
+
+def test_pins_on_one_point_get_one_name(tmp_path):
+    """A second pin stacked on the first has the name already."""
+    from silkrein.schematic.schematic_edit_places import place_fallback
+    sheet, pin, _info = _fall_back(_unwired(tmp_path / "a.kicad_sch").read_text())
+    drawn = len(sheet.tree)
+    assert place_fallback(sheet, "J1", pin, (52.07, 95.25)) == {
+        "label": "+3V3", "kind": "power_glyph", "shared": True}
+    assert len(sheet.tree) == drawn
+
+
+def test_the_short_wire_of_a_fallback_touches_nothing():
+    from silkrein.schematic import schematic_edit_places as P
+    wire, label = E._wire((10.16, 2.54), (10.16, 7.62)), E._local_label("A", (5.08, 0.0), (1, 0))
+    model = E.NetModel(Sheet.from_tree(["kicad_sch", wire, label]))
+    assert P._touches(model, [(0.0, 5.08), (12.7, 5.08)])        # across the wire
+    assert P._touches(model, [(0.0, 2.54), (10.16, 2.54)])       # onto its end
+    assert P._touches(model, [(0.0, 0.0), (7.62, 0.0)])          # through a label
+    assert P._touches(model, [(10.16, 7.62), (10.16, 5.08)])     # back along the wire
+    assert not P._touches(model, [(10.16, 7.62), (12.7, 7.62)])  # only its own start
+    assert not P._touches(model, [(0.0, 5.08), (7.62, 5.08)])
+
+
+def test_an_unconnected_pin_takes_its_stub_and_flag_along(tmp_path):
+    """"pin, short wire, no-connect" has no net. It used to get a fresh label at the pin and one
+    on the flag left behind."""
+    from kicad_mcp.schematic_edit_model import new_uuid, sym
+    sch = _unwired(tmp_path / "a.kicad_sch")
+    tree = sexpr.loads(sch.read_text())
+    E._insert_items(tree, [E._wire((44.45, 95.25), (46.99, 95.25)),
+                           [sym("no_connect"), [sym("at"), 46.99, 95.25],
+                            [sym("uuid"), new_uuid()]]])
+    from kicad_mcp.schematic_edit_verify import dumps_kicad
+    out = E.apply_symbol_edit(dumps_kicad(tree), "J1", "mirror", "y")
+    assert out["label_fallbacks"] == []
+    flag = next(n for n in sexpr.loads(out["text"]) if isinstance(n, list)
+                and str(n[0]) == "no_connect")
+    assert _close(xy_of(flag), (39.37 - 7.62, 95.25))
+    assert [c for c in out["carried"] if c["kind"] == "no_connect"]
+
+
+def test_the_whole_lead_of_another_part_is_an_obstacle(tmp_path):
+    """The maze boxes 2.54 mm of a lead. J1's are 3.81 mm, and a wire ran over the rest."""
+    sheet = Sheet.from_tree(sexpr.loads(_two_pin_sheet(tmp_path / "a.kicad_sch").read_text()))
+    pin = sheet.pins_of(sheet.instances_of("J1")[0])[0]
+    assert pin.length == 3.81
+    assert E._wire_obstacles(([], []), (), [pin]) == [pytest.approx((40.14, 94.75, 44.95, 95.75))]
+
+
+@needs_cli
+def test_a_mirrored_regulator_adds_no_lethal_finding(tmp_path):
+    """The whole tool on a sheet where two pins fall back to a name: one used to be LETHAL."""
+    sch = _copy(tmp_path, "lmr33630/good_placement.kicad_sch")
+    before = _worst(sch)
+    r = E.mirror_symbol(str(sch), "U1", "y")
+    assert r["ok"] and r["label_fallbacks"], r.get("error")
+    assert _worst(sch)[0] <= before[0], r["warnings"]

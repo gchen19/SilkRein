@@ -5,7 +5,6 @@ comes before anything is plotted.
 """
 from __future__ import annotations
 
-import inspect
 import shutil
 import sys
 from pathlib import Path
@@ -50,8 +49,3 @@ def test_the_options_of_the_function_alone_refuse_too(no_pillow, no_plot, tmp_pa
 def test_a_plain_render_needs_no_pillow(no_pillow, tmp_path):
     got = render_pcb(str(BOARD), str(tmp_path / "b.png"))
     assert got["ok"] is True, got
-
-
-def test_the_help_names_the_extra_for_all_three():
-    doc = " ".join(inspect.getdoc(render_pcb).split())
-    assert f"``crop``, ``pour_alpha`` and ``track_check`` need Pillow: ``{EXTRA}``" in doc

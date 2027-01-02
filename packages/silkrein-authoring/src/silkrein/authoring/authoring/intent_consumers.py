@@ -101,6 +101,7 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     # #365: folded into each member's subsystem/sheet at parse (sch grouping, sheet
     # planner); ``board_subsystems`` read by the board tail; ``motif`` by the Stage-1 check.
     'CircuitSpec.clusters': ['other', 'pcb', 'sch'],
+    'CircuitSpec.decoupling': ['other', 'pcb', 'place'],
     'CircuitSpec.isolation': ['mcp', 'other', 'pcb', 'proj', 'quote', 'route'],
     'CircuitSpec.junctions': ['other', 'sch'],
     'CircuitSpec.metadata': ['other', 'sch'],
@@ -168,6 +169,12 @@ INTENT_CONSUMERS: dict[str, list[str]] = {
     'PartSpec.pin_map': ['pcb'],
     # #854: read by the spec check (spec_check_supply); nothing is drawn from it.
     'PartSpec.no_connect': ['other'],
+    # #1301: the same, of a whole part.
+    'PartSpec.unwired': ['other'],
+    # #1298: read by the spec check, and off the raw spec by the power map (block_sheets).
+    'PartSpec.power_role': ['other', 'sch'],
+    # #1302: a rule area in the part's footprint, and the placer's obstacle for it.
+    'PartSpec.keepout_diameter_mm': ['pcb', 'place'],
     'PartSpec.placement_hint': ['other', 'sch'],
     'PartSpec.properties': ['analysis', 'other', 'pcb', 'sch'],
     'PartSpec.purpose': ['other', 'pcb', 'sch'],

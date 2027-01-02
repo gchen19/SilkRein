@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
+from silkrein.authoring.authoring.board_keep import BoardEditedError, guard_edited_board
 from silkrein.core.authoring.board_record import read_record, record_path, sha256, write_record
 from silkrein.core.authoring.dru_build_rules import users_rules
 from silkrein.core.authoring.net_constraints import CONSTRAINTS_VAR, project_net_constraints
@@ -97,7 +98,12 @@ def test_the_class_and_the_rules_follow_a_renamed_net(tmp_path, monkeypatch):
     assert not [w for w in got["warnings"] if "kicad_pro" in w]
 
 
-def test_the_next_build_knows_its_rules_and_finds_no_edit(tmp_path, monkeypatch):
+def test_the_next_build_finds_no_edit_in_its_rules_and_keeps_them_with_the_board(
+        tmp_path, monkeypatch):
+    """Changed for #1299 (owner's decision of 2027-01-01). This test held that the rule files
+    are no edits, so only the board got a ``.bak``: put back, it was under the rules of the
+    next build, which name the net as the spec does. They are still no edits, and are now
+    copied with the board all the same."""
     pcb = _project(tmp_path)
     _sync(monkeypatch, pcb, {"Y": "/IO/Y"}, in_place=True)
     left = users_rules(pcb)
@@ -106,6 +112,16 @@ def test_the_next_build_knows_its_rules_and_finds_no_edit(tmp_path, monkeypatch)
     for ext in (".kicad_pro", ".kicad_dru"):
         side = pcb.with_suffix(ext)
         assert files[side.name] == sha256(side)
+    with pytest.raises(BoardEditedError) as refused:
+        guard_edited_board("refuse", pcb, pcb.with_suffix(".kicad_pro"))
+    assert [Path(e["file"]).name for e in refused.value.edited] == ["b.kicad_pcb"]
+    synced = _files(tmp_path)
+    kept = guard_edited_board("backup", pcb, pcb.with_suffix(".kicad_pro"))
+    assert [(Path(e["file"]).name, e.get("kept_with")) for e in kept] == [
+        ("b.kicad_pcb", None), ("b.kicad_pro", "b.kicad_pcb"), ("b.kicad_dru", "b.kicad_pcb")]
+    for entry in kept:
+        assert Path(entry["backup"]).read_bytes() == synced[Path(entry["file"]).name]
+    assert len({e["backup"].split(".")[-2] for e in kept}) == 1         # one stamp
 
 
 def test_an_edit_made_before_the_sync_stays_an_edit(tmp_path, monkeypatch):
@@ -250,6 +266,10 @@ def _kicads_classes(pcb: Path, folder: Path) -> dict[str, str]:
 
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli not on PATH")
 def test_a_2_a_net_keeps_its_class_through_a_rename_and_a_rebuild(tmp_path):
+    """The last part was changed for #1299 (owner's decision of 2027-01-01): it held that the
+    rebuild speaks of the board only. The board it kept has the net HOT, and the rules
+    beside it after the rebuild know HEATER, so the 2 A net of a restored board was in
+    ``Default``."""
     from silkrein.authoring.authoring.project_builder import build_project
 
     header = {"footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
@@ -291,10 +311,18 @@ def test_a_2_a_net_keeps_its_class_through_a_rename_and_a_rebuild(tmp_path):
         return sorted(n for n in named if f'"{n}"' not in pcb.read_text())
 
     assert dead() == []
+    synced = _files(folder)
     again = build_project(spec, folder, schematic=False, **options)
     assert again["ok"] and dead() == []
     said = [w for w in again["warnings"] if "edited outside" in w or "rules of your own" in w]
     assert not [w for w in said if "p.kicad_pcb" not in w]
+    kept = {Path(e["file"]).name: Path(e["backup"]) for e in again["board_preserved"]}
+    assert sorted(kept) == ["p.kicad_dru", "p.kicad_pcb", "p.kicad_pro"]
+    assert sum("Restore the two together" in w for w in again["warnings"]) == 2
+    for name, copy in kept.items():
+        assert copy.read_bytes() == synced[name] != (folder / name).read_bytes()
+        shutil.copy(copy, folder / name)
+    assert dead() == [] and _kicads_classes(pcb, tmp_path / "q3") == built
 
 
 # --- a net split off another (#1245) -------------------------------------------------

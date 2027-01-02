@@ -18,6 +18,7 @@ FEW = 15
 PAIR = 30
 FEWEST = 3
 LEAD = 46
+SIDE = 12  # and beside a chip with a capacitor at its pin: none is led down past the chip
 NOWHERE = ("", (-1, ""))  # the group of a symbol that no part is wired to; it sorts like the rest
 
 
@@ -84,7 +85,9 @@ def rails(d, spec, plain=(), row=None, serves=None):
                     )
                 if not done:
                     break
-        if not d.is_ground(net) and _two_styles(d, net, group, before):
+        watching = getattr(serves, "watching", ())
+        if not d.is_ground(net) and _two_styles(d, net, group, before) \
+                and not _wires_a_tap(d, net, before[0], watching):  # fmt: skip
             d.wires, d.powers = before
     while _join_two(d, group, plain, serves):
         pass
@@ -111,6 +114,23 @@ def _two_styles(d, net, group, before):
             ):
                 return True
     return False
+
+
+def _wires_a_tap(d, net, before, watching):
+    """Has a feedback pin a wire to its supply that it had not? It keeps that (O5)."""
+    taps = [k for k in sorted(watching) if d.net_of.get(k) == net]
+    pins = [(r, q.num) for r in d.parts for q in d.pins(r) if q.net == net] if taps else []
+
+    def wired():
+        piece = pieces(d)[0]
+        return {t for t in taps if t in piece
+                and any(k != t and piece[k] == piece[t] for k in pins)}  # fmt: skip
+
+    now, wires = wired(), d.wires
+    d.wires = before
+    had = wired()
+    d.wires = wires
+    return bool(now - had)
 
 
 def _join_two(d, group, plain, serves=None):
@@ -213,7 +233,8 @@ def _one_rail(d, net, down, pool, find, serves):
     edge = max(rows) if down else min(rows)
     ys = {r + sg * k for r in rows for k in range(5)} | {edge + sg * k for k in range(5, 13)}
     for y in [round(k * G, 4) for k in sorted(ys)]:
-        for row in _runs(sc, net, y, _feet(sc, net, y, sg, face, pool), pool, find, one_group):
+        feet = _beside(d, net, y, _feet(sc, net, y, sg, face, pool), find, serves)
+        for row in _runs(sc, net, y, feet, pool, find, one_group):
             run = row
             while len(run) > 1:
                 gain = len({find(f[1][1]) for f in run}) - 1
@@ -258,6 +279,15 @@ def _feet(sc, net, y, sg, face, pool):
                 out.append((x, g, path))
                 break
     return sorted(out, key=lambda f: (f[0], abs(f[1][1][1] - y)))
+
+
+def _beside(d, net, y, feet, find, serves):
+    """Without the ones far below or above, where the symbol of an amplifier with a capacitor
+    lying at its supply pin (#1217) is among them: the symbol stands high there."""
+    high = {find(q.at) for r in getattr(serves, "at_pin", ()) for q in d.pins(r) if q.net == net}
+    if not any(find(f[1][1]) in high for f in feet):
+        return feet
+    return [f for f in feet if abs(f[1][1][1] - y) <= SIDE * G]
 
 
 def _runs(sc, net, y, feet, pool, find, one_group):

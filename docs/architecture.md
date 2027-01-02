@@ -707,7 +707,7 @@ Other packages:
 - `FootprintBackend` is a `runtime_checkable` Protocol with `name`, `available() -> (bool, why)` and `fetch(FootprintQuery, out_dir) -> FootprintArtifact`.
 - Backends are registered by zero-arg factory (`register_backend`, `registry.py:44`). The defaults are `cern`, `lcsc`, `digikey`, `ultralibrarian`, `kicad_builtin` and `mouser` (`registry.py:98-111`).
 - `DEFAULT_BACKEND_ORDER = ("kicad_builtin", "cern", "lcsc", "digikey", "ultralibrarian")` (`registry.py`). `mouser` is registered but is **not** in the default order. Mouser is metadata-only, and its `fetch` is a no-CAD stub (`mouser.py:749`).
-- `fetch_footprint` (`registry.py:311-396`) works through the order. If `available()` is false it skips the backend, unless the caller passed `extra` (for example an offline UL bundle). Otherwise it calls `fetch` into a sibling scratch dir `.<pretty>.fetch_scratch`. On the first success it runs `adopt_artifact`, which copies the files into the `.pretty` and writes a provenance sidecar (`write_provenance`). It never raises on normal failures: it returns a `FetchResult` with an `attempts` list.
+- `fetch_footprint` (`registry.py:311-396`) works through the order. If `available()` is false it skips the backend, unless the caller passed `extra` (for example an offline UL bundle). Otherwise it calls `fetch` into a sibling scratch dir `.<pretty>.fetch_scratch`. On the first success it runs `adopt_artifact`, which copies the files into the `.pretty` and writes a provenance sidecar (`write_provenance`). `footprints/owned.py` decides what any generator may replace: a file the sidecar notes with its present SHA-256 and part. Any other is kept and the result goes beside it as `<name>_silkrein` (#59). It never raises on normal failures: it returns a `FetchResult` with an `attempts` list.
 - Per backend:
   - `cern.py` reads CERN's KiCad libraries (#827) through `cern_library.py`: a bare git repository in the cache that holds one pinned commit and fetches a file's blob on first use, or the clone `$SILKREIN_CERN_LIB` names. It matches the order code, refuses a part drawn in several ways, and repairs its copy (pin types, `${…}` placeholders, dead 3D links).
   - `lcsc.py` runs `easyeda2kicad` (AGPL) as a separate process through `easyeda_process.py`, the one file that imports it (#600): it uses the LCSC id directly when the query is `C\d+`, otherwise it needs an exact part-number match (#576), then post-normalises the generated footprint's `attr`.
@@ -921,7 +921,7 @@ Read-only checks and calculations over a design. It never mutates the design: at
 - `spice_deck_edit` puts a new value or model name on one device line and gives each call its own run folder; `spice_deck_audit` fails a run in which ngspice ignored part of the deck (two definitions of one name, an unknown op-amp parameter).
 - `sweep_parameter` and `spice_tolerance` provide sweeps and Monte Carlo.
 - `simulate()` fails a run that ngspice gave up before its end (`spice_netlist_parts.gave_up`): ngspice says so on stderr only, returns 0 and writes the points it has.
-- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, user-supplied, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
+- `spice_compare/` (#596) is behind `spice_compare_candidates`, one bench for up to eight parts. `compare.py` is the entry; `request.py` reads numbers (never text) and `benches.py` the bench and the run times. A part's model is written from checked numbers by `switchers.py` (buck and boost, peak-current mode, pulse skipping or forced PWM), `linear.py` (LDO) or `opamp.py`, or `vendor.py` admits a vendor library that holds definitions only. `decks.py` writes one deck per part, run in its own folder. `waveform.py` and `figures.py` turn uneven time steps into figures with their windows, `rows.py` gives each figure a fidelity (vendor, from datasheet figures, user-supplied, unverified, generic) and the assumed numbers it hangs on, `ranking.py` orders within one fidelity only, and `overlay.py` draws the page.
 - `spice_compare/result.py` shortens what `spice_simulate` and `spice_sweep_parameter` return: figures of each probe, `.meas` results, and curves (`curves.py`) that keep the lowest and highest sample of each span. The library function `simulate()` still returns every point; `design_orchestrator`, `spice_tolerance`, the IBIS analysis and the eval grader read that.
 
 **g. Traceability** (`traceability/`, 13 modules)
@@ -1326,6 +1326,9 @@ These are S-expression edits, never IPC. Each writes only after kicad-cli oracle
 
   `schematic_edit_drawing.finish_drawing` runs before that: it places the captions of the edited
   part anew when one landed on something, and names the LETHAL / HARD findings the edit adds.
+  Where no clean wire exists, `schematic_edit_places.place_fallback` puts the label or power
+  symbol at a free place round the pin; `schematic_edit_names` keeps the name of a turned
+  supply symbol off its arrow.
 - `schematic_circuit_edit.py` (691 lines, SR-2583): `add_part`, `remove_part`, `connect_pins`.
   - It uses text splicing (`schematic_splice.py`) so a brownfield file's untouched bytes survive.
   - `schematic_circuit_hier.py` resolves instance paths and `schematic_circuit_route.py` draws
@@ -1668,8 +1671,8 @@ The real entry is `placer_cascade.py:place_board` (l.1347). It runs these steps 
       (`placer_companions.py`, 1,143 lines) and backside parts.
    5. `legalize` pins the hard anchors, runs `placer_legalize._legalize` (push-apart), and seats
       crystals and oscillators at their IC pin pair (`crystal_seat.seat_oscillators` and
-      `legalize_with_preseat`, SR-2848). It then snaps to grid with courtyard repair
-      (`_snap_to_grid_keeping_courtyards`).
+      `legalize_with_preseat`, SR-2848; a crystal that gets closer may cost 2 % of HPWL, #42). It
+      then snaps to grid with courtyard repair (`_snap_to_grid_keeping_courtyards`).
    6. `outline_refine` fits the outline and runs the opt-in Pass G hill-climb
       (`placer_refine._refine`). The climb takes moves only when `BoardScore.lex_tuple` decreases
       and never trades up a tier.
@@ -1907,8 +1910,11 @@ It runs stages in this order:
       sourcing backend is configured (SR-323).
 2. **DRC record** (`fab_drc.board_drc_record`, SR-2288). It runs `kicad-cli pcb drc` with
    schematic parity into `drc.json`. The verdict is `pass`, `fail`, `incomplete`
-   (nothing found, but the project set a check to ignore) or `unchecked`. The default only
-   warns; `strict_drc=True` turns findings into errors.
+   (nothing found, but the project set a check to ignore, or the board was compared with no
+   schematic) or `unchecked`. `core/parity_grade.py` says which differences from the
+   schematic are findings (#847); `design_review` and `verify` ask it too. The default only
+   warns; `strict_drc=True` turns findings into errors, and a board whose project file is
+   missing or cannot be read (#1293).
 3. **Gerbers.** `cli.export_gerbers(check_zones=refill_zones)` plots the fab layers
    (`core.gerber_layers`; `extra_gerber_layers` adds others), then `_check_zone_refill`
    reports which layers' stored fill changed (SR-2309) and `fab_gerber_layers` warns about a

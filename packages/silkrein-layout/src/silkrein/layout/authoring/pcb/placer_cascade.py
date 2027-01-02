@@ -23,7 +23,7 @@ from .board_score import score_board
 from .companion_infer import companion_report
 from .connector_edges import seat_connectors, settle_against_connectors
 from .crystal_seat import legalize_with_preseat, seat_oscillators
-from .decap_supply import guessed_pairs, unresolved, with_supply_pins
+from .decap_supply import guess_report, on_pads, unresolved, with_supply_pins, without_pad
 from .edge_seats import resolve_anchors, with_edge_connectors
 from .enclosure_side_first import SideFirst
 from .enclosure_side_first import as_placed as _as_placed
@@ -87,6 +87,7 @@ from .placer_legalize import (
     _resolve_routing_channel,
     _silk_room_inflation,
     _snap_to_grid_keeping_courtyards,
+    outline_as_drawn,
 )
 from .placer_lock_frame import seat_column_then_frame
 from .placer_refine import _refine, refine_verdict_histogram
@@ -98,7 +99,7 @@ from .placer_walls import (
     torn_off,
 )
 from .recipe_group import clear_of_ic, fit_groups
-from .terminal_facing import face_terminals, is_connector
+from .terminal_facing import face_outward, is_connector
 from .two_sides import Packings, back_refs
 
 if TYPE_CHECKING:
@@ -571,7 +572,8 @@ class _CascadePass:
         parts = list(circuit.parts)
         decouples_inferred: dict[str, str] = {}
         if cfg.infer_decouples:
-            decouples_inferred = _infer_decouples(parts, circuit.nets, constraints)
+            decouples_inferred = _infer_decouples(parts, circuit.nets, constraints,
+                                                  circuit.decoupling)
             if decouples_inferred:
                 parts = [replace(p, decouples=decouples_inferred[p.ref])
                          if p.ref in decouples_inferred else p for p in parts]
@@ -590,7 +592,7 @@ class _CascadePass:
         # SR-3513: a part whose side is known now is packed as a back-side part.
         self.back_settled = pack_on_back(
             planned_back_refs(cfg, constraints, by_ref), parts, by_ref)
-        face_terminals(parts, by_ref, rotations, constraints, cfg.infer_connectors)   # #1234
+        face_outward(parts, by_ref, rotations, constraints, cfg.infer_connectors)   # #1234, #1300
 
         # Phase 16 A1/A2: resolve user placement constraints into hard anchors
         # (locked), soft anchor seeds (soft), and region keep-ins (regions, keyed
@@ -992,7 +994,7 @@ class _CascadePass:
 
         # SR-2879: on a board with an inferred crystal, the legalize is also tried
         # with the crystal pre-seated at its OSC pins (crystal + IC pinned), and
-        # that arm kept only when it is no worse (crystal_seat docstring).
+        # that arm kept only when it is worth it (crystal_seat docstring, #42).
         self.crystals_preseated, (self.companions_inferred, self.crystals_seated) = (
             legalize_with_preseat(
                 parts, self.circuit.nets, self.constraints, by_ref, positions,
@@ -1234,7 +1236,7 @@ class _CascadePass:
         positions, clusters, order = self.positions, self.clusters, self.order
         decoupled, rel_moved, rel_targets = self.decoupled, self.rel_moved, self.rel_targets
         between_pins_notes, orphan_moved = self.between_pins_notes, self.orphan_moved
-        backside_refs, outline = self.backside_refs, self.outline
+        backside_refs, outline = self.backside_refs, outline_as_drawn(self)
         refine_report, pad_short_notes = self.refine_report, self.pad_short_notes
         cluster_clear_notes, enclosure_report = self.cluster_clear_notes, self.enclosure_report
         score = score_board(
@@ -1251,7 +1253,7 @@ class _CascadePass:
             "decouples_inferred": dict(sorted(decouples_inferred.items())),   # SR-1230
             "decouples_resolved": dict(sorted(self.decouples_resolved.items())),   # #1011
             "decouples_unresolved": unresolved(parts, self.decouples_resolved),
-            "decouples_guessed": guessed_pairs(decouples_inferred, parts, circuit.nets),
+            **guess_report(decouples_inferred, circuit),
             "orphans_pulled_to_ic": sorted(orphan_moved),
             "relative_anchors_placed": sorted(rel_moved),
             "relative_anchors": {ref: {"to": t[0], "pin": t[1], "max_dist_mm": t[2]}
@@ -1323,7 +1325,7 @@ def annotate_decoupler_distances(report, parts, positions, rotations, nets,
     it into a warning) and a ``decouplers_snapped`` that keeps only the caps
     within that bound."""
     from .decap_distance import decoupler_distance_rows, reseat_as_shipped, split_snapped
-    bound = cfg.decoupler_far_mm
+    bound, lost = cfg.decoupler_far_mm, without_pad(parts)
     side = {p.ref: p.layer for p in parts}
     rows = decoupler_distance_rows(
         parts, positions, rotations, nets,
@@ -1332,10 +1334,11 @@ def annotate_decoupler_distances(report, parts, positions, rotations, nets,
         | frozenset(report.get("decouples_resolved") or ()))
     report["decouplers_snapped"], far = split_snapped(
         [r for r in report.get("decouplers_snapped") or ()
-         if r not in (report.get("decouples_unresolved") or ())], rows, bound)
+         if r not in {**(report.get("decouples_unresolved") or {}), **lost}], rows, bound)
     report["decoupler_distances"] = rows
     reseat_as_shipped(report, rows)       # #1251
     report["decouplers_far"] = far
+    report.update({"decouples_without_pad": lost} if lost else {})     # #1269
     report["decoupler_far_bound_mm"] = bound
 
 
@@ -1414,6 +1417,7 @@ def place_board(
         from .floorplan.from_circuit import place_by_brief
         return place_by_brief(circuit, constraints, config, refine=refine, enclosure=enclosure,
                               part_heights=part_heights, switcher_keepouts=switcher_keepouts)
+    circuit = replace(circuit, parts=on_pads(circuit.parts))     # #1269
     cfg = config or BoardPlacerConfig()
     if refine is not None:
         cfg = replace(cfg, refine=refine)

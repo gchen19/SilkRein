@@ -219,7 +219,7 @@ def _board(tmp_path: Path) -> Path:
 def test_wrapper_measures_match_independently(tmp_path, monkeypatch):
     seen: dict = {}
 
-    def fake_analyze(pcb_path, groups, *, tolerance_mm=None, tolerance_ps=None):
+    def fake_analyze(pcb_path, groups, *, tolerance_mm=None, tolerance_ps=None, pin_delay_ps=None):
         seen.update(pcb=Path(pcb_path), groups=groups,
                     tolerance_mm=tolerance_mm, tolerance_ps=tolerance_ps)
         return {"ok": True, "all_matched": True, "groups": [], "warnings": []}
@@ -260,7 +260,7 @@ def test_wrapper_forwards_teardrops_and_edge_clearance(tmp_path):
 def test_wrapper_time_matching_grades_ps(tmp_path, monkeypatch):
     seen: dict = {}
 
-    def fake_analyze(pcb_path, groups, *, tolerance_mm=None, tolerance_ps=None):
+    def fake_analyze(pcb_path, groups, *, tolerance_mm=None, tolerance_ps=None, pin_delay_ps=None):
         seen.update(tolerance_mm=tolerance_mm, tolerance_ps=tolerance_ps)
         return {"ok": True, "all_matched": False, "groups": [], "warnings": []}
 

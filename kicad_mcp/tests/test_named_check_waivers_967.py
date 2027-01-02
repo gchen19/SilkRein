@@ -215,7 +215,8 @@ def _everyone(pro: Path, out: Path, kind: str = "drc") -> dict[str, tuple[str, l
     if kind == "erc":
         word = "findings" if block["errors"] else block.get("verdict", block["clean"])
     else:
-        failed = ic.drc_failed({k: v for k, v in block["report"].items() if isinstance(v, list)})
+        failed = block["parity_findings"] or ic.drc_failed(
+            {k: v for k, v in block["report"].items() if isinstance(v, list)})
         word = "findings" if failed else block.get("verdict", block.get("clean", True))
     said["verify"] = (word or "incomplete", block.get(cw.WAIVED))
     # the fixture's drawing and the other half of verify are not the subject
@@ -223,13 +224,12 @@ def _everyone(pro: Path, out: Path, kind: str = "drc") -> dict[str, tuple[str, l
         "drc": {"ok": True, "report": {k: [] for k in (
             "violations", "unconnected_items", "schematic_parity")}}}
     alone = json.loads(json.dumps({**checked, "bring_up": JUDGED, "legibility": JUDGED, **other}))
-    _without_parity_warnings(alone["drc"]["report"])
     word, why, _code = judge("verify", alone)
     said["verify command"] = (word, _named_in(why, block))
     index = records.read_index(records.project_of(pro))[0]
     kept = index[kind]["outcome"]
     word = kept.get("verdict", kept.get("clean", True)) or "incomplete"
-    if kept["errors"] or kept.get("unconnected"):
+    if kept["errors"] or kept.get("unconnected") or kept.get("parity_findings"):
         word = "findings"
     said["design record"] = (word, kept.get(cw.WAIVED))
     if kind == "drc":
@@ -240,14 +240,6 @@ def _everyone(pro: Path, out: Path, kind: str = "drc") -> dict[str, tuple[str, l
         kept = records.read_index(records.project_of(pro))[0]["fab_package"]["outcome"]
         said["fab record"] = (kept["drc"], kept.get(cw.WAIVED))
     return {name: (WORDS[word], waived or []) for name, (word, waived) in said.items()}
-
-
-def _without_parity_warnings(report: dict) -> None:
-    """The fixture's board has parity warnings, which the ``verify`` command alone calls
-    findings, waiver or none. (Its board also has no F.Paste layer: ``gerber_layers``.)"""
-    if not any(p["severity"] == "error" for p in report["schematic_parity"]):
-        report["schematic_parity"] = []
-        report.get("counts", {}).pop("schematic_parity", None)
 
 
 def _named_in(why: str, block: dict) -> list:
@@ -298,6 +290,22 @@ def test_every_surface_sees_what_the_waiver_does_not_cover(tmp_path, then):
     if then == "second":
         _set(pro, "drc", {"track_width": "warning"})
     _agree(pro, tmp_path / "a", "open" if then == "second" else "found", [waiver["check"]])
+
+
+@needs_kicad
+def test_every_surface_agrees_about_a_board_that_differs_from_its_schematic(tmp_path):
+    """#972: the ``verify`` command called each parity warning a finding, and nobody else did.
+    The fixture's own ten (six renamed pads, four symbols that name no footprint) are none."""
+    pro = _stage(tmp_path / "p")
+    _agree(pro, tmp_path / "a", "pass", [])
+    pcb = pro.with_suffix(".kicad_pcb")
+    text = pcb.read_text()
+    pcb.write_text(text.replace('"Value" "', '"Value" "not ', 1))            # a warning
+    assert pcb.read_text() != text
+    _agree(pro, tmp_path / "b", "found", [])
+    pcb.write_text(text)
+    _set(pro, "drc", {"net_conflict": "error"})       # a project that wants the names too
+    _agree(pro, tmp_path / "c", "found", [])
 
 
 @needs_kicad

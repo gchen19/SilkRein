@@ -82,9 +82,10 @@ def _spec_rules(graph: NetGraph) -> list[dict]:
              "reason": why, "suggested_fix": fix} for kind, ref, why, fix in rows]
 
 
-def part_wiring(graph: NetGraph) -> dict:
-    """:func:`check_part_wiring`, with what the spec's polarity rules find on the schematic."""
-    report = check_part_wiring(graph)
+def part_wiring(graph: NetGraph, **limits: float) -> dict:
+    """:func:`check_part_wiring`, with what the spec's polarity rules find on the schematic.
+    ``limits`` are its ``led_min_a`` and ``led_max_a``."""
+    report = check_part_wiring(graph, **limits)
     found = [*_spec_rules(graph), *report["violations"]]
     return {**report, "violation_count": len(found), "violations": found}
 
@@ -99,7 +100,9 @@ def spec_graph(circuit, lib_symbols: dict) -> tuple[NetGraph, dict[tuple[str, st
     functions: dict[tuple[str, str], list[str]] = {}
     for part in circuit.parts:
         lib_id = _lib_id(part)
-        graph.components[part.ref]["lib_id"] = lib_id
+        graph.components[part.ref].update(
+            lib_id=lib_id, properties=dict(getattr(part, "properties", None) or {}),
+            ratings={"current_a": getattr(getattr(part, "ratings", None), "current_a", None)})
         try:
             block = catalog.block(lib_id)
             pads = {pad: (catalog.pin_name(lib_id, pad), catalog.pin_type(lib_id, pad))

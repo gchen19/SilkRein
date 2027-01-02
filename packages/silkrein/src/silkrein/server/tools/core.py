@@ -8,12 +8,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Optional
 
-from silkrein.core.ignored_checks import unclean_fields
 from silkrein.core.legacy_schematic import legacy_erc, legacy_sibling
-from silkrein.core.netclass_patterns import unmatched_patterns
 from silkrein.core.report_folder import no_local_settings, report_path
 from silkrein.fab import fab_drawings, fab_interchange
-from silkrein.server import design_record_hooks, verify_summary
+from silkrein.server import design_record_hooks, verify_drc, verify_summary
 from silkrein.server import design_record_writers as records
 from silkrein.server.mcp_app import (
     _cli,
@@ -88,34 +86,35 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
 
     ``bring_up``: straps, boot order, power cycles, floating control pins,
     voltages, open supply pins, USB-C CC, crystal load, I2C addresses, bus lines, LEDs; each with
-    ``status``, counts, ``worst`` rows and the ``tool`` with all. ``not_assessed``: nothing
-    recognised (pins go by NAME), not a pass. ``legibility``: LETHAL / HARD
-    counts and kinds over all sheets, as ``score_schematic``, ``lens="eyeball"``.
+    ``status``, ``worst`` rows and the ``tool`` with all. ``not_assessed``: nothing
+    recognised (by pin NAME), not a pass. ``legibility``: LETHAL / HARD
+    counts over all sheets, as ``score_schematic``, ``lens="eyeball"``.
     Neither changes ERC / DRC.
 
     ``max_rows`` (default 5): rows kept of each violation / unconnected list
-    (``max_rows=0``: all). Count with ``report.counts``,
-    never ``len()``. ``truncated`` / ``omitted`` name what was cut,
-    ``full_report`` the kicad-cli JSON files with every row.
+    (``max_rows=0``: all). Count with ``report.counts``, never ``len()``.
+    ``full_report``: kicad-cli's JSON files with every row.
 
-    ``erc_completeness``: KiCad calls ``multiple_net_names`` a *warning*, but a
-    declared net was lost, a short. ``errors`` = KiCad's own PLUS every
-    net-merging violation; ``clean``: none exist. Gate on that.
+    ``erc_completeness``: KiCad calls ``multiple_net_names`` a *warning*; it is
+    a short: a net was lost. ``errors`` = KiCad's own PLUS these;
+    ``clean``: none exist. Gate on that.
     ``project_*``, there and in ``drc``: checks the project turned down: no
-    pass (``clean`` false). ``waived_checks``: accepted in ``design_review``;
+    pass. ``waived_checks``: accepted in ``design_review``;
     ``verdict``: ``pass_with_waivers``.
+
+    ``drc.parity_findings``: where the board is not its schematic (crossed net, missing or
+    wrong part). ``parity_renamed``: another net name only. ``parity: null``: not compared.
 
     A KiCad 5 project (``.pro`` / ``.sch``): ERC sees only wires.
     ``erc_completeness.legacy_schematic``: which violations are artifacts;
-    ``trustworthy: false``: ERC proves nothing. DRC skips
-    schematic parity there (``drc.parity_skipped``).
+    ``trustworthy: false``: ERC proves nothing. DRC skips parity.
 
     A board with no ``.kicad_pro`` is not graded: ``drc`` is ``{ok: false,
     error: "detached_board", reason}``. Make one with ``ensure_project_file``, or
     ``allow_builtin_rules=True``.
     Nor is one whose ``.kicad_pro`` (``"unreadable_project"``) or ``.kicad_dru``
     (``"rules_file_not_loaded"``; ``reason`` has the line) KiCad would drop.
-    ``drc.design_rules.dru_warnings``: rules naming a net or class the board lacks;
+    ``drc.design_rules.dru_warnings``: rules naming an absent net or class;
     ``netclass_note``: net class patterns or assignments that match no net.
     ``design_records``: its index, if any.
     """
@@ -132,11 +131,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
         sch, pcb = None, (board if board.exists() else None)
     else:
         sch, pcb = _resolve_sch_pcb(project_path)
-    from silkrein.core.drc import (
-        DesignRulesError,
-        UnreadableProjectError,
-        detached_board_result,
-    )
+    from silkrein.core.drc import UnreadableProjectError
     from silkrein.core.erc_project import refused_erc
     from silkrein.core.run_report import read_report
     index = design_record_hooks.VerifyRun(project_path, sch, pcb)    # before the checks read
@@ -149,20 +144,8 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
                 erc, legacy_diag = legacy_erc(_cli, legacy, report_path(legacy, "erc"))
         except UnreadableProjectError as exc:       # #1061
             unread = refused_erc(sch or legacy, exc)
-        # rules_from=pcb (SR-1202): grade the board where it lives — under whatever
-        # .kicad_pro/.kicad_dru sit beside it; with none, refuse (SR-2410).
-        try:
-            drc = (_cli.drc(pcb, report_path=report_path(pcb, "drc"), rules_from=pcb,
-                            allow_builtin_rules=allow_builtin_rules)
-                   if pcb else None)
-        except DesignRulesError as exc:
-            drc = None
-            drc_out = detached_board_result(pcb, exc)
-        else:
-            drc_out = ({**drc.to_dict(), **unclean_fields(read_report(drc), pcb)} if drc
-                       else {"skipped": "no PCB found"})
-            if drc:                                     # #1244: a note beside the rules
-                drc_out["design_rules"] = {**(drc.design_rules or {}), **unmatched_patterns(pcb)}
+        drc, drc_out, parity = verify_drc.run(_cli, pcb, sch,
+                                              allow_builtin_rules=allow_builtin_rules)
         completeness = (_erc_completeness(read_report(erc), sch) if erc
                         else {"skipped": "no schematic found"})
         if unread:
@@ -181,7 +164,7 @@ def verify(project_path: str, allow_builtin_rules: bool = False,
             "legibility": verify_summary.legibility(sch, legacy=bool(legacy)),
             "drc": drc_out,
         }, max_rows)
-        return summary | index.record(erc if sch else None, drc, completeness)
+        return summary | index.record(erc if sch else None, drc, completeness, parity)
 
 
 @mcp.tool()

@@ -194,6 +194,9 @@ def test_a_rung_that_gains_nothing_shipped_is_declined(monkeypatch):
         monkeypatch.setattr(ship_guard, name, lambda _spec, combo, table=table: table[combo])
     assert _rung_gains_nothing_shipped({}, "was", "now", orient)
     assert not _rung_gains_nothing_shipped({}, "was", "now", "interior_pin_labels")
+    for parts, declined in ((("U1#u1", "U1#u2", "R1"), True), (("U1", "R1"), False)):   # #1173
+        assert _rung_gains_nothing_shipped({}, "was", "now", "label_outward_justify",
+                                           parts=parts) is declined
     for better in ((0, 0, 3, 9), None):
         lex["shipped_ink_lex"]["now"] = better
         assert not _rung_gains_nothing_shipped({}, "was", "now", orient)

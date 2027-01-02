@@ -273,6 +273,16 @@ def test_the_table_is_filled_in():
         assert NOT_ASSESSED not in words or row.gap[0], f"{row.id}: say where the gap is named"
 
 
+#: Issues that rows once cited and that are closed (#1290). When one closes with its fault still
+#: passing, move its rows to an open issue and add it here.
+CLOSED = {"#857", "#868"}
+
+
+def test_no_row_cites_a_closed_issue():
+    """A fault that passes is open work: a reader of the row has to find it in an open issue."""
+    assert not [r.id for r in table.ROWS if r.issue in CLOSED]
+
+
 #: The high-severity findings of the review, less B-01 (the command line, held by
 #: test_command_line_875.py) and B-07 (a tool that was missing, not a fault that passed).
 HIGH = {"B-02", "B-09", *(f"SCH-{i:02}" for i in range(1, 12)), "AN-01", "AN-02", "AN-03", "AN-05",

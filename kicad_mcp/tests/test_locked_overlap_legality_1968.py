@@ -36,7 +36,11 @@ from kicad_mcp.authoring.pcb.outline_fit import (
 from kicad_mcp.authoring.pcb.placer_types import CASCADE
 from kicad_mcp.authoring.pcb.spec_parse import parse_spec
 from tests._pads_only_footprint import pads_only_library_0603
-from tests._tight_courtyard_footprint import TIGHT_0603_KEY, tight_courtyard_library_0603
+from tests._tight_courtyard_footprint import (
+    TIGHT_0603_KEY,
+    library_footprint,
+    tight_courtyard_library_0603,
+)
 
 _CAP = TIGHT_0603_KEY                          # drawn courtyard 2.65 x 1.15 mm
 # C1/C2 at 1.10 mm pitch: the drawn courtyards overlap 0.05 mm (KiCad error).
@@ -54,11 +58,11 @@ def _fn(tool):
     return tool.fn if hasattr(tool, "fn") else tool
 
 
-def _spec(poses=None, size=(20, 30)) -> dict:
+def _spec(poses=None, size=(20, 30), cap=_CAP) -> dict:
     poses = _POSES if poses is None else poses
     spec = {
         "board": {"layers": 2},
-        "parts": [{"ref": r, "value": "100n", "footprint": _CAP} for r in poses],
+        "parts": [{"ref": r, "value": "100n", "footprint": cap} for r in poses],
         "nets": [{"name": "A", "nodes": [[r, "1"] for r in poses]},
                  {"name": "B", "nodes": [[r, "2"] for r in poses]}],
     }
@@ -139,11 +143,15 @@ def test_locked_parts_with_shorted_pads_are_not_legal(tmp_path):
 
 
 def test_a_courtyard_that_cannot_be_compared_is_not_called_legal(tmp_path):
-    """A 45° part's courtyard is not axis-aligned: this module cannot compare
-    it, and "nothing found" must not read as "KiCad accepts it". (The
-    floorplan's boards are judged by the drawn shapes, which it can: #162.)"""
-    poses = {"C1": (10.0, 10.0), "C2": (10.0, 12.0)}
-    res = _placed(tmp_path, poses=poses, rot={"C2": 45.0}, placer=CASCADE)
+    """A courtyard that closes no outline (one side is missing): this module
+    cannot compare it, and "nothing found" must not read as "KiCad accepts it".
+    (It was a 45° part until #1179; that one is compared now.)"""
+    poses = {"C1": (10.0, 10.0), "C2": (10.0, 11.3)}
+    sides = [f"(fp_line (start {a}) (end {b})" for a, b in (
+        ("-1.325 -0.575", "1.325 -0.575"), ("1.325 -0.575", "1.325 0.575"),
+        ("1.325 0.575", "-1.325 0.575"))]
+    with library_footprint(tmp_path, "C_0603_open_courtyard", *sides) as cap:
+        res = _placed(tmp_path, poses=poses, cap=cap, placer=CASCADE)
     p = res["placement"]
     assert p["locked_collisions"] == []
     assert p["locked_overlaps"]["unjudged"] == 1 and p["locked_unjudged"] == [["C1", "C2"]]

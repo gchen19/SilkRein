@@ -40,16 +40,18 @@ def _keys(text: str) -> frozenset[str]:
 #: part-number resolver reads the first two and writes the last three), ``parts[].units`` /
 #: ``pins`` (the rule layout: the units of a package to draw, which ``layout_spec`` writes
 #: for a part listed once per unit, and ``{pad: {name, type}}``). ``_by_shape`` is left by
-#: ``apply_placement_plan``, not written by hand (#162), and ``_lib_symbols`` holds the
-#: symbols that come with the spec (#1254), so no message offers either.
+#: ``apply_placement_plan``, not written by hand (#162), ``_decoupling`` by the build (#1305),
+#: and ``_lib_symbols`` holds the symbols that come with the spec (#1254), so no message
+#: offers them.
 KEYS: dict[str, frozenset[str]] = {
     TOP: _keys("""parts nets metadata annotations junctions review_strictness board
         placement placement_prefs isolation clusters sheets draw rf synth_ic_symbols _by_shape
-        _lib_symbols"""),
+        _lib_symbols _decoupling"""),
     PART: _keys("""ref value footprint symbol unit layer at_mm rotation_deg pcb_at_mm
         pcb_rotation_deg sch_at_mm sch_rotation_deg sheet subsystem properties mpn
         manufacturer datasheet_url distributor_pns role edge dnp purpose placement_hint
-        criticality decouples spice label_pins pin_labels pin_map no_connect isolation_domain
+        criticality decouples spice label_pins pin_labels pin_map no_connect unwired power_role
+        keepout_diameter_mm isolation_domain
         isolation_rating ratings type package unit_price stock units pins"""),
     NET: _keys("""name nodes net_style direction purpose show_purpose length_class driver
         consumers current_a pwr_flag driven_external isolation_domain diff_pair_with

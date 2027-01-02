@@ -198,6 +198,17 @@ def test_every_write_of_a_build_is_noted(tmp_path, monkeypatch):
 
 # --- a hand edit is never lost ------------------------------------------------------------
 
+def _edit_kept(res: dict) -> dict:
+    """The one edit the build kept. Since #1299 (owner's decision of 2027-01-01) the rule files
+    an edited board was under are kept with it, each marked ``kept_with``. The ``.kicad_pro``
+    of these specs is the same after each build, so no copy of it stays."""
+    (kept,) = [e for e in res["board_preserved"] if "kept_with" not in e]
+    others = {Path(e["file"]).name for e in res["board_preserved"]} - {Path(kept["file"]).name}
+    assert others == ({"p.kicad_dru"} if kept["file"].endswith("_pcb") else set())
+    assert len(res["board_preserved"]) == len(others) + 1
+    return kept
+
+
 @pytest.mark.parametrize("before", [False, True], ids=["first", "rebuild"])
 @pytest.mark.parametrize("name", _FILES)
 def test_an_edit_after_the_stop_is_backed_up(tmp_path, name, before):
@@ -206,9 +217,9 @@ def test_an_edit_after_the_stop_is_backed_up(tmp_path, name, before):
     _stop(tmp_path, _spec("ANT", x=125))
     edited = _edit(tmp_path / name)
     res = _build(tmp_path, _spec("ANT", "NEW", x=120))
-    (kept,) = res["board_preserved"]
+    kept = _edit_kept(res)
     assert Path(kept["file"]).name == name and Path(kept["backup"]).read_bytes() == edited
-    assert len(_said(res)) == 1 and len(_baks(tmp_path)) == 1
+    assert len(_said(res)) == 1 and len(_baks(tmp_path)) == len(res["board_preserved"])
 
 
 @pytest.mark.parametrize("before", [False, True], ids=["first", "rebuild"])
@@ -230,6 +241,7 @@ def test_an_edit_the_stopped_build_never_reached_is_still_one(tmp_path, monkeypa
     """Edited before the stopped build, which noted its write and died before it."""
     _build(tmp_path, _spec("OLD"))
     edited, real = _edit(tmp_path / name), Path.write_bytes
+    under = {n: (tmp_path / n).read_bytes() for n in _FILES}
 
     def dies(self, data):
         if self.name == name:
@@ -241,8 +253,10 @@ def test_an_edit_the_stopped_build_never_reached_is_still_one(tmp_path, monkeypa
             _build(tmp_path, _spec("ANT", x=125))
     with pytest.raises(BoardEditedError, match=re.escape(name)):
         _build(tmp_path, _spec("ANT"), on_board_edited="refuse")
-    (kept,) = _build(tmp_path, _spec("ANT"))["board_preserved"]
-    assert Path(kept["backup"]).read_bytes() == edited
+    res = _build(tmp_path, _spec("ANT"))
+    assert Path(_edit_kept(res)["backup"]).read_bytes() == edited
+    for e in res["board_preserved"]:                    # not the rules of the stopped build
+        assert Path(e["backup"]).read_bytes() == under[Path(e["file"]).name]
 
 
 @pytest.mark.parametrize("name", _FILES)
@@ -252,9 +266,10 @@ def test_an_edit_the_stopped_build_replaced_is_still_reported(tmp_path, name):
     edited = _edit(tmp_path / name)
     _stop(tmp_path, _spec("ANT", x=125))
     _stop(tmp_path, _spec("ANT", x=120))                # and once more
-    (bak,) = _baks(tmp_path)
     res = _build(tmp_path, _spec("ANT"), on_board_edited="refuse")
-    (kept,) = res["board_preserved"]
+    kept = _edit_kept(res)
+    (bak,) = [b for b in _baks(tmp_path) if b.startswith(name)]
+    assert len(_baks(tmp_path)) == len(res["board_preserved"])
     assert Path(kept["backup"]) == tmp_path / bak and (tmp_path / bak).read_bytes() == edited
     (said,) = _said(res)
     assert bak in said

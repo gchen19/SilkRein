@@ -91,8 +91,8 @@ def _colours(nl, links) -> dict[str, int]:
     serves: dict[str, list] = {p.ref: [] for p in parts}
     for ln in links:
         if ln.kind in TIES:
-            serves[ln.a[0]].append((ln.b[0], nl.pad(ln.b).num, "to"))
-            serves[ln.b[0]].append((ln.a[0], nl.pad(ln.b).num, "from"))
+            serves[ln.a[0]].append((ln.b[0], nl.pad(ln.b).num, "to", ln.kind))
+            serves[ln.b[0]].append((ln.a[0], nl.pad(ln.b).num, "from", ln.kind))
     for _ in range(ROUNDS):
         size: dict[int, int] = {}
         for c in of.values():
@@ -111,12 +111,19 @@ def _colours(nl, links) -> dict[str, int]:
                         for r, k in nl.nets[n]
                     )
                 )
+        # nor does which pin of the one terminal block a channel's clamp is at
+        at_one = {r for r, c in of.items() if size[c] == 1}
         of = _numbered(
             {
                 p.ref: (
                     of[p.ref],
                     tuple(sorted((q.num, str(net.get(q.net, ""))) for q in p.pads)),
-                    tuple(sorted((of[r], num, way) for r, num, way in serves[p.ref])),
+                    tuple(
+                        sorted(
+                            (of[r], "" if kind == "protection" and r in at_one else num, way)
+                            for r, num, way, kind in serves[p.ref]
+                        )
+                    ),
                 )
                 if size[of[p.ref]] > 1
                 else ("once", of[p.ref])

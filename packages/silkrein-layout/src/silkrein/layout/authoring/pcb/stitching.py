@@ -16,7 +16,7 @@ from .emit_geom import _effective_pose
 from .pad_apertures import lead_apertures
 from .pad_hole_room import HoleRoomLedger
 from .sexpr_emit import _deterministic_uuid
-from .stitch_exclusions import board_feature_discs, hole_room_mm
+from .stitch_exclusions import board_feature_discs, hole_room_mm, part_hole_discs
 from .zones import (
     _emit_keepout_zone,
     _inset_rect,
@@ -331,6 +331,8 @@ def _generate_stitch_vias(
     # via centre may be in, in either style.
     drilled += board_feature_discs(mounting_holes, fiducials, board,
                                    via_r=via_size_mm / 2.0, clearance_mm=keepout_mm)
+    drilled += part_hole_discs(circuit.parts, board, via_r=via_size_mm / 2.0,
+                               clearance_mm=keepout_mm)
     # SR-496: a declared keep-out that bars vias must also bar STITCHING vias —
     # otherwise the generator drops a grid straight through the antenna it was
     # told to keep clear, and DRC reports items_not_allowed against the rule
@@ -851,7 +853,7 @@ def _detect_switcher_keepouts(
     own. Reads the netlist only; no part position is used."""
     from dataclasses import replace as _dc_replace
 
-    from silkrein.analysis.analysis.annotate import legacy_emit_annotate
+    from silkrein.analysis.analysis.annotate import annotate
     from silkrein.analysis.analysis.layout_rules import (
         _KEEPOUT_RADIUS_MM,
         SwitcherKeepout,
@@ -860,7 +862,7 @@ def _detect_switcher_keepouts(
     )
     from silkrein.analysis.authoring.circuit_to_netgraph import circuit_to_netgraph
     graph = circuit_to_netgraph(circuit)
-    legacy_emit_annotate(graph)
+    annotate(graph)
     # Pin-function detection (extractor specs) + name-based (authored specs,
     # which carry no pin functions), deduped by switch net.
     keepouts = list(derive_switcher_keepouts(graph))

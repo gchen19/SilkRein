@@ -29,6 +29,7 @@ from .entry import MAX_PARTS, MAX_SECONDS, Report, Result, draw
 from .held import CannotHoldError, hold
 from .layout import MAX_EVALS
 from .outside import Outside, outside
+from .pairing import drawn_pairs
 from .reading import Substitution
 from .rules import Rule
 from .search import DEADLINE
@@ -49,6 +50,7 @@ __all__ = [
     "Rule",
     "Substitution",
     "draw",
+    "drawn_pairs",
     "edge_riders",
     "hold",
     "listed_units",

@@ -8,6 +8,7 @@
  "licence": "Apache-2.0 (demo LICENSE)",
  "redistributable": true,
  "split": "test",
+ "kicad_cli_version": "10.0.9",
  "sheet_tree": [
   {
    "path": "/",
@@ -136,10 +137,10 @@
    },
    "nets": {
     "exact": false,
-    "kicad": 851,
-    "spec": 746,
-    "identical": 475,
-    "spec_shorts": 156,
+    "kicad": 893,
+    "spec": 780,
+    "identical": 604,
+    "spec_shorts": 150,
     "shorts_sample": [
      {
       "spec_net": "+3V3",
@@ -176,118 +177,102 @@
      },
      {
       "spec_net": "GND",
-      "n_kicad_nets": 53,
+      "n_kicad_nets": 111,
       "kicad_nets": [
        "/CSI/CAM1.CSI1_D1+",
        "/Expansion connector/+12V_FMC",
+       "/Expansion connector/+3V3_AUX",
        "/Expansion connector/+3V3_FMC",
        "/Expansion connector/+V_{ADJ}",
-       "/Expansion connector/ADDR0",
-       "/Expansion connector/DP1.AUX+"
+       "/Expansion connector/ADDR0"
       ]
      },
      {
       "spec_net": "CAM0.CSI2_CLK+",
-      "n_kicad_nets": 3,
+      "n_kicad_nets": 4,
       "kicad_nets": [
        "/CSI/CAM0.CSI2_CLK+",
        "/Expansion connector/FMC_PRSNT_M2C_L",
+       "/Expansion connector/PCIe_{C3x2}.RX0-",
        "/Expansion connector/SPI3.MISO"
       ]
      },
      {
       "spec_net": "CAM0.CSI2_CLK-",
-      "n_kicad_nets": 3,
+      "n_kicad_nets": 4,
       "kicad_nets": [
        "/CSI/CAM0.CSI2_CLK-",
+       "/Expansion connector/PCIe_{C3x2}.RX1+",
        "/Expansion connector/SPI3.MOSI",
        "/SoM_IO/~{USBC2_INT}_1V8"
       ]
      }
     ],
-    "spec_opens": 332,
+    "spec_opens": 231,
     "opens_sample": [
      {
-      "kicad_net": "+1V8",
-      "n_spec_nets": 15,
-      "pins": [
-       "C1.2",
-       "C155.2",
-       "C162.2",
-       "C163.2",
-       "C202.2",
-       "C216.2"
-      ]
-     },
-     {
-      "kicad_net": "+3V3",
-      "n_spec_nets": 13,
-      "pins": [
-       "C10.2",
-       "C11.2",
-       "C117.1",
-       "C118.2",
-       "C119.1",
-       "C124.2"
-      ]
-     },
-     {
-      "kicad_net": "+3V3_AON",
-      "n_spec_nets": 4,
-      "pins": [
-       "C197.2",
-       "C209.2",
-       "C217.2",
-       "C225.2",
-       "C272.2",
-       "C304.2"
-      ]
-     },
-     {
-      "kicad_net": "+5V",
-      "n_spec_nets": 3,
-      "pins": [
-       "C104.1",
-       "C114.1",
-       "C137.1",
-       "C139.1",
-       "C147.2",
-       "C148.1"
-      ]
-     },
-     {
-      "kicad_net": "+5V_AON",
+      "kicad_net": "/CSI/CAM0.CSI3_D0-",
       "n_spec_nets": 2,
       "pins": [
-       "C223.2",
-       "C62.2",
-       "D53.1",
-       "D62.1",
-       "Q9.1",
-       "Q9.2"
+       "J1.E44",
+       "J11.3"
       ]
      },
      {
-      "kicad_net": "/CSI/CAM0.CSI2_CLK+",
+      "kicad_net": "/CSI/CAM0.CSI3_D1+",
       "n_spec_nets": 2,
       "pins": [
-       "J1.B43",
-       "J11.11"
+       "J1.G44",
+       "J11.2"
+      ]
+     },
+     {
+      "kicad_net": "/CSI/CAM0.CSI3_D1-",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.G45",
+       "J11.1"
+      ]
+     },
+     {
+      "kicad_net": "/CSI/CAM1.CSI0_CLK+",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.F43",
+       "J11.29"
+      ]
+     },
+     {
+      "kicad_net": "/CSI/CAM1.CSI0_CLK-",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.F42",
+       "J11.28"
+      ]
+     },
+     {
+      "kicad_net": "/CSI/CAM1.CSI0_D0+",
+      "n_spec_nets": 2,
+      "pins": [
+       "J1.E42",
+       "J11.26"
       ]
      }
     ],
-    "pins_missing": 34,
+    "pins_missing": 66,
     "pins_missing_sample": [
      "J18.A02",
      "J18.A03",
      "J18.A06",
      "J18.A07",
-     "J18.G02",
-     "J18.G03"
+     "J18.B04",
+     "J18.B05"
     ],
     "pins_unknown": 0,
     "pins_unknown_sample": [],
-    "pins_on_two_spec_nets": 1101
+    "pins_on_two_spec_nets": 1091,
+    "ambiguous_pins": 0,
+    "ambiguous": []
    }
   }
  },
@@ -306,9 +291,9 @@
   },
   "nets": {
    "exact": true,
-   "kicad": 851,
-   "spec": 851,
-   "identical": 851,
+   "kicad": 893,
+   "spec": 893,
+   "identical": 893,
    "spec_shorts": 0,
    "shorts_sample": [],
    "spec_opens": 0,
@@ -317,15 +302,17 @@
    "pins_missing_sample": [],
    "pins_unknown": 0,
    "pins_unknown_sample": [],
-   "pins_on_two_spec_nets": 0
+   "pins_on_two_spec_nets": 0,
+   "ambiguous_pins": 0,
+   "ambiguous": []
   }
  },
  "missing_symbols": [],
  "symbol_conflicts": [],
  "board_build": {
   "accepted": false,
-  "seconds": 12.5,
-  "reason": "FootprintResolutionError: could not resolve library footprint 'antmicro-footprints:Spacer_Drill3.7mm_H6.5mm_9774065151R'. Tried: <dir>/Spacer_Drill3.7mm_H6.5mm_9774065151R.kicad_mod Check the Lib:Footprint id (KiCad's footprint chooser shows the exact library + name), or set KICAD_FOOTPRINT_DIR to t"
+  "seconds": 4.2,
+  "reason": "FootprintResolutionError: could not resolve library footprint 'antmicro-footprints:Spacer_Drill3.7mm_H6.5mm_9774065151R' for parts[0] (H1), parts[1] (H2), parts[2] (H3), parts[3] (H4), parts[4] (H11), parts[5] (H12), parts[6] (H13). Tried: <dir>/Spacer_Drill3.7mm_H6.5mm_9774065151R.kicad_mod could n"
  },
- "spec_sha256": "47c1a287dd1d4ce5d9ee0fba7e807351808a27a73fd9576c10206c2c78cd3ccb"
+ "spec_sha256": "bead76c48e490de604c0a74ba97db71c0a88e8adbb21886c2b16d4890ab61484"
 }

@@ -11,6 +11,9 @@ import warnings
 from dataclasses import dataclass, replace
 from typing import Optional
 
+from silkrein.analysis.analysis.rail_names import is_ground_name
+from silkrein.core.supply_pins import GROUND_NET_RE as _GROUND_NET_RE
+
 from . import footprint_geom as geom
 from .pad_apertures import lead_positions
 from .placer_constraints import _part_center_half, _part_reach
@@ -207,25 +210,24 @@ def _orient_min_trace(comp, pos, base_rot: float, conns, *, role=None) -> float:
     return min(near, key=lambda c: c[2])[0]
 
 
-_GROUND_NET_RE = re.compile(r"(?i)(?:^|[/_])(?:a|p|d)?gnd\b|ground|^vss")
-
-
 _SWITCH_NET_RE = re.compile(r"^(SW|LX|PH|SWH|SWL|BOOT|BST)\d*$", re.IGNORECASE)
 
 
-def _infer_decouples(parts, nets, constraints) -> dict[str, str]:
+def _infer_decouples(parts, nets, constraints, drawn=None) -> dict[str, str]:
     """SR-1230 / SR-2709: ``{cap_ref: "IC.pin"}`` for each undeclared bypass cap —
     see :mod:`.decap_infer` (loads, not the regulator, on a shared rail; caps
     spread over the load pins; no crystal or reset/enable net)."""
     from .decap_infer import infer_decouples
-    return infer_decouples(parts, nets, constraints)
+    return infer_decouples(parts, nets, constraints, drawn)
 
 
 def _is_ground_net(net_name: "Optional[str]") -> bool:
-    """A power-return / plane net (GND/AGND/PGND/GROUND/VSS…). Its pad grounds to
-    the plane, not a specific IC pin, so it is NOT a critical point-to-point
-    connection for the orientation balance."""
-    return bool(net_name) and bool(_GROUND_NET_RE.search(str(net_name)))
+    """A power-return / plane net: the shared rule of names (GND/PGND1/GND_ISO/VSS/0V…,
+    #1345), and a ground behind a prefix (``PSADC_AGND``), which that rule has as a signal.
+    Its pad grounds to the plane, not a specific IC pin, so it is NOT a critical
+    point-to-point connection for the orientation balance."""
+    name = str(net_name or "")
+    return is_ground_name(name) or bool(_GROUND_NET_RE.search(name))
 
 
 def _trace_conns(face_pad, ic, ic_ref, ic_pin, ic_pads, ic_rot, comp_ref, nets,

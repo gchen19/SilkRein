@@ -61,12 +61,18 @@ fixed parts further apart than their `near` limit, a fixed part in a keepout.
 `result["placement"]["legal"]` is about overlaps and the outline only.
 
 What the netlist asks for needs no key: each bypass capacitor sits at one supply pin (`decouples`
-names it, else it is chosen), a regulator's input capacitor at the regulator, a crystal at its pins, an inductor and diode at the switch pin, a
+names it, else it is the chip the schematic draws it at; `result["decoupling"]` has the lines to copy into the spec), a regulator's input capacitor at the regulator, a crystal at its pins, an inductor and diode at the switch pin, a
 divider at the feedback pin. A bead or coil between a chip's supply and its filtered one (`AVCC`, `VDDA`) sits near
-the filtered pin, and that supply's small capacitors at the pin. The bulk capacitors of a rail go to its regulators and
-half-bridges first, one each, and the largest of those left over to the connector the power comes in by. The two transistors
+the filtered pin, and that supply's small capacitors at the pin. The bulk capacitors of a rail go to
+the switching converters and half-bridges it feeds first, one each, then to where the rail is made (the coil's output end, or
+the regulator's output pin, and not a sense pin; one without a name is
+found out when the supply is called `VIN`, `VBUS`, `VBAT` or the like), then to the linear regulators it feeds. On a rail that comes in by a
+connector, the largest left over is at that connector. A load switch or an eFuse makes no rail:
+after the converters and half-bridges behind it, it gets one, and the rest is at the other loads. The two transistors
 of a half-bridge stand side by side. A current-sense resistor sits at the
-chip that measures across it. A fuse, a clamp or an ESD array sits at the connector it protects, and a
+chip that measures across it. A fuse, a clamp or an ESD array sits at the connector it protects; a clamp on a fused
+supply sits at the fuse, and a dual diode on a signal behind its resistor sits by that
+resistor, the two of them nearer to the connector than to the chip. A
 transceiver or driver near the connector it serves. Switching inductors and measured motor current keep off
 crystals, regulators keep off temperature and humidity sensors, and the two sides of an isolation
 barrier aim at 6 mm apart; an isolated converter, coupler or relay stands across it with
@@ -122,7 +128,10 @@ floorplan, as if the spec had `"placement": {}`. The older placer, the cascade, 
   `group_by` or `reseat_decouplers`, `board.backside_decouplers`, `board.silk_references: "library"` (room
   for the reference where the library draws it), a layout recipe, `refine`, or an entry in
   `.constraints.json` that a brief cannot hold (above);
-- `build_budget_seconds` is set and is less than eight seconds for each part (80 for up to ten parts);
+- `build_budget_seconds` is set and is less than eight seconds for each part (80 for up to ten parts). Some boards
+  have to be searched again, and each further search takes another eight for each part: one whose mounting holes,
+  given as parts, do not work out in the corners, or one that breaks a `min_hole_clearance_mm` wider than KiCad's own. When the
+  budget does not cover that search the cascade places the board, and that is a warning;
 - the floorplan refuses the board, or its result is not legal or breaks something the spec asks for.
   That one is a warning too.
 

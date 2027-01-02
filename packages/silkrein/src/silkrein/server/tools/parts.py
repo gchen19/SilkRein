@@ -97,7 +97,8 @@ def generate_part(
 
     Returns ``ok``, ``source``, ``kicad_mod_path``, ``kicad_sym_path``, ``verification``,
     ``family_canonical``, ``ref_prefix``, ``tokens``, ``estimated_cost_usd``, ``banks``,
-    ``pin_renames``, ``warnings``, ``error``.
+    ``pin_renames``, ``warnings``, ``error``. Use the paths returned: a file that
+    SilkRein did not write, or one edited since, is kept, and the part is ``<name>_silkrein``.
     """
     from silkrein.parts.extraction import generate_part as _generate_part
     result = _generate_part(
@@ -1068,7 +1069,8 @@ def generate_connector(
       - ``PIN_HEADER`` (THT) / ``PIN_HEADER_SMT`` — 2.54 mm, 1×N or 2×N
       - ``JST_PH`` / ``JST_SH`` / ``JST_GH`` / ``JST_ZH`` — top-entry SMT, the
         land of BnB-PH-SM4-TB / BMnnB-SRSS-TB / BMnnB-GHS-TBT / BnB-ZR-SM4-TF;
-        symbol pin MP = solder tabs. ``JST_XH`` — fits no part (warns)
+        symbol pin MP = solder tabs. ``JST_XH`` is refused: no such
+        part; the error names KiCad's own XH footprints
       - ``SCREW_TERMINAL`` — THT, 5.08 mm
       - ``FFC`` / ``FPC`` — SMT; ``pitch_mm`` is required: 0.5, 0.8, 1.0
         or 1.25
@@ -1089,7 +1091,9 @@ def generate_connector(
 
     Returns ``{ok, family, pincount, kicad_mod_path, kicad_sym_path,
     symbol_name, warnings, error}``. Add the .pretty and .kicad_sym to the
-    library tables to use them; ref prefix is ``J``.
+    library tables to use them; ref prefix is ``J``. A file of that name that
+    SilkRein did not write, or that was edited since, is kept: the result is then
+    ``<name>_silkrein`` beside it, with a warning.
     """
     from silkrein.parts.connectors import generate_connector as _generate_connector
     kwargs: dict = {}

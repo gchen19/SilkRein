@@ -120,14 +120,34 @@ def test_a_wide_band_pass_that_cannot_carry_the_gain_does_not_meet_spec():
     assert row["measured_db"] < 6.1
 
 
-def test_a_band_pass_that_names_no_gain_says_what_it_has():
-    """Unchanged stages (each at unity), but the loss of the cascade is said."""
+@pytest.mark.parametrize("extra", [
+    {"bandwidth_hz": 200, "order": 1}, {"bandwidth_hz": 200, "order": 2},
+    {"bandwidth_hz": 500, "order": 3}, {"bandwidth_hz": 3000, "order": 1},
+    {"bandwidth_hz": 200, "order": 2, "topology": "passive_lc"}])
+def test_a_band_pass_that_names_no_gain_is_the_one_that_asks_for_unity(extra):
+    """Unity at the centre of the whole filter, not of each stage (#1287)."""
+    res, unity = synthesize_filter({**BP, **extra}), synthesize_filter(
+        {**BP, **extra, "gain": 1})
+    assert res.get("stages") == unity.get("stages")
+    assert res["verification"] == unity["verification"]
+    assert res["meets_spec"] == unity["meets_spec"]
+    assert _row(res["verification"]["snapped"])["target_db"] == 0
+
+
+def test_a_band_pass_that_names_no_gain_is_at_unity_at_its_centre():
     res = synthesize_filter({**BP, "bandwidth_hz": 200, "order": 2})
-    assert all(s["gain"] == pytest.approx(1.0, rel=0.05) for s in res["stages"])
-    ver = res["verification"]["snapped"]
-    assert ver["passband_gain_db"] < -2
-    assert not [c for c in ver["checks"] if c["check"] == "passband_gain"]
-    assert any("no gain was asked" in w and "dB at its centre" in w for w in res["warnings"])
+    row = _row(res["verification"]["snapped"])
+    assert res["meets_spec"] and row["ok"] and abs(row["measured_db"]) <= 0.5
+    assert not [w for w in res["warnings"] if "no gain was asked" in w]
+
+
+def test_a_band_pass_too_wide_for_the_default_says_that_it_is_the_default():
+    """Q = 1/3: the stage has less than 2 Q^2 to give, so unity is out of reach."""
+    res = synthesize_filter({**BP, "bandwidth_hz": 3000, "order": 1})
+    assert res["meets_spec"] is False
+    assert any("no gain was asked" in w and "unity" in w for w in res["warnings"])
+    asked = synthesize_filter({**BP, "bandwidth_hz": 3000, "order": 1, "gain": 1})
+    assert not [w for w in asked["warnings"] if "no gain was asked" in w]
 
 
 def test_a_real_op_amp_is_held_to_the_gain_too():

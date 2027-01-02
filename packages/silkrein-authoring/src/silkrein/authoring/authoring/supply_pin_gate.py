@@ -8,8 +8,8 @@ thermal pad beside a wired ground. The doubtful ones stay warnings.
 
 A part that is in no net at all is not refused either: the rows are of parts the spec
 wires somewhere. Such a part is ``structure.part_in_no_net`` (a warning), and the build
-says that it has no supply. Whether a listed part with nothing on it is a forgotten chip or
-a spare is not something the spec says.
+says that it has no supply. A part left so on purpose says why in its ``unwired`` (#1301);
+both warnings are then a waiver that the spec check lists.
 
 A pin meant to be open is declared in the part's ``no_connect``. The gate has a switch of
 its own, ``strict_supply_pins`` (#1187): ``False`` builds and warns, as a board-only build

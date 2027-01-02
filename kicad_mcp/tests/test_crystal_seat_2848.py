@@ -154,7 +154,8 @@ def test_the_crystal_sits_at_its_osc_balls_and_its_caps_follow(pair):
 def test_only_the_crystal_and_its_load_caps_move_and_nothing_overlaps(pair):
     """SR-2848's post-legalize seat moves nothing else. (SR-2879's pre-legalize
     trial, where it is kept, re-packs the board around the crystal — it is held
-    to HPWL / outline no worse instead, in test_crystal_preseat_2879.)"""
+    to an outline no worse and at most 2 % of HPWL (#42) instead, in
+    test_crystal_preseat_2879.)"""
     _c, on, off = pair
     loads = {r for r, v in on.report["companions_inferred"].items()
              if v["to"].startswith("Y1.")}
@@ -162,8 +163,9 @@ def test_only_the_crystal_and_its_load_caps_move_and_nothing_overlaps(pair):
              if (on.positions[r], on.rotations.get(r)) != (off.positions[r], off.rotations.get(r))}
     if "crystals_preseated" not in on.report:
         assert moved <= {"Y1"} | loads, sorted(moved - {"Y1"} - loads)
+        assert on.score.hpwl <= off.score.hpwl + 1e-6
     assert on.score.courtyard_overlaps == []
-    assert on.score.hpwl <= off.score.hpwl + 1e-6
+    assert on.score.hpwl <= off.score.hpwl * 1.02 + 1e-6
 
 
 def test_infer_decouples_off_leaves_the_crystal_where_the_cascade_put_it():

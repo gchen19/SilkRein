@@ -9,6 +9,7 @@ from pathlib import Path
 
 from silkrein.core.authoring.board_record import rewrite_bytes, sha256
 from silkrein.core.authoring.sheet_record import COMPOSED
+from silkrein.core.kicad_files import read_project
 
 RECORD = COMPOSED  # what compose_sheets wrote last, beside the project
 
@@ -64,8 +65,11 @@ def _read(path: Path) -> dict:
 
 def _with_sheets_of(new: Path, old: Path) -> bool:
     """Give ``new`` everything of the project file ``old`` but the list of sheets."""
-    was = _read(old)
-    if not was:
+    try:
+        was = read_project(old)
+    except (OSError, ValueError):
+        return False
+    if not was or not isinstance(was, dict):
         return False
     was["sheets"] = _read(new)["sheets"]
     new.write_text(json.dumps(was, indent=2) + "\n", encoding="utf-8")

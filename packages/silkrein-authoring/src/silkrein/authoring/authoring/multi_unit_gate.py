@@ -39,7 +39,6 @@ carry symbols this box cannot load.
 """
 from __future__ import annotations
 
-from silkrein.layout.authoring.pcb.decap_supply import name_supply_pins
 from silkrein.layout.authoring.pcb_writer import default_symbol_for
 from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 
@@ -47,10 +46,6 @@ from silkrein.parts.authoring.sch.symbol_catalog import SymbolCatalog
 # the coincidence test. Stock libs place congruent gate units at IDENTICAL
 # coords, so anything well under the 1.27 mm grid works.
 _COINCIDE_TOL_MM = 0.05
-
-
-#: In the detail of a part that is only refused because a ``decouples`` names no pin of it.
-_PIN_FIX = "and the build places each unit by itself"
 
 
 class MultiUnitEmissionError(ValueError):
@@ -67,16 +62,13 @@ class MultiUnitEmissionError(ValueError):
         self.refs: list[str] = sorted({r for r, _lib, _d in self.parts})
         self.engine = engine
         listed = "; ".join(f"{r} ({lib}): {d}" for r, lib, d in self.parts)
-        by_unit = (
-            " To fix: place each used unit explicitly — one spec entry per "
-            "unit, all sharing the ref, each declaring a distinct 'unit' "
-            "(the per-unit form, which both engines place as independent "
-            "bodies) — or use single-unit symbols.")
         super().__init__(
             f"multi-unit symbol emission (engine={engine!r}): {listed}. "
-            "Emitting these would silently bond distinct nets."
-            # that form is refused too while a capacitor names the part alone (#1176)
-            + ("" if all(_PIN_FIX in d for _r, _lib, d in self.parts) else by_unit)
+            "Emitting these would silently bond distinct nets. To fix: place each "
+            "used unit explicitly — one spec entry per "
+            "unit, all sharing the ref, each declaring a distinct 'unit' "
+            "(the per-unit form, which both engines place as independent "
+            "bodies) — or use single-unit symbols."
         )
 
 
@@ -173,43 +165,6 @@ def _single_entry_offenders(circuit, catalog: SymbolCatalog):
             yield ref, lib_id, ref_units, placed, collide
 
 
-def bare_decouple_targets(circuit) -> dict[str, dict[str, str]]:
-    """``{chip: {cap: "U1.8"}}`` of the ``decouples`` that name a chip and no pin, with the
-    supply pin the placer would take (#1011), or ``"U1.<pin>"`` where it finds none.
-
-    #1176: a target with a pin says which unit it means, so a multi-unit part it names is
-    placed per unit like any other. A bare one does not, and ``parse_spec`` refuses it on
-    that form."""
-    named = None
-    out: dict[str, dict[str, str]] = {}
-    for p in circuit.parts:
-        chip, _, pin = str(getattr(p, "decouples", None) or "").partition(".")
-        if chip and not pin:
-            if named is None:
-                named = name_supply_pins(circuit.parts, circuit.nets)
-            out.setdefault(chip, {})[p.ref] = named.get(p.ref, f"{chip}.<pin>")
-    return out
-
-
-def _bare_target_detail(ref: str, ref_units, caps: dict[str, str]) -> str:
-    said = ", ".join(f"{cap} (write '{to}')" for cap, to in sorted(caps.items()))
-    return (f"nets wire units {sorted(ref_units)}, and a part of several units cannot be the "
-            f"target of a 'decouples' that names no pin of it, as '{ref}' of {said}. "
-            f"Name the supply pin, {_PIN_FIX}")
-
-
-def bare_target_refusals(circuit, extra_lib_symbols) -> list[tuple[str, str]]:
-    """``[(ref, why)]`` of the parts listed once that a schematic build refuses for a bare
-    ``decouples`` alone: ``check_spec``'s forecast of it (#1176)."""
-    bare = bare_decouple_targets(circuit)
-    if not bare:
-        return []
-    catalog = SymbolCatalog(preloaded=extra_lib_symbols or {})
-    return [(ref, _bare_target_detail(ref, ref_units, bare[ref]))
-            for ref, _lib, ref_units, _placed, _collide
-            in _single_entry_offenders(circuit, catalog) if ref in bare]
-
-
 def check_multi_unit_emission(circuit, extra_lib_symbols, engine: str) -> None:
     """Raise :class:`MultiUnitEmissionError` for every part the chosen engine
     would emit with a silently-wrong netlist; no-op for every sound spec.
@@ -221,11 +176,7 @@ def check_multi_unit_emission(circuit, extra_lib_symbols, engine: str) -> None:
     """
     catalog = SymbolCatalog(preloaded=extra_lib_symbols or {})
     offenders: list[tuple[str, str, str]] = []
-    bare = bare_decouple_targets(circuit)
     for ref, lib_id, ref_units, _placed, collide in _single_entry_offenders(circuit, catalog):
-        if ref in bare:
-            offenders.append((ref, lib_id, _bare_target_detail(ref, ref_units, bare[ref])))
-            continue
         offenders.append((ref, lib_id, (
             f"nets wire units {sorted(ref_units)}; sch_gd emits the extra "
             "units coincident with the primary, and units "
@@ -253,9 +204,8 @@ def expand_single_entry_multi_unit(spec, extra_lib_symbols=None):
     Returns ``(spec, warnings)``. Only refusable entries are rewritten, so a
     spec the gate passes — every sound single-entry form included — comes back
     as the SAME object with no warnings (byte-identical builds). Left alone, to
-    hit the gate's own message: a non-dict spec, a spec that does not parse
-    (the real parse raises its targeted error), and a part that a ``decouples``
-    names without a pin (:func:`bare_decouple_targets`).
+    hit the gate's own message: a non-dict spec, and a spec that does not parse
+    (the real parse raises its targeted error).
     """
     if not isinstance(spec, dict):
         return spec, []
@@ -267,12 +217,9 @@ def expand_single_entry_multi_unit(spec, extra_lib_symbols=None):
     except Exception:
         return spec, []
     catalog = SymbolCatalog(preloaded=extra_lib_symbols or {})
-    bare = bare_decouple_targets(circuit)
     units_for: dict[str, list[int]] = {}
     lib_for: dict[str, str] = {}
     for ref, lib_id, ref_units, _placed, _collide in _single_entry_offenders(circuit, catalog):
-        if ref in bare:
-            continue
         units_for[ref] = sorted(ref_units)
         lib_for[ref] = lib_id
     if not units_for:

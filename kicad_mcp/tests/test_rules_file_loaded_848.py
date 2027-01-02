@@ -115,7 +115,8 @@ def test_a_net_that_is_not_on_the_board_is_a_warning(project, monkeypatch):
     assert (row["rule"], row["line"], row["kind"]) == ("hv", line, "net")
     assert "did you mean 'SWDIO'?" in row["message"]
     with pytest.warns(UserWarning):
-        rec = board_drc_record(KiCadCli(), pcb, None, pcb.parent / "drc.json")
+        rec = board_drc_record(KiCadCli(), pcb, pcb.with_suffix(".kicad_sch"),
+                               pcb.parent / "drc.json")
     assert rec["verdict"] == "pass" and "SWDI0" in rec["rules_warnings"][0]
 
 

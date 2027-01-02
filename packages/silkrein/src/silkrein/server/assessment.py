@@ -10,7 +10,8 @@ result therefore carries one more key, and no other field changes::
 two cannot drift apart, with one thing added: ``clean`` needs something that was judged.
 
 * ``clean``: nothing wrong in what was judged. ``not_judged`` says what it does not cover.
-* ``pass_with_waivers``: clean but for checks a named person accepted.
+* ``pass_with_waivers``: clean but for checks a named person accepted, or for parts and pins
+  the spec leaves open on purpose (``check_spec``).
 * ``findings``: something is wrong.
 * ``incomplete``: nothing wrong was found, and this is no pass. ``why`` says what is open.
 * ``not_assessed``: there was nothing to judge, or the tool could not.
@@ -64,7 +65,8 @@ COUNTED: dict[str, Counted] = {
         "checks", ("erc_completeness.errors!", "drc.report!", "bring_up.assessed",
                    "legibility.sheets_scored"),
         ("erc_completeness.checked=false", "erc_completeness.skipped!", "drc.skipped!",
-         "drc.parity_skipped!", "bring_up.status=not_assessed", "legibility.status=not_assessed",
+         "drc.parity_skipped!", "drc.parity_unjudged!", "bring_up.status=not_assessed",
+         "legibility.status=not_assessed",
          "erc_completeness.project_ignored_checks", "drc.project_ignored_checks",
          "bring_up.not_assessed", "bring_up.partly_assessed", "bring_up.failed",
          "legibility.not_scored"),

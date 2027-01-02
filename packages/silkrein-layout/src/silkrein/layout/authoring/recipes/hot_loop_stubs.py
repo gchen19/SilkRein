@@ -9,10 +9,11 @@ from pathlib import Path
 
 from silkrein.core import sexpr
 from silkrein.core.drc import stage_design_rules
-from silkrein.core.pad_copper import file_pad_box
+from silkrein.core.pad_copper import file_pad_box, is_custom_pad, pad_node_copper
 from silkrein.core.pad_rect import parse_at
 from silkrein.route.autorouter.dsn_si import FixedWire
 
+from .comb_escape import escape_root
 from .hot_loop_drc import (
     _DRC_BLOCKING_KINDS,
     _probe_drc_report,
@@ -162,9 +163,12 @@ def _ic_pad_geometry(pcb_path, ic_ref: str) -> list[dict]:
     The box is :func:`silkrein.core.pad_copper.file_pad_box`: the pad's
     rectangle on its copper — a drill ``(offset …)`` moves it (SR-3503), a
     trapezoid is the rectangle that holds its wide side (SR-3531), and a
-    ``custom`` pad is the box round its anchor and every primitive (#311). The
-    stub geometry takes only a box, so a comb's notches are inside it; the DRC
-    probe in :func:`generate_pin_escape_stubs` is the check. This used to be a
+    ``custom`` pad is the box round its anchor and every primitive (#311). A
+    comb's notches are inside that box, so such a pad also carries its
+    ``copper`` (``None`` for any other) and a pin stub is laid on that (#383).
+    The inner-link ladder takes the box: it only proposes places, and keeps one
+    when KiCad's DRC finds it clean and joined (the box's centre it starts at is on
+    copper on the VQFN-HR-10 comb, at any angle). This used to be a
     regex over the pad's text, which matched a custom pad's few-µm anchor — or,
     when its ``(primitives …)`` ran past the regex's reach, not the pad at all."""
     doc = sexpr.load(pcb_path)
@@ -189,7 +193,8 @@ def _ic_pad_geometry(pcb_path, ic_ref: str) -> list[dict]:
             continue
         box = file_pad_box(fp_at, pad)
         out.append({"num": str(pad[1]), "w": (box.cx, box.cy), "half": box.aabb_half(),
-                    "net": str(net[2])})
+                    "net": str(net[2]),
+                    "copper": pad_node_copper(fp_at, pad) if is_custom_pad(pad) else None})
     return out
 
 
@@ -213,7 +218,8 @@ def generate_pin_escape_stubs(
     furthest neighbouring pad end so the router can attach to the stub end at
     its normal clearance. Width = the pad's cross dimension (capped at
     ``max_width_mm``) — never wider than the pad, so the neighbour gap is
-    unchanged and the stub is KiCad-DRC-legal at standard (6/6 mil) rules.
+    unchanged and the stub is KiCad-DRC-legal at standard (6/6 mil) rules. On a
+    ``custom`` pad both are read from the copper (:func:`.comb_escape.escape_root`).
 
     DRC-oracle-filtered like the hot-loop escapes: candidates that collide
     (e.g. with a companion pad placed hard against the pin) shrink by
@@ -248,8 +254,7 @@ def generate_pin_escape_stubs(
             ax = 0 if abs(dx) >= abs(dy) else 1
         d_ax = dx if ax == 0 else dy
         sgn = 1.0 if d_ax >= 0 else -1.0
-        proj = p["w"][ax] * sgn
-        own_end = proj + p["half"][ax]
+        own_end = p["w"][ax] * sgn + p["half"][ax]
         # neighbours: pads overlapping this stub's lateral corridor
         lat = 1 - ax
         t_clear = own_end
@@ -259,18 +264,21 @@ def generate_pin_escape_stubs(
             if abs(q["w"][lat] - p["w"][lat]) > p["half"][lat] + q["half"][lat] + clearance_mm + max_width_mm:
                 continue
             t_clear = max(t_clear, q["w"][ax] * sgn + q["half"][ax])
+        root, width = p["w"], min(max_width_mm, 2 * p["half"][lat])
+        if p["copper"] is not None:
+            root, width = escape_root(p["copper"], root, ax, sgn, width)
+        proj = root[ax] * sgn
         full = (t_clear + clearance_mm + margin_mm) - proj
-        width = min(max_width_mm, 2 * p["half"][lat])
         u = (sgn if ax == 0 else 0.0, sgn if ax == 1 else 0.0)
-        cands.append({"pad": p, "u": u, "len": full,
-                      "min_len": p["half"][ax] + 0.05, "width": width})
+        cands.append({"pad": p, "root": root, "u": u, "len": full, "width": width,
+                      "min_len": p["half"][ax] + 0.05 + (p["w"][ax] * sgn - proj)})
 
     def _wires(active):
         out = []
         for c in active:
             if c["len"] <= 0:
                 continue
-            s = c["pad"]["w"]
+            s = c["root"]
             e = (s[0] + c["u"][0] * c["len"], s[1] + c["u"][1] * c["len"])
             out.append((c, FixedWire(net=c["pad"]["net"], layer=layer,
                                      width_mm=c["width"], points=[s, e],

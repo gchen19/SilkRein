@@ -394,10 +394,17 @@ def _only_supplies(m, column):
     return all(m.c(n) in ("P", "G") for (r, _pad), n in m.d.net_of.items() if r in refs)
 
 
+def _brings_power(m, column):
+    """Does the power come in here: a connector with a regulator or filter behind it, and no
+    signal? It stands left of what it feeds (O14)."""
+    return _only_supplies(m, column) and any(n in m.conn for s in column for n in s.at)
+
+
 def _in_order(m, columns, plugs_below=True, switches_below=True):
-    """``(columns, those that belong beside the one before)``: the connectors that stand alone, the
-    main group, the others, and last the copied stages. On a sheet that goes by name all
-    connectors and all switches have an area each (:func:`.by_name.areas`)."""
+    """``(columns, those that belong beside the one before)``: the connectors that stand alone and
+    the supply behind a connector, the main group, the others, and last the copied stages.
+    On a sheet that goes by name all connectors and all switches have an area each
+    (:func:`.by_name.areas`)."""
     tallest = max(map(_tall, columns))
     plugs, switches, columns = areas(
         m, columns, lambda c, kind: _tall(c) <= tallest
@@ -406,7 +413,7 @@ def _in_order(m, columns, plugs_below=True, switches_below=True):
         columns, plugs, switches = [*plugs, *switches], [], []
     copies = [c for c in columns if _stage(m, c)]
     main, *rest = [c for c in columns if c not in copies] or copies
-    first = [c for c in rest if set(c[0].at) <= set(m.conn)]
+    first = [c for c in rest if set(c[0].at) <= set(m.conn) or _brings_power(m, c)]
     others = [c for c in rest if c not in first]
     rest = [*first, main, *others, *(copies if main not in copies else ())]
     side = {*range(1, len(plugs)), *range(len(plugs) + len(rest) + 1,
@@ -509,6 +516,7 @@ def _finish(d, m, b, busy, plain, named, row_of):
     for c, chip in m.serves.items():  # it stands with its chip, in no stage that is drawn alike
         if c in where and chip in where and not where[c][1]:
             where[c] = where[chip]
+    where |= {c: (where[c][0], "=bank") for c, *_ in m.bank}  # a group of its own
     rails(d, m.source, plain, where, bypass(m))
     tidy(d)
     align(d, m.cls)

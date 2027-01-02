@@ -23,17 +23,24 @@ written alone would leave the name behind, on its side. The score of a turn is t
 sheet with the name there. A mirrored symbol is left as it is: the box model does not know
 which way it points.
 
+**Two lenses are held (#1304).** The cost and the gate above are those of the production
+lens of ``schematic_inspect``. That lens does not see a label drawn along its own wire or a
+supply arrow drawn back over its pin, which the eyeball lens has as HARD, so the turn that
+wins is also scored in the eyeball lens, on the sheet as it would be written. One that adds
+a LETHAL or a HARD finding there is passed over for the next best of the same symbol.
+
 Mechanism: parse the file with ``sexpdata`` (round-trips — verified score-identical),
 mutate the ``(at x y rot)`` angle of in-region label/power nodes in place, and gate
-each change on a real serialize→``build_pool_from_sch``→score (lethal/HARD held, SOFT
-count not risen, honest ``area_weighted_legibility_cost`` strictly drops). Greedy
+each change on a real serialize→``build_pool_from_sch``→score (lethal/HARD held in both
+lenses, SOFT count not risen, honest ``area_weighted_legibility_cost`` strictly drops). Greedy
 best-candidate descent to convergence; reverts every non-improving trial. So it
-strictly lowers the honest cost in-region or no-ops, and never regresses the floor.
+strictly lowers the honest cost in-region or no-ops, and adds no LETHAL or HARD finding.
 """
 from __future__ import annotations
 
 import copy
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Optional
 
@@ -50,10 +57,12 @@ from .authoring.sch.label_geometry import (
 from .authoring.sch.netclass_flags import _hidden
 from .authoring.sch.obstacle_pool_parser import build_pool_from_sch
 from .authoring.sch.obstacle_pool_parser_register import _boxes_with_name_across
+from .authoring.sch.plain_crossing import drawn_by_rule
 from .authoring.sch.text_layout import CHAR_WIDTH_RATIO
 from .authoring.sch_gd.layer0_invariants.legibility import (
     area_weighted_legibility_cost,
 )
+from .schematic_inspect import score_schematic_report
 
 _BBox = tuple[float, float, float, float]
 _ROTS = (0.0, 90.0, 180.0, 270.0)
@@ -223,13 +232,22 @@ def _boxes_by_angle(tgt: dict, ob) -> dict:
     return boxes
 
 
-def _score_tree(tree: list) -> tuple[tuple, float]:
-    """Dump → parse → score the current tree. Returns (lex_tuple, honest cost)."""
+@contextmanager
+def _dumped(tree: list):
+    """The path of a file with the current tree, for the scorers, which read files."""
     text = sexpdata.dumps(tree)
     with tempfile.NamedTemporaryFile("w", suffix=".kicad_sch", delete=False) as fh:
         fh.write(text)
         path = fh.name
     try:
+        yield path
+    finally:
+        Path(path).unlink(missing_ok=True)
+
+
+def _score_tree(tree: list) -> tuple[tuple, float]:
+    """Dump → parse → score the current tree. Returns (lex_tuple, honest cost)."""
+    with _dumped(tree) as path:
         # SR-1290: this is score_pool, so the score_schematic default flip does
         # not reach it — set the flag here or the refine descent keeps
         # optimizing against pin-name keepouts nothing draws.
@@ -239,8 +257,41 @@ def _score_tree(tree: list) -> tuple[tuple, float]:
                         detect_ink_overlaps=True)
         cost = area_weighted_legibility_cost(sc, pool)
         return sc.lex_tuple(), cost.total
-    finally:
-        Path(path).unlink(missing_ok=True)
+
+
+class _EyeballLens:
+    """The LETHAL and HARD findings of the tree in the eyeball lens (#1304), as ``verify``
+    counts them. ``lex`` is that of the tree as it stands, ``holds`` asks for one turn more."""
+
+    def __init__(self, tree: list, by_rule: bool) -> None:
+        self._tree, self._by_rule = tree, by_rule
+        self.lex = self._score()
+
+    def _score(self) -> list[int]:
+        with _dumped(self._tree) as path:
+            got = score_schematic_report(path, lens="eyeball", resolve_item_names=False,
+                                         composition=False, by_rule=self._by_rule)
+        if not got["ok"]:
+            raise _EyeballUnreadError(got["error"])
+        return got["lex"]
+
+    def holds(self, tgt: dict, rot: float) -> bool:
+        """Whether neither tier rises with ``tgt`` at ``rot``; ``lex`` then moves on to it,
+        as the caller commits that turn."""
+        here = _get_rotation(tgt["at"])
+        _turn(tgt, rot)
+        try:
+            lex = self._score()
+        finally:
+            _turn(tgt, here)
+        held = lex[0] <= self.lex[0] and lex[1] <= self.lex[1]
+        if held:
+            self.lex = lex
+        return held
+
+
+class _EyeballUnreadError(Exception):
+    """The eyeball lens could not score the sheet, so nothing says that a turn holds it."""
 
 
 def _worth_turning(rot: float, lex: tuple, cur_lex: tuple) -> bool:
@@ -250,12 +301,13 @@ def _worth_turning(rot: float, lex: tuple, cur_lex: tuple) -> bool:
     return tuple(lex[:tiers]) < tuple(cur_lex[:tiers])
 
 
-def _greedy(targets, base_lex, base_cost, *, cur_rot, evaluate, commit, max_iters):
+def _greedy(targets, base_lex, base_cost, *, cur_rot, evaluate, commit, holds, max_iters):
     """Shared greedy honest-cost descent over per-target rotation. The scoring
     oracle is injected (``evaluate``/``commit``/``cur_rot``) so the fast
     incremental path and the slow dump-reparse fallback share identical decision
-    logic — gate: lethal/HARD held vs base, SOFT not risen vs current, cost
-    strictly drops; a power symbol also needs a finding to go away (#1167).
+    logic — gate: lethal/HARD/SOFT not risen vs current, cost strictly drops; a
+    power symbol also needs a finding to go away (#1167). ``holds(tgt, rot)`` is the
+    eyeball lens's say (#1304), asked of the cheapest turn first.
     Returns ``(cur_lex, cur_cost, moves)``."""
     cur_lex, cur_cost = base_lex, base_cost
     moves: list[dict] = []
@@ -266,7 +318,7 @@ def _greedy(targets, base_lex, base_cost, *, cur_rot, evaluate, commit, max_iter
             if power and tgt["mirrored"]:
                 continue
             orig_rot = cur_rot(tgt)
-            best = None  # (rot, lex, cost)
+            better = []  # (rounded cost, rot, lex, cost)
             for rot in _ROTS:
                 if abs(rot - orig_rot) < _EPS:
                     continue
@@ -276,18 +328,19 @@ def _greedy(targets, base_lex, base_cost, *, cur_rot, evaluate, commit, max_iter
                 lex1, cost1 = ev
                 if power and not _worth_turning(rot, lex1, cur_lex):
                     continue
-                if (lex1[0] <= base_lex[0] and lex1[1] <= base_lex[1]
-                        and lex1[2] <= cur_lex[2] and cost1 < cur_cost - _EPS
-                        and (best is None or cost1 < best[2] - _EPS)):
-                    best = (rot, lex1, cost1)
+                if (all(new <= old for new, old in zip(lex1[:3], cur_lex[:3], strict=True))
+                        and cost1 < cur_cost - _EPS):
+                    better.append((round(cost1, 6), rot, lex1, cost1))
+            best = next((b for b in sorted(better, key=lambda b: b[:2]) if holds(tgt, b[1])),
+                        None)
             if best is not None:
-                commit(tgt, best[0])
-                cur_lex, cur_cost = best[1], best[2]
+                _rounded, turned, cur_lex, cur_cost = best
+                commit(tgt, turned)
                 improved = True
                 moves.append({
                     "kind": tgt["kind"], "name": tgt["name"],
                     "anchor": [round(tgt["anchor"][0], 3), round(tgt["anchor"][1], 3)],
-                    "rotation": f"{orig_rot:g}->{best[0]:g}",
+                    "rotation": f"{orig_rot:g}->{turned:g}",
                     "cost_after": round(cur_cost, 3),
                 })
         if not improved:
@@ -330,14 +383,16 @@ def refine_region(
 
     ``(x0,y0)``–``(x1,y1)`` is the region rect in schematic mm (order-insensitive).
     Greedy honest-cost descent over rotation of each in-region label/power glyph,
-    gated lethal/HARD-held + SOFT-not-rising + cost-strictly-drops; a power symbol is
+    gated lethal/HARD-held (in the production AND the eyeball lens) + SOFT-not-rising +
+    cost-strictly-drops; a power symbol is
     turned only when a finding goes away with it (LETHAL / HARD / SOFT, or cosmetic when
     it then points down as ground or up as a supply), and its drawn name goes along,
     level. With ``apply`` (default) the refined sheet is written to ``out_path`` (or back
     to ``sch_path``)
     only if at least one move was accepted; with ``apply=False`` nothing is written
     (preview). Returns ``{ok, before, after, delta_cost, n_moves, moves, region}``
-    or ``{ok: False, error}``.
+    or ``{ok: False, error}``; ``before`` / ``after`` have ``lex`` and ``cost`` in the
+    production lens and ``eyeball_lex`` in the other.
 
     Not kept by a rebuild: ``build_project``'s lock holds part positions only, so
     the next emit of the sheet draws these labels / glyphs again and undoes the
@@ -353,14 +408,46 @@ def refine_region(
         return {"ok": False, "error": f"parse failed: {type(e).__name__}: {e}"}
 
     targets = _collect_targets(tree, rect)
+    try:
+        eyeball = _EyeballLens(tree, drawn_by_rule(p))
+        eyeball_before = eyeball.lex
+        found = _descend(p, tree, targets, eyeball, max_iters)
+    except _EyeballUnreadError as e:
+        return {"ok": False, "error": f"the eyeball lens could not score the sheet: {e}"}
+    base_lex, base_cost, cur_lex, cur_cost, moves = found
 
+    written = None
+    if apply and moves:
+        dest = Path(out_path) if out_path else p
+        dest.write_text(sexpdata.dumps(tree))
+        written = str(dest)
+
+    return {
+        "ok": True,
+        "sch_path": str(p),
+        "region": list(rect),
+        "targets_in_region": len(targets),
+        "n_moves": len(moves),
+        "moves": moves,
+        "before": {"lex": list(base_lex), "cost": round(base_cost, 3),
+                   "eyeball_lex": eyeball_before},
+        "after": {"lex": list(cur_lex), "cost": round(cur_cost, 3),
+                  "eyeball_lex": eyeball.lex},
+        "delta_cost": round(base_cost - cur_cost, 3),
+        "written": written,
+    }
+
+
+def _descend(p: Path, tree: list, targets: list[dict], eyeball: _EyeballLens,
+             max_iters: int) -> tuple:
+    """Turn the targets in ``tree`` while it pays. Returns ``(lex before, cost before,
+    lex after, cost after, moves)``, production lens."""
     # Fast path: build the pool + an IncrementalScorer ONCE, evaluate each
     # candidate rotation in O(N) (a single obstacle's bbox change) instead of a
     # full dump→reparse→score (~18 ms) per candidate. Behaviour-preserving — the
     # incremental score is byte-identical to the full score (test_incremental_score)
     # so the greedy makes identical decisions. Falls back to the slow dump-reparse
     # oracle if the pool can't be built or any target can't be mapped to a glyph.
-    cur_lex = cur_cost = None
     moves: list[dict] = []
     if targets:
         fast_pool = None
@@ -405,7 +492,8 @@ def refine_region(
 
             cur_lex, cur_cost, moves = _greedy(
                 targets, base_lex, base_cost,
-                cur_rot=_cur_rot, evaluate=_eval, commit=_commit, max_iters=max_iters)
+                cur_rot=_cur_rot, evaluate=_eval, commit=_commit,
+                holds=eyeball.holds, max_iters=max_iters)
         else:
             base_lex, base_cost = _score_tree(tree)
 
@@ -422,26 +510,10 @@ def refine_region(
                 cur_rot=lambda t: _get_rotation(t["at"]),
                 evaluate=_eval_slow,
                 commit=_turn,
+                holds=eyeball.holds,
                 max_iters=max_iters)
     else:
         base_lex, base_cost = _score_tree(tree)
         cur_lex, cur_cost = base_lex, base_cost
 
-    written = None
-    if apply and moves:
-        dest = Path(out_path) if out_path else p
-        dest.write_text(sexpdata.dumps(tree))
-        written = str(dest)
-
-    return {
-        "ok": True,
-        "sch_path": str(p),
-        "region": list(rect),
-        "targets_in_region": len(targets),
-        "n_moves": len(moves),
-        "moves": moves,
-        "before": {"lex": list(base_lex), "cost": round(base_cost, 3)},
-        "after": {"lex": list(cur_lex), "cost": round(cur_cost, 3)},
-        "delta_cost": round(base_cost - cur_cost, 3),
-        "written": written,
-    }
+    return base_lex, base_cost, cur_lex, cur_cost, moves

@@ -136,7 +136,7 @@ def _fail_overlaps(fit: dict, circuit, nets, shapes, warnings_out: list) -> None
     refs = fit.get("placement_overlap_refs") or []
     told = {frozenset(p) for p in refs}
     pairs = [list(p) for p in shapes.met if frozenset(p) not in told]
-    hits = shapes.collisions(pairs, placement_collisions(circuit.parts, nets, pairs))
+    hits = shapes.collisions(pairs, placement_collisions(circuit.parts, nets, pairs, drawn=False))
     hits = [h for h in hits if h["kind"] in _BUILD_FATAL]
     if not hits:
         return

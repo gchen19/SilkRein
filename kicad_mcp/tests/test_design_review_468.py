@@ -21,6 +21,8 @@ from silkrein.server import design_review as dr
 from silkrein.server.tool_descriptions import as_sent
 from silkrein.server.tools import core, fab
 
+from .util.review_size import table_size
+
 REPO = Path(__file__).resolve().parents[2]
 SOLAR = REPO / "solar_charger"
 LADDER = Path(__file__).parent / "fixtures/autoroute_2105/decap_ladder.kicad_pcb"
@@ -224,7 +226,7 @@ def test_an_exported_package_of_an_emitted_board_misses_its_paste_layer(tmp_path
 def test_solar_charger_table_is_small_and_agrees_with_the_tools_it_names():
     got = _fn(core.design_review)(str(SOLAR / "solar_charger.kicad_pro"),
                                   fab_profile="jlcpcb_4layer")
-    size = len(json.dumps(got))
+    size = table_size(got, SOLAR)
     assert size < 12_000, size                           # #165: counts, not reports
     rows = got["checks"]
     assert set(rows) == set(dr.CHECKS)

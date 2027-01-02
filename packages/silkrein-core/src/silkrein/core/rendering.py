@@ -27,7 +27,8 @@ from .cli import KiCadCli
 # stall, not a slow-but-progressing job.
 _RENDER_TIMEOUT_S = 180.0
 
-#: Pillow is optional; the ``plot`` extra of ``silkrein`` brings it (#1004).
+#: ``silkrein`` brings Pillow (#1295). For this package alone it is an extra, and the
+#: ``plot`` extra of ``silkrein`` brings it too (#1004).
 _NEEDS_PILLOW = 'requires Pillow (pip install "silkrein[plot]")'
 _NO_PILLOW = f"crop {_NEEDS_PILLOW}"
 

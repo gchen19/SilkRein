@@ -35,15 +35,16 @@ from silkrein.parts.connectors.generators import (
     usb_c_receptacle_usb2_16p,
     usb_c_receptacle_usb3_24p,
 )
-from silkrein.parts.connectors.jst_series import jst_land_warnings
+from silkrein.parts.connectors.jst_series import jst_land_warnings, xh_refusal
 from silkrein.parts.footprints import check_kicad_mod, run_drc, save_current_format
+from silkrein.parts.footprints.owned import write_generated
 from silkrein.parts.footprints.parse import parse_kicad_mod
 from silkrein.parts.symbols import (
     LaidOutPin,
     Symbol,
     SymbolLayout,
     default_properties,
-    write_symbol_library,
+    render_library,
 )
 from silkrein.parts.symbols.layout import PIN_LENGTH, PIN_SPACING
 
@@ -57,7 +58,6 @@ _FAMILY_DISPATCH: dict[str, tuple[Any, dict[str, Any]]] = {
     "JST_SH": (jst, {"series": "SH"}),
     "JST_GH": (jst, {"series": "GH"}),
     "JST_ZH": (jst, {"series": "ZH"}),
-    "JST_XH": (jst, {"series": "XH"}),
     "SCREW_TERMINAL": (screw_terminal, {}),
     # FFC / FPC ribbon connectors — pincount + pitch_mm required from caller.
     "FFC": (ffc_fpc, {}),
@@ -215,16 +215,19 @@ def generate_connector(
     are forwarded to the underlying generator — pass ``pitch_mm``, ``pad_diameter_mm``,
     etc. to override the parametric defaults.
 
-    Returns :class:`ConnectorBuildResult` with paths to both emitted files.
+    Returns :class:`ConnectorBuildResult` with paths to both emitted files. A file
+    of that name that is not ours to replace is kept, and the result is beside it
+    (:mod:`..footprints.owned`).
     Symbol uses ``J`` reference prefix and lays out all pins on the left
     side of the body — the connector convention, not the IC one.
     """
     family = family.upper()
     if family not in _FAMILY_DISPATCH:
+        unknown = (f"unknown connector family {family!r}; supported: "
+                   f"{', '.join(supported_families())}")
         return ConnectorBuildResult(
             ok=False, family=family,
-            error=(f"unknown connector family {family!r}; supported: "
-                   f"{', '.join(supported_families())}"),
+            error=xh_refusal(pincount) if family == "JST_XH" else unknown,
         )
 
     gen_fn, default_kwargs = _FAMILY_DISPATCH[family]
@@ -236,7 +239,7 @@ def generate_connector(
 
     # JST generator wants pincount=; pin_header / screw_terminal take cols
     # / pincount differently. Map per-family.
-    if family in {"JST_PH", "JST_SH", "JST_GH", "JST_ZH", "JST_XH"}:
+    if family in {"JST_PH", "JST_SH", "JST_GH", "JST_ZH"}:
         merged_kwargs.setdefault("pincount", pincount)
     elif family in {"PIN_HEADER", "PIN_HEADER_SMT"}:
         merged_kwargs.setdefault("cols", pincount)
@@ -285,7 +288,8 @@ def generate_connector(
         )
 
     pretty = out_root / f"{fp_name}.pretty"
-    mod_path, warnings = save_current_format(fp, pretty, filename=fp_name)
+    part = f"{family} {pincount}-pin"
+    mod_path, warnings = save_current_format(fp, pretty, filename=fp_name, part=part)
 
     result = ConnectorBuildResult(
         ok=True, family=family, pincount=pincount,
@@ -305,13 +309,13 @@ def generate_connector(
     props = default_properties(
         name=fp_name, ref_prefix="J",
         body_half_height=layout.body_half_height,
-        footprint_lib_name=f"{footprint_lib_namespace}:{fp_name}",
+        footprint_lib_name=f"{footprint_lib_namespace}:{mod_path.stem}",
         description=f"{family} {pincount}-pin connector",
     )
     sym = Symbol(name=fp_name, layout=layout, properties=props)
-    sym_path = out_root / f"{fp_name}.kicad_sym"
-    write_symbol_library([sym], sym_path)
-    result.kicad_sym_path = sym_path
+    result.kicad_sym_path = write_generated(
+        out_root / f"{fp_name}.kicad_sym", render_library([sym]).encode("utf-8"),
+        part=part, notes=result.warnings)
     result.symbol_name = fp_name
 
     return result

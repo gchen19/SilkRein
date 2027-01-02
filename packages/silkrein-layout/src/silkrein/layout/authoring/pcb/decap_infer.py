@@ -23,6 +23,10 @@ the pin. Three things decide the pin:
    balls before a bulk cap does), the pins taken one per IC in turn, wrapping
    when there are more caps than pins.
 
+Before all of that comes the pairing the schematic draws (#1305): a build works it out once
+(``CircuitSpec.decoupling``) and passes it as ``drawn``. The three rules then settle only
+the capacitors the sheet names no chip for, the chips that have none yet first.
+
 A rail with exactly one IC pin gives the same answer it always did (that pin),
 unless rule 1 excludes it.
 """
@@ -30,8 +34,10 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from silkrein.core.component_values import parse_value
 from silkrein.core.control_nets import is_control_name, is_crystal_or_control_net
+from silkrein.core.supply_pins import farads as _cap_farads
+from silkrein.core.supply_pins import natural as _natural
+from silkrein.core.supply_pins import typed as _typed
 from silkrein.parts.authoring.symbol_text import symbol_generation, symbol_snapshot
 
 from .placer_anchor_geom import _SWITCH_NET_RE, _is_ground_net
@@ -60,20 +66,6 @@ def _pin_info_at(generation: int, lib_id: str, pad: str) -> tuple[str, str]:
         return cat.pin_type(lib_id, pad), cat.pin_name(lib_id, pad)
     except Exception:
         return "", ""
-
-
-def _cap_farads(part) -> float:
-    try:
-        v = parse_value(getattr(part, "value", None))
-    except Exception:
-        v = None
-    return v if v is not None and v > 0 else float("inf")
-
-
-def _natural(ref: str):
-    head = ref.rstrip("0123456789")
-    tail = ref[len(head):]
-    return (head, int(tail) if tail else -1, ref)
 
 
 def _is_bypass_shape(p, cap_nets, fixed) -> str | None:
@@ -115,15 +107,6 @@ def _load_pins(net, by_ref) -> list[tuple[str, str]] | None:
     return _round_robin(pins) if pins else None
 
 
-def _typed(pins, info, etype: str) -> list[tuple[str, str]]:
-    """The pins typed ``etype``, plus the pins of the same IC that carry the
-    same NAME (KiCad's stacked pins: one ``VDD`` is ``power_in``, the hidden
-    copies stacked on it are ``passive``)."""
-    names = {(rp[0], info[rp][1]) for rp in pins if info[rp][0] == etype}
-    return [rp for rp in pins
-            if info[rp][0] == etype or (info[rp][1] and (rp[0], info[rp][1]) in names)]
-
-
 def _round_robin(pins: list[tuple[str, str]]) -> list[tuple[str, str]]:
     """Each IC's pins in net order, taken one IC at a time in turn."""
     per_ic: dict[str, list[tuple[str, str]]] = {}
@@ -136,11 +119,12 @@ def _round_robin(pins: list[tuple[str, str]]) -> list[tuple[str, str]]:
     return out
 
 
-def infer_decouples(parts, nets, constraints) -> dict[str, str]:
+def infer_decouples(parts, nets, constraints, drawn=None) -> dict[str, str]:
     """``{cap_ref: "IC.pin"}`` for the undeclared bypass caps (module docstring).
     Explicit ``decouples`` and any relatively-anchored / user-fixed cap are left
     alone; a spec with ANY relative (recipe) anchor is skipped wholesale, since
-    the recipe owns its companions."""
+    the recipe owns its companions. ``drawn``:
+    ``{cap_ref: "IC.pin"}`` of the sheet, or ``"IC"`` for one of its load pins."""
     fixed = getattr(constraints, "fixed", None) or {}
     if any(getattr(c, "relative_to", None) for c in fixed.values()):
         return {}
@@ -151,18 +135,37 @@ def infer_decouples(parts, nets, constraints) -> dict[str, str]:
         net_by_name.setdefault(n.name, n)
         for r, _pd in n.nodes:
             cap_nets.setdefault(str(r), []).append(n.name)
+    drawn = {c: t for c, t in (drawn or {}).items() if c in by_ref and c not in fixed
+             and not by_ref[c].decouples}
+    nodes = {f"{r}.{pd}" for n in nets for r, pd in n.nodes}
+    out = {c: t for c, t in drawn.items() if t in nodes}        # it names the pin as well
     on_rail: dict[str, list] = {}
     for p in parts:
         nm = _is_bypass_shape(p, cap_nets, fixed)
         if nm is not None:
             on_rail.setdefault(nm, []).append(p)
-    out: dict[str, str] = {}
     for nm, caps in on_rail.items():
         pins = _load_pins(net_by_name[nm], by_ref)
-        if not pins:
-            continue
-        ordered = sorted(caps, key=lambda c: (_cap_farads(c), _natural(c.ref)))
-        for i, cap in enumerate(ordered):
-            r, pd = pins[i % len(pins)]
-            out[cap.ref] = f"{r}.{pd}"
+        if pins:
+            out |= _spread(caps, [f"{r}.{pd}" for r, pd in pins], drawn, out)
     return out
+
+
+def _spread(caps, pins: list[str], drawn, out) -> dict[str, str]:
+    """``{cap: pin}`` for the caps of one rail that are not in ``out``, smallest first, each at a
+    pin with the fewest so far. One ``drawn`` at a chip stays at that chip; the others take the
+    chips without one first."""
+    def chip(target):
+        return target.partition(".")[0]
+
+    uses = {t: sum(out.get(c.ref) == t for c in caps) for t in pins}
+    served = {chip(drawn[c.ref]) for c in caps if c.ref in drawn}
+    got = {}
+    for cap in sorted(caps, key=lambda c: (_cap_farads(c), _natural(c.ref))):
+        mine = drawn.get(cap.ref)
+        pool = [t for t in pins if mine is None or chip(t) == chip(mine)]
+        if cap.ref in out or not pool:
+            continue
+        got[cap.ref] = min(pool, key=lambda t: (uses[t], mine is None and chip(t) in served))
+        uses[got[cap.ref]] += 1
+    return got

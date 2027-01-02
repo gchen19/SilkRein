@@ -1,7 +1,7 @@
 """#1004 — without Pillow, ``crop`` names the extra that brings it.
 
-Pillow is optional (``silkrein[plot]``). The error said ``pip install Pillow`` and
-the help of the two render tools said nothing.
+The error said ``pip install Pillow``. ``silkrein`` brings Pillow since #1295, so the help of
+the two render tools names no extra; the error still does, for an install that lost it.
 """
 from __future__ import annotations
 
@@ -31,6 +31,8 @@ def test_both_crop_errors_name_the_extra(no_pillow, tmp_path):
 
 
 @pytest.mark.parametrize("tool", ["render_schematic", "render_pcb"])
-def test_the_help_of_crop_names_the_extra(tool):
+def test_the_help_of_crop_asks_for_no_extra(tool):
     fn = getattr(authoring, tool)
-    assert EXTRA in inspect.getdoc(getattr(fn, "fn", fn))
+    doc = inspect.getdoc(getattr(fn, "fn", fn))
+    assert "``crop=True``" in doc
+    assert "Pillow" not in doc and "silkrein[" not in doc
