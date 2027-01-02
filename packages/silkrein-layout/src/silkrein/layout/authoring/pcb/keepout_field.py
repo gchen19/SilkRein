@@ -219,6 +219,18 @@ class KeepoutField:
                             for ob in self.fixed)
         return roomy
 
+    def rule_areas(self, holes=()) -> KeepoutField:
+        """This field without the board's walls, but with the keep-out of each of its mounting
+        ``holes`` that has one: the board file has it as a rule area on both sides."""
+        areas = copy(self)
+        areas.fixed = tuple(ob for ob in self.fixed if ob.kind == AREA)
+        for i, hole in enumerate(holes):
+            if hole.has_keepout:
+                ring = hole_outline(hole)
+                areas.fixed += (Obstacle("", f"{hole_name(i, hole)} keepout", frozenset("FB"),
+                                         _pieces(ring), _box(ring)),)
+        return areas
+
     @staticmethod
     def _board_obstacles(board) -> list[Obstacle]:
         out: list[Obstacle] = []
