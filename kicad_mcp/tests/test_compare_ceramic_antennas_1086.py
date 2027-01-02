@@ -643,3 +643,10 @@ def test_a_chip_taken_from_its_vendors_place_is_not_called_the_vendors(board, as
     assert "the vendor's arrangement" in said() and "the vendor's arrangement" in said(
         place="corner")
     assert "not at the place its vendor has it" in said(**asked)
+
+
+@pytest.mark.parametrize("place", [None, "corner", "centre"])
+def test_a_pocket_inside_the_edge_is_not_the_boards_corner(place):
+    """W3006's vendor has it in the corner of a pocket, 34 mm along an 80 mm edge."""
+    out = cc.compare_ceramic_antennas([30, 50], BLE, 8, parts=["W3006"], max_solves=0, place=place)
+    assert "not at the place its vendor has it" in out["next"][0]
