@@ -34,6 +34,8 @@ from silkrein.schematic.authoring.sch_gd import (
 )
 from silkrein.schematic.authoring.sch_gd.verification import emit_cache
 
+from tests.util import cpu_yardstick
+
 _G0 = Path(__file__).parent / "data" / "build_budget_498" / "g0_node.json"
 _SPEC = {"parts": [{"ref": "R1", "value": "1k", "symbol": "Device:R", "footprint": "0603"}],
          "nets": []}
@@ -428,24 +430,32 @@ def test_a_pick_the_selectors_own_ship_checks_displaced_is_named(record):
 
 # -- the issue's board -------------------------------------------------------------------
 
+#: Budget of the board below per CPU second of ``cpu_yardstick`` (#1356). 180 s was fixed, and
+#: a slow hosted runner spent it before the first candidate. On a box whose yardstick reads
+#: 0.5 the sheet was repaired at 180 s and with the clock run twice as fast, and not at 2.2x.
+_SECONDS_PER_YARDSTICK = 360
+
+
 @_kicad
 @pytest.mark.slow
 def test_the_g0_board_ships_repaired_inside_its_budget(tmp_path):
     """Before: 5 HARD in the eyeball lens, at 100 s and at 300 s. 100 s is enough on an idle
-    4-core box; 180 leaves room for one half as fast, where the repair is cut. The search
+    4-core box, so a box gets 180 s, and a slower one as much more as it is slower. The search
     stops between candidate builds, so allow a fifth over for a loaded box (as
     test_build_budget_498 does)."""
     from kicad_mcp.tools import authoring
+    budget = max(180, round(_SECONDS_PER_YARDSTICK * cpu_yardstick.cpu_seconds()))
     t0 = time.monotonic()
     got = authoring.build_project(json.loads(_G0.read_text()), str(tmp_path),
-                                  project_name="g0", build_budget_seconds=180,
+                                  project_name="g0", build_budget_seconds=budget,
                                   sheet_layout="search")
     wall = time.monotonic() - t0
     block = got["build_budget"]
-    assert got["ok"] is True and block["search_cut_short"] is True, block
-    assert wall <= 216, (wall, block)
-    assert block["repair"]["builds"] > 0 and block["repair"]["seconds"] > 0, block
+    said = json.dumps(block)                # whole in the log; pytest shortens a dict
+    assert got["ok"] is True and block["search_cut_short"] is True, said
+    assert wall <= 1.2 * budget, (wall, said)
+    assert block["repair"]["builds"] > 0 and block["repair"]["seconds"] > 0, said
     lex = authoring.score_schematic(str(tmp_path / "g0.kicad_sch"), lens="eyeball")["lex"]
-    assert lex[:2] == [0, 0], (lex, block)
+    assert lex[:2] == [0, 0], (lex, said)
     (view,) = build_status.status(tmp_path)
     assert view["best_so_far"]["ship_checked"] is True, view

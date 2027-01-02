@@ -41,11 +41,12 @@ _COMBO = {"connection_aware_orient": True, "power_glyph_avoid_pierce": True,
           "label_outward_justify": True}
 
 
-def _into_pin(tmp_path: Path) -> list[str]:
+def _into_pin(tmp_path: Path, *, flags_own_place: bool = True) -> list[str]:
     spec = json.loads(_SPEC.read_text())
     saved = dict(emit_cache._RUN_CACHE)   # a monkeypatched build must not be memoized
     try:
-        text = golden.shipped_text(spec, glue._run_once(spec, **_COMBO), _COMBO)
+        built = golden.shipped_build(spec, glue._run_once(spec, **_COMBO), _COMBO)
+        text = golden._serialize(built, flags_own_place=flags_own_place)
     finally:
         emit_cache._RUN_CACHE.clear()
         emit_cache._RUN_CACHE.update(saved)
@@ -65,10 +66,17 @@ def test_usb_hs_si_parks_no_flag_up_a_ground_pin(tmp_path):
 
 
 @pytest.mark.slow
+def test_the_rule_alone_keeps_the_flag_off_the_pin(tmp_path):
+    """Since #915 a flag handed to another glyph is moved to a place of its own, which
+    clears this sheet too. Without that, the rule still does (~50 s)."""
+    assert _into_pin(tmp_path, flags_own_place=False) == []
+
+
+@pytest.mark.slow
 def test_with_the_rule_off_the_flag_goes_up_the_pin(tmp_path, monkeypatch):
-    """The control: the fixture still reproduces what shipped (~50 s)."""
+    """The control of the test above: the fixture still reproduces what shipped (~50 s)."""
     monkeypatch.setattr(serialize_glyphs, "FLAG_CARRIER_OFF_OWN_PIN", False)
-    hits = _into_pin(tmp_path)
+    hits = _into_pin(tmp_path, flags_own_place=False)
     assert len(hits) == 1 and "'GND' (power:PWR_FLAG)" in hits[0] and "rot 0" in hits[0], hits
 
 

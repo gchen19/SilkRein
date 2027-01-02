@@ -249,20 +249,8 @@ KNOWN_LETHAL_CARRIERS: dict[str, str] = {
     ),
     # (mosfet_gate_drive RATCHETED OFF 2026-11-08, SR-2502: SR-2465 (SR-2419, 00f2c798)
     #  cleared its HARD. Shipped lex (0, 1, 0, 2) -> (0, 0, 0, 3).)
-    "opamp_difference": (
-        "SR-1534/SR-1535/SR-1536 (2026-09-08): the production ruler now prices real "
-        "ink — shipped lex (0, 1, 5, 5): HARD label_over_label 3.35 mm² @(144.2,93.4). "
-        "Emission is byte-identical to the pre-SR-1534 canon (the rules are OFF "
-        "in score_pool); clearing it is the refine-pass adoption lane, measured "
-        "net-worse on 2026-09-08 (21 emissions moved, 13 worse on the eyeball "
-        "lens) and so deferred. "
-        "SR-1547 (2026-09-12): POWER_SYMBOL x LABEL is priced — a rail glyph drawn on a foreign "
-        "net's"
-        "label text is LETHAL power_glyph_on_label (production only; emission byte-identical, "
-        "selector frame unchanged). Clearing it is the same refine-pass adoption lane (SR-1548). + "
-        "HARD power_glyph_on_own_net_label @(155.6,99.3): the V- flag printed over its own V- "
-        "label, 100 % obscured (judge: hard) — shipped lex now (0, 2, 5, 5)."
-    ),
+    # (opamp_difference RATCHETED OFF 2027-01-01, #1356: #915 stands the V- flag on a stub
+    #  of its own, off the V- label it was printed over. Shipped lex (0, 0, 1, 3).)
     # (regulator_with_fb_and_indicator RATCHETED OFF 2026-11-09, SR-2529: SR-2352
     #  (PR SR-2360, 7d560083) re-drew it — the only merge since the 11-08 ratchet
     #  that moved its emit golden — and neither the label_inside_body HARD nor
