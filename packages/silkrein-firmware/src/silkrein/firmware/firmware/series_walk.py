@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import re
 
+from silkrein.firmware.firmware.pin_map import transceiver_mark
 from silkrein.firmware.firmware.uart_direction import is_connector
 
 __all__ = ["series_kind", "series_parts"]
@@ -51,6 +52,8 @@ def series_parts(netlist: dict, refs: list[str]) -> dict:
     ``through[pin]`` reads: entering the part at ``pin`` you come out at
     ``other``, on net ``net``, which also holds ``pins`` —
     ``[{"pin": "U5.3", "name": "RXD"}, ...]``, the part itself left out.
+    ``connectors`` and ``transceivers`` (``{ref: {bus, settled}}``, #1367) say what some of
+    those parts are; each is there only when it names one.
     """
     comps, libparts, nets = netlist["components"], netlist["libparts"], netlist["nets"]
     wanted = {}
@@ -70,6 +73,10 @@ def series_parts(netlist: dict, refs: list[str]) -> dict:
             if node["ref"] in wanted:
                 net_of[(node["ref"], node["pin"])] = name
 
+    def mark(ref: str) -> dict | None:
+        comp = comps.get(ref)
+        return comp and transceiver_mark(ref, comp, libparts.get((comp["lib"], comp["part"]), []))
+
     def pin_name(ref: str, num: str) -> str:
         comp = comps.get(ref) or {}
         for p in libparts.get((comp.get("lib"), comp.get("part")), []):
@@ -80,7 +87,7 @@ def series_parts(netlist: dict, refs: list[str]) -> dict:
     out = {}
     for ref, (comp, pins, kind) in wanted.items():
         a, b = pins[0]["num"], pins[1]["num"]
-        through, connectors = {}, set()
+        through, connectors, far = {}, set(), set()
         for here, other in ((a, b), (b, a)):
             net = net_of.get((ref, other))
             if net is None or net == net_of.get((ref, here)):
@@ -88,9 +95,12 @@ def series_parts(netlist: dict, refs: list[str]) -> dict:
             through[here] = {"other": other, "net": net, "pins": [
                 {"pin": f"{n['ref']}.{n['pin']}", "name": pin_name(n["ref"], n["pin"])}
                 for n in nets[net] if n["ref"] != ref]}
+            far |= {n["ref"] for n in nets[net] if n["ref"] != ref}
             connectors |= {n["ref"] for n in nets[net] if is_connector(
                 n["ref"], "{lib}:{part}".format(**(comps.get(n["ref"]) or _NO_LIB)))}
+        transceivers = {r: m for r in sorted(far) if (m := mark(r))}
         out[ref] = {"value": comp["value"], "lib_id": f"{comp['lib']}:{comp['part']}",
                     "kind": kind, "through": through,
-                    **({"connectors": sorted(connectors)} if connectors else {})}
+                    **({"connectors": sorted(connectors)} if connectors else {}),
+                    **({"transceivers": transceivers} if transceivers else {})}
     return out

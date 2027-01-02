@@ -19,7 +19,8 @@ What the schematic can say, and where it says it:
 * **UART direction** — NOT the net name alone. ``UART1_TX`` is somebody's TX;
   whose is read from a device's pin name at the other end of the net (a peer
   pin named ``RXD`` makes this end the transmitter), through one series
-  resistor or ferrite bead if the net ends on one (SR-2597). No such peer, a
+  resistor or ferrite bead if the net ends on one (SR-2597). A bus transceiver
+  is the exception: its ``RXD`` makes this end the receiver (#1367). No such peer, a
   connector's label, or a peer that contradicts the net name: no direction
   (:mod:`uart_direction`).
 

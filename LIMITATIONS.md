@@ -6319,7 +6319,10 @@ flow depends on them, neither is a gate.
   either, so there it always is. An unlabelled header pin (`Pin_5`) is a TODO without
   a warning. It is also a TODO when the device's pin contradicts the net name
   (`UART0_TX` on a `TXD`) on an MCU pin that can carry both. A pin that can
-  carry only one of the two settles that second case.
+  carry only one of the two settles that second case. A CAN, LIN, RS-485 or
+  infrared transceiver is read the other way round (#1367): its `RXD` is an output
+  to the MCU, so `UART0_RX` on its `RXD` is the pair that agrees. How one is
+  recognised, and what is missed, is in the `check_pinmux` section below.
 - **On nRF, SPI/I2C are emitted as controller (`SPIM_*`, `TWIM_*`) unless the
   bus reaches another MCU-class part**, in which case controller-or-target is
   a TODO. Only UART, I2C and SPI signals are read; PWM, ADC, QSPI, I2S, NFC and
@@ -6620,10 +6623,37 @@ flow depends on them, neither is a gate.
   UART lines exchanged under net names that say nothing are `not_assessed` there, not a finding.
   The `RXD` of a CAN, LIN, RS-485 or infrared transceiver sends and is not crossed: a pin with
   CAN's (or a UART's) RX settles it, or a net called RX at a pin with no list of functions; one
-  exchanged there is `not_assessed`. The pin check itself still takes the `RXD` of a LIN or RS-485
-  part for an input where the net has a UART's name (`UART_RX`): there a right circuit can read
-  `violations`. Name the net after the bus (`LIN_RX`) or check it by hand.
+  exchanged there is `not_assessed`. The pin check reads such a part the same way where the net
+  has a UART's name (#1367, next entry).
   The `pinmux` row of `design_review` has the pin check only; `bus_lines` is in its `bring_up` row.
+- **A transceiver is recognised by its pins, not by its part number (#1367).** One rule serves
+  both checks and `export_pin_map` (`transceiver_pins`): a pin on the bus side (`CANH`, `LIN`,
+  `LBUS`, `IRED...`, or `A` and `B`), and a pin type that says `RXD` sends or `TXD` listens.
+  On KiCad's stock symbols it names the 91 transceivers that have an `RXD` / `TXD` and nothing
+  else. With a `UART_RX` net, right wiring is then `ok`; the exchange is a violation where the
+  MCU pin can carry only one of the two, else `undetermined`. Not covered:
+  - A symbol with bus pins and types that do not settle it could be a UART device with a bus too:
+    `RXD` and `TXD` both `passive`, `bidirectional` or `unspecified` (as on most symbols adopted
+    from a parts shop), or types that contradict each other (both `input`,
+    or a second port that runs the other way). The pin check leaves
+    it `undetermined`, wired right or wrong: set the two pin types. `bus_lines` takes such a part
+    for a transceiver, but does not guess from `A` and `B` without a `DE` or `RE`: two TX pins
+    joined at such a part are a question there and no violation. Only the data pins count:
+    `TX_EN` or `RX_LED` settles nothing.
+  - A transceiver whose symbol draws `RXD` as an input, and `TXD` not as one, is read as a UART
+    device: its right circuit is refused. So is one with `A` and `B`, no `DE` or `RE`, a `TXD`
+    drawn as an output and an `RXD` that says nothing. Correct the pin type.
+  - A bus pin under another name is not seen, and the part is read as a UART device: `A+` / `B-`,
+    `485_A` / `485_B`, an infrared part's `LEDA`. Rename it to `A` and `B`, or `IRED_A`.
+  - A transceiver past a series resistor is not read where a pin on the net itself has a UART's
+    name (a USB bridge on the same line): only the nearer part is checked.
+  - A modem named from the host's side has no bus pin and is still read as a UART device, so its
+    right circuit is refused where the net has a UART's name. In the stock library: LENA-R8001,
+    SARA-U201, SARA-U260, SARA-U270, SARA-U280, UL865 and the FX614. Many more modems do the same
+    with `RTS` and `CTS` alone.
+  - An RS-485 part with `RO` / `DI` or `R` / `D` names no direction: `undetermined`.
+  - A CAN transceiver on a net called `UART_RX` at a pin with CAN and no UART is a violation, as
+    the net asks for a UART. Name the net `CAN_RX`.
 - **A number in the name has to be the pin's (#465).** `ADC1_CH1` on a pad with
   `ADC1_CH4`, or `CAN2_TX` on a chip with one CAN controller, is a violation
   that names both; they were `ok` before. A bare `ADC3` on a pad of another
