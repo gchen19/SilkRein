@@ -281,6 +281,7 @@ from silkrein.server.tools.recipes import (
 )
 from silkrein.server.tools.reliability import estimate_reliability, fmea_skeleton
 from silkrein.server.tools.route_explain import explain_route, patch_route
+from silkrein.server.tools.route_measure import compare_routes
 from silkrein.server.tools.router_brief import export_router_brief
 from silkrein.server.tools.routing import (
     add_teardrops,
@@ -400,6 +401,13 @@ def main() -> None:
     tp = tool_profiles.report(mcp)
     print(f"silkrein: tool profile {tp['name']!r}: {tp['tool_count']} tools "
           f"({tp['withheld']} withheld; {tool_profiles.ENV} selects)", file=sys.stderr)
+    # Which coding agent launched this process, when its markers say so.
+    from silkrein.core.agent_env import from_environ, selected_model
+    host = from_environ()
+    if host["name"]:
+        picked = selected_model(host["name"])
+        print(f"silkrein: agent {host['name']} ({host['source']}); "
+              f"model {picked['model'] or 'unknown to the server'}", file=sys.stderr)
     # SR-2257: serve on a private duplicate of fd 1, so an engine that redirects
     # stdout into its log (openEMS, for the length of a solve) cannot swallow
     # the heartbeat and the replies with it.

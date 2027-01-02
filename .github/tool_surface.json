@@ -629,6 +629,12 @@
    "title": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
    "weights": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null}
   },
+  "compare_routes": {
+   "before_pcb": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "nets": {"anyOf": [{"items": {"type": "string"}, "type": "array"}, {"type": "null"}], "default": null},
+   "out_csv": {"anyOf": [{"type": "string"}, {"type": "null"}], "default": null},
+   "pcb_path": {"required": true, "type": "string"}
+  },
   "compare_solutions": {
    "application_circuits": {"anyOf": [{"additionalProperties": true, "type": "object"}, {"type": "null"}], "default": null},
    "candidates": {"items": {}, "required": true, "type": "array"},
