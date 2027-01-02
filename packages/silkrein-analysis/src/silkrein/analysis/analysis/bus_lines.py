@@ -47,6 +47,7 @@ from silkrein.analysis.analysis.i2c_pullups import _far_net, _series_nets
 from silkrein.core.authoring.sch.transceiver_pins import (
     CAN_SIDE,
     RS485_CONTROL,
+    has_control,
     read_transceiver,
 )
 from silkrein.core.diff_pair_names import USB_DATA, find_diff_pairs
@@ -197,9 +198,9 @@ class _Board:
         """A CAN, LIN, RS-485 or infrared part: its ``TXD`` listens and its ``RXD`` sends. One
         whose pin types do not settle that counts too: its bus pins are the best there is. None
         where those are only an ``A`` and a ``B``, which an encoder's inputs are called as well."""
-        found = read_transceiver((p.name, p.type) for p in self.pins[ref])
-        if found and not found.settled and found.bus == "RS-485" and not self.has(
-                ref, RS485_CONTROL):
+        pins = [(p.name, p.type) for p in self.pins[ref]]
+        found = read_transceiver(pins)
+        if found and not found.settled and found.bus == "RS-485" and not has_control(pins):
             return None
         return found is not None
 

@@ -8,7 +8,8 @@ reading of a UART's direction for the firmware ask here, so that they agree.
 The names of the pins on the bus side make a part a candidate (``CANH``, ``LIN``, ``A`` and
 ``B``). The electrical types of ``RXD`` and ``TXD`` then settle it: ``RXD`` sends or ``TXD``
 listens. An ``RXD`` typed as an input is a UART device that has a bus as well, unless ``TXD`` is
-an input too. With types that say nothing (``passive``, ``bidirectional``, ``unspecified``) or
+an input too; so is a ``TXD`` typed as an output where the bus is no more than an ``A`` and a
+``B``, without a ``DE`` or ``RE``: an encoder's inputs are called that as well. With types that say nothing (``passive``, ``bidirectional``, ``unspecified``) or
 that contradict each other the part stays unsettled.
 
 A modem chip or a cellular module whose ``RXD`` is an output has no bus side and is not
@@ -28,7 +29,10 @@ _LIN_SIDE = re.compile(r"LIN\d*|LIN[_ -]?BUS\d*|LBUS")
 #: ``LIN`` beside one of these is a left audio input or the low side of a gate driver.
 _LIN_MATE = re.compile(r"[RH]IN\d*")
 _INFRARED_SIDE = re.compile(r"IRED.*")
-_UART = re.compile(r"(?:U|(?:LP)?US?ART)?\d*(TX|RX)D?\d*")
+#: ``RXD`` itself, with a UART's or a bus's name before it at most. ``TX_EN``, ``RX_LED`` and
+#: ``LED_RX`` run as they like and say nothing of the way the data goes.
+_DATA = re.compile(r"(?:(?:U|(?:LP)?US?ART|(?:FD)?CAN|LIN|IR|IRDA|RS485)\d*[_ -]?)?"
+                   r"\d*(TX|RX)D?\d*(?:_\d+)?")
 _SENDS = {"output", "tri_state", "open_collector", "open_emitter"}
 
 
@@ -42,9 +46,8 @@ def _types(pins: list[tuple[str, str]]) -> dict[str, set[str]]:
     found: dict[str, set[str]] = {"TX": set(), "RX": set()}
     for name, kind in pins:
         for segment in normalize_pin_segments(name):
-            for word in re.split(r"[^A-Z0-9]+", segment):
-                if m := _UART.fullmatch(word):
-                    found[m.group(1)].add(kind)
+            if m := _DATA.fullmatch(segment):
+                found[m.group(1)].add(kind)
     return found
 
 
@@ -59,6 +62,12 @@ def _bus(names: list[str]) -> str | None:
     return "infrared" if any(map(_INFRARED_SIDE.fullmatch, segments)) else None
 
 
+def has_control(pins: Iterable[tuple[str, str]]) -> bool:
+    """Is there a ``DE`` or ``RE``, which makes an ``A`` and a ``B`` an RS-485 bus?"""
+    return any(RS485_CONTROL.fullmatch(s) for name, _kind in pins
+               for s in normalize_pin_segments(name))
+
+
 def read_transceiver(pins: Iterable[tuple[str, str]]) -> Transceiver | None:
     """The transceiver a part with these ``(name, electrical type)`` pins is, or ``None``."""
     pins = list(pins)
@@ -68,7 +77,9 @@ def read_transceiver(pins: Iterable[tuple[str, str]]) -> Transceiver | None:
     if not (types["RX"] or types["TX"]) or (listens and not (sends or told)):
         return None
     bus = _bus([name for name, _kind in pins])
+    if bus == "RS-485" and types["TX"] & _SENDS and not (sends or told or has_control(pins)):
+        return None
     return bus and Transceiver(bus, settled=not listens and (sends or told))
 
 
-__all__ = ["CAN_SIDE", "RS485_CONTROL", "Transceiver", "read_transceiver"]
+__all__ = ["CAN_SIDE", "RS485_CONTROL", "Transceiver", "has_control", "read_transceiver"]

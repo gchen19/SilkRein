@@ -6636,7 +6636,9 @@ flow depends on them, neither is a gate.
     `RXD` and `TXD` both `passive`, `bidirectional` or `unspecified` (as on most symbols adopted
     from a parts shop), or types that contradict each other (both `input`). The pin check leaves
     it `undetermined`, wired right or wrong: set the two pin types. `bus_lines` takes such a part
-    for a transceiver, but does not guess from `A` and `B` without a `DE` or `RE`.
+    for a transceiver, but does not guess from `A` and `B` without a `DE` or `RE`: two TX pins
+    joined at such a part are a question there and no violation. Only the data pins count:
+    `TX_EN` or `RX_LED` settles nothing.
   - A transceiver whose symbol draws `RXD` as an input, and `TXD` not as one, is read as a UART
     device: its right circuit is refused. Correct the pin type.
   - A bus pin under another name is not seen, and the part is read as a UART device: `A+` / `B-`,
