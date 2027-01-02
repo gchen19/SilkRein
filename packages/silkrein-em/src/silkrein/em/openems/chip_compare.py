@@ -229,7 +229,8 @@ def _as_emitted(near: dict, place: str) -> str:
     if how:
         return (f"the clearance as a board; the vendor {how} and this lays it along the edge, fed "
                 "from its inner end: take how it stands and its feed from the datasheet")
-    if near["moved"] or place != near["rig"]["place"]:
+    pocket = near["rig"].get("clear_at_mm")       # its "corner" is a pocket's, inside the edge
+    if near["moved"] or pocket or place != near["rig"]["place"]:
         return "the clearance as a board, the chip not at the place its vendor has it"
     return "the vendor's arrangement as a board"
 
