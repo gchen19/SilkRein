@@ -566,3 +566,80 @@ def test_the_widest_part_is_named_beside_the_most_efficient(solver):
 def test_a_network_the_vendor_has_changed_is_named(solver):
     out = cc.compare_ceramic_antennas([30, 60], [902e6, 928e6], 10, parts=["0915AT43A0026001E"])
     assert any("4.7 nH inductor" in n for n in out["notes"])
+
+
+def test_the_corner_the_tool_proposes_passes_the_mounting_rule(tmp_path):
+    """Every part on its vendor's own board, at the place ``next`` would name."""
+    from silkrein.em.openems.chip_antenna_static import (
+        emit_chip_antenna_board,
+        evaluate_chip_antenna,
+    )
+    seen = set()
+    for r in ce.load_rigs():
+        mpn, place = CATALOG[r["id"]]["mpn"], "corner" if r["place"] == "corner" else "end"
+        if (mpn, place) in seen:
+            continue
+        seen.add((mpn, place))
+        b = emit_chip_antenna_board(mpn, tmp_path / "b.kicad_pcb", matching=False, position=place,
+                                    board_mm=[r["ground_mm"][0] + r["strip_mm"], r["ground_mm"][1]])
+        rule = evaluate_chip_antenna(b["path"], mpn, "AE1")["rules"]["chip_mounting_location"]
+        assert rule["status"] in ("pass", "skipped"), (mpn, place, rule["note"])
+    assert len(seen) >= 12
+
+
+def test_the_note_on_what_moved_is_of_the_part_that_was_swept(monkeypatch):
+    """A solve the sweep cannot use goes to a part that turns out surer, and lies further in."""
+    def solve(model, *, f0_hz, **_kw):
+        size = model["bodies"][0]
+        standing = size["y_mm"][1] - size["y_mm"][0] < 3
+        return made_up(5.0 if standing else 60.0, f0=f0_hz)
+    monkeypatch.setattr(est, "emerge_solve", solve)
+    monkeypatch.setattr(est, "emerge_status", lambda: {"available": True})
+    out = cc.compare_ceramic_antennas(
+        [60, 100], [858e6, 878e6], 12, clear_width_mm=40, max_solves=3,
+        parts=["0830AT54A2200001E", "0868AT43A0020001E"], edge_positions_mm=[5, 29])
+    assert {r["mpn"] for r in out["edge_sweep"]} == {"0830AT54A2200001E"}
+    assert out["ranked"][0]["mpn"] == "0868AT43A0020001E"        # solved after the sweep
+    assert any("moved along" in n for n in out["notes"])
+
+
+@pytest.mark.parametrize(("mpn", "band", "words"), [
+    ("ANT3216LL00R2400A", BLE, "prints no values"),
+    ("1575AT43A0040001E", [1.561e9, 1.602e9], "prints no values"),
+])
+def test_a_network_the_vendor_does_not_print_is_said(solver, mpn, band, words):
+    out = cc.compare_ceramic_antennas([40, 80], band, 10, parts=[mpn])
+    assert out["ranked"][0]["vendor_match"] is None
+    assert any(mpn in n and words in n for n in out["notes"])
+    assert "vendor's matching network in" not in out["next"][0]
+    assert "leave room for a matching network" in out["next"][0]
+
+
+def test_a_board_without_a_matching_part_is_not_told_to_draw_one():
+    """1575AT43 CE1, the vendor's small board."""
+    assert "has no matching part" in cc._draw_match("none")
+    assert "vendor's matching network in" in cc._draw_match("1.5 nH shunt")
+
+
+@pytest.mark.parametrize(("mpn", "band", "depth", "words"), [
+    ("2450AT18A0100001E", BLE, 8, "the vendor's arrangement as a board"),
+    ("0868AT43A0020001E", [858e6, 878e6], 10, "stands the chip out from the ground"),
+    ("0830AT54A2200001E", [824e6, 960e6], 10, "feeds it at the corner"),
+])
+def test_the_emitted_board_is_the_vendors_only_where_it_is(mpn, band, depth, words):
+    out = cc.compare_ceramic_antennas([60, 100], band, depth, parts=[mpn], max_solves=0)
+    assert words in out["next"][0]
+    assert ("the vendor's arrangement" in out["next"][0]) == (depth == 8)
+
+
+@pytest.mark.parametrize(("board", "asked"), [
+    ([30, 50], {"place": "centre"}),                          # its vendor has it in the corner
+    ([30, 50], {"clear_width_mm": 4.5}),                      # moved nearer to the corner to fit
+])
+def test_a_chip_taken_from_its_vendors_place_is_not_called_the_vendors(board, asked):
+    def said(**kw):
+        return cc.compare_ceramic_antennas(board, BLE, 8, parts=["2450AT18A0100001E"],
+                                           max_solves=0, **kw)["next"][0]
+    assert "the vendor's arrangement" in said() and "the vendor's arrangement" in said(
+        place="corner")
+    assert "not at the place its vendor has it" in said(**asked)

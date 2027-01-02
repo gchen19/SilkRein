@@ -269,6 +269,7 @@ def _antenna_kind(nl: _Netlist, ref: str, antenna_mpn: str | None) -> tuple[str,
 
 def _chip_terminals(part, entry) -> str:
     """The FEED pad, after every reason this arrangement would not fit the part."""
+    from silkrein.em.openems import chip_element
     from silkrein.em.openems.chip_antenna_static import chip_land_mismatch
     from silkrein.layout.authoring.pcb.footprint_geom import courtyard_offset_rect
     from silkrein.parts.authoring.pcb.footprint_registry import catalog_entry
@@ -282,6 +283,10 @@ def _chip_terminals(part, entry) -> str:
     if "corner" not in locs:
         msg = (f"{entry.mpn}: the vendor's mounting location is {locs or 'not recorded'}, "
                "and only a corner arrangement is planned")
+        raise FrontendError(msg)
+    if chip_element.fed_at_the_corner(entry.id):
+        msg = (f"{entry.mpn}: the vendor feeds it at the board's corner, and only a part fed from "
+               "its inner end is planned")
         raise FrontendError(msg)
     terms = (entry.feed or {}).get("terminals") or {}
     feeds = [str(k) for k, fn in terms.items() if "feed" in str(fn).lower()]
@@ -300,6 +305,15 @@ def _chip_terminals(part, entry) -> str:
     if wrong:
         raise FrontendError(wrong)
     return feeds[0]
+
+
+def _far_pad_trace(ref: str, entry) -> list[str]:
+    from silkrein.em.openems import chip_element
+    if not chip_element.has_far_pad_trace(entry.id):
+        return []
+    text = (f"{ref}: {entry.mpn}'s vendor has a printed trace on the far pad that is part of the "
+            "antenna; the plan does not draw it, so copy it from the datasheet")
+    return [text]
 
 
 # --- the board block ----------------------------------------------------------
@@ -595,6 +609,7 @@ def _plan(spec: dict, antenna_ref, soc_ref, ant_pin, ant_net, antenna_mpn, corne
         warnings += [f"{antenna_ref} pad {p} is on net {n!r}; the catalog marks it NC (solder "
                      "anchor only): leave it off every net"
                      for p, n in nl.pins[antenna_ref].items() if p != feed]
+        warnings += _far_pad_trace(antenna_ref, entry)
     _overwritten(spec, placed.poses, warnings)
     for part in spec["parts"]:
         pose = placed.poses.get(str(part.get("ref")))
