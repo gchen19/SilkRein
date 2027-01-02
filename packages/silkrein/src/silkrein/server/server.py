@@ -400,6 +400,13 @@ def main() -> None:
     tp = tool_profiles.report(mcp)
     print(f"silkrein: tool profile {tp['name']!r}: {tp['tool_count']} tools "
           f"({tp['withheld']} withheld; {tool_profiles.ENV} selects)", file=sys.stderr)
+    # Which coding agent launched this process, when its markers say so.
+    from silkrein.core.agent_env import from_environ, selected_model
+    host = from_environ()
+    if host["name"]:
+        picked = selected_model(host["name"])
+        print(f"silkrein: agent {host['name']} ({host['source']}); "
+              f"model {picked['model'] or 'unknown to the server'}", file=sys.stderr)
     # SR-2257: serve on a private duplicate of fd 1, so an engine that redirects
     # stdout into its log (openEMS, for the length of a solve) cannot swallow
     # the heartbeat and the replies with it.
