@@ -28,7 +28,7 @@ CODES = {"wrong": "wrong_file_kind", "empty": "empty_file", "garbage": "not_a_ki
 #: path arguments that name no KiCad board, schematic, project or footprint, and why
 NO_KICAD_FILE = {
     **dict.fromkeys(("out_dir", "out_path", "out_pcb", "out_png", "out_file", "pcb_out",
-                     "constraints_out", "out_s1p", "dest"),
+                     "constraints_out", "out_s1p", "out_csv", "dest"),
                     "written: what is there now is replaced, or refused by the tool"),
     **dict.fromkeys(("library_dir", "pretty_dir", "ul_dir", "review_dir", "cache_dir",
                      "schematic_dir", "directory", "gerber_dir", "zephyr_base", "project_dir",
