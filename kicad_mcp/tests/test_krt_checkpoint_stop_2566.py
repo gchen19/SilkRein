@@ -299,29 +299,27 @@ def test_the_stop_can_be_turned_off(tmp_path):
 
 
 # --------------------------------------------------------------------------
-# the board the issue was filed on (~4 min; run by hand / weekly)
+# a real board stopped in a late phase (~2 min; run by hand / weekly)
 # --------------------------------------------------------------------------
 
-#: SR-2915 — the budget the real-board repro routes under. At the issue's 900 s
-#: the KRT pin of 11-19 onward FINISHES bga216 on its own (route_secs 407-446 s
-#: on the runner, 558.5 s on a loaded dev box) before the 567 s stop is due, so
-#: no stop fires and the test went red on a router that got faster. 300 s puts
-#: the stop at 189 s: ~170 s after the main pass ends (11-19 s) and >200 s
-#: before a natural finish, so it lands in a late phase on either machine
-#: (measured 11-24: taken before the terminal escalation, 203 s total).
-_REPRO_BUDGET_S = 300.0
+#: The board must still be busy long after its main pass, or no stop fires. The issue's
+#: bga216 was, until KRT 0.26 finished it in 17 s (#1373; SR-2915 had already lowered its
+#: budget once for a faster router). rp2040_min works on its open nets for about two
+#: minutes: stops due at 70, 90 and 110 s all landed in the plane finalize or later, one
+#: due at 120 s came as the run was ending. 110 s puts the stop at 90 s.
+_REPRO_BUDGET_S = 110.0
 
-_SPEC = Path(__file__).parent / "datasets/bga_2549/bga216_stm32f429_sdram.spec.json"
+_SPEC = Path(__file__).parent / "fixtures/placement_1899/rp2040_min.json"
 
 
 @pytest.mark.krt
 @pytest.mark.slow
-def test_bga216_krt_returns_a_partial_board_from_a_late_phase_stop(tmp_path):
+def test_rp2040_krt_returns_a_partial_board_from_a_late_phase_stop(tmp_path):
     from kicad_mcp.authoring import project_builder as pb
     from kicad_mcp.tools import routing
     require_krt()
     spec = json.loads(_SPEC.read_text())
-    built = pb.build_project(spec, tmp_path / "b", project_name="bga216", schematic=False,
+    built = pb.build_project(spec, tmp_path / "b", project_name="rp2040_min", schematic=False,
                              generate_pours=True, pour_power_planes=True, pour_thermal=False)
     t0 = time.time()
     res = routing.autoroute(built["files"]["pcb"], out_pcb=str(tmp_path / "r.kicad_pcb"),
@@ -331,7 +329,7 @@ def test_bga216_krt_returns_a_partial_board_from_a_late_phase_stop(tmp_path):
     stop = res["checkpoint_stop"]
     # SR-2915: say WHICH premise broke — a router that finished first, or a stop not taken
     assert stop["requested_s"] is not None, (
-        f"KRT finished bga216 in {res.get('route_secs')}s, before the stop was due at "
+        f"KRT finished rp2040_min in {res.get('route_secs')}s, before the stop was due at "
         f"{stop['stop_after_s']}s — the budget no longer exercises the stop: {stop}")
     assert stop["stopped"] is True, (
         f"stop requested but not taken: {stop} / {res.get('krt_progress')}")

@@ -1,0 +1,140 @@
+A net keep-out leaves an empty via map empty
+
+A net whose own via is the fab's small one is searched on the small via's map. A
+rescue's map holds no copper there, and a search then reads the full map. The
+net's keep-outs were stamped into it all the same, so the search saw nothing
+else, and 0.26.0 laid vias in the pads of other nets: rp2040_min under the hole
+guard had 52 errors, 8 of them shorts. Upstream's main has the same lines.
+
+---
+diff --git a/py_router/net_keepouts.py b/py_router/net_keepouts.py
+index 2957bcea261fa6d4b4bffac7a204d22dd27b457b..7681959876258e4f58d96b7ea34c4b2831b070e8 100644
+--- a/py_router/net_keepouts.py
++++ b/py_router/net_keepouts.py
+@@ -2100,17 +2100,20 @@ def _shut(obstacles, cells, vias, rungs):
+ 
+ def _block_regions(obstacles, pcb_data, idx: Tuple[int, ...], config):
+     """`block` for the regions ``idx``, by the cells each group of them covers."""
+-    from obstacle_map import _stamp_rungs_at_own_via
++    from obstacle_map import _stamp_rungs_at_own_via, populated_via_rungs
+     parts = [_columns_for(pcb_data, its, config) for its in _groups(pcb_data, idx)]
+     vias = [v for _c, v in parts if len(v)]
++    # (A net's own via may be the #568 small one, and is then rung 1, which a rescue's map leaves empty. Stamped, it held
++    # the region ALONE: a search at that via saw no other copper, and laid its vias through the pads of other nets.)
++    held = set(populated_via_rungs(obstacles)) if hasattr(obstacles, 'rung_count') else set()
+     reopen = _shut(obstacles, [c for c, _v in parts if len(c)], vias, _small_rung(obstacles))
+-    if not vias or not hasattr(obstacles, 'rung_count'):
++    if not vias or not held:
+         return reopen
+-    _stamp_rungs_at_own_via(obstacles, config, _stamper(pcb_data, idx))
++    _stamp_rungs_at_own_via(obstacles, config, _stamper(pcb_data, idx), only=held)
+ 
+     def remove():
+         reopen()
+-        _stamp_rungs_at_own_via(obstacles, config, _stamper(pcb_data, idx), remove=True)
++        _stamp_rungs_at_own_via(obstacles, config, _stamper(pcb_data, idx), remove=True, only=held)
+     return remove
+ 
+ 
+diff --git a/py_router/obstacle_map.py b/py_router/obstacle_map.py
+index 81a5c10dc91b68ee961f39296921a42afbd27a62..b71991511342ad4091b29edaeb75d4f45f9d40c2 100644
+--- a/py_router/obstacle_map.py
++++ b/py_router/obstacle_map.py
+@@ -4387,7 +4387,7 @@ def _per_net_rung_geometry(obstacles, config) -> List[Tuple[int, float, float]]:
+ 
+ 
+ def _stamp_rungs_at_own_via(obstacles, config, stamp, remove: bool = False,
+-                            populated_only: bool = False) -> None:
++                            populated_only: bool = False, only=None) -> None:
+     """#1226: re-run ``stamp(sink, rung_config)`` once per per-net rung at that
+     rung's own via geometry (see _per_net_rung_geometry) and add -- or, for a
+     remove twin, remove -- the via-block rows it records to rung r. The same
+@@ -4407,8 +4407,14 @@ def _stamp_rungs_at_own_via(obstacles, config, stamp, remove: bool = False,
+     smaller fab via, as the list twins' small mirror stamps it. An
+     unpopulated rung falls back to rung 0 and already sees this copper there;
+     populating it with this copper ALONE would hide the base's (the small
+-    rung of an unfrozen map holds no base copper at all)."""
++    rung of an unfrozen map holds no base copper at all).
++
++    ``only``: the rungs to stamp, for a caller that keeps the same rule and
++    takes its stamp off again: the rungs populated when it stamped, given to
++    the add and to the remove."""
+     geos = _per_net_rung_geometry(obstacles, config)
++    if only is not None:
++        geos = [g for g in geos if g[0] in only]
+     small = None
+     if populated_only:
+         pop = set(populated_via_rungs(obstacles))
+diff --git a/tests/test_1373_keepout_empty_rung.py b/tests/test_1373_keepout_empty_rung.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..cd911730d22395e2db4adb29817fb6b6d3d9bc2e
+--- /dev/null
++++ b/tests/test_1373_keepout_empty_rung.py
+@@ -0,0 +1,67 @@
++#!/usr/bin/env python3
++"""A net keep-out leaves an empty via map empty.
++
++Rung 1 is the #568 small via's map, and a net whose own via has that size is
++searched on it. A rescue's map holds no copper there: the rung is empty, and a
++search at it reads rung 0. The keep-outs of a net were stamped into it all the
++same, so it held the region alone, and a boxed-in net was given vias in the
++pads and tracks of other nets.
++
++    python3 tests/test_1373_keepout_empty_rung.py
++"""
++import os
++import sys
++from unittest import mock
++
++ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
++sys.path[:0] = [os.path.join(ROOT, 'py_router'), os.path.join(ROOT, 'rust_router')]
++
++import numpy as np                                            # noqa: E402
++
++import net_keepouts                                           # noqa: E402
++import obstacle_map as om                                     # noqa: E402
++from grid_router import GridObstacleMap                       # noqa: E402
++from routing_config import GridRouteConfig                    # noqa: E402
++
++SMALL, LARGE = (0.56, 0.3), (0.8, 0.4)
++PAD, REGION = (10, 10), (20, 20)                              # another net's pad; the keep-out
++FAILED = []
++
++
++def check(ok, what):
++    print(f"  [{'ok' if ok else 'FAIL'}] {what}")
++    if not ok:
++        FAILED.append(what)
++
++
++def run(small_held):
++    cfg = GridRouteConfig(via_size=0.6, via_drill=0.3, net_via_sizes={1: LARGE, 2: SMALL})
++    obstacles = GridObstacleMap(2)
++    pad = np.array([PAD], dtype=np.int32)
++    obstacles.add_blocked_vias_batch(pad)
++    obstacles.add_blocked_vias_rung_batch(2, pad)
++    if small_held:
++        obstacles.add_blocked_vias_rung_batch(1, pad)
++    before = [obstacles.rung_len(r) for r in range(obstacles.rung_count())]
++    rows = np.array([(REGION[0], REGION[1], REGION[1])], dtype=np.int32)
++    region = np.array([REGION], dtype=np.int32)
++    with mock.patch.object(net_keepouts, '_groups', lambda pcb, idx: [idx]), \
++            mock.patch.object(net_keepouts, '_columns_for', lambda pcb, its, c: (rows[:0], rows)), \
++            mock.patch.object(net_keepouts, '_stamper',
++                              lambda pcb, idx: lambda sink, c: sink.add_blocked_vias_batch(region)):
++        reopen = net_keepouts._block_regions(obstacles, None, (0,), cfg)
++        for rung in (0, 1, 2):
++            check(obstacles.is_via_blocked_rung(*PAD, rung), f"rung {rung}: the other net's pad is shut to vias")
++            check(obstacles.is_via_blocked_rung(*REGION, rung), f"rung {rung}: so is the keep-out")
++        check((obstacles.rung_len(1) > 0) == small_held, "rung 1 holds copper only where it did")
++        reopen()
++    check([obstacles.rung_len(r) for r in range(obstacles.rung_count())] == before, "taken off, every map is as it was")
++    check(not obstacles.is_via_blocked_rung(*REGION, 1), "and the region is open again")
++
++
++if __name__ == '__main__':
++    for held in (False, True):
++        print(f"the small via's map {'holds the board' if held else 'is empty'}")
++        run(held)
++    print(f"{len(FAILED)} failed" if FAILED else 'all passed')
++    sys.exit(1 if FAILED else 0)

@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from silkrein.route.autorouter import fanout_stage
@@ -236,3 +237,14 @@ def test_the_dogbone_fanout_takes_and_leaves_out_dashed_nets(krt, tmp_path):
 
     assert fanned(nets=["-SOLAR"], exclude_nets=()) == {"-SOLAR"}
     assert "-12V" not in fanned(exclude_nets=("-12V",))
+
+
+def test_the_ball_grid_fanout_names_the_planes_it_leaves_out():
+    """#1373: KRT 0.26 forgets them where it lays a crystal's lines first."""
+    def part(**balls):
+        return SimpleNamespace(pads=[SimpleNamespace(net=n) for n, k in balls.items()
+                                     for _ in range(k)] + [SimpleNamespace(net="")] * 9)
+    planes = fanout_stage.PLANE_BALLS
+    assert fanout_stage._all_but_planes(part(GND=planes, VDD=planes - 1, **{"-V[0]": 7})) == [
+        "--nets", "*", "!-V[[]0]", "!GND"]
+    assert fanout_stage._all_but_planes(part(A=1, B=2)) == []

@@ -54,6 +54,7 @@ refill, never KRT's summary.
 """
 from __future__ import annotations
 
+import glob
 import json
 import math
 import re
@@ -62,7 +63,7 @@ import subprocess
 import tempfile
 import time
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -91,6 +92,8 @@ FANNED = "fanned copy"
 OPTION_KEYS = ("parts", "allow_via_in_pad", "fab_profile", "escape_method", "timeout_s")
 ESCAPE_METHODS = ("auto", "channel", "underpad", "dogbone")
 _TOL = 1e-3
+#: KRT's ``plane_min_pads``: a net with this many balls on a part is a plane to its fan-out.
+PLANE_BALLS = 6
 _ROW_KEYS = ("pad", "net", "net_class", "ring", "at", "plane_net")
 
 
@@ -119,7 +122,7 @@ def _no_escape_layers(pcb: Path, report: dict) -> list[str]:
 
 def _krt_cmd(kpy: str, script: Path, src: Path, out: Path, ref: str, rules: dict,
              copper_layers: list[str], plane_layers: list[str], plan: dict,
-             method: str, via_in_pad: bool) -> list[str]:
+             method: str, via_in_pad: bool, signals: Sequence[str] = ()) -> list[str]:
     cmd = [kpy, str(script), str(src), "--output", str(out), "--component", ref,
            "--layers", *copper_layers,
            "--layer-costs", *["-1" if c in plane_layers else "1.0" for c in copper_layers],
@@ -129,7 +132,19 @@ def _krt_cmd(kpy: str, script: Path, src: Path, out: Path, ref: str, rules: dict
            # -1 = via-in-pad allowed whatever an older project record says;
            # > 0 = KRT plans without a via on any pad (its SR-581).
            "--same-net-pad-clearance", "-1" if via_in_pad else str(rules["clearance"])]
-    return cmd + krt_net_args.plane_net_layers(plan)[0]
+    return [*cmd, *signals] + krt_net_args.plane_net_layers(plan)[0]
+
+
+def _all_but_planes(part) -> list[str]:
+    """``--nets`` naming every net but those with ``PLANE_BALLS`` balls or more on ``part``,
+    which is what KRT fans out when it is given no ``--nets`` (#1373).
+
+    Said out loud because KRT 0.26 loses it where it lays a crystal's lines before the
+    fan-out (``lines_first``): its filter is then "all but those lines", the planes count as
+    signals, and no supply ball gets its via to the plane."""
+    balls = Counter(p.net for p in part.pads if p.net)
+    planes = sorted(n for n, k in balls.items() if k >= PLANE_BALLS)
+    return ["--nets", "*", *("!" + glob.escape(n) for n in planes)] if planes else []
 
 
 def _krt_summary(stdout: str) -> dict:
@@ -546,7 +561,8 @@ class _KrtFan:
         with tempfile.TemporaryDirectory(prefix="step_", dir=work.parent) as td:
             out = Path(td) / work.name
             cmd = _krt_cmd(self.kpy, self.script, work, out, ref, self.rules,
-                           self.copper_layers, self.plane_layers, self.plan, method, in_pad_ok)
+                           self.copper_layers, self.plane_layers, self.plan, method, in_pad_ok,
+                           _all_but_planes(arr["part"]))
             try:
                 proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
                                       text=True, timeout=timeout_s, check=False)

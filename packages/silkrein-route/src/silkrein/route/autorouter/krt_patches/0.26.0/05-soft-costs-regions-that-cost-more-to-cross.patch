@@ -5,11 +5,11 @@ needs it. The joint plan and the nets routed ahead of it pay the same price. Was
 
 ---
 diff --git a/docs/planning-together.md b/docs/planning-together.md
-index 8c44ef133713c3e2c5ef25f021e6acc964c31b70..953c727620e8b856d7979540c9170e5ad6eb4231 100644
+index 7b3e83f0c6298d7be4057eb0b0ca12ad159789ab..34007f2980af92468e70a4c565e80df61c186a0a 100644
 --- a/docs/planning-together.md
 +++ b/docs/planning-together.md
-@@ -75,7 +75,8 @@ it.)
-    edge. The ground round a net tie is open to the nets it joins.
+@@ -79,7 +79,8 @@ it.)
+    that a net's own pad lies on (a net tie on a shunt's pad) to that net.
  2. **Round 1.** Each net finds its cheapest way. A track costs its length times
     the price of its layer; a via costs as much as 7.5 mm of track
 -   (`--via-cost`). A net with more than two pads grows as a tree, one leg after
@@ -294,55 +294,93 @@ index 0000000000000000000000000000000000000000..85bed59deffe938725f29aab439acc95
 +            return True
 +    return False
 diff --git a/py_router/net_rescue.py b/py_router/net_rescue.py
-index 07c4855fb45a0923f7d9b01f3331df46dda5b8f0..89cb54c9aa13572fba4e0c35b7b6b43985a77e35 100644
+index 07030584f8742ad99c8233f3ea300d5071adcb91..4912cb08d727b06ee955d9142bbb734231bbd816 100644
 --- a/py_router/net_rescue.py
 +++ b/py_router/net_rescue.py
-@@ -1382,8 +1382,13 @@ def _attempt_edge(pcb_data, net_id, gap, config, net_clearances,
-         # that the board-wide band would cost about a minute per stamp.
+@@ -1527,9 +1527,14 @@ def _attempt_edge(pcb_data, net_id, gap, config, net_clearances,
          stamp_keep_away(obstacles, cfg, pcb_data, net_id,
-                         window=window.board_info.board_bounds)
+                         window=window.board_info.board_bounds,
+                         near=window if cfg.grid_step > config.grid_step - 1e-9 else None)
 +        if run_grid and not lifted:
 +            # (--soft-costs: at the run's own grid the gap is priced as the net's own search, whose turn this takes, would price it)
 +            from intent_costs import add_intent_source
 +            from obstacle_costs import merge_track_proximity_costs
 +            merge_track_proximity_costs(obstacles, {}, add_intent_source(None, cfg, net_id), config=cfg)
+         prices = None
          if lifted:
--            cfg = _price_lifted(obstacles, cfg, net_id, lifted, window)
-+            cfg = _price_lifted(obstacles, cfg, net_id, lifted, window, run_grid)
+-            cfg, prices = _price_lifted(obstacles, cfg, net_id, lifted, window, pcb_data.__dict__.setdefault('_lifted_ground', _Kept()))
++            cfg, prices = _price_lifted(obstacles, cfg, net_id, lifted, window, pcb_data.__dict__.setdefault('_lifted_ground', _Kept()), run_grid)
          # (each seed row's cell as the search's helpers will read it, before
          # the search marks its own terminals: _repeats_search)
          try:
-@@ -1429,7 +1434,7 @@ def attempt_edge_at_last(pcb_data, net_id, gap, config, net_clearances, **kw):
-     return (*got, got[0] is not None)
+@@ -1708,7 +1713,28 @@ def _lifted_ground(nid, copper, bare, cfg, margins, box, kept, asked):
+     return kept.keep(key if inner else (key, box), (lies, np.concatenate(rims) if rims else np.zeros((0, 3), dtype=np.int32), columns))
  
  
--def _price_lifted(obstacles, cfg, net_id, lifted, window):
-+def _price_lifted(obstacles, cfg, net_id, lifted, window, run_grid=False):
-     """THE GROUND OF COPPER TAKEN OFF THE BOARD FOR A SEARCH, PRICED -> the search's config.
+-def _price_lifted(obstacles, cfg, net_id, lifted, window, kept=None):
++def _region_dues(cfg, net_id, box):
++    """(--soft-costs, for _price_lifted) what the regions charge the net in the window `box`: (the cells, rows (layer, x, y, cost); the
++    places, rows (x, y, price)). Here and not as in the net's own search, for the multiplier of a via there would raise them as well"""
++    import numpy as np
++    from intent_costs import add_intent_source
++    gx0, gy0, gx1, gy1 = box
++    rows = [r[(r[:, 1] >= gx0) & (r[:, 1] <= gx1) & (r[:, 2] >= gy0) & (r[:, 2] <= gy1)] for r in (add_intent_source(None, cfg, net_id) or {}).values()]
++    rows = [r for r in rows if len(r)]
++    if not rows:
++        return np.zeros((0, 4), dtype=np.int32), np.zeros((0, 3), dtype=np.int32)
++    rows = np.concatenate(rows)
++    i0, j0 = rows[:, 1].min(), rows[:, 2].min()
++    priced = np.zeros((len(cfg.layers), rows[:, 1].max() - i0 + 1, rows[:, 2].max() - j0 + 1), dtype=np.int64)
++    np.maximum.at(priced, (rows[:, 0], rows[:, 1] - i0, rows[:, 2] - j0), rows[:, 3])
++    at = np.argwhere(priced > 0)
++    via = np.rint(priced.min(axis=0) * cfg.via_proximity_cost_int() / _VIA_TIMES).astype(np.int64)
++    on = np.argwhere(via > 0)
++    return (np.column_stack([at[:, 0], at[:, 1] + i0, at[:, 2] + j0, priced[tuple(at.T)]]),
++            np.column_stack([on[:, 0] + i0, on[:, 1] + j0, via[tuple(on.T)]]))
++
++
++def _price_lifted(obstacles, cfg, net_id, lifted, window, kept=None, run_grid=False):
+     """THE GROUND OF COPPER TAKEN OFF THE BOARD FOR A SEARCH, PRICED -> (the search's config, what a via pays where: rows (x, y, price)).
  
      `lifted`: [(net id, its tracks and vias)], routes of other nets and supply pads' vias off the board (`window`, the
-@@ -1487,6 +1492,17 @@ def _price_lifted(obstacles, cfg, net_id, lifted, window):
-         _mark(vias, data.blocked_vias[:, 0], data.blocked_vias[:, 1], data.blocked_vias[:, 1])
-         _mark(vias, data.blocked_via_spans[:, 0], data.blocked_via_spans[:, 1], data.blocked_via_spans[:, 2])
-         via += vias * int(round(unit / _VIA_TIMES))
-+    if run_grid:
-+        # (--soft-costs, here and not as in the net's own search: the multiplier of a via below would raise them as well)
-+        from intent_costs import add_intent_source
-+        priced = np.zeros_like(track)
-+        for r in (add_intent_source(None, cfg, net_id) or {}).values():
-+            x, y = r[:, 1] - gx0, r[:, 2] - gy0
-+            held = (x >= 0) & (x < shape[0]) & (y >= 0) & (y < shape[1])
-+            at = r[held, 0], x[held], y[held]
-+            priced[at] = np.maximum(priced[at], r[held, 3])
-+        track += priced
-+        via += np.rint(priced.min(axis=0) * cfg.via_proximity_cost_int() / _VIA_TIMES).astype(np.int64)
-     rows = np.argwhere(track > 0)
-     if len(rows):
-         obstacles.set_layer_region_cost_batch(np.column_stack(
-@@ -3914,6 +3930,10 @@ def _attempt_net_at_geometry(pcb_data, net_id, cfg, net_clearances,
+@@ -1738,13 +1764,17 @@ def _price_lifted(obstacles, cfg, net_id, lifted, window, kept=None):
+     grounds = [(_lifted_ground(nid, copper, bare, stamp_cfg, margins, box, kept, asked), dearer[0] if dearer else 1)
+                for nid, copper, *dearer in lifted]
+     grounds, prices = [g for g in grounds if len(g[0][1]) or len(g[0][2])], np.zeros((0, 3), dtype=np.int32)
+-    if grounds:
+-        i0, i1, j0, j1 = (f(g[0][k] for g, _times in grounds) for k, f in enumerate((min, max, min, max)))
++    due, via_due = _region_dues(cfg, net_id, box) if run_grid else (prices, prices)
++    if grounds or len(due):
++        boxes = [g[0] for g, _times in grounds] + ([(due[:, 1].min(), due[:, 1].max(), due[:, 2].min(), due[:, 2].max())] if len(due) else [])
++        i0, i1, j0, j1 = (int(f(b[k] for b in boxes)) for k, f in enumerate((min, max, min, max)))
+         wide, high = i1 - i0 + 1, j1 - j0 + 1
+         # (the rims' cells, those of several nets with what each asks: they lie thin on the board, so sorted, not on a table of it)
+-        at = [((rim[:, 0].astype(np.int64) * wide + rim[:, 1] - i0) * high + rim[:, 2] - j0, int(round(unit * times / 2))) for (_lies, rim, _c), times in grounds]
++        at = [((rim[:, 0].astype(np.int64) * wide + rim[:, 1] - i0) * high + rim[:, 2] - j0, np.full(len(rim), unit * times / 2).round()) for (_lies, rim, _c), times in grounds]
++        if len(due):
++            at.append((((due[:, 0].astype(np.int64) * wide + due[:, 1] - i0) * high + due[:, 2] - j0), due[:, 3].astype(float)))
+         cells, of = np.unique(np.concatenate([k for k, _v in at]), return_inverse=True)
+-        pay = np.bincount(of, weights=np.repeat([float(v) for _k, v in at], [len(k) for k, _v in at]), minlength=len(cells))
++        pay = np.bincount(of, weights=np.concatenate([v for _k, v in at]), minlength=len(cells))
+         if len(cells) and pay.max() > 0:
+             cells, pay = cells[pay > 0], pay[pay > 0]
+             obstacles.set_layer_region_cost_batch(np.column_stack(
+@@ -1754,7 +1784,10 @@ def _price_lifted(obstacles, cfg, net_id, lifted, window, kept=None):
+             price = int(round(unit * times / _VIA_TIMES))
+             ends[columns[:, 0] - i0, columns[:, 1] - j0] += price
+             ends[columns[:, 0] - i0, columns[:, 2] + 1 - j0] -= price
+-        via = np.cumsum(ends, axis=1, dtype=np.int32, out=ends).reshape(-1)
++        np.cumsum(ends, axis=1, dtype=np.int32, out=ends)
++        if len(via_due):
++            ends[via_due[:, 0] - i0, via_due[:, 1] - j0] += via_due[:, 2]
++        via = ends.reshape(-1)
+         rows = np.flatnonzero(via > 0)
+         prices = np.empty((len(rows), 3), dtype=np.int32)
+         prices[:, 0], prices[:, 1], prices[:, 2] = rows // (high + 1) + i0, rows % (high + 1) + j0, via[rows]
+@@ -4262,6 +4295,10 @@ def _attempt_net_at_geometry(pcb_data, net_id, cfg, net_clearances,
      add_same_net_pad_drill_via_clearance(obstacles, pcb_data, net_id, cfg)
      # #1146: the keep-away band (a per-call clone; nothing to clear).
-     stamp_keep_away(obstacles, cfg, pcb_data, net_id)
+     stamp_keep_away(obstacles, cfg, pcb_data, net_id, near=pcb_data)
 +    # (--soft-costs: priced as in the net's own search)
 +    from intent_costs import add_intent_source
 +    from obstacle_costs import merge_track_proximity_costs
@@ -351,10 +389,10 @@ index 07c4855fb45a0923f7d9b01f3331df46dda5b8f0..89cb54c9aa13572fba4e0c35b7b6b439
      edge_results = []
      failed_gaps = set()
 diff --git a/py_router/pcb_modification.py b/py_router/pcb_modification.py
-index 2eb02c8bc224e34a83e2c46acd5b0f49b4781e8d..ea1da228fe705f4db540e79186223f7ca6d03a43 100644
+index 1ad95020abdf81f6c7fc3844e4f07305f1128530..cc8059e607f1600a9566413fd43e39d1330636e5 100644
 --- a/py_router/pcb_modification.py
 +++ b/py_router/pcb_modification.py
-@@ -7277,8 +7277,11 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
+@@ -8001,8 +8001,11 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
      (the pour check refuses there as it would for real). Other soft costs are
      deliberately not consulted (the router's corridors are a routing-time
      concept); the keep-away is the exception because it is graded on the
@@ -366,85 +404,108 @@ index 2eb02c8bc224e34a83e2c46acd5b0f49b4781e8d..ea1da228fe705f4db540e79186223f7c
 +    keep-out survives. Callers gate this to the final chain step -- see
 +    cleanup_pipeline.
  
-     Returns (changed_count, nets_changed, original_segments_to_remove,
-     added_segments, stats)."""
-@@ -7288,6 +7291,7 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
-     from check_drc import point_to_pad_distance
+     last: None, or, in the last look at a board, when nothing is laid after
+     this, the rooms of its pads that still wait for their copper
+@@ -8022,6 +8025,7 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
      from connectivity import COINCIDENCE_TOL
      from keep_away import band_meter
+     from pair_exchange import _seg_hits_box
 +    from intent_costs import segment_charged
  
      clears, pair_base = track_clears_fn(pcb_data, config, clearance,
-                                         net_clearances, board_edge_clearance)
-@@ -7618,7 +7622,8 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
-                             key = (x1, y1, x2, y2)
+                                         net_clearances, board_edge_clearance, AT_BOUND if last is not None else 0.0)
+@@ -8416,7 +8420,8 @@ def smooth_octolinear_chains(results, pcb_data: PCBData, scope_net_ids=None,
+                             key = (x1, y1, x2, y2, closed)
                              v = _cmemo.get(key)
                              if v is None:
--                                v = _cmemo[key] = clears(x1, y1, x2, y2, layer, net_id, w)
-+                                v = _cmemo[key] = (clears(x1, y1, x2, y2, layer, net_id, w)
+-                                v = _cmemo[key] = clears(x1, y1, x2, y2, layer, net_id, w, closed)
++                                v = _cmemo[key] = (clears(x1, y1, x2, y2, layer, net_id, w, closed)
 +                                                   and not segment_charged(net_id, layer, x1, y1, x2, y2))
                              return v
  
                          _bmemo = {}
 diff --git a/py_router/plan_together.py b/py_router/plan_together.py
-index 88fb74570feb6d6e94d4c7f25ddc872a7e6ee9f8..07621b20bfad2b544c0b7e32e03c972000216a46 100644
+index b871873e035000599bdf3a2572c6c655ef6757d0..8644f042dde9644501f8012d290085526fd188de 100644
 --- a/py_router/plan_together.py
 +++ b/py_router/plan_together.py
-@@ -82,7 +82,7 @@ planned pad by pad (THE SUPPLY PADS, below); one poured on the outer layers alon
- clearance of its own, or of a width an impedance asks or a rule of the board holds, is not planned (the router lays it at
- its own sizes); nor is a net a rule of the board keeps off a layer (net_keepouts.banned_layers)
+@@ -102,7 +102,7 @@ planned pad by pad (THE SUPPLY PADS, below); one poured on the outer layers alon
+ width an impedance asks is not planned (the router lays it at its own size); nor is a net a
+ rule of the board keeps off a layer (net_keepouts.banned_layers)
  or a keep-away rule prices (keep_away): the router's search holds the first by the net's own layer costs and prices
 -the second on its own cost map, and the plan has neither. Whatever is kept is asked the keep-outs once more AS DRAWN, the
 +the second on its own cost map, and the plan has neither. (A --soft-costs region it does price: plan_routes' `pays`.) Whatever is kept is asked the keep-outs once more AS DRAWN, the
  board's and those that bind its net alone (check_drc.copper_keepout_gate, what the router's own ends are asked): a route with
  a track or a via in one is left to the search, a supply pad's via to the plane step. The piece from a pad's middle to the
  way's end, which the base map does not ask, is not drawn there where the way ends on the pad anyway (_idle_joints).
-@@ -670,6 +670,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+@@ -867,6 +867,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
      plan_search is the same search, and is used where the crate has it)."""
      from routing_config import REFERENCE_GRID_STEP
-     from check_drc import copper_keepout_gate, point_to_pad_distance
+     from check_drc import copper_keepout_gate, point_depth_in_pad, point_to_pad_distance
 +    from intent_costs import plan_charges
      t0 = time.time()
      paint = functools.partial(_paint, holes=getattr(config, 'hole_rules', None))
      log = log or (lambda *_a: None)
-@@ -1168,6 +1169,51 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
-             if len(off_own[nid]):
-                 tables.remove_blocked_vias_batch(off_own[nid])
+@@ -1458,11 +1459,14 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
  
-+    # THE REGIONS OF --soft-costs (intent_costs): what they charge a net is its history's while its route is searched (None:
-+    # no region)
-+    charge = plan_charges(config, LC, LC_TAP, tapn, via_mm * cmin, (I0, J0, W, H))
+     dear = {}                                     # {the ground that nets pay for: dearer's answer, and what it was read from}
+     pays = {}                                     # {a net's id: which of these is its}
++    due_now = {}                                  # {the net searched now: that, with what the regions of --soft-costs charge it}
+ 
+     def dearer(nid):
+         """how much dearer a step on each cell is to the net NID and a via at each place, for the ground it pays for
+         (net_keepouts.priced): (the cells' table, of numbers that stand for a price; the prices of a step by them; the places' table, and
+         the prices of a via); None where there is none"""
++        if nid in due_now:
++            return due_now[nid]
+         if nid not in pays:
+             from net_keepouts import priced
+             its = priced(pcb, (nid,), config) if bound_here else []
+@@ -1524,6 +1528,59 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+             OWN.put(u, was[0])
+             HIST.put(u, was[1])
+ 
++    # THE REGIONS OF --soft-costs (intent_costs): what they charge a net is ground it pays for besides (dearer) while its route
++    # is searched (None: no region)
++    of_regions = plan_charges(config, LC, LC_TAP, tapn, via_mm * cmin, (I0, J0, W, H))
++    with_dues = {}                                # {the ground a net pays for besides: tables with room for the regions' prices}
 +
 +    @contextlib.contextmanager
-+    def pays(nid, pf):
-+        """what the regions charge the net, on the tables its search reads for the block, for a search at the price `pf` of the
-+        others' ways: that multiplies a cell's history, and the router adds a region's cost to it. The copper of a sibling tap
++    def charged(nid, pf):
++        """what the regions charge the net, among what its search pays for besides for the block, for a search at the price `pf` of
++        the others' ways: that multiplies such ground, and the router adds a region's cost to it. The copper of a sibling tap
 +        (KIN, below 0) stays what it costs: it is laid once"""
-+        cells, dues, at, via_dues = charge(nid) or (NOTHING, NOTHING, NOTHING, NOTHING)
-+        if fast is not None:
-+            its = ((HIST_A, USE_A, cells, dues), (VHIST_A, VUSE_SA if VOWN_A is VOWN_SA else VUSE_A, at, via_dues))
-+            was = [tab[u] for tab, _use, u, _d in its]
-+            for (tab, use, u, d), old in zip(its, was):
-+                tab[u] = old + np.where(old < 0, 0.0, d / (1.0 + pf * use[u]))
-+        else:
-+            its = [(u, USE[u], d) for u, d in zip(cells.tolist(), dues.tolist())] + [
-+                (('v', i), VUSE[i], d) for i, d in zip(at.tolist(), via_dues.tolist())]
-+            was = {k: hist[k] for k, _use, _d in its if k in hist}
-+            hist.update([(k, was.get(k, 0.0) + d / (1.0 + pf * use)) for k, use, d in its])
++        got = of_regions(nid) if of_regions is not None else None
++        if got is None:
++            yield
++            return
++        its, key = dearer(nid), pays[nid]
++        if (key, id(got)) not in with_dues:
++            tabs = CellTable(nL, H, W), CellTable(1, H, W)
++            for tab, was, n in zip(tabs, (its[0], its[2]) if its else (), (nL * N, N)):
++                at = np.arange(n, dtype=np.int64)
++                k_ = was.take(at)
++                tab.put(at[k_ > 0], k_[k_ > 0])
++            with_dues[key, id(got)] = tabs, got
++        out = []
++        for k, (tab, past, use, cells, dues) in enumerate(zip(
++                with_dues[key, id(got)][0], (HIST, VHIST), (USE, VUSE_S if VOWN is VOWN_S else VUSE), got[::2], got[1::2])):
++            due = np.where(PRICE[past.take(cells)] < 0, 0.0, dues / (1.0 + pf * use.take(cells)))
++            by = np.zeros(1)
++            if its:
++                by = its[2 * k + 1]
++                due = due + by[its[2 * k].take(cells)]
++            each, of = np.unique(due, return_inverse=True)
++            tab.put(cells, of.reshape(-1) + len(by))
++            out += [tab, np.concatenate([by, each])]
++        due_now[nid] = tuple(out)
 +        try:
 +            yield
 +        finally:
-+            if fast is not None:
-+                for (tab, _use, u, _d), old in zip(its, was):
-+                    tab[u] = old
-+            else:
-+                for k, _use, _d in its:
-+                    del hist[k]
-+                hist.update(was)
++            del due_now[nid]
 +
 +    def paid(nid, leg):
 +        """what a leg's way pays the regions, in the search's price"""
-+        got = charge(nid)
++        got = of_regions(nid)
 +        if got is None:
 +            return 0.0
 +        P, c, lc = np.asarray(leg, dtype=np.int64), 0.0, np.asarray(LC_TAP if nid in tapn else LC)
@@ -456,23 +517,23 @@ index 88fb74570feb6d6e94d4c7f25ddc872a7e6ee9f8..07621b20bfad2b544c0b7e32e03c9720
 +            c += float((cost[on] * dues[np.searchsorted(its, u[on])]).sum())
 +        return c
 +
-     # Two routes are compared cell to cell at the track pitch (what is kept is checked as drawn, at the end). A via
+     # Two routes are compared cell to cell at the track pitch (what is kept is checked as drawn, at the end), that of the larger of
+     # the clearances the two keep: `t` of AT holds the reaches of two nets that keep `t.c` from one another. A via
      # keeps its own reach from a track, and from another route's via the larger of the copper's and the holes' spacing.
-     sep = track + clearance
-@@ -1630,7 +1676,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+@@ -2016,7 +2073,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
              for leg in legs:
                  out += ([None] if out else []) + leg
                  held_v |= own_vias(leg)
--        with keep_off(s['nid']):
-+        with keep_off(s['nid']), contextlib.nullcontext() if charge is None else pays(s['nid'], pf / SQUEEZE):
-             if tables.held:
+-        with across(s['nid']), keep_off(s['nid']):
++        with across(s['nid']), keep_off(s['nid']), charged(s['nid'], pf / SQUEEZE):
+             if tables.held[0]:
                  # (a leg may end on a cell closed otherwise -- its own pad's, where a neighbour's reach lies over
                  # it --, never on one a keep-out closes to it: such a cell is no target)
-@@ -1722,6 +1768,15 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+@@ -2103,6 +2160,15 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
          wide_ = window(src, tgt, WIN_GROW * (WIN_MAX - 1), near=False)
          if way is None and wide_ != win_:
              way = search_leg_in(nid, pf, src, tgt, txy, wide_)
-+        elif charge is not None and wide_ != win_:
++        elif of_regions is not None and wide_ != win_:
 +            # (A WAY THAT PAYS A REGION, the way round it wider than the window: asked again as far out as what it pays is
 +            # worth -- a way k cells out and back is 2 (sqrt 2 - 1) k cells longer at least --, the widest window at most)
 +            k = int(paid(nid, way) / (2.0 * (SQ2 - 1.0) * h * cmin))
@@ -484,19 +545,19 @@ index 88fb74570feb6d6e94d4c7f25ddc872a7e6ee9f8..07621b20bfad2b544c0b7e32e03c9720
          if way is None and wide_ != win_:
              no_way.add(key)
          if way is None and pad_vias.get(nid):
-@@ -2276,6 +2331,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
-             c += (via_mm * cmin * (1.0 + max(VIA_NECK.values()) * (VROOM_A[to[at_via] % N] > 0))).sum()
+@@ -2697,6 +2763,7 @@ def plan_routes(pcb, config, net_ids, base, rounds=ROUNDS, log=None, search=None
+             c += (via_mm * cmin * (1.0 + VIA_NECK * (VROOM.take(to[at_via] % N) > 0))).sum()
              to, d = to[~at_via], d[~at_via]
              c += (np.where((d == 1) | (d == W), h, h * SQ2) * np.asarray(LC)[to // N] * (1.0 + NECK * dear_at(nid, to))).sum()
-+            c += paid(nid, leg) if charge is not None else 0.0
++            c += paid(nid, leg) if of_regions is not None else 0.0
          return float(c)
  
      def make_room():
 diff --git a/py_router/route.py b/py_router/route.py
-index 5548b227470955113150497dc4791b7225471d88..fcd4395e960b965415b1b387495d69a0c58d8839 100644
+index 9f2b623d8e124e2629461e9cc318206ea05e8090..d1b1d5197ab3b7bbc8e1bfd4cd6e6d2b3c170df1 100644
 --- a/py_router/route.py
 +++ b/py_router/route.py
-@@ -12510,6 +12510,11 @@ For differential pair routing, use route_diff.py:
+@@ -12942,6 +12942,11 @@ For differential pair routing, use route_diff.py:
      # Router algorithm parameters
      parser.add_argument("--grid-step", type=float, default=defaults.GRID_STEP,
                          help=f"Grid resolution in mm (default: {defaults.GRID_STEP})")
@@ -508,7 +569,7 @@ index 5548b227470955113150497dc4791b7225471d88..fcd4395e960b965415b1b387495d69a0
      parser.add_argument("--via-cost", type=int, default=defaults.VIA_COST,
                          help=f"Penalty for placing a via, in 0.1mm grid steps (default: {defaults.VIA_COST} = {defaults.VIA_COST * 0.1:g}mm of path; mm-equivalent at any --grid-step)")
      parser.add_argument("--via-proximity-cost", type=int, default=defaults.VIA_PROXIMITY_COST,
-@@ -13271,6 +13276,10 @@ For differential pair routing, use route_diff.py:
+@@ -13716,6 +13721,10 @@ For differential pair routing, use route_diff.py:
  
      print(f"Routing {len(net_names)} nets: {net_names[:5]}{'...' if len(net_names) > 5 else ''}")
  
@@ -520,10 +581,10 @@ index 5548b227470955113150497dc4791b7225471d88..fcd4395e960b965415b1b387495d69a0
      # this board's nets so the obstacle-map builders price each pre-placed obstacle at its own
      # net-class clearance (KiCad's max(classA, classB)). None/absent -> empty map -> prior
 diff --git a/py_router/routing_context.py b/py_router/routing_context.py
-index 760f18d5a765d2276bfb0a5ee2df97513e38c770..257bc9f74043b00569e9979341bc29599971fa99 100644
+index 13e38b27e656d1964c02a0a8af789aa40b49a367..804494fde8826d548e632a708886f3e1c870b6c4 100644
 --- a/py_router/routing_context.py
 +++ b/py_router/routing_context.py
-@@ -595,15 +595,17 @@ def build_single_ended_obstacles(
+@@ -657,15 +657,17 @@ def build_single_ended_obstacles(
      # stub surplus, one composition pass)
      from congestion_field import congestion2_rows
      from history_congestion import add_history_source
@@ -542,7 +603,7 @@ index 760f18d5a765d2276bfb0a5ee2df97513e38c770..257bc9f74043b00569e9979341bc2959
              config, pcb_data, net_id),
          config=config)
      # Congestion v2 (#424): demand/capacity field, owner-exempt (no-op
-@@ -696,6 +698,7 @@ def build_incremental_obstacles(
+@@ -758,6 +760,7 @@ def build_incremental_obstacles(
      # stub surplus + congestion v2, #590 history, one composition pass)
      from congestion_field import congestion2_rows
      from history_congestion import add_history_source
@@ -550,7 +611,7 @@ index 760f18d5a765d2276bfb0a5ee2df97513e38c770..257bc9f74043b00569e9979341bc2959
      from keep_away import add_keepaway_source
      # Phase 3 hands this builder routed_net_ids WITH net_id in it (its main
      # route is in); congestion2_rows already takes the owner out of its own
-@@ -705,10 +708,11 @@ def build_incremental_obstacles(
+@@ -767,10 +770,11 @@ def build_incremental_obstacles(
      merge_track_proximity_costs(
          obstacles,
          _per_net_cost_sources(track_proximity_cache, (net_id,)),
@@ -563,7 +624,7 @@ index 760f18d5a765d2276bfb0a5ee2df97513e38c770..257bc9f74043b00569e9979341bc2959
              config, pcb_data, net_id) or None,
          config=config)
  
-@@ -837,15 +841,17 @@ def prepare_obstacles_inplace(
+@@ -899,15 +903,17 @@ def prepare_obstacles_inplace(
      # stub surplus, one composition pass)
      from congestion_field import congestion2_rows
      from history_congestion import add_history_source
@@ -583,10 +644,10 @@ index 760f18d5a765d2276bfb0a5ee2df97513e38c770..257bc9f74043b00569e9979341bc2959
          config=config)
  
 diff --git a/tests/gui_parity/test_manifest_plan_parity.py b/tests/gui_parity/test_manifest_plan_parity.py
-index 8fe8af330541c5d057616c8378384828365eef83..932117b6787c64cb15f7d03e860e06986768dabc 100644
+index 70efc13b5db2f73d381fb6510f02918d8a0f3b3d..063efcd62da639090cb5afecff76f5f8b9b0f3b7 100644
 --- a/tests/gui_parity/test_manifest_plan_parity.py
 +++ b/tests/gui_parity/test_manifest_plan_parity.py
-@@ -871,7 +871,11 @@ ROUTE_CLI_ONLY = {
+@@ -872,7 +872,11 @@ ROUTE_CLI_ONLY = {
  # replay routed every net), the keepout / guide-corridor layer and spacing
  # flags (controls that were never reset), and --no-fix-drc-settings (its
  # checkbox was a preference no step reset); each left when its fix landed.

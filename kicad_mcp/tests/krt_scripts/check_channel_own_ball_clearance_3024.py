@@ -35,6 +35,9 @@ import tempfile
 ROOT = os.environ['KRT_ROOT']            # the KRT checkout under test
 
 PITCH, N = 0.8, 6
+# The board's hole clearance. A 0.3 / 0.15 via beside a track at 0.15 leaves 0.225 to its hole:
+# under KiCad's own 0.25, and KRT 0.26 takes such an escape back (#1373).
+HOLE = 0.2
 CX, CY = 100.0, 100.0
 NOTE = 'Dropped ball(s) on U1'
 CU = {1: ['F.Cu'], 2: ['F.Cu', 'B.Cu'], 4: ['F.Cu', 'In1.Cu', 'In2.Cu', 'B.Cu']}
@@ -82,6 +85,8 @@ def _fanout(tmp, layers, pairs, method, ball=0.5, track=0.2, clearance=0.15):
     src, dst = (os.path.join(tmp, f) for f in ('in.kicad_pcb', 'out.kicad_pcb'))
     with open(src, 'w') as fh:
         fh.write(_board_text(ball, pairs))
+    with open(os.path.join(tmp, 'in.kicad_pro'), 'w') as fh:
+        json.dump({'board': {'design_settings': {'rules': {'min_hole_clearance': HOLE}}}}, fh)
     cmd = [sys.executable, '-X', 'utf8', os.path.join(ROOT, 'py_router', 'bga_fanout.py'),
            src, '--output', dst, '--component', 'U1', '--layers', *CU[layers],
            '--track-width', str(track), '--clearance', str(clearance),

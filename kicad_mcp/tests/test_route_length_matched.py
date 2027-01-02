@@ -472,10 +472,10 @@ def test_the_fused_arm_detector_sees_the_0_15_11_trombone():
 def test_route_length_matched_live(tmp_path):
     require_krt()
     backend = KiCadRoutingToolsBackend()
-    # SR-1567 item 3: re-recorded at the pinned 0.22.0; #908: measured on 0.25.0.
-    # Those are the only versions this fixture + width was measured on.
+    # SR-1567 item 3: re-recorded at the pinned 0.22.0; #908: measured on 0.25.0;
+    # #1373: on 0.26.0. Those are the only versions this fixture + width was measured on.
     from tests.util.krt_calibration import krt_version_calibrated
-    krt_version_calibrated({(0, 22), (0, 25)}, what="length-matched DQ0/DQ1 meander")
+    krt_version_calibrated({(0, 22), (0, 25), (0, 26)}, what="length-matched DQ0/DQ1 meander")
     from kicad_mcp.authoring.pcb_writer import build_pcb
 
     # Two nets of deliberately different pad spans → the matcher must meander

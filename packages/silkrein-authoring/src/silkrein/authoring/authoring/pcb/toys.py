@@ -275,7 +275,10 @@ def spec_boxed_pad() -> dict:
         _net("Z", [("R1", "1"), ("R2", "1")]),
         _net("W", [("R1", "2"), ("R2", "2")]),
     ]
-    return {"board": dict(_BOARD_2L, size_mm=[22.0, 16.0]), "parts": parts, "nets": nets}
+    # no narrower track is allowed: at 0.15 mm KRT 0.26 finds a way out, one KiCad passes (#1373)
+    rules = dict(_BOARD_2L["design_rules"], min_track_width_mm=0.25)
+    return {"board": dict(_BOARD_2L, size_mm=[22.0, 16.0], design_rules=rules),
+            "parts": parts, "nets": nets}
 
 
 def spec_adjacent_pins() -> dict:
