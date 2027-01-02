@@ -214,7 +214,7 @@
         "track_mm": 47.14,
         "vias": 5
       },
-      "isolates": "FB↔SW isolation AND FB routability",
+      "isolates": "FB\u2194SW isolation AND FB routability",
       "krt": {
         "already_connected": [],
         "available": true,
@@ -242,7 +242,7 @@
         "known": {
           "isolation": {
             "applicable": true,
-            "detail": "min FB↔SW pad clearance 4.31mm",
+            "detail": "min FB\u2194SW pad clearance 4.31mm",
             "margin": 1.0,
             "measured": 4.31,
             "rule": 4,
@@ -363,7 +363,7 @@
           "loop_min": [
             {
               "applicable": true,
-              "detail": "C1:0.4  [geometric floor 0.44mm² (A/d·d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
               "margin": 1.0,
               "measured": 0.44,
               "rule": 1,
@@ -664,7 +664,7 @@
         "known": {
           "en_rule": {
             "applicable": true,
-            "detail": "C3 power leg 2.48mm (slack 0.75); GND leg 4.36mm vs pin_sep 1.27 [pwr 1.00/gnd 0.39]; 1 cap(s) on EN; ΣL≈32.60nH",
+            "detail": "C3 power leg 2.48mm (slack 0.75); GND leg 4.36mm vs pin_sep 1.27 [pwr 1.00/gnd 0.39]; 1 cap(s) on EN; \u03a3L\u224832.60nH",
             "margin": 0.6926,
             "measured": 0.75,
             "rule": 3,
@@ -766,7 +766,7 @@
           "loop_min": [
             {
               "applicable": true,
-              "detail": "C1:0.4  [geometric floor 0.44mm² (A/d·d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
               "margin": 1.0,
               "measured": 0.44,
               "rule": 1,
@@ -794,50 +794,49 @@
     "rail_ladder_2": {
       "fr": {
         "floor": 0,
-        "jar": "2.5.0",
+        "jar": "2.6.0",
         "n": 3,
-        "note_510": "#510: via ceiling 0 -> 5 for Freerouting 2.6.0 (router-added vias on PGND2 x3, VOUT2 x2), measured twice with the optimiser cap, identical; floor 0 unchanged. The samples above are the 2.5.0 bless.",
         "samples": [
           {
             "drc_errors": 0,
             "floor": 0,
             "ok": true,
             "reason": null,
-            "secs": 9.5,
+            "secs": 6.5,
             "stage": null,
-            "track_mm": 65.29,
+            "track_mm": 68.4,
             "unconnected": 0,
-            "vias": 0,
-            "vias_built": 29
+            "vias": 3,
+            "vias_built": 0
           },
           {
             "drc_errors": 0,
             "floor": 0,
             "ok": true,
             "reason": null,
-            "secs": 9.2,
+            "secs": 6.4,
             "stage": null,
-            "track_mm": 65.29,
+            "track_mm": 68.4,
             "unconnected": 0,
-            "vias": 0,
-            "vias_built": 29
+            "vias": 3,
+            "vias_built": 0
           },
           {
             "drc_errors": 0,
             "floor": 0,
             "ok": true,
             "reason": null,
-            "secs": 9.1,
+            "secs": 6.4,
             "stage": null,
-            "track_mm": 65.29,
+            "track_mm": 68.4,
             "unconnected": 0,
-            "vias": 0,
-            "vias_built": 29
+            "vias": 3,
+            "vias_built": 0
           }
         ],
-        "secs_max": 9.5,
-        "track_mm": 65.29,
-        "vias": 5
+        "secs_max": 6.5,
+        "track_mm": 68.4,
+        "vias": 3
       },
       "isolates": "multi-rail residual x2",
       "krt": {
@@ -854,8 +853,8 @@
           "placement_bound_nets": 0
         }
       },
-      "note_853": "2027-01-01 #853: PGND2..PGND4 now read as grounds, so only PGND is poured, on the bottom layer. The krt block was re-recorded on that board (rev); the fr block was NOT (no Freerouting in that session) and still holds samples from the board with a front pour.",
-      "rev": "834be18d5",
+      "note_853": "2027-01-01 #853: PGND2..PGND4 now read as grounds, so only PGND is poured, on the bottom layer. The krt block was re-recorded on that board on 2027-01-01 and the fr block on 2027-01-02 (Freerouting 2.6.0, three runs, identical): no front pour, so no stitching vias are built and the router adds its own.",
+      "rev": "8526864a0",
       "route_free": {
         "considerations": {
           "mean": 0.9314,
@@ -869,7 +868,7 @@
           "loop_min": [
             {
               "applicable": true,
-              "detail": "C1:0.4  [geometric floor 0.44mm² (A/d·d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
               "margin": 1.0,
               "measured": 0.44,
               "rule": 1,
@@ -897,50 +896,49 @@
     "rail_ladder_4": {
       "fr": {
         "floor": 0,
-        "jar": "2.5.0",
+        "jar": "2.6.0",
         "n": 3,
-        "note_510": "#510: via ceiling 0 -> 4 for Freerouting 2.6.0 (router-added vias on SW2 x2, PGND3 x2), measured twice with the optimiser cap, identical; floor 0 unchanged. The samples above are the 2.5.0 bless.",
         "samples": [
           {
             "drc_errors": 0,
             "floor": 0,
             "ok": true,
             "reason": null,
-            "secs": 14.0,
+            "secs": 7.3,
             "stage": null,
-            "track_mm": 170.7,
+            "track_mm": 148.94,
             "unconnected": 0,
-            "vias": 0,
-            "vias_built": 50
+            "vias": 9,
+            "vias_built": 0
           },
           {
             "drc_errors": 0,
             "floor": 0,
             "ok": true,
             "reason": null,
-            "secs": 12.9,
+            "secs": 7.3,
             "stage": null,
-            "track_mm": 170.7,
+            "track_mm": 148.94,
             "unconnected": 0,
-            "vias": 0,
-            "vias_built": 50
+            "vias": 9,
+            "vias_built": 0
           },
           {
             "drc_errors": 0,
             "floor": 0,
             "ok": true,
             "reason": null,
-            "secs": 13.5,
+            "secs": 7.2,
             "stage": null,
-            "track_mm": 170.7,
+            "track_mm": 148.94,
             "unconnected": 0,
-            "vias": 0,
-            "vias_built": 50
+            "vias": 9,
+            "vias_built": 0
           }
         ],
-        "secs_max": 14.0,
-        "track_mm": 170.7,
-        "vias": 4
+        "secs_max": 7.3,
+        "track_mm": 148.94,
+        "vias": 9
       },
       "isolates": "multi-rail residual x4",
       "krt": {
@@ -957,8 +955,8 @@
           "placement_bound_nets": 0
         }
       },
-      "note_853": "2027-01-01 #853: PGND2..PGND4 now read as grounds, so only PGND is poured, on the bottom layer. The krt block was re-recorded on that board (rev); the fr block was NOT (no Freerouting in that session) and still holds samples from the board with a front pour.",
-      "rev": "834be18d5",
+      "note_853": "2027-01-01 #853: PGND2..PGND4 now read as grounds, so only PGND is poured, on the bottom layer. The krt block was re-recorded on that board on 2027-01-01 and the fr block on 2027-01-02 (Freerouting 2.6.0, three runs, identical): no front pour, so no stitching vias are built and the router adds its own.",
+      "rev": "8526864a0",
       "route_free": {
         "considerations": {
           "mean": 0.9314,
@@ -972,7 +970,7 @@
           "loop_min": [
             {
               "applicable": true,
-              "detail": "C1:0.4  [geometric floor 0.44mm² (A/d·d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
+              "detail": "C1:0.4  [geometric floor 0.44mm\u00b2 (A/d\u00b7d_floor, chain-stepped): C1(r0) 0.4/0.4; flat band stands]",
               "margin": 1.0,
               "measured": 0.44,
               "rule": 1,
