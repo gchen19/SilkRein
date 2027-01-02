@@ -9,8 +9,9 @@ The names of the pins on the bus side make a part a candidate (``CANH``, ``LIN``
 ``B``). The electrical types of ``RXD`` and ``TXD`` then settle it: ``RXD`` sends or ``TXD``
 listens. An ``RXD`` typed as an input is a UART device that has a bus as well, unless ``TXD`` is
 an input too; so is a ``TXD`` typed as an output where the bus is no more than an ``A`` and a
-``B``, without a ``DE`` or ``RE``: an encoder's inputs are called that as well. With types that say nothing (``passive``, ``bidirectional``, ``unspecified``) or
-that contradict each other the part stays unsettled.
+``B``, without a ``DE`` or ``RE``: an encoder's inputs are called that as well. With types that
+say nothing (``passive``, ``bidirectional``, ``unspecified``) or that contradict each other the
+part stays unsettled.
 
 A modem chip or a cellular module whose ``RXD`` is an output has no bus side and is not
 recognised here.
