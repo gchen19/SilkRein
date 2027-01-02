@@ -2383,7 +2383,7 @@ This package is the hardware-to-firmware handoff. It reads which MCU pin does wh
    3. A built-in RP2040 or ESP32 / -S3 / -C3 table, or the Nordic rules (`rp2040_functions.py`, `esp32_matrix.py`, `zephyr_nrf_periph.py`).
    4. A datasheet PDF through the LLM extractor. Results stay `undetermined` until the cache JSON says `reviewed: true` (`extraction_trust.demote_unconfirmed`, SR-2617/2668).
 
-   The required function is read from the net name by `zephyr.net_signal`, the same reader used for the table's function names. That covers own-function tokens (`TIM1_CH2`), `AIN`, and kind-only nets through `pinmux_kind` (`MOTOR_PWM`, `VBAT_SENSE`, `CAN_TX`). UART direction comes from the far-end pin name.
+   The required function is read from the net name by `zephyr.net_signal`, the same reader used for the table's function names. That covers own-function tokens (`TIM1_CH2`), `AIN`, and kind-only nets through `pinmux_kind` (`MOTOR_PWM`, `VBAT_SENSE`, `CAN_TX`). UART direction comes from the far-end pin name, crossed for a device and not for a bus transceiver (#1367): `core/authoring/sch/transceiver_pins.py` decides which a part is from all its pins, for this and for `bus_lines`.
    - Per-pin status: `ok | violation | undetermined | not_named`.
    - Violation kinds: `function_unavailable | signal_conflict | bus_split | shared_instance`.
    - Overall verdict: `violations | incomplete | clean`.

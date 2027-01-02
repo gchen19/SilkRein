@@ -166,9 +166,12 @@ def required_function(row: dict, parts: dict, vocabulary: list[str],
             if way["signal"] is None:
                 req["signals"] = sorted({sig["signal"], OPPOSITE[sig["signal"]]})
                 req["direction_unknown"] = way["why"]
-                req.update({k: way[k] for k in ("far_signal", "evidence", "label") if k in way})
+                req.update({k: way[k] for k in ("far_signal", "evidence", "label", "unsettled")
+                            if k in way})
             else:
                 req["basis"] += f"; direction from the far end ({way['evidence']})"
+            if "transceiver" in way:
+                req["transceiver"] = way["transceiver"]
         elif sig["signal"] in ("mosi", "miso"):
             seen, req["far"] = PN.spi_far_end(row["peers"], parts, series)
             if seen and sig["signal"] not in seen:
@@ -270,10 +273,10 @@ def _settle_direction(req: dict, funcs: list[str], any_pin: bool) -> dict:
     third witness. The far end's reading then stands, to be met or violated.
     A pin that can carry both (a GPIO matrix, an nRF) settles nothing."""
     far = req.get("far_signal")
-    if far is not None and any_pin:
+    if any_pin and (far is not None or "unsettled" in req):
         return {**req, "contradicted": (
             f"{req['direction_unknown']}, and Nordic routes either to any GPIO: "
-            f"{_spell(req)} or {_spell(req, far)}")}
+            f"{_spell(req)} or {_spell(req, far or OPPOSITE[req['named']])}")}
     if far is None or all(_candidates(req, s, funcs) for s in req["signals"]):
         return req
     out = {k: v for k, v in req.items() if k not in ("direction_unknown", "far_signal")}
@@ -355,7 +358,8 @@ def _check_serial(req: dict, funcs: list[str], table: PF.PinFunctionTable,
                 "available": serial_here, "detail": (
                     f"pin cannot carry {wanted}"
                     + (f"; serial functions it has: {', '.join(serial_here)}"
-                       if serial_here else "; it has no UART/I2C/SPI function at all"))}
+                       if serial_here else "; it has no UART/I2C/SPI function at all")
+                    + (f". {req['transceiver']}" if "transceiver" in req else ""))}
     if "direction_unknown" in req:
         can = sorted(fn for fns in per_signal.values() for fn in fns)
         as_named = bool(per_signal[req["named"]])

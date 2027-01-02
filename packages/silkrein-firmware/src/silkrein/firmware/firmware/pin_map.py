@@ -26,8 +26,10 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from silkrein.core.authoring.sch.pin_roles import normalize_pin_segments, pin_name_roles
+from silkrein.core.authoring.sch.transceiver_pins import read_transceiver
 from silkrein.core.schematic import origin_schematic, schematic_not_found
 from silkrein.firmware.firmware.processors import processor_name
+from silkrein.firmware.firmware.uart_direction import is_connector
 
 __all__ = [
     "FORMATS", "PinMapError", "build_pin_map", "classify_mcu",
@@ -190,6 +192,17 @@ def classify_mcu(comp: dict, pins: list[dict]) -> dict | None:
     return None
 
 
+def transceiver_mark(ref: str, comp: dict, pins: list[dict]) -> dict | None:
+    """``{bus, settled}`` when ``comp`` is a bus transceiver, whose ``RXD`` is its output to the
+    MCU (#1367). It takes ALL the part's pins: the bus side is never on an MCU's net. An MCU
+    with a transceiver of its own and a connector are none."""
+    found = read_transceiver((p["name"], p["type"]) for p in pins)
+    if (found is None or is_connector(ref, f"{comp['lib']}:{comp['part']}")
+            or classify_mcu(comp, pins) is not None):
+        return None
+    return found._asdict()
+
+
 def _coverage(candidates: list[tuple[str, dict, list[dict]]]) -> str:
     """The end of a refusal: which of ``(ref, comp, pins)`` is an application
     processor, by name, and what is supported (read off the tables above)."""
@@ -334,10 +347,12 @@ def build_pin_map(netlist: dict, ref: str | None = None) -> dict:
         if r not in comps:
             continue
         names = {p["num"]: p["name"] for p in pins_of(r)}
+        mark = transceiver_mark(r, comps[r], pins_of(r))
         parts[r] = {"value": comps[r]["value"],
                     "lib_id": f"{comps[r]['lib']}:{comps[r]['part']}",
                     "pins": {n: names.get(n, "")
-                             for n in sorted(mentioned[r], key=_natural)}}
+                             for n in sorted(mentioned[r], key=_natural)},
+                    **({"transceiver": mark} if mark else {})}
     from silkrein.firmware.firmware.series_walk import series_parts
     return {"mcus": mcus, "parts": parts, "mcu_refs": sorted(
         (r for r in comps if classify_mcu(comps[r], pins_of(r)) is not None),

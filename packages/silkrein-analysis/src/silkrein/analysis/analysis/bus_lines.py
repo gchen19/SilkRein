@@ -44,6 +44,11 @@ from silkrein.analysis.analysis.connector_protection import (
 )
 from silkrein.analysis.analysis.graph import NetGraph
 from silkrein.analysis.analysis.i2c_pullups import _far_net, _series_nets
+from silkrein.core.authoring.sch.transceiver_pins import (
+    CAN_SIDE,
+    RS485_CONTROL,
+    read_transceiver,
+)
 from silkrein.core.diff_pair_names import USB_DATA, find_diff_pairs
 
 #: bus -> its two lines, as a message names them
@@ -56,7 +61,6 @@ _SPI_NAMES = {"SDI": "SDA", "SCK": "SCL"}
 _USB = re.compile(rf"(?:{USB_DATA}_?[+P])", re.IGNORECASE)
 _NOT_USB2 = re.compile(r"[RT]X|SS", re.IGNORECASE)
 _CAN = re.compile(r"CAN\d*_?H", re.IGNORECASE)
-_RS485_CONTROL = re.compile(r"DE\d*|[/~{]*RE[}]?\d*|DE/.*")
 #: One segment of a pin name that is a general-purpose pad: the rest of the name is a choice.
 _PAD = re.compile(r"P[A-K]\d+|P\d+[._]\d+|(?:GP|GPIO|IO)[A-Z]*_?\d+|MIO.*", re.IGNORECASE)
 _UART = re.compile(r"(?P<head>(?:U|(?:LP)?US?ART)?\d*_?)(?P<role>TX|RX)D?(?P<tail>\d*)",
@@ -65,9 +69,6 @@ _UART_FUNCTION = re.compile(r"(?:LP)?US?ART\d*_(TX|RX)", re.IGNORECASE)
 _CAN_FUNCTION = re.compile(r"(?:(?:FD)?CAN|TWAI)\d*_?(TX|RX)D?", re.IGNORECASE)
 #: One word of a net's name that says whose turn it is: ``RX``, ``RXD1``, ``CANRX``.
 _UART_WORD = re.compile(r"(?:(?:FD)?CAN|TWAI|LIN|IR|IRDA|U|(?:LP)?US?ART)?\d*(TX|RX)D?\d*")
-#: The pins on the far side of a transceiver, which a UART or a CAN controller does not have.
-_CAN_SIDE = re.compile(r"CAN\d*_?(?:H|L|HIGH|LOW|[+-])", re.IGNORECASE)
-_LINE_SIDE = re.compile(r"LIN\d*|LBUS|IRED.*", re.IGNORECASE)
 #: An Ethernet PHY's ``TXD0`` is a data line of its MII, not a UART.
 _MII = re.compile(r"MDIO|MDC|TX_?EN|REF_?CLK|CRS", re.IGNORECASE)
 _DRIVEN = {"output", "tri_state"}
@@ -193,10 +194,9 @@ class _Board:
         return any(pattern.fullmatch(s) for p in self.pins[ref] for s in _segments(p.name))
 
     def transceiver(self, ref: str) -> bool:
-        """A CAN, LIN, RS-485 or infrared part: its ``TXD`` listens and its ``RXD`` sends."""
-        return (self.has(ref, _CAN_SIDE) or self.has(ref, _LINE_SIDE)
-                or ({"A", "B"} <= {p.name for p in self.pins[ref]}
-                    and any(_RS485_CONTROL.fullmatch(p.name) for p in self.pins[ref])))
+        """A CAN, LIN, RS-485 or infrared part: its ``TXD`` listens and its ``RXD`` sends. One
+        whose pin types do not settle that counts too: its bus pins are the best there is."""
+        return read_transceiver((p.name, p.type) for p in self.pins[ref]) is not None
 
     def net_says(self, net: str, bus: str) -> str | None:
         """The line of ``bus`` the net's own name names. KiCad's automatic name repeats a pin."""
@@ -271,7 +271,7 @@ def _buses(board: _Board) -> list[_Bus]:
         for bus, pairs in _net_pairs(named).items():
             out += [_Bus(bus, ref, dict(zip(LINES[bus], (named[a], named[b]), strict=True)))
                     for a, b in pairs]
-        if {"A", "B"} <= set(named) and any(_RS485_CONTROL.fullmatch(p.name) for p in pins):
+        if {"A", "B"} <= set(named) and any(RS485_CONTROL.fullmatch(p.name) for p in pins):
             out.append(_Bus("rs485", ref, {"A": named["A"], "B": named["B"]}))
     return [b for b in out if not b.unsure or _is_i2c(board, b, out)]
 
@@ -469,7 +469,7 @@ def _check_uart(board: _Board, report: _Report) -> None:
 def _ask_far_end(board: _Board, pin: _Pin, report: _Report, *, sends: bool, role: str) -> None:
     """A UART pin whose far end is a chip pin with no UART name: an MCU's, that may say what it
     can carry. Only the sending side is asked about, so one line gives one row."""
-    want, can = "RX" if sends else "TX", board.has(pin.ref, _CAN_SIDE)
+    want, can = "RX" if sends else "TX", board.has(pin.ref, CAN_SIDE)
     for q in board.should_say(pin):
         table = board.functions.get((q.ref, q.pad), ())
         # a pin with CAN's TX and a UART's RX is the wrong one for a CAN transceiver's RXD
