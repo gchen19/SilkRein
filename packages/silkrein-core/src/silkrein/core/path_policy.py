@@ -111,6 +111,7 @@ RULES: dict[str, tuple[Rule, ...]] = {
         "pcb_out",                                                # SR-2605
         "constraints_out",            # plan_isolation_layout's sidecar
         "out_s1p",                    # antenna match: Touchstone written (#612)
+        "out_csv",                    # compare_routes: optional semicolon CSV (#1147)
         "dest",                       # download_jlc_parts_snapshot's SQLite DB
         "sim_dir",                    # openEMS scratch — written AND read back
     )},

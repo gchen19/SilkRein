@@ -45,6 +45,12 @@ def test_arc_length_handles_clockwise_and_long_sweeps(mid, end, sweep):
     assert _arc_length_mm((10.0, 0.0), mid, end) == pytest.approx(10 * sweep, abs=1e-6)
 
 
+def test_arc_length_of_a_whole_circle():
+    """KiCad reads an arc with start == end as a full turn (DRC: 18.8496 mm)."""
+    got = _arc_length_mm((113.0, 110.0), (107.0, 110.0), (113.0, 110.0))
+    assert got == pytest.approx(2 * math.pi * 3, abs=1e-6)
+
+
 def test_arcs_are_read_from_a_kicad_pcb(tmp_path):
     q = 10 / math.sqrt(2)
     pcb = _board(tmp_path / "arcs.kicad_pcb",

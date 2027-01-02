@@ -13,6 +13,7 @@ import math
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from ..arc_geometry import arc_circle
 from .pdn_parse import _parse_pcb
 
 _CSV_HEADER = ["net", "mm", "vias", "delta_mm", "delta_vias",
@@ -21,29 +22,10 @@ _CSV_HEADER = ["net", "mm", "vias", "delta_mm", "delta_vias",
 
 def _arc_length_mm(start, mid, end) -> float:
     """Exact length of the circular arc through ``start -> mid -> end``."""
-    (x1, y1), (x2, y2), (x3, y3) = start, mid, end
-    d = 2.0 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
-    if abs(d) < 1e-12:
+    arc = arc_circle(start, mid, end)
+    if arc is None:      # the three points are in line
         return math.dist(start, mid) + math.dist(mid, end)
-    s1 = x1 * x1 + y1 * y1
-    s2 = x2 * x2 + y2 * y2
-    s3 = x3 * x3 + y3 * y3
-    cx = (s1 * (y2 - y3) + s2 * (y3 - y1) + s3 * (y1 - y2)) / d
-    cy = (s1 * (x3 - x2) + s2 * (x1 - x3) + s3 * (x2 - x1)) / d
-    r = math.hypot(x1 - cx, y1 - cy)
-    if r <= 0:
-        return 0.0
-    a1 = math.atan2(y1 - cy, x1 - cx)
-    am = math.atan2(y2 - cy, x2 - cx)
-    a3 = math.atan2(y3 - cy, x3 - cx)
-    while am < a1:
-        am += 2.0 * math.pi
-    sweep = a3 - a1
-    while sweep < 0:
-        sweep += 2.0 * math.pi
-    if am - a1 > sweep + 1e-6:
-        sweep -= 2.0 * math.pi
-    return r * abs(sweep)
+    return arc.length
 
 
 def measure_routes(pcb_path: Path | str) -> dict:
