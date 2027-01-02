@@ -77,8 +77,9 @@ class BoardPad:
     drill_mm: float = 0.0
     kind: str = "smd"             # smd | thru_hole | np_thru_hole | connect
     # The copper as ``core`` grown by ``radius``: a rect pad is its rect and 0,
-    # a circle a point and r, an oval a segment and r. Exact for a pad at a
-    # multiple of 90 deg; any other angle keeps the (conservative) AABB.
+    # a circle a point and r at any angle, an oval a segment and r. Exact for
+    # an oval or roundrect pad at a multiple of 90 deg; any other angle keeps
+    # the (conservative) AABB.
     core: Rect = (0.0, 0.0, 0.0, 0.0)
     radius: float = 0.0
     # KiCad's own save carries the symbol pin's electrical type and name on the
@@ -463,14 +464,20 @@ def _read_pad(pad, part: BoardPart, net_names, name_to_id) -> BoardPad | None:
         # rectangle, so a comb pad's notches read as copper.
         box = file_pad_box((*part.at, part.rot), pad)
         w, h = box.w, box.h
-    lw, lh = _rotated_size(w, h, prot - part.rot)
-    ww, wh = _rotated_size(w, h, prot)
-    radius = 0.0
-    if abs(prot / 90.0 - round(prot / 90.0)) < 1e-6:
-        if shape in ("circle", "oval"):
-            radius = min(ww, wh) / 2
-        elif shape == "roundrect":
-            radius = _num(sexpr.value_of(pad, "roundrect_rratio", 0.0) or 0.0) * min(ww, wh)
+    if shape == "circle":
+        # A circle is the same at every angle: unlike a rectangle, turning it
+        # does not grow its box (#1320).
+        lw = lh = ww = wh = min(w, h)
+        radius = ww / 2
+    else:
+        lw, lh = _rotated_size(w, h, prot - part.rot)
+        ww, wh = _rotated_size(w, h, prot)
+        radius = 0.0
+        if abs(prot / 90.0 - round(prot / 90.0)) < 1e-6:
+            if shape == "oval":
+                radius = min(ww, wh) / 2
+            elif shape == "roundrect":
+                radius = _num(sexpr.value_of(pad, "roundrect_rratio", 0.0) or 0.0) * min(ww, wh)
     hx, hy = ww / 2 - radius, wh / 2 - radius
     # SR-3531: a drill ``(offset …)`` moves the copper off the pad's position.
     # The file writes it in the pad's frame (absolute angle ``prot``), so it
