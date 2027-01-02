@@ -6634,7 +6634,8 @@ flow depends on them, neither is a gate.
   MCU pin can carry only one of the two, else `undetermined`. Not covered:
   - A symbol with bus pins and types that do not settle it could be a UART device with a bus too:
     `RXD` and `TXD` both `passive`, `bidirectional` or `unspecified` (as on most symbols adopted
-    from a parts shop), or types that contradict each other (both `input`). The pin check leaves
+    from a parts shop), or types that contradict each other (both `input`,
+    or a second port that runs the other way). The pin check leaves
     it `undetermined`, wired right or wrong: set the two pin types. `bus_lines` takes such a part
     for a transceiver, but does not guess from `A` and `B` without a `DE` or `RE`: two TX pins
     joined at such a part are a question there and no violation. Only the data pins count:

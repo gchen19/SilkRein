@@ -261,6 +261,21 @@ def test_rts_and_cts_are_crossed_at_a_transceiver_too():
     ("CAN_RXD output, CAN_TXD input, CANH passive", ("CAN", True)),
     ("HOST_RXD input, HOST_TXD output, CANH passive", None),
     ("MCU_RXD passive, MCU_TXD passive, TX_EN input, CANH passive", ("CAN", False)),
+    # two ports, or a pin beside the data that the list does not know: no pin settles it alone
+    ("HOST_RXD input, HOST_TXD output, RXD output, TXD input, CANH passive", ("CAN", False)),
+    ("RXD1 bidirectional, TXD1 bidirectional, RXD2 output, TXD2 input, LIN passive",
+     ("LIN", False)),
+    ("HOST_RXD bidirectional, HOST_TXD bidirectional, TX_ENA input, A input, B input",
+     ("RS-485", False)),
+    ("HOST_RXD passive, HOST_TXD passive, RX_RDY output, CANH passive", ("CAN", False)),
+    ("RXD passive, TXD output, TXD2 input, A passive, B passive", ("RS-485", False)),
+    ("RXD bidirectional, MCU_TXD input, CANH passive", ("CAN", False)),
+    # a device with its types keeps them beside such a pin
+    ("RXD input, TXD output, TX_ENA input, A input, B input", None),
+    ("RXD input, TXD output, CAN_TXD input, CANH passive", None),
+    # words that are no such pin
+    ("INT_RXD output, INT_TXD input, LIN passive", ("LIN", True)),
+    ("RXD output, TXD input, TX_DIS input, RX_ENABLE input, LIN passive", ("LIN", True)),
     # a module's own CAN port says nothing of its UART
     ("U_RXD passive, U_TXD passive, CAN_RXD output, CAN_TXD input, CANH passive", ("CAN", False)),
     ("UART_RXD passive, UART_TXD passive, CAN_TXD input, CANH passive", ("CAN", False)),
@@ -300,6 +315,17 @@ def test_the_check_of_the_lines_does_not_guess_from_a_and_b_alone(control, cross
     nets[rxd].append("U7.4 RXD bidirectional")
     nets[txd].append("U7.1 TXD bidirectional")
     assert bool(check_bus_lines(_graph(nets))["violations"]) is (control and crossed)
+
+
+@pytest.mark.parametrize("crossed", [False, True])
+def test_the_check_of_the_lines_does_not_judge_one_port_by_another(crossed):
+    """The module's second port listens at its TXD2. That says nothing of RXD and TXD."""
+    rxd, txd = ("B", "A") if crossed else ("A", "B")
+    nets = {"A": ["U6.24 RXD0 bidirectional"], "B": ["U6.25 TXD0 bidirectional"],
+            "SA": ["U7.10 A input"], "SB": ["U7.11 B input"], "T2": ["U7.12 TXD2 input"]}
+    nets[rxd].append("U7.4 RXD bidirectional")
+    nets[txd].append("U7.1 TXD bidirectional")
+    assert check_bus_lines(_graph(nets))["violations"] == []
 
 
 # --- through KiCad ------------------------------------------------------------------

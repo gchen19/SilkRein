@@ -11,7 +11,7 @@ listens. An ``RXD`` typed as an input is a UART device that has a bus as well, u
 an input too; so is a ``TXD`` typed as an output where the bus is no more than an ``A`` and a
 ``B``, without a ``DE`` or ``RE``: an encoder's inputs are called that as well. With types that
 say nothing (``passive``, ``bidirectional``, ``unspecified``) or that contradict each other the
-part stays unsettled.
+part stays unsettled; so it does where a second port or a pin beside the data contradicts.
 
 A modem chip or a cellular module whose ``RXD`` is an output has no bus side and is not
 recognised here.
@@ -31,10 +31,10 @@ _LIN_SIDE = re.compile(r"LIN\d*|LIN[_ -]?BUS\d*|LBUS")
 _LIN_MATE = re.compile(r"[RH]IN\d*")
 _INFRARED_SIDE = re.compile(r"IRED.*")
 #: ``RXD`` itself, with a UART's name before it at most.
-_DATA = re.compile(r"(?:(?:U|(?:LP)?US?ART)\d*[_ -]?)?\d*(TX|RX)D?\d*(?:_\d+)?")
-#: A name with one of these words is a pin beside the data: ``TX_EN``, ``RX_LED``.
-_ASIDE = frozenset({"EN", "ENABLE", "DIS", "DISABLE", "LED", "ACT", "ACTIVE", "IND", "STAT",
-                    "STATUS", "FAULT", "ERR", "BUSY", "SEL", "CLK", "INT"})
+_DATA = re.compile(r"(?:(?:U|(?:LP)?US?ART)\d*[_ -]?)?\d*(TX|RX)D?\d*")
+#: A name with one of these words is a pin beside the data: ``TX_EN``, ``RX_LED``. One that is not
+#: in the list can make two types contradict each other, and never settles anything alone.
+_ASIDE = frozenset({"EN", "ENABLE", "DIS", "DISABLE", "LED"})
 _SENDS = {"output", "tri_state", "open_collector", "open_emitter"}
 
 
@@ -44,23 +44,30 @@ class Transceiver(NamedTuple):
     settled: bool
 
 
-def _types(pins: list[tuple[str, str]]) -> dict[str, set[str]]:
-    """The electrical types of the data pins. Those called ``RXD`` and ``TXD`` go first: a module
-    may have a ``CAN_RXD`` beside its UART. Without them a longer name counts (``MCU_RXD``,
-    ``RXD_A``, ``CAN_TXD``), which the reading of the far pin takes for ``RXD`` too."""
-    found: dict[str, set[str]] = {"TX": set(), "RX": set()}
-    segments = [(s, kind) for name, kind in pins for s in normalize_pin_segments(name)]
-    for segment, kind in segments:
+_Types = dict[str, set[str]]
+
+
+def _types(pins: list[tuple[str, str]]) -> tuple[_Types, _Types]:
+    """The electrical types of the data pins, then those of every pin with a TX or RX in its name.
+
+    The data pins are the ones called ``RXD`` and ``TXD``: a module may have a ``CAN_RXD`` beside
+    its UART. Without them they are the longer names (``MCU_RXD``, ``RXD_A``, ``CAN_TXD``), which
+    the reading of the far pin takes for ``RXD`` too."""
+    plain: _Types = {"TX": set(), "RX": set()}
+    wide: _Types = {"TX": set(), "RX": set()}
+    for segment, kind in ((s, kind) for name, kind in pins for s in normalize_pin_segments(name)):
         if m := _DATA.fullmatch(segment):
-            found[m.group(1)].add(kind)
-    if found["TX"] or found["RX"]:
-        return found
-    for segment, kind in segments:
+            plain[m.group(1)].add(kind)
         words = re.split(r"[^A-Z0-9]+", segment)
         for m in map(_DATA.fullmatch, () if _ASIDE.intersection(words) else words):
             if m:
-                found[m.group(1)].add(kind)
-    return found
+                wide[m.group(1)].add(kind)
+    return (plain if plain["TX"] or plain["RX"] else wide), wide
+
+
+def _contradict(kinds: set[str]) -> bool:
+    """Does one of these pins run another way than the next, or not say while the next does?"""
+    return len({(k in _SENDS, k == "input") for k in kinds}) > 1
 
 
 def _bus(names: list[str]) -> str | None:
@@ -83,15 +90,18 @@ def has_control(pins: Iterable[tuple[str, str]]) -> bool:
 def read_transceiver(pins: Iterable[tuple[str, str]]) -> Transceiver | None:
     """The transceiver a part with these ``(name, electrical type)`` pins is, or ``None``."""
     pins = list(pins)
-    types = _types(pins)
+    types, wide = _types(pins)
     sends, listens = bool(types["RX"] & _SENDS), "input" in types["RX"]
-    told = "input" in types["TX"]
+    told, drives = "input" in types["TX"], bool(types["TX"] & _SENDS)
     if not (types["RX"] or types["TX"]) or (listens and not (sends or told)):
         return None
+    if listens and drives and not (sends and told):
+        return None     # a UART device, whatever else it has
     bus = _bus([name for name, _kind in pins])
-    if bus == "RS-485" and types["TX"] & _SENDS and not (sends or told or has_control(pins)):
+    if bus == "RS-485" and drives and not (sends or told or has_control(pins)):
         return None
-    return bus and Transceiver(bus, settled=not listens and (sends or told))
+    settled = (sends or told) and not listens and not any(map(_contradict, wide.values()))
+    return bus and Transceiver(bus, settled)
 
 
 __all__ = ["CAN_SIDE", "RS485_CONTROL", "Transceiver", "has_control", "read_transceiver"]
