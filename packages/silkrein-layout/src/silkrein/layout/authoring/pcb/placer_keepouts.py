@@ -509,16 +509,19 @@ def unresolved_warning(rows) -> str | None:
 
 def placed_intrusions(circuit, shapes=None) -> list[dict]:
     """The intrusions of a PLACED circuit (each part at its ``pcb_at_mm`` /
-    ``at_mm``, rotation and layer), whichever path placed it."""
+    ``at_mm``, rotation and layer), whichever path placed it. In a rule area is a
+    part that is in it as it is drawn, not by a corner of its box."""
     parts = list(circuit.parts)
     field = keepout_field(parts, getattr(circuit, "board", None))
     if field is None:
         return []
-    return field.intrusions(
-        {p.ref: p for p in parts},
-        {p.ref: (getattr(p, "pcb_at_mm", None) or p.at_mm) for p in parts},
-        {p.ref: (p.rotation_deg if getattr(p, "pcb_rotation_deg", None) is None
-                 else p.pcb_rotation_deg) for p in parts}, shapes=shapes)
+    from .floorplan.verdict import drawn_in
+    by_ref = {p.ref: p for p in parts}
+    at = {p.ref: (getattr(p, "pcb_at_mm", None) or p.at_mm) for p in parts}
+    turn = {p.ref: (p.rotation_deg if getattr(p, "pcb_rotation_deg", None) is None
+                    else p.pcb_rotation_deg) for p in parts}
+    return field.intrusions(by_ref, at, turn, shapes=shapes,
+                            drawn=None if shapes is not None else drawn_in(circuit, at, turn))
 
 
 def placement_keepout_verdict(report: dict, circuit, shapes=None) -> list[str]:

@@ -99,6 +99,15 @@ def _placed(part) -> tuple[dict[str, list], float] | None:
     return {s: [one.at(x, y, rot) for one in of] for s, of in sides.items()}, far
 
 
+@lru_cache(maxsize=512)
+def curve_reach(source_text: str) -> float:
+    """How far a circle or an arc of a library footprint's courtyard may reach past its chords,
+    where each is cut into chords; 0.0 for a courtyard of straight lines."""
+    radius = max((_arc_radius(n) for n in sexpr.loads(source_text) if isinstance(n, list)
+                  and geom._graphic_layer(n).endswith(".CrtYd")), default=0.0)
+    return _SAGITTA * radius + _KICAD_CURVE_MM if radius else 0.0
+
+
 def courtyards_overlap(a, b, least_mm: float) -> bool | None:
     """Whether the drawn courtyards of parts ``a`` and ``b`` are more than ``least_mm`` in each
     other; ``None`` when that cannot be said (see the module's docstring)."""
