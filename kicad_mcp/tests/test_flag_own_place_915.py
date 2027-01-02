@@ -370,6 +370,54 @@ def test_a_planned_flag_wire_that_is_not_drawn_makes_no_joint():
         assert [(float(x), float(y)) for x, y in DOT.findall(text)] == dots
 
 
+@pytest.mark.parametrize("net,lib", [("CUSTOM_RAIL", FLAG), ("CUSTOM_RAIL", None)],
+                         ids=["explicit_pwr_flag", "fallback_pwr_flag"])
+def test_an_unmoved_pwr_flag_on_a_corner_gets_a_dot(net, lib):
+    """#1324 case 2: an explicit or fallback PWR_FLAG that stands on the corner of two wires
+    and was not moved needs a junction dot."""
+    import contextlib
+    end_a, end_b = (A[0] - 5.08, A[1]), (A[0], A[1] + 5.08)
+    ps = PowerSym(at=A, net=net, sym_at=A, outward=(0.0, -1.0), lib=lib)
+    wires = [WireSeg(a=end_a, b=A, net=net), WireSeg(a=A, b=end_b, net=net)]
+    ctx = (pytest.warns(UserWarning, match="no recognised rail glyph")
+           if lib is None else contextlib.nullcontext())
+    with ctx:
+        text = serialize(_geometry(wires, [ps]), {}, SymbolCatalog(), turn_stacked_flags=True)
+    assert FLAG in text
+    assert [(float(x), float(y)) for x, y in DOT.findall(text)] == [A]
+
+
+def test_a_supply_written_as_a_plain_label_on_a_corner_gets_no_dot():
+    """#1324 case 3: a PowerSym with no rail symbol on an already-flagged net is written as a
+    plain label, so two wires meeting there do not need a junction dot."""
+    net = "CUSTOM_RAIL"
+    end_a, end_b = (A[0] - 5.08, A[1]), (A[0], A[1] + 5.08)
+    ps = PowerSym(at=A, net=net, sym_at=A, outward=(0.0, -1.0))
+    wires = [WireSeg(a=end_a, b=A, net=net), WireSeg(a=A, b=end_b, net=net)]
+    with pytest.warns(UserWarning, match="no recognised rail glyph"):
+        text = serialize(_geometry(wires, [ps]), {}, SymbolCatalog(),
+                         driven_power_nets={net}, turn_stacked_flags=True)
+    assert FLAG not in text
+    assert f'(label "{net}"' in text
+    assert DOT.findall(text) == []
+
+
+def test_a_flag_stub_at_a_supply_written_as_a_plain_label_gets_no_dot(monkeypatch):
+    """#1324 case 3: _needs_junction must not count a label-only PowerSym as a symbol when a
+    flag stub starts at its point with only one other wire."""
+    net = "CUSTOM_RAIL"
+    end_a, up = (A[0] - 5.08, A[1]), (A[0], A[1] - 2.54)
+    lbl_ps = PowerSym(at=A, net=net, sym_at=A, outward=(0.0, -1.0))
+    flag_ps = PowerSym(at=A, net=net, sym_at=A, outward=(0.0, -1.0), lib=FLAG)
+    wires = [WireSeg(a=end_a, b=A, net=net)]
+    monkeypatch.setattr(serialize_emit, "shares_a_label", lambda *a, **kw: True)
+    monkeypatch.setattr(serialize_emit, "place_named_flag", lambda *a, **kw: (up, 0, [A, up]))
+    with pytest.warns(UserWarning, match="no recognised rail glyph"):
+        text = serialize(_geometry(wires, [flag_ps, lbl_ps]), {}, SymbolCatalog(),
+                         turn_stacked_flags=True)
+    assert DOT.findall(text) == []
+
+
 # --- the rule layout --------------------------------------------------------------
 @pytest.fixture(scope="module")
 def _kicad():

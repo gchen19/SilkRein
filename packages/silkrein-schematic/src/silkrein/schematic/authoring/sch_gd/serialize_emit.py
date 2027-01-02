@@ -281,6 +281,7 @@ class _SerializePass:
         self._flag_wires: list = []     # #1111: the stubs drawn for those flags
         self._flag_dots: set = set()    # #1239: the dots drawn where those flags join
         self._branches: dict = {}       # ... and, by symbol, where a flag placed earlier branches
+        self._emitted_flags: list = []  # #1324: (net, at) of each PWR_FLAG emitted by emit_power
         self._pin_tips = None
         self._legs = None               # #1231: :func:`written_leg` of every wire written
         self._field_boxes = None
@@ -312,6 +313,12 @@ class _SerializePass:
             self._numbers_hidden = numbers_hidden_libs(self.lines)
         return self._numbers_hidden
 
+    @staticmethod
+    def _is_rail_symbol(q) -> bool:
+        """True when ``q`` is emitted as a named rail glyph (not a PWR_FLAG or plain label)."""
+        lib = getattr(q, "lib", None) or power_symbol_for(q.net)
+        return lib is not None and lib != "power:PWR_FLAG"
+
     def _needs_junction(self, net, p, *, stub=True):
         """What a moved flag brings to ``p`` makes a junction there: its ``stub`` or, without
         one, the flag itself. It does on a wire's span (a T), and where three things of the net
@@ -320,7 +327,7 @@ class _SerializePass:
             return abs(a[0] - p[0]) < 1e-3 and abs(a[1] - p[1]) < 1e-3
         ends, tee = int(stub), False
         marks = int(not stub) + sum(
-            q.net == net and getattr(q, "lib", None) != "power:PWR_FLAG"
+            q.net == net and self._is_rail_symbol(q)
             and close(_snap(q.sym_at if q.sym_at is not None else q.at))
             for q in self.geometry.power_symbols)
         seen = {frozenset((round(x, 3), round(y, 3)) for x, y in seg): seg
@@ -335,18 +342,23 @@ class _SerializePass:
         return tee or (ends >= 2 and ends + marks >= 3)
 
     def _emit_glyph_dots(self, drawn):
-        """#1239: the dot where two wires meet at a rail glyph and no flag brought one. The
-        routed wires alone do not show it: the glyph, and its own stub, are not among them.
-        Ship frame only."""
+        """#1239: the dot where two wires meet at a rail glyph (or an unmoved PWR_FLAG, #1324)
+        and no flag brought one. The routed wires alone do not show it: the glyph, and its own
+        stub, are not among them. Ship frame only."""
         if not self.flags_own_place:
             return
         for i, q in enumerate(self.geometry.power_symbols):
             at = _snap(q.sym_at if q.sym_at is not None else q.at)
             key = (round(at[0], 3), round(at[1], 3))
-            if (getattr(q, "lib", None) != "power:PWR_FLAG" and key not in drawn
+            if (self._is_rail_symbol(q) and key not in drawn
                     and self._needs_junction(q.net, at, stub=False)):
                 drawn.add(key)
                 self.lines.append(emit_junction(at, deterministic_uuid(f"glyphjunc/{i}")))
+        for j, (net, at) in enumerate(self._emitted_flags):
+            key = (round(at[0], 3), round(at[1], 3))
+            if key not in drawn and self._needs_junction(net, at, stub=False):
+                drawn.add(key)
+                self.lines.append(emit_junction(at, deterministic_uuid(f"pwrflagjunc/{j}")))
 
     def _routed_ends(self):
         """``[(a, b)]`` of the routed wires as ``emit_wires`` writes them."""
@@ -735,6 +747,8 @@ class _SerializePass:
             if explicit == "power:PWR_FLAG":
                 sym, rot = self._flag_off_label(ps, sym, rot)
             self._emit_rail(rails, i, ps, lib, sym, rot, fallback_flag)
+            if lib == "power:PWR_FLAG":
+                self._emitted_flags.append((ps.net, sym))
             for j in range(len(ps.stub) - 1):
                 self._emit_lead(ps.net, _snap(ps.stub[j]), _snap(ps.stub[j + 1]),
                                 deterministic_uuid(f"pwrstub/{i}/{j}"))
