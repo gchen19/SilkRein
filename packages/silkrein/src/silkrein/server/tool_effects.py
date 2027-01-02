@@ -69,7 +69,7 @@ READS = _names("""
 
 WRITES = _names("""
     analyze_ac_pdn_tool analyze_all_power_rails_tool analyze_pdn_tool antenna_to_touchstone
-    check_pinmux check_placement_plan compare_parts compare_solutions design_review
+    check_pinmux check_placement_plan compare_parts compare_routes compare_solutions design_review
     download_jlc_parts_snapshot estimate_reliability export
     export_board_layers_pdf export_fab_package export_pcb_3d export_pin_map
     export_router_brief

@@ -35,6 +35,31 @@ def test_arc_length_is_exact():
     assert _arc_length_mm(a, m, b) == pytest.approx(math.pi / 2 * r, abs=1e-6)
 
 
+@pytest.mark.parametrize(("mid", "end", "sweep"), [
+    ((10 / math.sqrt(2), -10 / math.sqrt(2)), (0.0, -10.0), math.pi / 2),
+    ((-10 / math.sqrt(2), -10 / math.sqrt(2)), (0.0, 10.0), 3 * math.pi / 2),
+    ((-10 / math.sqrt(2), 10 / math.sqrt(2)), (0.0, -10.0), 3 * math.pi / 2),
+])
+def test_arc_length_handles_clockwise_and_long_sweeps(mid, end, sweep):
+    """Clockwise quarter, clockwise 270 degrees, and counter-clockwise 270 degrees."""
+    assert _arc_length_mm((10.0, 0.0), mid, end) == pytest.approx(10 * sweep, abs=1e-6)
+
+
+def test_arcs_are_read_from_a_kicad_pcb(tmp_path):
+    q = 10 / math.sqrt(2)
+    pcb = _board(tmp_path / "arcs.kicad_pcb",
+                 f'\t(arc (start 10 0) (mid {q:.6f} {q:.6f}) (end 0 10) '
+                 f'(width 0.2) (layer "F.Cu") (net 1))\n'
+                 f'\t(arc (start 10 0) (mid {-q:.6f} {-q:.6f}) (end 0 10) '
+                 f'(width 0.2) (layer "B.Cu") (net 2))\n')
+    got = measure_routes(pcb)
+    assert got["nets"]["SIG"]["mm"] == pytest.approx(10 * math.pi / 2, abs=0.001)
+    assert got["nets"]["SIG"]["segments"] == 1
+    assert got["nets"]["PWR"]["mm"] == pytest.approx(10 * 3 * math.pi / 2, abs=0.001)
+    assert "F.Cu/0.2=15.7080" in got["nets"]["SIG"]["detail"]
+    assert got["total_mm"] == pytest.approx(10 * 2 * math.pi, abs=0.002)
+
+
 def test_measure_routes_matches_kicad_pcbnew_on_solar_charger():
     """Independent second source: measure.py (pcbnew) -> 2052.842 mm, 266 vias."""
     pcb = REPO / "solar_charger" / "solar_charger.kicad_pcb"
@@ -81,6 +106,20 @@ def test_compare_routes_delta_csv_and_filter(tmp_path):
     assert rows[1][:5] == ["SIG", "8.0", "0", "-2.0", "0"]
     with pytest.raises(FileExistsError):
         write_csv(got, out)
+
+
+def test_a_renamed_net_shows_as_removed_and_added(tmp_path):
+    seg = ('\t(segment (start 0 0) (end 10 0) (width 0.2) '
+           '(layer "F.Cu") (net 1))\n')
+    before = _board(tmp_path / "old.kicad_pcb", seg)
+    after = _board(tmp_path / "new.kicad_pcb",
+                   seg.replace('(net 1)', '(net 2)'))
+    got = compare_routes(after, before_pcb=before)
+    by_net = {r["net"]: r for r in got["nets"]}
+    assert set(by_net) == {"SIG", "PWR"}
+    assert (by_net["SIG"]["mm"], by_net["SIG"]["delta_mm"]) == (0.0, -10.0)
+    assert (by_net["PWR"]["mm"], by_net["PWR"]["delta_mm"]) == (10.0, 10.0)
+    assert got["delta_total_mm"] == 0.0
 
 
 def test_compare_routes_real_board_before_and_after(tmp_path):

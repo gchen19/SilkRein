@@ -85,7 +85,9 @@ def compare_routes(pcb_path: Path | str, before_pcb: Path | str | None = None,
     """Per-net measurements, with signed ``current − before`` deltas if ``before_pcb``.
 
     ``nets`` filters full net names (``fnmatch`` patterns allowed). Rows are
-    ordered by the largest length decrease first, as in ``measure.py``.
+    ordered by the largest length decrease first, as in ``measure.py``. A net
+    renamed between the two boards is not paired across the rename: it shows up
+    as one removed (negative delta) and one added (positive delta).
     """
     import fnmatch
 
@@ -107,7 +109,7 @@ def compare_routes(pcb_path: Path | str, before_pcb: Path | str | None = None,
             row["delta_vias"] = c.get("vias", 0) - p.get("vias", 0)
         rows.append(row)
     out = {
-        "ok": True, "pcb_out": str(pcb_path),
+        "ok": True, "pcb_path": str(pcb_path),
         "total_mm": cur["total_mm"] if not nets else round(sum(r["mm"] for r in rows), 3),
         "total_vias": cur["total_vias"] if not nets else sum(r["vias"] for r in rows),
         "nets": rows,

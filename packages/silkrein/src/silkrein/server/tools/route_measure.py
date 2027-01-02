@@ -26,9 +26,11 @@ def compare_routes(
     ``out_csv`` writes a new semicolon CSV in ``measure.py`` format and refuses
     to overwrite an existing file. Measurements use routed centreline segments
     and arcs only: pours, pads, via barrels and package delays are excluded, so
-    the numbers are geometry, not propagation delay.
+    the numbers are geometry, not propagation delay. A net renamed between the
+    two boards shows up as one removed (negative delta) and one added (positive
+    delta), not matched across the rename.
 
-    Returns ``{ok, total_mm, total_vias, nets:[{net, mm, vias, detail,
+    Returns ``{ok, pcb_path, total_mm, total_vias, nets:[{net, mm, vias, detail,
     delta_mm?, delta_vias?}], basis}``; rows are ordered by the largest length
     decrease first.
     """
